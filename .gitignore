@@ -1,0 +1,46 @@
+# --- Operating system ---
+.DS_Store
+Thumbs.db
+
+# --- Editors ---
+.idea/
+.vscode/
+*.swp
+
+# --- Secrets and local configuration ---
+.env
+.env.*
+!.env.example
+*.keystore
+*.jks
+keystore.properties
+local.properties
+
+# --- Apple (Xcode / Swift Package Manager) ---
+xcuserdata/
+DerivedData/
+.build/
+.swiftpm/
+*.xcuserstate
+*.xcscmblueprint
+
+# --- Android (Gradle) ---
+.gradle/
+build/
+captures/
+.cxx/
+*.apk
+*.aab
+
+# --- Python (uv-managed tools) ---
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+
+# --- Test output ---
+playwright-report/
+test-results/
+screenshots/
+*.log
