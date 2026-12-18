@@ -141,7 +141,7 @@ Everything here is present in all (or all but one) of the apps above.
 
 - **Android** — Android Auto, home-screen widget, Cast, voice search through
   the media session, picture-in-picture for video (with P5).
-- **Mac** — menu-bar mini player, full keyboard shortcuts, AirPlay picker,
+- **Mac** — full keyboard shortcuts, AirPlay picker,
   Shortcuts actions, Spotlight indexing of shows and episodes, widget.
 
 ### 3.4 Stretch (P5)

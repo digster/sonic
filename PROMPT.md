@@ -9,3 +9,5 @@
 - The podcasts will be synced through data in our gitHub repo, which will be public. We are okay with the Android app not being able to update the GitHub repo. It can be a sync only app. An example - let's say we add/subscribe to a podcast from our Mac app, it should update the corresponding repo which will be on our system or raise a PR for the public repo.
 - For all other purposes, the devices should use their respective platform's recommended ways to store and work with their app data.
 - Create a plan for this.
+
+- Create the plan in a format I can comment on.
