@@ -21,7 +21,9 @@ neither. This file is for you and for any session that continues the work.
   `65:6F:85:77:11:11:8F:30:57:CE:08:FA:10:68:9B:D2:A0:E8:B6:8A`) and
   `apps/android/keystore.properties` points at it. Both stay off git.
 - **Still to do:**
-  - Fix the three faults the device run found (below).
+  - Install the build with the three fixes (below) and check them on the
+    phone: the faults the device run found are fixed and tested, but only on
+    the JVM so far.
   - Create the Google Cloud project and connect Drive (step 5), then the
     phase 0 sign-in check: sign-in still works after 7 days. The owner
     plans to do the imports and Drive from the Mac app, once it exists.
@@ -56,28 +58,36 @@ Worked:
 - Saved episodes; the periodic background check (`refresh (SCHEDULED)`).
 - R8 broke nothing that was exercised; no crash all run.
 
-Faults to fix, each with a failing test first:
+Faults found, each now fixed after a failing test reproduced it (fixed in
+the cloud session of 19 December 2026; not yet checked on the phone):
 
 1. **A seek made while paused is not saved.** Pause, jump (next chapter or
    the scrubber), and leave: after the process ends, the episode resumes at
    the pause point. Progress is saved every 15 s, on pause and before an
    episode is replaced (`PlaybackRecorder`, `core/playback`), never on a seek
    while paused. Drive sync would carry the old position too.
+   *Fixed:* every seek is saved at once (`PlaybackRecorder.seeked`, from the
+   service's `onPositionDiscontinuity`); an episode that ended stays played.
+   To check: pause, jump to the next chapter, force-stop Sonic, reopen.
 2. **Replaying an episode whose download was removed fails.** Play a
    downloaded episode to its end (the download is removed), then press Play
    in the mini player: ExoPlayer still holds the deleted file and reports
    `FileNotFoundException` (ENOENT); the screen shows nothing. It should
-   stream instead.
+   stream instead. *Fixed:* `MissingFileRecovery` answers a missing local
+   file by asking the library again (which now gives the stream) and goes on
+   from the same position. To check: download, play to the end, press Play.
 3. **A cancelled player connection is logged as an error.** If the activity
    stops before its `MediaController` connects (the phone locks right after
    Sonic opens), `PlayerConnection.connect` logs `could not connect to the
    player` with a `CancellationException`, which `release()` caused on
-   purpose. Not an error.
+   purpose. Not an error. *Fixed:* a connection released or replaced before
+   it finished is dropped quietly; a real failure is still logged, and the
+   next command now connects again instead of waiting for the next start.
 
 Smaller observations:
 
-- Playback errors show nothing on screen (a known gap), and Sonic does not
-  log them under `sonic.player`; only `ExoPlayerImplInternal` does.
+- Playback errors show nothing on screen (a known gap). They are now logged
+  under `sonic.player` too ("playback of … failed: ERROR_CODE_…").
 - Once Background activity is allowed, Android sets Sonic to Unrestricted and
   Samsung's Never sleeping apps picker no longer offers Sonic, so the
   "Add Sonic with + in the list" step cannot be followed (One UI on Android

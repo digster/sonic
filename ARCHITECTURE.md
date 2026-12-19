@@ -124,7 +124,8 @@ media item holding only the encoded id (`MediaIds`: the 36-character show id,
 `ListeningRepository.playable`: audio URL, metadata for the notification,
 resume position (0 once played) and the show's speed. Player events feed
 `PlaybackRecorder` (pure Kotlin, no Media3 types): position every 15 s, on
-pause and before an episode is replaced; played at its end; one history entry
+pause, on every seek (a jump made while paused has no later save) and before
+an episode is replaced; played at its end; one history entry
 per stretch of listening of 10 s or more, in wall-clock seconds. The service
 needs the app's repositories but cannot depend on `:app`, so the
 `Application` implements `PlaybackEnvironment.Provider`. The sleep timer is a
@@ -132,7 +133,13 @@ process-wide `StateFlow` the screens set and the service acts on (Sonic runs
 in one process). The service is exported, as Media3 requires, but
 `onConnect` accepts only Sonic and trusted system controllers.
 `PlayerConnection` connects in `MainActivity.onStart` and releases in
-`onStop`; playback continues in the service.
+`onStop`; playback continues in the service. A connection released before it
+finished is dropped quietly, and a failed one is retried by the next command
+(its controller builder is a parameter, so tests can make it hang or fail).
+`MissingFileRecovery` (a player listener in the service) answers "file not
+found" on a `file://` item by resolving the episode again: once a download is
+removed the library gives the stream, and playback goes on from the same
+position. Player errors are logged under `sonic.player`.
 
 Up Next is the `queue` table, local to the device (decision D8); every change
 rewrites it in one transaction, so positions stay dense and an episode is in

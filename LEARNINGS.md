@@ -198,6 +198,21 @@ Things that cost time once. Read before working in the area.
   cancelled the old one, and launches into a cancelled scope silently do
   nothing.
 
+## Testing playback
+
+- **A `SimpleBasePlayer` fake reads its first state lazily**, on the first
+  call that needs it. Change the fake's fields (an error, say) before anything
+  has read the state and that change *is* the first state: `invalidateState()`
+  sees nothing new and no listener hears of it. Read a property (such as
+  `playbackState`) once after adding the listeners, then change it.
+- **Robolectric's `bindService` connects with a null component name**, which
+  Media3's `MediaController` dereferences (NPE). Do not build a real
+  controller in a unit test; `PlayerConnection` takes its controller builder
+  as a parameter instead.
+- `androidx.annotation.OptIn` only covers Android's `@RequiresOptIn` APIs
+  (Media3's `UnstableApi`). Kotlin's, such as `ExperimentalCoroutinesApi`,
+  need `kotlin.OptIn`; write both when a class needs both.
+
 ## Testing on the phone (adb)
 
 - **No "Allow USB debugging?" prompt on the S22 Ultra** while its USB mode is
