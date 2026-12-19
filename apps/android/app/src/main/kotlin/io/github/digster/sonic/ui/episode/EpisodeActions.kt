@@ -35,6 +35,9 @@ interface EpisodeActionHandler {
         ref: EpisodeRef,
         played: Boolean,
     )
+
+    /** Asks which playlist the episode goes into. */
+    fun addToPlaylist(target: EpisodeTarget)
 }
 
 /**
@@ -67,6 +70,10 @@ fun EpisodeActionsSheet(
             }
             Action(stringResource(R.string.play_last)) {
                 handler.playLast(target.ref)
+                onDismiss()
+            }
+            Action(stringResource(R.string.add_to_playlist)) {
+                handler.addToPlaylist(target)
                 onDismiss()
             }
             Action(stringResource(if (target.played) R.string.mark_unplayed else R.string.mark_played)) {

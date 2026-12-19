@@ -176,6 +176,10 @@ class UpNextScreenTest {
                 ) {
                     calls += "played=$played ${ref.guid}"
                 }
+
+                override fun addToPlaylist(target: EpisodeTarget) {
+                    calls += "playlist ${target.ref.guid}"
+                }
             }
         var target by mutableStateOf<EpisodeTarget?>(EpisodeTarget(EpisodeRef(podcast.id, "a"), "Episode A", false))
         compose.setContent {

@@ -39,6 +39,7 @@ room {
 dependencies {
     api(project(":core:model"))
     api(project(":core:feed"))
+    implementation(project(":core:sync"))
 
     implementation(libs.room.runtime)
     implementation(libs.room.ktx)

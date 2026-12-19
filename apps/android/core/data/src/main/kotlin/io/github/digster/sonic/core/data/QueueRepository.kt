@@ -25,6 +25,16 @@ class QueueRepository(
     /** Plays [ref] after the current episode, moving it there if it is already queued. */
     suspend fun playNext(ref: EpisodeRef) = edit { listOf(ref) + it.minus(ref) }
 
+    /**
+     * Puts [refs] at the front, in order, ahead of what was already queued: how a
+     * playlist plays through without losing the queue the listener built.
+     */
+    suspend fun playNextAll(refs: List<EpisodeRef>) =
+        edit { current ->
+            val first = refs.distinct()
+            first + current.minus(first.toSet())
+        }
+
     /** Plays [ref] after everything queued, moving it there if it is already queued. */
     suspend fun playLast(ref: EpisodeRef) = edit { it.minus(ref) + ref }
 

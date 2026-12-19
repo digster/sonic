@@ -131,6 +131,10 @@ class HomeScreenTest {
                     onCloseAddShow = {},
                     onSubscribe = { followed = it },
                     onImportOpml = {},
+                    playlists = emptyList(),
+                    onOpenPlaylist = {},
+                    onCreatePlaylist = {},
+                    onImportPlaylists = {},
                 )
             }
         }
@@ -154,6 +158,10 @@ class HomeScreenTest {
                     onCloseAddShow = {},
                     onSubscribe = {},
                     onImportOpml = {},
+                    playlists = emptyList(),
+                    onOpenPlaylist = {},
+                    onCreatePlaylist = {},
+                    onImportPlaylists = {},
                 )
             }
         }

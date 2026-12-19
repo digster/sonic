@@ -33,27 +33,53 @@ class ListeningRepository(
 ) {
     private val log get() = Timber.tag("sonic.player")
 
-    /** The episode with its audio, artwork and resume point; null if it is unknown or has no audio. */
+    /**
+     * The episode with its audio, artwork and resume point; null if it is unknown or
+     * has no audio. The library's own copy (from the feed) comes first. An episode
+     * from a show that is not followed, such as one in an imported playlist, plays
+     * from the details a playlist or saved entry cached for it.
+     */
     suspend fun playable(
         podcastId: String,
         guid: String,
     ): PlayableEpisode? {
-        val episode = db.episodes().get(podcastId, guid) ?: return null
-        val audio = episode.enclosureUrl ?: return null
         val podcast = db.podcasts().get(podcastId)
+        val episode = db.episodes().get(podcastId, guid)
+        val cached = if (episode?.enclosureUrl != null) null else cachedDetails(podcastId, guid)
+        val audio = episode?.enclosureUrl ?: cached?.audioUrl ?: return null
         val progress = db.progress().get(podcastId, guid)
         val resume = if (progress == null || progress.played) 0 else progress.positionSec
         return PlayableEpisode(
             podcastId = podcastId,
             guid = guid,
-            title = episode.title,
-            podcastTitle = podcast?.title,
+            title = episode?.title ?: cached?.title,
+            podcastTitle = podcast?.title ?: cached?.podcastTitle,
             audioUrl = audio,
-            artworkUrl = episode.imageUrl ?: podcast?.imageUrl,
-            durationSec = progress?.durationSec ?: episode.durationSec,
+            artworkUrl = episode?.imageUrl ?: podcast?.imageUrl,
+            durationSec = progress?.durationSec ?: episode?.durationSec ?: cached?.durationSec,
             resumeAtSec = resume,
             playbackSpeed = podcast?.playbackSpeed,
         )
+    }
+
+    /** Episode details a playlist item or saved entry carries (the contract's episodeCache). */
+    private data class Cached(
+        val title: String?,
+        val podcastTitle: String?,
+        val audioUrl: String,
+        val durationSec: Long?,
+    )
+
+    private suspend fun cachedDetails(
+        podcastId: String,
+        guid: String,
+    ): Cached? {
+        db.playlists().cachedWithAudio(podcastId, guid)?.let {
+            return Cached(it.title, it.podcastTitle, it.enclosureUrl!!, it.durationSec)
+        }
+        return db.saved().cachedWithAudio(podcastId, guid)?.let {
+            Cached(it.title, it.podcastTitle, it.enclosureUrl!!, it.durationSec)
+        }
     }
 
     /**

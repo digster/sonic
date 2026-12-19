@@ -1,29 +1,20 @@
 package io.github.digster.sonic.ui.upnext
 
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
-import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -32,35 +23,20 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.CustomAccessibilityAction
-import androidx.compose.ui.semantics.customActions
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.digster.sonic.R
 import io.github.digster.sonic.core.data.db.QueueRow
 import io.github.digster.sonic.core.model.EpisodeRef
-import io.github.digster.sonic.ui.components.EpisodeListItem
 import io.github.digster.sonic.ui.components.EpisodeState
-import io.github.digster.sonic.ui.components.PlayerIcons
-import sh.calvin.reorderable.ReorderableItem
-import sh.calvin.reorderable.rememberReorderableLazyListState
-
-private val QueueRow.ref: EpisodeRef get() = EpisodeRef(podcastId, guid)
-
-/** A queue row's list key; an episode is in the queue at most once, so its reference is unique. */
-private val QueueRow.key: String get() = "$podcastId/$guid"
+import io.github.digster.sonic.ui.components.OrderedEpisode
+import io.github.digster.sonic.ui.components.ReorderableEpisodeList
 
 /**
- * Up Next: what plays after the current episode, in order.
- *
- * Rows are dragged by their handle to reorder and swiped away to remove; screen
- * readers get "Move up", "Move down" and "Remove" as custom actions instead,
- * because neither gesture is reachable without sight. Tapping a row plays it now.
+ * Up Next: what plays after the current episode, in order. Rows reorder and remove
+ * as [ReorderableEpisodeList] describes; tapping one plays it now.
  *
  * [rows] is null while the queue loads, so the empty message does not flash.
  */
@@ -75,32 +51,26 @@ fun UpNextScreen(
     onClear: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    // The list on screen. It follows the database, but a drag changes it at once and
-    // the new order is written when the finger lifts: one write per drag, not per step.
-    var items by remember(rows) { mutableStateOf(rows.orEmpty()) }
     var confirmClear by rememberSaveable { mutableStateOf(false) }
-    val haptics = LocalHapticFeedback.current
-    val listState = rememberLazyListState()
-    val reorderState =
-        rememberReorderableLazyListState(listState) { from, to ->
-            items = items.toMutableList().apply { add(to.index, removeAt(from.index)) }
-            haptics.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
+    // Cleared on screen at once, without waiting for the database.
+    var cleared by remember(rows) { mutableStateOf(false) }
+    val episodes =
+        remember(rows, cleared) {
+            if (cleared) {
+                emptyList()
+            } else {
+                rows.orEmpty().map {
+                    OrderedEpisode(
+                        ref = EpisodeRef(it.podcastId, it.guid),
+                        title = it.title ?: it.guid,
+                        supporting = it.podcastTitle,
+                        state = EpisodeState.of(it.positionSec, it.durationSec, it.played),
+                        durationSec = it.durationSec,
+                        imageUrl = it.imageUrl,
+                    )
+                }
+            }
         }
-
-    fun move(
-        from: Int,
-        to: Int,
-    ) {
-        if (to !in items.indices) return
-        items = items.toMutableList().apply { add(to, removeAt(from)) }
-        onReorder(items.map { it.ref })
-    }
-
-    fun remove(row: QueueRow) {
-        items = items - row
-        onRemove(row.ref)
-    }
-
     Scaffold(
         modifier = modifier,
         contentWindowInsets = WindowInsets(0),
@@ -113,121 +83,48 @@ fun UpNextScreen(
                     }
                 },
                 actions = {
-                    if (items.isNotEmpty()) {
+                    if (episodes.isNotEmpty()) {
                         TextButton(onClick = { confirmClear = true }) { Text(stringResource(R.string.clear_queue)) }
                     }
                 },
             )
         },
     ) { padding ->
-        if (rows != null && items.isEmpty()) {
-            Box(Modifier.padding(padding).fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
-                Text(
-                    stringResource(R.string.up_next_empty),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                )
-            }
-            return@Scaffold
-        }
-        val moveUp = stringResource(R.string.move_up)
-        val moveDown = stringResource(R.string.move_down)
-        val removeLabel = stringResource(R.string.remove)
-        LazyColumn(Modifier.padding(padding).fillMaxSize(), state = listState) {
-            itemsIndexed(items, key = { _, row -> row.key }) { index, row ->
-                ReorderableItem(reorderState, key = row.key) { dragging ->
-                    val elevation by animateDpAsState(if (dragging) 8.dp else 0.dp, label = "drag elevation")
-                    val dismissState = rememberSwipeToDismissBoxState()
-                    SwipeToDismissBox(
-                        state = dismissState,
-                        backgroundContent = { RemoveBackground() },
-                        enableDismissFromStartToEnd = false,
-                        onDismiss = { remove(row) },
-                    ) {
-                        Surface(shadowElevation = elevation) {
-                            EpisodeListItem(
-                                title = row.title ?: row.guid,
-                                supporting = row.podcastTitle,
-                                state = EpisodeState.of(row.positionSec, row.durationSec, row.played),
-                                durationSec = row.durationSec,
-                                imageUrl = row.imageUrl,
-                                onClick = { onPlay(row.ref) },
-                                modifier =
-                                    Modifier.semantics {
-                                        customActions =
-                                            listOfNotNull(
-                                                CustomAccessibilityAction(moveUp) {
-                                                    move(index, index - 1)
-                                                    true
-                                                }.takeIf { index > 0 },
-                                                CustomAccessibilityAction(moveDown) {
-                                                    move(index, index + 1)
-                                                    true
-                                                }.takeIf { index < items.lastIndex },
-                                                CustomAccessibilityAction(removeLabel) {
-                                                    remove(row)
-                                                    true
-                                                },
-                                            )
-                                    },
-                                trailing = {
-                                    IconButton(
-                                        onClick = {},
-                                        modifier =
-                                            Modifier.draggableHandle(
-                                                onDragStarted = {
-                                                    haptics.performHapticFeedback(
-                                                        HapticFeedbackType.GestureThresholdActivate,
-                                                    )
-                                                },
-                                                onDragStopped = { onReorder(items.map { it.ref }) },
-                                            ),
-                                    ) {
-                                        Icon(
-                                            PlayerIcons.DragHandle,
-                                            contentDescription = stringResource(R.string.reorder),
-                                        )
-                                    }
-                                },
-                            )
-                        }
-                    }
+        if (rows == null) return@Scaffold
+        ReorderableEpisodeList(
+            episodes = episodes,
+            onPlay = { episode, _ -> onPlay(episode.ref) },
+            onRemove = onRemove,
+            onReorder = onReorder,
+            modifier = Modifier.padding(padding),
+            empty = {
+                Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
+                    Text(
+                        stringResource(R.string.up_next_empty),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                    )
                 }
-            }
-        }
+            },
+        )
     }
 
     if (confirmClear) {
         AlertDialog(
             onDismissRequest = { confirmClear = false },
             title = { Text(stringResource(R.string.clear_queue_title)) },
-            text = { Text(pluralStringResource(R.plurals.clear_queue_body, items.size, items.size)) },
+            text = { Text(pluralStringResource(R.plurals.clear_queue_body, episodes.size, episodes.size)) },
             confirmButton = {
                 TextButton(onClick = {
                     confirmClear = false
-                    items = emptyList()
+                    cleared = true
                     onClear()
                 }) { Text(stringResource(R.string.clear_queue)) }
             },
             dismissButton = {
                 TextButton(onClick = { confirmClear = false }) { Text(stringResource(R.string.cancel)) }
             },
-        )
-    }
-}
-
-/** What shows under a row as it is swiped away. */
-@Composable
-private fun RemoveBackground() {
-    Box(
-        Modifier.fillMaxSize().background(MaterialTheme.colorScheme.errorContainer).padding(horizontal = 24.dp),
-        contentAlignment = Alignment.CenterEnd,
-    ) {
-        Icon(
-            Icons.Filled.Delete,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onErrorContainer,
         )
     }
 }

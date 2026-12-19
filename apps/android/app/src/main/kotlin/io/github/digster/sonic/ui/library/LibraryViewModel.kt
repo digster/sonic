@@ -4,7 +4,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.digster.sonic.core.data.ImportResult
 import io.github.digster.sonic.core.data.LibraryRepository
+import io.github.digster.sonic.core.data.PlaylistImportResult
+import io.github.digster.sonic.core.data.PlaylistRepository
 import io.github.digster.sonic.core.data.SubscribeResult
+import io.github.digster.sonic.core.data.db.PlaylistSummary
 import io.github.digster.sonic.core.data.db.PodcastEntity
 import io.github.digster.sonic.core.data.opml.OpmlException
 import io.github.digster.sonic.logging.LogCategory
@@ -26,6 +29,10 @@ sealed interface LibraryEvent {
     ) : LibraryEvent
 
     data object ImportFailed : LibraryEvent
+
+    data class PlaylistsImported(
+        val result: PlaylistImportResult,
+    ) : LibraryEvent
 }
 
 /** The add-show dialog's state. */
@@ -37,10 +44,23 @@ data class AddShowState(
 
 class LibraryViewModel(
     private val library: LibraryRepository,
+    private val playlistRepository: PlaylistRepository,
 ) : ViewModel() {
     /** Null until the database has answered, so the screen does not flash "empty". */
     val podcasts: StateFlow<List<PodcastEntity>?> =
         library.observePodcasts().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    val playlists: StateFlow<List<PlaylistSummary>?> =
+        playlistRepository.observeAll().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    fun createPlaylist(name: String) {
+        viewModelScope.launch { playlistRepository.create(name) }
+    }
+
+    /** Imports a playlists file, such as the one the Spotify import writes next to its OPML. */
+    fun importPlaylists(data: ByteArray) {
+        viewModelScope.launch { _events.send(LibraryEvent.PlaylistsImported(playlistRepository.import(data))) }
+    }
 
     private val _refreshing = MutableStateFlow(false)
     val refreshing: StateFlow<Boolean> = _refreshing.asStateFlow()

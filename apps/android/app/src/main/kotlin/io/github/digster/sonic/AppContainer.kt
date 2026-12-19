@@ -3,6 +3,7 @@ package io.github.digster.sonic
 import android.content.Context
 import io.github.digster.sonic.core.data.LibraryRepository
 import io.github.digster.sonic.core.data.ListeningRepository
+import io.github.digster.sonic.core.data.PlaylistRepository
 import io.github.digster.sonic.core.data.QueueRepository
 import io.github.digster.sonic.core.data.db.SonicDatabase
 import io.github.digster.sonic.core.data.network.FeedFetcher
@@ -31,6 +32,7 @@ class AppContainer(
     val library: LibraryRepository by lazy { LibraryRepository(database, feedFetcher) }
     val listening: ListeningRepository by lazy { ListeningRepository(database) }
     val queue: QueueRepository by lazy { QueueRepository(database) }
+    val playlists: PlaylistRepository by lazy { PlaylistRepository(database) }
 
     /** What the playback service needs (it runs in this process and asks the application). */
     val playbackEnvironment: PlaybackEnvironment by lazy { PlaybackEnvironment(listening, queue) }

@@ -52,6 +52,14 @@ class QueueRepositoryTest {
         }
 
     @Test
+    fun `a playlist plays through ahead of what was queued, without losing it`() =
+        runTest {
+            queue.replace(listOf(a, b))
+            queue.playNextAll(listOf(c, b, c))
+            assertEquals(listOf(c, b, a), queue.entries())
+        }
+
+    @Test
     fun `popNext takes the head until the queue is empty`() =
         runTest {
             queue.replace(listOf(a, b))

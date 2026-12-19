@@ -126,6 +126,14 @@ interface SavedDao {
     @Upsert
     suspend fun upsert(saved: SavedEntity)
 
+    @Query(
+        "SELECT * FROM saved WHERE podcastId = :podcastId AND episodeGuid = :guid AND enclosureUrl IS NOT NULL",
+    )
+    suspend fun cachedWithAudio(
+        podcastId: String,
+        guid: String,
+    ): SavedEntity?
+
     @Query("DELETE FROM saved WHERE podcastId = :podcastId AND episodeGuid = :guid")
     suspend fun delete(
         podcastId: String,
@@ -152,7 +160,82 @@ interface PlaylistDao {
 
     @Query("DELETE FROM playlists WHERE id = :id")
     suspend fun delete(id: String)
+
+    @Query("SELECT * FROM playlists WHERE id = :id")
+    suspend fun get(id: String): PlaylistEntity?
+
+    @Query("SELECT * FROM playlists WHERE id = :id")
+    fun observe(id: String): Flow<PlaylistEntity?>
+
+    @Query(
+        """
+        SELECT p.id, p.name, p.source,
+               (SELECT COUNT(*) FROM playlist_items i WHERE i.playlistId = p.id) AS itemCount
+        FROM playlists p ORDER BY p.name COLLATE NOCASE
+        """,
+    )
+    fun observeSummaries(): Flow<List<PlaylistSummary>>
+
+    /**
+     * A playlist's episodes with what a list shows of them. The library's own copy
+     * wins; an episode from a show not followed falls back to the item's cached
+     * details, and can play when the cache has its audio address.
+     */
+    @Query(
+        """
+        SELECT i.position, i.podcastId, i.episodeGuid AS guid,
+               COALESCE(e.title, i.title) AS title,
+               COALESCE(p.title, i.podcastTitle) AS podcastTitle,
+               COALESCE(e.imageUrl, p.imageUrl) AS imageUrl,
+               COALESCE(e.durationSec, i.durationSec) AS durationSec,
+               g.positionSec AS positionSec, g.played AS played,
+               COALESCE(e.enclosureUrl, i.enclosureUrl) IS NOT NULL AS playable
+        FROM playlist_items i
+        LEFT JOIN episodes e ON e.podcastId = i.podcastId AND e.guid = i.episodeGuid
+        LEFT JOIN podcasts p ON p.id = i.podcastId
+        LEFT JOIN progress g ON g.podcastId = i.podcastId AND g.episodeGuid = i.episodeGuid
+        WHERE i.playlistId = :playlistId
+        ORDER BY i.position
+        """,
+    )
+    fun observeItemRows(playlistId: String): Flow<List<PlaylistItemRow>>
+
+    /** Any playlist's cached copy of an episode that has its audio address. */
+    @Query(
+        """
+        SELECT * FROM playlist_items
+        WHERE podcastId = :podcastId AND episodeGuid = :guid AND enclosureUrl IS NOT NULL
+        LIMIT 1
+        """,
+    )
+    suspend fun cachedWithAudio(
+        podcastId: String,
+        guid: String,
+    ): PlaylistItemEntity?
 }
+
+/** A playlist as the library lists it. */
+data class PlaylistSummary(
+    val id: String,
+    val name: String,
+    val source: String?,
+    val itemCount: Int,
+)
+
+/** A playlist entry with what a list shows of it. */
+data class PlaylistItemRow(
+    val position: Int,
+    val podcastId: String,
+    val guid: String,
+    val title: String?,
+    val podcastTitle: String?,
+    val imageUrl: String?,
+    val durationSec: Long?,
+    val positionSec: Long?,
+    val played: Boolean?,
+    /** False when neither the library nor the cache knows the episode's audio. */
+    val playable: Boolean,
+)
 
 @Dao
 interface HistoryDao {
@@ -212,7 +295,8 @@ interface QueueDao {
                COALESCE(p.title, (SELECT i.podcastTitle FROM playlist_items i
                    WHERE i.podcastId = q.podcastId AND i.episodeGuid = q.episodeGuid LIMIT 1)) AS podcastTitle,
                COALESCE(e.imageUrl, p.imageUrl) AS imageUrl,
-               e.durationSec AS durationSec,
+               COALESCE(e.durationSec, (SELECT i.durationSec FROM playlist_items i
+                   WHERE i.podcastId = q.podcastId AND i.episodeGuid = q.episodeGuid LIMIT 1)) AS durationSec,
                g.positionSec AS positionSec, g.played AS played
         FROM queue q
         LEFT JOIN episodes e ON e.podcastId = q.podcastId AND e.guid = q.episodeGuid
