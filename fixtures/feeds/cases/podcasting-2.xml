@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Podcasting 2.0 tags: a podcast:guid in capitals (ids are lowercased, the raw value is kept),
+     transcripts (one with a relative URL, which is dropped), chapters, and tags Sonic ignores. -->
+<rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd" xmlns:podcast="https://podcastindex.org/namespace/1.0">
+  <channel>
+    <title>Open Wavelengths</title>
+    <link>https://openwavelengths.example.org</link>
+    <description>A show about open podcasting.</description>
+    <podcast:guid>  A1B2C3D4-E5F6-5A7B-9C8D-0E1F2A3B4C5D  </podcast:guid>
+    <podcast:locked owner="owner@example.org">yes</podcast:locked>
+    <podcast:funding url="https://openwavelengths.example.org/support">Support the show</podcast:funding>
+    <item>
+      <title>Episode 40: Chapters and transcripts</title>
+      <guid isPermaLink="false">ow-40</guid>
+      <pubDate>Fri, 18 Dec 2026 15:00:00 -0500</pubDate>
+      <enclosure url="https://media.example.org/ow/40.mp3" length="52428800" type="audio/mpeg"/>
+      <itunes:duration>3600</itunes:duration>
+      <podcast:transcript url="https://media.example.org/ow/40.srt" type="application/x-subrip" rel="captions"/>
+      <podcast:transcript url="https://media.example.org/ow/40.vtt" type="text/vtt" language="en"/>
+      <podcast:transcript url="/ow/40.html" type="text/html"/>
+      <podcast:transcript url="https://media.example.org/ow/40.json" type="application/json" language="en" rel="captions"/>
+      <podcast:chapters url="https://media.example.org/ow/40.chapters.json" type="application/json+chapters"/>
+      <podcast:person role="host" img="https://media.example.org/people/sam.jpg">Sam Example</podcast:person>
+      <podcast:soundbite startTime="120" duration="30">The best part</podcast:soundbite>
+      <podcast:season>4</podcast:season>
+    </item>
+  </channel>
+</rss>

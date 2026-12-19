@@ -148,8 +148,10 @@ def build_parser() -> argparse.ArgumentParser:
 
 def _register_extensions(sub: argparse._SubParsersAction) -> None:
     """Subcommands that live in their own modules (imported lazily)."""
+    from sonic_tools.feeds.cli import register as register_feeds  # noqa: PLC0415
     from sonic_tools.spotify_import.cli import register as register_spotify  # noqa: PLC0415
 
+    register_feeds(sub, _COMMANDS)
     register_spotify(sub, _COMMANDS)
 
 

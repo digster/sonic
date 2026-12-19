@@ -13,7 +13,8 @@ from datetime import UTC, datetime, timedelta
 
 _RFC3339 = re.compile(
     r"^(?P<date>\d{4}-\d{2}-\d{2})T(?P<time>\d{2}:\d{2}:\d{2})"
-    r"(?:\.(?P<frac>\d+))?(?P<tz>Z|[+-]\d{2}:\d{2})$"
+    r"(?:\.(?P<frac>\d+))?(?P<tz>Z|[+-]\d{2}:\d{2})$",
+    re.ASCII,  # digits are 0-9 only, as in the JSON Schema pattern
 )
 
 

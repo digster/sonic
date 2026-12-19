@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Enclosures as found: length "0" (3,875 items in 7 of 37 surveyed feeds) means unknown;
+     "audio/mp3" is kept as written (173 items); plain http stays (897 items). Expected values
+     are in the comments. -->
+<rss version="2.0">
+  <channel>
+    <title>Enclosure Test</title>
+    <!-- two enclosures: the first wins -->
+    <item><guid>e1</guid><title>two enclosures</title>
+      <enclosure url="https://media.example.com/enc/1.mp3" type="audio/mpeg" length="5000"/>
+      <enclosure url="https://media.example.com/enc/1.m4a" type="audio/x-m4a" length="4000"/></item>
+    <!-- length 0: null -->
+    <item><guid>e2</guid><title>length zero</title>
+      <enclosure url="https://media.example.com/enc/2.mp3" type="audio/mpeg" length="0"/></item>
+    <!-- length not a number: null; type kept as written -->
+    <item><guid>e3</guid><title>length unknown</title>
+      <enclosure url="https://media.example.com/enc/3.mp3" type="audio/mp3" length="unknown"/></item>
+    <!-- no type, no length: both null -->
+    <item><guid>e4</guid><title>bare enclosure</title>
+      <enclosure url="https://media.example.com/enc/4.mp3"/></item>
+    <!-- plain http, and an upper-case scheme: kept as written -->
+    <item><guid>e5</guid><title>http</title>
+      <enclosure url="http://media.example.com/enc/5.mp3" type="audio/mpeg" length="5"/></item>
+    <item><guid>e6</guid><title>upper-case scheme</title>
+      <enclosure url="HTTPS://media.example.com/enc/6.mp3" type="audio/mpeg" length="6"/></item>
+    <!-- whitespace around the URL and the attributes is trimmed -->
+    <item><guid>e7</guid><title>padded</title>
+      <enclosure url="  https://media.example.com/enc/7.mp3  " type=" audio/mpeg " length=" 7 "/></item>
+    <!-- a relative URL is no URL: enclosure null (the guid still keys the item) -->
+    <item><guid>e8</guid><title>relative URL</title>
+      <enclosure url="/enc/8.mp3" type="audio/mpeg" length="8"/></item>
+    <!-- no url attribute: enclosure null -->
+    <item><guid>e9</guid><title>no url</title>
+      <enclosure type="audio/mpeg" length="9"/></item>
+    <!-- a first enclosure that is unusable is not replaced by the second -->
+    <item><guid>e10</guid><title>bad first enclosure</title>
+      <enclosure url="ftp://media.example.com/enc/10.mp3" type="audio/mpeg" length="10"/>
+      <enclosure url="https://media.example.com/enc/10.mp3" type="audio/mpeg" length="10"/></item>
+    <!-- a length beyond 2^53 - 1 cannot be held exactly by both apps: null -->
+    <item><guid>e11</guid><title>huge length</title>
+      <enclosure url="https://media.example.com/enc/11.mp3" type="audio/mpeg" length="9007199254740993"/></item>
+  </channel>
+</rss>

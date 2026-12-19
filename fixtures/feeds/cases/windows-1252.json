@@ -1,0 +1,39 @@
+{
+  "feed": {
+    "author": null,
+    "description": null,
+    "explicit": null,
+    "id": "4eeedb75-5b99-5cba-8f08-279cd2de7830",
+    "imageUrl": null,
+    "language": null,
+    "link": null,
+    "newFeedUrl": null,
+    "podcastGuid": null,
+    "title": "Smart ‘Quotes’",
+    "type": null
+  },
+  "items": [
+    {
+      "chaptersUrl": null,
+      "description": null,
+      "durationSec": null,
+      "enclosure": {
+        "length": 1000,
+        "type": "audio/mpeg",
+        "url": "https://media.example.com/enc-test/1.mp3"
+      },
+      "episode": null,
+      "episodeType": null,
+      "explicit": null,
+      "guid": "enc-1",
+      "imageUrl": null,
+      "key": "enc-1",
+      "link": null,
+      "publishedAt": null,
+      "season": null,
+      "title": "It’s €5 – a “deal”",
+      "transcripts": []
+    }
+  ],
+  "skipped": []
+}

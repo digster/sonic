@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- How text is taken out of elements. Titles and names are decoded once more and made one
+     line; descriptions are only trimmed. Expected values are in the comments. -->
+<rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd" xmlns:content="http://purl.org/rss/1.0/modules/content/">
+  <channel>
+    <title>
+      Text   Test
+    </title>
+    <itunes:author>Smith &amp;amp; Jones</itunes:author>
+    <!-- 17 of 37 surveyed feeds pad titles; 19 put newlines or runs of spaces inside: "Padded and folded title" -->
+    <item><guid>t1</guid><title>
+        Padded   and
+	folded	title   </title>
+      <enclosure url="https://media.example.com/text/1.mp3" type="audio/mpeg" length="1000"/></item>
+    <!-- escaped twice by the publisher (3 surveyed items): "Rock & Roll – it’s back" -->
+    <item><guid>t2</guid><title>Rock &amp;amp; Roll &amp;#8211; it&amp;#x2019;s back</title>
+      <enclosure url="https://media.example.com/text/2.mp3" type="audio/mpeg" length="1000"/></item>
+    <!-- one extra level only: "&amp;" stays as the text "&amp;", "&nbsp;" stays, &#0; stays -->
+    <item><guid>t3</guid><title>Tom &amp;amp;amp; Jerry&amp;nbsp;forever &amp;#0;</title>
+      <enclosure url="https://media.example.com/text/3.mp3" type="audio/mpeg" length="1000"/></item>
+    <!-- markup and a comment inside a title: all text inside counts, the comment does not:
+         "Bold move and a footnote" -->
+    <item><guid>t4</guid><title>Bold <b>move</b> and <!-- hidden -->a <i>footnote</i></title>
+      <enclosure url="https://media.example.com/text/4.mp3" type="audio/mpeg" length="1000"/></item>
+    <!-- CDATA split in two, beside plain text: "Split CDATA and text" -->
+    <item><guid>t5</guid><title><![CDATA[Split ]]><![CDATA[CDATA]]> and text</title>
+      <enclosure url="https://media.example.com/text/5.mp3" type="audio/mpeg" length="1000"/></item>
+    <!-- non-ASCII is kept as is, no-break spaces included (U+00A0 is not XML whitespace) -->
+    <item><guid>t6</guid><title>Café ☕ 🎧 שלום مرحبا&#160;end</title>
+      <enclosure url="https://media.example.com/text/6.mp3" type="audio/mpeg" length="1000"/></item>
+    <!-- no <title>: itunes:title is used (21 of 37 surveyed feeds carry it) -->
+    <item><guid>t7</guid><itunes:title>From itunes:title</itunes:title>
+      <enclosure url="https://media.example.com/text/7.mp3" type="audio/mpeg" length="1000"/></item>
+    <!-- an empty <title> also falls back to itunes:title -->
+    <item><guid>t8</guid><title>  </title><itunes:title>Empty title, so itunes:title</itunes:title>
+      <enclosure url="https://media.example.com/text/8.mp3" type="audio/mpeg" length="1000"/></item>
+    <!-- no title of either kind: null -->
+    <item><guid>t9</guid>
+      <enclosure url="https://media.example.com/text/9.mp3" type="audio/mpeg" length="1000"/></item>
+    <!-- description as escaped HTML (1 surveyed feed): the HTML text is kept, only trimmed -->
+    <item><guid>t10</guid><title>Escaped HTML description</title>
+      <description>
+        &lt;p&gt;Hello &amp;amp; welcome&lt;/p&gt;
+      </description>
+      <enclosure url="https://media.example.com/text/10.mp3" type="audio/mpeg" length="1000"/></item>
+    <!-- content:encoded wins over description; an empty one does not count -->
+    <item><guid>t11</guid><title>Empty content:encoded</title>
+      <content:encoded>   </content:encoded>
+      <description><![CDATA[<p>From description.</p>]]></description>
+      <itunes:summary>From itunes:summary.</itunes:summary>
+      <enclosure url="https://media.example.com/text/11.mp3" type="audio/mpeg" length="1000"/></item>
+    <!-- only itunes:summary: it is the description -->
+    <item><guid>t12</guid><title>Summary only</title>
+      <itunes:summary>From itunes:summary.</itunes:summary>
+      <enclosure url="https://media.example.com/text/12.mp3" type="audio/mpeg" length="1000"/></item>
+    <!-- two <title> elements: the first wins -->
+    <item><guid>t13</guid><title>First title</title><title>Second title</title>
+      <enclosure url="https://media.example.com/text/13.mp3" type="audio/mpeg" length="1000"/></item>
+  </channel>
+</rss>

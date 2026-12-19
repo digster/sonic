@@ -19,7 +19,7 @@ Phase 0 (foundations) is under way; see the roadmap in the plan.
 | Spotify import (followed shows and saved episodes) | Done: `sonic-tools spotify-import` |
 | Android project scaffold | Done: [apps/android](apps/android) |
 | CI for the contract, tools and Android | Done: [.github/workflows](.github/workflows) |
-| Feed corpus for the parsers (`fixtures/feeds/`) | Not started |
+| Feed corpus for the parsers | Done: [fixtures/feeds](fixtures/feeds/README.md), synthetic cases plus a live check of 37 real feeds |
 | Mac project scaffold | Not started; needs Xcode on a Mac |
 | Drive sign-in check on both devices | Not started; needs the owner's Google Cloud project and phone |
 | Confirm the open decisions in the plan | Waiting for the owner |
@@ -30,6 +30,7 @@ Phase 0 (foundations) is under way; see the roadmap in the plan.
 | --- | --- |
 | [docs/plan.html](docs/plan.html) | The build plan in one document: requirements, open decisions, architecture, Google Drive sync design, feature scope, mockups of the phone and Mac screens with the design rules, colour themes and design options, roadmap, testing approach, risks, and the feature comparison of the leading podcast apps |
 | [schema/README.md](schema/README.md) | The Drive file contract both apps implement: formats, reading checks, canonical form, merge rules, fixtures |
+| [fixtures/feeds/README.md](fixtures/feeds/README.md) | How both apps must read a feed: the rules, the synthetic cases, the survey of real feeds, the live check |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Architecture of what is built so far, with build and test commands |
 | [LEARNINGS.md](LEARNINGS.md) | Pitfalls met while building, so they are not met twice |
 
@@ -44,7 +45,7 @@ artifact, private to the owner, where it can be commented on:
 apps/android/    Kotlin / Jetpack Compose app (Gradle)
 apps/apple/      Swift / SwiftUI app for macOS, later iOS (not started)
 schema/          The Drive file contract: JSON Schemas, rules, fixtures
-fixtures/feeds/  Real-world RSS feed corpus for both parsers (not started)
+fixtures/feeds/  Feed corpus for both parsers: synthetic cases, live-check list
 tools/           uv-managed Python: contract reference implementation, Spotify import
 docs/            The build plan
 ```
@@ -66,8 +67,23 @@ uv run sonic-tools validate --canonical path/to/subscriptions.json
 ```
 
 Other subcommands: `format` (rewrite a Drive file in canonical form), `merge`
-(merge two files as the apps do), `podcast-id` (the id Sonic gives a feed) and
-`spotify-import`. Add `-v` or `-vv` before the subcommand for more logging.
+(merge two files as the apps do), `podcast-id` (the id Sonic gives a feed),
+`feeds read` (a feed file in the normalised form the apps must match),
+`feeds live` (the live check against real feeds, below) and `spotify-import`.
+Add `-v` or `-vv` before the subcommand for more logging.
+
+### Checking real feeds
+
+The committed feed corpus is synthetic. To check the reader against real
+feeds, without committing them:
+
+```bash
+uv run sonic-tools -v feeds live
+```
+
+It downloads the 37 feeds in `fixtures/feeds/live-feeds.json` into
+`fixtures/feeds/live/` (ignored by git, about 150 MB) and writes `report.md`
+there, listing anything the reader could not use.
 
 ### Importing from Spotify
 

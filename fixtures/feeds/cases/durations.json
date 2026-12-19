@@ -1,0 +1,501 @@
+{
+  "feed": {
+    "author": null,
+    "description": null,
+    "explicit": null,
+    "id": "262d6a5b-fcf2-5e3d-8199-5c1e9c8bcb0e",
+    "imageUrl": null,
+    "language": null,
+    "link": null,
+    "newFeedUrl": null,
+    "podcastGuid": null,
+    "title": "Stopwatch Test",
+    "type": null
+  },
+  "items": [
+    {
+      "chaptersUrl": null,
+      "description": null,
+      "durationSec": 2389,
+      "enclosure": {
+        "length": 1000,
+        "type": "audio/mpeg",
+        "url": "https://media.example.com/durations/seconds.mp3"
+      },
+      "episode": null,
+      "episodeType": null,
+      "explicit": null,
+      "guid": "duration-seconds",
+      "imageUrl": null,
+      "key": "duration-seconds",
+      "link": null,
+      "publishedAt": null,
+      "season": null,
+      "title": "duration: seconds",
+      "transcripts": []
+    },
+    {
+      "chaptersUrl": null,
+      "description": null,
+      "durationSec": 2614,
+      "enclosure": {
+        "length": 1000,
+        "type": "audio/mpeg",
+        "url": "https://media.example.com/durations/hms.mp3"
+      },
+      "episode": null,
+      "episodeType": null,
+      "explicit": null,
+      "guid": "duration-hms",
+      "imageUrl": null,
+      "key": "duration-hms",
+      "link": null,
+      "publishedAt": null,
+      "season": null,
+      "title": "duration: hms",
+      "transcripts": []
+    },
+    {
+      "chaptersUrl": null,
+      "description": null,
+      "durationSec": 3723,
+      "enclosure": {
+        "length": 1000,
+        "type": "audio/mpeg",
+        "url": "https://media.example.com/durations/h-single-digit.mp3"
+      },
+      "episode": null,
+      "episodeType": null,
+      "explicit": null,
+      "guid": "duration-h-single-digit",
+      "imageUrl": null,
+      "key": "duration-h-single-digit",
+      "link": null,
+      "publishedAt": null,
+      "season": null,
+      "title": "duration: h-single-digit",
+      "transcripts": []
+    },
+    {
+      "chaptersUrl": null,
+      "description": null,
+      "durationSec": 2614,
+      "enclosure": {
+        "length": 1000,
+        "type": "audio/mpeg",
+        "url": "https://media.example.com/durations/ms.mp3"
+      },
+      "episode": null,
+      "episodeType": null,
+      "explicit": null,
+      "guid": "duration-ms",
+      "imageUrl": null,
+      "key": "duration-ms",
+      "link": null,
+      "publishedAt": null,
+      "season": null,
+      "title": "duration: ms",
+      "transcripts": []
+    },
+    {
+      "chaptersUrl": null,
+      "description": null,
+      "durationSec": 7507,
+      "enclosure": {
+        "length": 1000,
+        "type": "audio/mpeg",
+        "url": "https://media.example.com/durations/ms-over-99-minutes.mp3"
+      },
+      "episode": null,
+      "episodeType": null,
+      "explicit": null,
+      "guid": "duration-ms-over-99-minutes",
+      "imageUrl": null,
+      "key": "duration-ms-over-99-minutes",
+      "link": null,
+      "publishedAt": null,
+      "season": null,
+      "title": "duration: ms-over-99-minutes",
+      "transcripts": []
+    },
+    {
+      "chaptersUrl": null,
+      "description": null,
+      "durationSec": 307,
+      "enclosure": {
+        "length": 1000,
+        "type": "audio/mpeg",
+        "url": "https://media.example.com/durations/m-single-digit.mp3"
+      },
+      "episode": null,
+      "episodeType": null,
+      "explicit": null,
+      "guid": "duration-m-single-digit",
+      "imageUrl": null,
+      "key": "duration-m-single-digit",
+      "link": null,
+      "publishedAt": null,
+      "season": null,
+      "title": "duration: m-single-digit",
+      "transcripts": []
+    },
+    {
+      "chaptersUrl": null,
+      "description": null,
+      "durationSec": 45,
+      "enclosure": {
+        "length": 1000,
+        "type": "audio/mpeg",
+        "url": "https://media.example.com/durations/short-seconds.mp3"
+      },
+      "episode": null,
+      "episodeType": null,
+      "explicit": null,
+      "guid": "duration-short-seconds",
+      "imageUrl": null,
+      "key": "duration-short-seconds",
+      "link": null,
+      "publishedAt": null,
+      "season": null,
+      "title": "duration: short-seconds",
+      "transcripts": []
+    },
+    {
+      "chaptersUrl": null,
+      "description": null,
+      "durationSec": 2389,
+      "enclosure": {
+        "length": 1000,
+        "type": "audio/mpeg",
+        "url": "https://media.example.com/durations/fraction.mp3"
+      },
+      "episode": null,
+      "episodeType": null,
+      "explicit": null,
+      "guid": "duration-fraction",
+      "imageUrl": null,
+      "key": "duration-fraction",
+      "link": null,
+      "publishedAt": null,
+      "season": null,
+      "title": "duration: fraction",
+      "transcripts": []
+    },
+    {
+      "chaptersUrl": null,
+      "description": null,
+      "durationSec": 2389,
+      "enclosure": {
+        "length": 1000,
+        "type": "audio/mpeg",
+        "url": "https://media.example.com/durations/hms-fraction.mp3"
+      },
+      "episode": null,
+      "episodeType": null,
+      "explicit": null,
+      "guid": "duration-hms-fraction",
+      "imageUrl": null,
+      "key": "duration-hms-fraction",
+      "link": null,
+      "publishedAt": null,
+      "season": null,
+      "title": "duration: hms-fraction",
+      "transcripts": []
+    },
+    {
+      "chaptersUrl": null,
+      "description": null,
+      "durationSec": 3723,
+      "enclosure": {
+        "length": 1000,
+        "type": "audio/mpeg",
+        "url": "https://media.example.com/durations/single-digit-parts.mp3"
+      },
+      "episode": null,
+      "episodeType": null,
+      "explicit": null,
+      "guid": "duration-single-digit-parts",
+      "imageUrl": null,
+      "key": "duration-single-digit-parts",
+      "link": null,
+      "publishedAt": null,
+      "season": null,
+      "title": "duration: single-digit-parts",
+      "transcripts": []
+    },
+    {
+      "chaptersUrl": null,
+      "description": null,
+      "durationSec": 2389,
+      "enclosure": {
+        "length": 1000,
+        "type": "audio/mpeg",
+        "url": "https://media.example.com/durations/padded.mp3"
+      },
+      "episode": null,
+      "episodeType": null,
+      "explicit": null,
+      "guid": "duration-padded",
+      "imageUrl": null,
+      "key": "duration-padded",
+      "link": null,
+      "publishedAt": null,
+      "season": null,
+      "title": "duration: padded",
+      "transcripts": []
+    },
+    {
+      "chaptersUrl": null,
+      "description": null,
+      "durationSec": null,
+      "enclosure": {
+        "length": 1000,
+        "type": "audio/mpeg",
+        "url": "https://media.example.com/durations/seconds-over-59.mp3"
+      },
+      "episode": null,
+      "episodeType": null,
+      "explicit": null,
+      "guid": "duration-seconds-over-59",
+      "imageUrl": null,
+      "key": "duration-seconds-over-59",
+      "link": null,
+      "publishedAt": null,
+      "season": null,
+      "title": "duration: seconds-over-59",
+      "transcripts": []
+    },
+    {
+      "chaptersUrl": null,
+      "description": null,
+      "durationSec": null,
+      "enclosure": {
+        "length": 1000,
+        "type": "audio/mpeg",
+        "url": "https://media.example.com/durations/minutes-over-59.mp3"
+      },
+      "episode": null,
+      "episodeType": null,
+      "explicit": null,
+      "guid": "duration-minutes-over-59",
+      "imageUrl": null,
+      "key": "duration-minutes-over-59",
+      "link": null,
+      "publishedAt": null,
+      "season": null,
+      "title": "duration: minutes-over-59",
+      "transcripts": []
+    },
+    {
+      "chaptersUrl": null,
+      "description": null,
+      "durationSec": null,
+      "enclosure": {
+        "length": 1000,
+        "type": "audio/mpeg",
+        "url": "https://media.example.com/durations/zero.mp3"
+      },
+      "episode": null,
+      "episodeType": null,
+      "explicit": null,
+      "guid": "duration-zero",
+      "imageUrl": null,
+      "key": "duration-zero",
+      "link": null,
+      "publishedAt": null,
+      "season": null,
+      "title": "duration: zero",
+      "transcripts": []
+    },
+    {
+      "chaptersUrl": null,
+      "description": null,
+      "durationSec": null,
+      "enclosure": {
+        "length": 1000,
+        "type": "audio/mpeg",
+        "url": "https://media.example.com/durations/zero-hms.mp3"
+      },
+      "episode": null,
+      "episodeType": null,
+      "explicit": null,
+      "guid": "duration-zero-hms",
+      "imageUrl": null,
+      "key": "duration-zero-hms",
+      "link": null,
+      "publishedAt": null,
+      "season": null,
+      "title": "duration: zero-hms",
+      "transcripts": []
+    },
+    {
+      "chaptersUrl": null,
+      "description": null,
+      "durationSec": null,
+      "enclosure": {
+        "length": 1000,
+        "type": "audio/mpeg",
+        "url": "https://media.example.com/durations/too-large.mp3"
+      },
+      "episode": null,
+      "episodeType": null,
+      "explicit": null,
+      "guid": "duration-too-large",
+      "imageUrl": null,
+      "key": "duration-too-large",
+      "link": null,
+      "publishedAt": null,
+      "season": null,
+      "title": "duration: too-large",
+      "transcripts": []
+    },
+    {
+      "chaptersUrl": null,
+      "description": null,
+      "durationSec": null,
+      "enclosure": {
+        "length": 1000,
+        "type": "audio/mpeg",
+        "url": "https://media.example.com/durations/iso-8601.mp3"
+      },
+      "episode": null,
+      "episodeType": null,
+      "explicit": null,
+      "guid": "duration-iso-8601",
+      "imageUrl": null,
+      "key": "duration-iso-8601",
+      "link": null,
+      "publishedAt": null,
+      "season": null,
+      "title": "duration: iso-8601",
+      "transcripts": []
+    },
+    {
+      "chaptersUrl": null,
+      "description": null,
+      "durationSec": null,
+      "enclosure": {
+        "length": 1000,
+        "type": "audio/mpeg",
+        "url": "https://media.example.com/durations/words.mp3"
+      },
+      "episode": null,
+      "episodeType": null,
+      "explicit": null,
+      "guid": "duration-words",
+      "imageUrl": null,
+      "key": "duration-words",
+      "link": null,
+      "publishedAt": null,
+      "season": null,
+      "title": "duration: words",
+      "transcripts": []
+    },
+    {
+      "chaptersUrl": null,
+      "description": null,
+      "durationSec": null,
+      "enclosure": {
+        "length": 1000,
+        "type": "audio/mpeg",
+        "url": "https://media.example.com/durations/negative.mp3"
+      },
+      "episode": null,
+      "episodeType": null,
+      "explicit": null,
+      "guid": "duration-negative",
+      "imageUrl": null,
+      "key": "duration-negative",
+      "link": null,
+      "publishedAt": null,
+      "season": null,
+      "title": "duration: negative",
+      "transcripts": []
+    },
+    {
+      "chaptersUrl": null,
+      "description": null,
+      "durationSec": null,
+      "enclosure": {
+        "length": 1000,
+        "type": "audio/mpeg",
+        "url": "https://media.example.com/durations/four-parts.mp3"
+      },
+      "episode": null,
+      "episodeType": null,
+      "explicit": null,
+      "guid": "duration-four-parts",
+      "imageUrl": null,
+      "key": "duration-four-parts",
+      "link": null,
+      "publishedAt": null,
+      "season": null,
+      "title": "duration: four-parts",
+      "transcripts": []
+    },
+    {
+      "chaptersUrl": null,
+      "description": null,
+      "durationSec": null,
+      "enclosure": {
+        "length": 1000,
+        "type": "audio/mpeg",
+        "url": "https://media.example.com/durations/empty.mp3"
+      },
+      "episode": null,
+      "episodeType": null,
+      "explicit": null,
+      "guid": "duration-empty",
+      "imageUrl": null,
+      "key": "duration-empty",
+      "link": null,
+      "publishedAt": null,
+      "season": null,
+      "title": "duration: empty",
+      "transcripts": []
+    },
+    {
+      "chaptersUrl": null,
+      "description": null,
+      "durationSec": null,
+      "enclosure": {
+        "length": 1000,
+        "type": "audio/mpeg",
+        "url": "https://media.example.com/durations/arabic-indic-digits.mp3"
+      },
+      "episode": null,
+      "episodeType": null,
+      "explicit": null,
+      "guid": "duration-arabic-indic-digits",
+      "imageUrl": null,
+      "key": "duration-arabic-indic-digits",
+      "link": null,
+      "publishedAt": null,
+      "season": null,
+      "title": "duration: arabic-indic-digits",
+      "transcripts": []
+    },
+    {
+      "chaptersUrl": null,
+      "description": null,
+      "durationSec": null,
+      "enclosure": {
+        "length": 1000,
+        "type": "audio/mpeg",
+        "url": "https://media.example.com/durations/missing.mp3"
+      },
+      "episode": null,
+      "episodeType": null,
+      "explicit": null,
+      "guid": "duration-missing",
+      "imageUrl": null,
+      "key": "duration-missing",
+      "link": null,
+      "publishedAt": null,
+      "season": null,
+      "title": "duration: missing",
+      "transcripts": []
+    }
+  ],
+  "skipped": []
+}

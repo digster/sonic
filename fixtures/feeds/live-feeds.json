@@ -1,0 +1,190 @@
+{
+  "description": "Public podcast feeds for the live check (sonic-tools feeds live). Chosen on 2026-12-19 to span hosting services and languages: one or two shows per host from Apple's top charts in eight countries, plus long-running and self-hosted feeds. Only addresses are stored here; the feeds themselves are downloaded on demand into fixtures/feeds/live/, which git ignores.",
+  "feeds": [
+    {
+      "feedUrl": "https://feeds.megaphone.fm/GLT4787413333",
+      "name": "The Rest Is History",
+      "source": "Apple top charts (USA)"
+    },
+    {
+      "feedUrl": "https://feeds.megaphone.fm/ASEMS4278037250",
+      "name": "Shameless",
+      "source": "Apple top charts (USA)"
+    },
+    {
+      "feedUrl": "https://anchor.fm/s/44064584/podcast/rss",
+      "name": "Não Inviabilize",
+      "source": "Apple top charts (USA)"
+    },
+    {
+      "feedUrl": "https://anchor.fm/s/6cf4d5a0/podcast/rss",
+      "name": "Inteligência Ltda.",
+      "source": "Apple top charts (USA)"
+    },
+    {
+      "feedUrl": "https://feeds.simplecast.com/Sl5CSM3S",
+      "name": "The Daily",
+      "source": "Apple top charts (USA)"
+    },
+    {
+      "feedUrl": "https://www.omnycontent.com/d/playlist/3ea926be-9be7-482a-8ac3-a44f016e43d1/fb1f46f6-b3d6-4068-8ab5-a44f016e5066/7f09e143-5892-47cc-a7e2-a4e4015c8eee/podcast.rss",
+      "name": "Mamamia Out Loud",
+      "source": "Apple top charts (USA)"
+    },
+    {
+      "feedUrl": "https://www.omnycontent.com/d/playlist/820f09cf-2ace-4180-a92d-aa4c0008f5fb/6f53e955-113c-412f-9b8e-b39e016ea999/e800ac8c-7114-4b38-8d45-b39e016eadb5/podcast.rss",
+      "name": "Life Uncut",
+      "source": "Apple top charts (USA)"
+    },
+    {
+      "feedUrl": "https://feeds.acast.com/public/shows/679acff465f74095106abfaa",
+      "name": "Casefile True Crime",
+      "source": "Apple top charts (USA)"
+    },
+    {
+      "feedUrl": "https://ronzheimer.podigee.io/feed/mp3",
+      "name": "RONZHEIMER.",
+      "source": "Apple top charts (USA)"
+    },
+    {
+      "feedUrl": "https://feeds.audiomeans.fr/feed/d7c6111b-04c1-46bc-b74c-d941a90d37fb.xml",
+      "name": "Les Grosses Têtes",
+      "source": "Apple top charts (USA)"
+    },
+    {
+      "feedUrl": "https://www.spreaker.com/show/5659715/episodes/feed",
+      "name": "Petit Journal",
+      "source": "Apple top charts (USA)"
+    },
+    {
+      "feedUrl": "https://www.abc.net.au/feeds/7711104/podcast.xml",
+      "name": "Conversations",
+      "source": "Apple top charts (USA)"
+    },
+    {
+      "feedUrl": "https://podcasts.files.bbci.co.uk/p07h19zz.rss",
+      "name": "Americast",
+      "source": "Apple top charts (USA)"
+    },
+    {
+      "feedUrl": "https://audioboom.com/channels/2399216.rss",
+      "name": "No Such Thing As A Fish",
+      "source": "Apple top charts (USA)"
+    },
+    {
+      "feedUrl": "https://www.theguardian.com/australia-news/series/full-story/podcast.xml",
+      "name": "Full Story",
+      "source": "Apple top charts (USA)"
+    },
+    {
+      "feedUrl": "https://api.octopus.saooti.com/rss/playlist/500.rss",
+      "name": "C dans l'air",
+      "source": "Apple top charts (USA)"
+    },
+    {
+      "feedUrl": "https://feeds.captivate.fm/the-news-agents/",
+      "name": "The News Agents",
+      "source": "Apple top charts (USA)"
+    },
+    {
+      "feedUrl": "https://feeds.transistor.fm/daybreak-3e66db67-ddb3-4cd3-9ba9-460bd586dcbb",
+      "name": "Daybreak",
+      "source": "Apple top charts (USA)"
+    },
+    {
+      "feedUrl": "https://www.nhk.or.jp/s-media/news/podcast/list/v1/all.xml",
+      "name": "NHKラジオニュース",
+      "source": "Apple top charts (USA)"
+    },
+    {
+      "feedUrl": "https://rss2.flightcast.com/xmsftuzjjykcmqwolaqn6mdn",
+      "name": "The Diary Of A CEO with Steven Bartlett",
+      "source": "Apple top charts (USA)"
+    },
+    {
+      "feedUrl": "https://rss.amperwave.net/v2/feed/audacynetwork/496099a4061493caac75b71a6c26b8fb",
+      "name": "48 Hours",
+      "source": "Apple top charts (USA)"
+    },
+    {
+      "feedUrl": "https://www1.wdr.de/mediathek/audio/wdr/0630bywdraktuell/0630bywdraktuell-100.podcast",
+      "name": "0630 - der News-Podcast",
+      "source": "Apple top charts (USA)"
+    },
+    {
+      "feedUrl": "https://feed.podbean.com/theprint/feed.xml",
+      "name": "ThePrint",
+      "source": "Apple top charts (USA)"
+    },
+    {
+      "feedUrl": "https://feeds.npr.org/510318/podcast.xml",
+      "name": "Up First from NPR",
+      "source": "Apple top charts (USA)"
+    },
+    {
+      "feedUrl": "https://rss.art19.com/armchair-expert",
+      "name": "Armchair Expert with Dax Shepard",
+      "source": "Apple top charts (USA)"
+    },
+    {
+      "feedUrl": "https://feeds.fireside.fm/bibleinayear/rss",
+      "name": "The Bible in a Year (with Fr. Mike Schmitz)",
+      "source": "Apple top charts (USA)"
+    },
+    {
+      "feedUrl": "https://www.tagesschau.de/multimedia/podcasts/11km/index~podcast.xml",
+      "name": "11KM: der tagesschau-Podcast",
+      "source": "Apple top charts (USA)"
+    },
+    {
+      "feedUrl": "https://api.robotstart.jp/api/v1/feeds/35d00481/get-feeds/podcast",
+      "name": "ゆる言語学ラジオ",
+      "source": "Apple top charts (USA)"
+    },
+    {
+      "feedUrl": "https://feeds.feedburner.com/dancarlin/history?format=xml",
+      "name": "Dan Carlin's Hardcore History",
+      "source": "long-running or self-hosted"
+    },
+    {
+      "feedUrl": "https://lexfridman.com/feed/podcast/",
+      "name": "Lex Fridman Podcast",
+      "source": "long-running or self-hosted"
+    },
+    {
+      "feedUrl": "https://feeds.podcastindex.org/pc20.xml",
+      "name": "Podcasting 2.0",
+      "source": "long-running or self-hosted"
+    },
+    {
+      "feedUrl": "https://rss.buzzsprout.com/1538779.rss",
+      "name": "Podnews Weekly Review",
+      "source": "long-running or self-hosted"
+    },
+    {
+      "feedUrl": "https://podcast.darknetdiaries.com",
+      "name": "Darknet Diaries",
+      "source": "long-running or self-hosted"
+    },
+    {
+      "feedUrl": "https://feeds.simplecast.com/BqbsxVfO",
+      "name": "99% Invisible",
+      "source": "long-running or self-hosted"
+    },
+    {
+      "feedUrl": "https://daringfireball.net/thetalkshow/rss",
+      "name": "The Talk Show With John Gruber",
+      "source": "long-running or self-hosted"
+    },
+    {
+      "feedUrl": "https://atp.fm/rss",
+      "name": "Accidental Tech Podcast",
+      "source": "long-running or self-hosted"
+    },
+    {
+      "feedUrl": "https://feeds.acast.com/public/shows/62a222737c02140013aa4c03",
+      "name": "WTF with Marc Maron",
+      "source": "long-running or self-hosted"
+    }
+  ]
+}

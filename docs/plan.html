@@ -875,7 +875,7 @@ figure svg .dg-quiet { fill: var(--muted); }
       <ul>
         <li><strong>Feeds.</strong> Each device refreshes feeds itself with conditional requests, a per-host concurrency limit, and back-off for failing feeds. Parsers cover RSS 2.0, the iTunes namespace and the podcast namespace. A permanent redirect updates the stored URL, and the change syncs through Drive.</li>
         <li><strong>Refresh timing.</strong> One setting per device: every 15 or 30 minutes, every 1, 2, 5 or 12 hours, or manual only. The default is every 5 hours. Fifteen minutes is the <a href="https://developer.android.com/develop/background-work/background-tasks/persistent/getting-started/define-work">shortest period</a> Android’s WorkManager allows. Refresh also runs when the app opens. Manual refresh is always there: pull to refresh on the phone, a Refresh command with ⌘R on the Mac. It syncs with Drive first, then checks every feed. Settings shows when the last refresh ran.</li>
-        <li><strong>Parity.</strong> The Swift and Kotlin parsers run against the same corpus of real feeds and must produce the same normalised output. This replaces a shared code library.</li>
+        <li><strong>Parity.</strong> The Swift and Kotlin parsers run against the same feed corpus and must produce the same normalised output. This replaces a shared code library. The corpus is synthetic: invented shows that copy what a survey of 37 real feeds does. Real feeds are checked as well, by a live check that downloads them on demand, so no publisher’s text is committed to the public repository.</li>
         <li><strong>Discovery.</strong> A <code>PodcastDirectory</code> interface, with an iTunes Search implementation first and Podcast Index second. A pasted Spotify or Apple Podcasts link resolves to the show’s feed for confirmation.</li>
         <li><strong>Playback.</strong> Both sides start with the platform player: speed, skips, chapters, sleep timer. Trim silence and voice boost arrive in phase 3. Media3 has a silence-skipping processor built in. The Mac needs a custom audio-processing stage, the largest piece of engine work in the plan.</li>
       </ul>
@@ -895,7 +895,7 @@ figure svg .dg-quiet { fill: var(--muted); }
 │   ├── apple/            # Xcode project; SonicKit Swift package (domain, feeds, sync, player)
 │   └── android/          # Gradle project; :app, :core:*, :feature:* modules
 ├── schema/               # JSON Schemas for the Drive files + fixtures (the contract)
-├── fixtures/feeds/       # Real-world feed corpus + expected normalised output
+├── fixtures/feeds/       # Synthetic feed corpus + expected output; list for the live check
 ├── tools/                # uv-managed Python: Spotify import, OPML convert, validation
 ├── docs/                 # plan.html
 └── .github/workflows/    # CI per area, path-filtered</code></pre>
@@ -1496,14 +1496,14 @@ figure svg .dg-quiet { fill: var(--muted); }
         <li>Confirm the decisions above, and the screens in Screens and design.</li>
         <li class="done">Add <code>schema/</code> for the Drive files, with fixtures: valid, invalid, newer version, unknown fields.</li>
         <li class="done">Add merge fixtures: both sides changed, removal markers, crossed uploads.</li>
-        <li>Add <code>fixtures/feeds/</code> with about 30 real feeds and their expected output.</li>
+        <li class="done">Add <code>fixtures/feeds/</code>: synthetic feeds that copy what a survey of 37 real feeds does, with their expected output, and a live check that reads the real feeds on demand without committing them.</li>
         <li>Scaffold both app projects with lint, formatting, logging and a first test.</li>
         <li class="done">Build <code>tools/spotify-import</code>. It reads followed shows from the Spotify Web API, matches each to an RSS feed, writes an OPML file that either app imports, and lists what could not be matched. Spotify offers no OPML export, so this is the migration path.</li>
         <li class="done">The same tool reads the episodes saved in Spotify, through its <a href="https://developer.spotify.com/documentation/web-api/reference/get-users-saved-episodes">saved episodes endpoint</a>. It matches each one to an episode in its show’s feed by title and date, and writes them as one new playlist, named with the source and date, for example “Spotify, 19 Dec 2026”. Either app imports that file. Running the import again makes another playlist and leaves the earlier ones alone. Episodes from Spotify-only shows, and old episodes that have dropped out of their feed, cannot be matched and are listed.</li>
         <li>Drive sign-in check. Create the Google Cloud project as the Personal type, with an OAuth client for each app. Prove on the Mac and on the real phone that sign-in lasts beyond 7 days and that both apps see the same folder.</li>
         <li>Set up CI: schema and tools on Linux, Android build and unit tests on Linux, Swift package tests on a macOS runner.</li>
       </ul>
-      <p><strong>Progress, 19 December 2026:</strong> the Android project is scaffolded, and CI covers the contract, the tools and the Android app on Linux. The Mac project and its macOS CI wait for a session on the Mac with Xcode. The feed corpus, the Drive sign-in check and running the import on the real Spotify library are still to do.</p>
+      <p><strong>Progress, 19 December 2026:</strong> the Android project is scaffolded, and CI covers the contract, the tools and the Android app on Linux. The feed corpus is done: 27 synthetic cases with their expected output, and a live check that read all 37 surveyed feeds (29,161 items) without a failure. The Mac project and its macOS CI wait for a session on the Mac with Xcode. The Drive sign-in check and running the import on the real Spotify library are still to do.</p>
       <p class="gate"><strong>Done when:</strong> CI is green, the Spotify import has produced the real subscription list and saved episodes, and Drive sign-in is proven on both devices.</p>
       <h3 id="phase-1-android-mvp-l">Phase 1: Android MVP (L)</h3>
       <ul>
@@ -1585,7 +1585,7 @@ figure svg .dg-quiet { fill: var(--muted); }
             <tr>
               <td>Feed parsing</td>
               <td>Real-world feeds, odd dates, missing GUIDs, encodings, huge feeds</td>
-              <td>Shared corpus with expected output, run on both platforms</td>
+              <td>Synthetic corpus with expected output, run on both platforms; a live check against 37 real feeds</td>
             </tr>
             <tr>
               <td>Drive sync</td>

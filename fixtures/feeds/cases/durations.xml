@@ -1,0 +1,167 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- One item per itunes:duration form. Expected seconds are in the comment before each item. -->
+<rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd">
+  <channel>
+    <title>Stopwatch Test</title>
+    <!-- whole seconds (10,256 surveyed items): 2389 -->
+    <item>
+      <title>duration: seconds</title>
+      <guid>duration-seconds</guid>
+      <enclosure url="https://media.example.com/durations/seconds.mp3" type="audio/mpeg" length="1000"/>
+      <itunes:duration>2389</itunes:duration>
+    </item>
+    <!-- HH:MM:SS (8,826 items): 2614 -->
+    <item>
+      <title>duration: hms</title>
+      <guid>duration-hms</guid>
+      <enclosure url="https://media.example.com/durations/hms.mp3" type="audio/mpeg" length="1000"/>
+      <itunes:duration>00:43:34</itunes:duration>
+    </item>
+    <!-- H:MM:SS (3,978 items): 3723 -->
+    <item>
+      <title>duration: h-single-digit</title>
+      <guid>duration-h-single-digit</guid>
+      <enclosure url="https://media.example.com/durations/h-single-digit.mp3" type="audio/mpeg" length="1000"/>
+      <itunes:duration>1:02:03</itunes:duration>
+    </item>
+    <!-- MM:SS (4,055 items): 2614 -->
+    <item>
+      <title>duration: ms</title>
+      <guid>duration-ms</guid>
+      <enclosure url="https://media.example.com/durations/ms.mp3" type="audio/mpeg" length="1000"/>
+      <itunes:duration>43:34</itunes:duration>
+    </item>
+    <!-- minutes past 99 in MM:SS (8 items): 7507 -->
+    <item>
+      <title>duration: ms-over-99-minutes</title>
+      <guid>duration-ms-over-99-minutes</guid>
+      <enclosure url="https://media.example.com/durations/ms-over-99-minutes.mp3" type="audio/mpeg" length="1000"/>
+      <itunes:duration>125:07</itunes:duration>
+    </item>
+    <!-- M:SS: 307 -->
+    <item>
+      <title>duration: m-single-digit</title>
+      <guid>duration-m-single-digit</guid>
+      <enclosure url="https://media.example.com/durations/m-single-digit.mp3" type="audio/mpeg" length="1000"/>
+      <itunes:duration>5:07</itunes:duration>
+    </item>
+    <!-- two-digit seconds (45 items): 45 -->
+    <item>
+      <title>duration: short-seconds</title>
+      <guid>duration-short-seconds</guid>
+      <enclosure url="https://media.example.com/durations/short-seconds.mp3" type="audio/mpeg" length="1000"/>
+      <itunes:duration>45</itunes:duration>
+    </item>
+    <!-- a fraction is dropped, not rounded: 2389 -->
+    <item>
+      <title>duration: fraction</title>
+      <guid>duration-fraction</guid>
+      <enclosure url="https://media.example.com/durations/fraction.mp3" type="audio/mpeg" length="1000"/>
+      <itunes:duration>2389.75</itunes:duration>
+    </item>
+    <!-- a fraction on the seconds part: 2389 -->
+    <item>
+      <title>duration: hms-fraction</title>
+      <guid>duration-hms-fraction</guid>
+      <enclosure url="https://media.example.com/durations/hms-fraction.mp3" type="audio/mpeg" length="1000"/>
+      <itunes:duration>0:39:49.5</itunes:duration>
+    </item>
+    <!-- one-digit minutes and seconds: 3723 -->
+    <item>
+      <title>duration: single-digit-parts</title>
+      <guid>duration-single-digit-parts</guid>
+      <enclosure url="https://media.example.com/durations/single-digit-parts.mp3" type="audio/mpeg" length="1000"/>
+      <itunes:duration>1:2:3</itunes:duration>
+    </item>
+    <!-- whitespace around the value: 2389 -->
+    <item>
+      <title>duration: padded</title>
+      <guid>duration-padded</guid>
+      <enclosure url="https://media.example.com/durations/padded.mp3" type="audio/mpeg" length="1000"/>
+      <itunes:duration>  2389  </itunes:duration>
+    </item>
+    <!-- seconds part above 59: unknown (null) -->
+    <item>
+      <title>duration: seconds-over-59</title>
+      <guid>duration-seconds-over-59</guid>
+      <enclosure url="https://media.example.com/durations/seconds-over-59.mp3" type="audio/mpeg" length="1000"/>
+      <itunes:duration>1:75</itunes:duration>
+    </item>
+    <!-- minutes part above 59 in H:MM:SS: unknown (null) -->
+    <item>
+      <title>duration: minutes-over-59</title>
+      <guid>duration-minutes-over-59</guid>
+      <enclosure url="https://media.example.com/durations/minutes-over-59.mp3" type="audio/mpeg" length="1000"/>
+      <itunes:duration>1:60:00</itunes:duration>
+    </item>
+    <!-- zero means unknown: unknown (null) -->
+    <item>
+      <title>duration: zero</title>
+      <guid>duration-zero</guid>
+      <enclosure url="https://media.example.com/durations/zero.mp3" type="audio/mpeg" length="1000"/>
+      <itunes:duration>0</itunes:duration>
+    </item>
+    <!-- zero means unknown: unknown (null) -->
+    <item>
+      <title>duration: zero-hms</title>
+      <guid>duration-zero-hms</guid>
+      <enclosure url="https://media.example.com/durations/zero-hms.mp3" type="audio/mpeg" length="1000"/>
+      <itunes:duration>00:00:00</itunes:duration>
+    </item>
+    <!-- more than 2^31 - 1 seconds: unknown (null) -->
+    <item>
+      <title>duration: too-large</title>
+      <guid>duration-too-large</guid>
+      <enclosure url="https://media.example.com/durations/too-large.mp3" type="audio/mpeg" length="1000"/>
+      <itunes:duration>99999999999</itunes:duration>
+    </item>
+    <!-- ISO 8601 durations are not read: unknown (null) -->
+    <item>
+      <title>duration: iso-8601</title>
+      <guid>duration-iso-8601</guid>
+      <enclosure url="https://media.example.com/durations/iso-8601.mp3" type="audio/mpeg" length="1000"/>
+      <itunes:duration>PT43M34S</itunes:duration>
+    </item>
+    <!-- not a duration: unknown (null) -->
+    <item>
+      <title>duration: words</title>
+      <guid>duration-words</guid>
+      <enclosure url="https://media.example.com/durations/words.mp3" type="audio/mpeg" length="1000"/>
+      <itunes:duration>43 minutes</itunes:duration>
+    </item>
+    <!-- not a duration: unknown (null) -->
+    <item>
+      <title>duration: negative</title>
+      <guid>duration-negative</guid>
+      <enclosure url="https://media.example.com/durations/negative.mp3" type="audio/mpeg" length="1000"/>
+      <itunes:duration>-30</itunes:duration>
+    </item>
+    <!-- days are not a part: unknown (null) -->
+    <item>
+      <title>duration: four-parts</title>
+      <guid>duration-four-parts</guid>
+      <enclosure url="https://media.example.com/durations/four-parts.mp3" type="audio/mpeg" length="1000"/>
+      <itunes:duration>1:00:00:00</itunes:duration>
+    </item>
+    <!-- empty: unknown (null) -->
+    <item>
+      <title>duration: empty</title>
+      <guid>duration-empty</guid>
+      <enclosure url="https://media.example.com/durations/empty.mp3" type="audio/mpeg" length="1000"/>
+      <itunes:duration></itunes:duration>
+    </item>
+    <!-- digits are ASCII only (Python and Swift regexes match other digits by default): unknown (null) -->
+    <item>
+      <title>duration: arabic-indic-digits</title>
+      <guid>duration-arabic-indic-digits</guid>
+      <enclosure url="https://media.example.com/durations/arabic-indic-digits.mp3" type="audio/mpeg" length="1000"/>
+      <itunes:duration>٤٥:٠٠</itunes:duration>
+    </item>
+    <!-- no itunes:duration at all (14 surveyed items): null -->
+    <item>
+      <title>duration: missing</title>
+      <guid>duration-missing</guid>
+      <enclosure url="https://media.example.com/durations/missing.mp3" type="audio/mpeg" length="1000"/>
+    </item>
+  </channel>
+</rss>

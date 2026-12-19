@@ -1,0 +1,39 @@
+{
+  "feed": {
+    "author": null,
+    "description": null,
+    "explicit": null,
+    "id": "52df7d0b-3a11-55d9-9023-b00c4c593b2b",
+    "imageUrl": null,
+    "language": null,
+    "link": null,
+    "newFeedUrl": null,
+    "podcastGuid": null,
+    "title": "Sans déclaration",
+    "type": null
+  },
+  "items": [
+    {
+      "chaptersUrl": null,
+      "description": null,
+      "durationSec": null,
+      "enclosure": {
+        "length": 1000,
+        "type": "audio/mpeg",
+        "url": "https://media.example.com/enc-test/1.mp3"
+      },
+      "episode": null,
+      "episodeType": null,
+      "explicit": null,
+      "guid": "enc-1",
+      "imageUrl": null,
+      "key": "enc-1",
+      "link": null,
+      "publishedAt": null,
+      "season": null,
+      "title": "Grüße aus Köln",
+      "transcripts": []
+    }
+  ],
+  "skipped": []
+}

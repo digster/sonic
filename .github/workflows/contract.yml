@@ -1,16 +1,19 @@
-# The Drive file contract (schema/) and the Python tools (tools/), on Linux.
-# The tools' tests run the reference implementation against every fixture in schema/.
+# The Drive file contract (schema/), the feed corpus (fixtures/feeds/) and the Python
+# tools (tools/), on Linux. The tools' tests run the reference implementations against
+# every fixture in schema/ and every case in fixtures/feeds/.
 name: Contract and tools
 
 on:
   push:
     paths:
       - "schema/**"
+      - "fixtures/**"
       - "tools/**"
       - ".github/workflows/contract.yml"
   pull_request:
     paths:
       - "schema/**"
+      - "fixtures/**"
       - "tools/**"
       - ".github/workflows/contract.yml"
 

@@ -1,0 +1,182 @@
+{
+  "feed": {
+    "author": null,
+    "description": null,
+    "explicit": null,
+    "id": "27193b20-5558-5e8d-b68e-cbda39293fbe",
+    "imageUrl": null,
+    "language": null,
+    "link": null,
+    "newFeedUrl": null,
+    "podcastGuid": null,
+    "title": "Key Test",
+    "type": null
+  },
+  "items": [
+    {
+      "chaptersUrl": null,
+      "description": null,
+      "durationSec": null,
+      "enclosure": {
+        "length": 1000,
+        "type": "audio/mpeg",
+        "url": "https://media.example.com/keys/1.mp3"
+      },
+      "episode": null,
+      "episodeType": null,
+      "explicit": null,
+      "guid": "ep-1",
+      "imageUrl": null,
+      "key": "ep-1",
+      "link": null,
+      "publishedAt": null,
+      "season": null,
+      "title": "guid",
+      "transcripts": []
+    },
+    {
+      "chaptersUrl": null,
+      "description": null,
+      "durationSec": null,
+      "enclosure": {
+        "length": 1000,
+        "type": "audio/mpeg",
+        "url": "https://media.example.com/keys/2.mp3"
+      },
+      "episode": null,
+      "episodeType": null,
+      "explicit": null,
+      "guid": "ep-2",
+      "imageUrl": null,
+      "key": "ep-2",
+      "link": null,
+      "publishedAt": null,
+      "season": null,
+      "title": "padded guid",
+      "transcripts": []
+    },
+    {
+      "chaptersUrl": null,
+      "description": null,
+      "durationSec": null,
+      "enclosure": {
+        "length": 1000,
+        "type": "audio/mpeg",
+        "url": "https://media.example.com/keys/3.mp3"
+      },
+      "episode": null,
+      "episodeType": null,
+      "explicit": null,
+      "guid": "https://keys.example.com/episodes/3",
+      "imageUrl": null,
+      "key": "https://keys.example.com/episodes/3",
+      "link": null,
+      "publishedAt": null,
+      "season": null,
+      "title": "permalink guid",
+      "transcripts": []
+    },
+    {
+      "chaptersUrl": null,
+      "description": null,
+      "durationSec": null,
+      "enclosure": {
+        "length": 1000,
+        "type": "audio/mpeg",
+        "url": "https://media.example.com/keys/4.mp3"
+      },
+      "episode": null,
+      "episodeType": null,
+      "explicit": null,
+      "guid": null,
+      "imageUrl": null,
+      "key": "https://media.example.com/keys/4.mp3",
+      "link": null,
+      "publishedAt": null,
+      "season": null,
+      "title": "no guid",
+      "transcripts": []
+    },
+    {
+      "chaptersUrl": null,
+      "description": null,
+      "durationSec": null,
+      "enclosure": {
+        "length": 1000,
+        "type": "audio/mpeg",
+        "url": "https://media.example.com/keys/5.mp3"
+      },
+      "episode": null,
+      "episodeType": null,
+      "explicit": null,
+      "guid": null,
+      "imageUrl": null,
+      "key": "https://media.example.com/keys/5.mp3",
+      "link": null,
+      "publishedAt": null,
+      "season": null,
+      "title": "empty guid",
+      "transcripts": []
+    },
+    {
+      "chaptersUrl": null,
+      "description": null,
+      "durationSec": null,
+      "enclosure": {
+        "length": 1000,
+        "type": "audio/mpeg",
+        "url": "https://media.example.com/keys/6.mp3"
+      },
+      "episode": null,
+      "episodeType": null,
+      "explicit": null,
+      "guid": "EP-1",
+      "imageUrl": null,
+      "key": "EP-1",
+      "link": null,
+      "publishedAt": null,
+      "season": null,
+      "title": "guid differs only in case",
+      "transcripts": []
+    },
+    {
+      "chaptersUrl": null,
+      "description": null,
+      "durationSec": null,
+      "enclosure": {
+        "length": 1000,
+        "type": "audio/mpeg",
+        "url": "https://media.example.com/keys/1.mp3"
+      },
+      "episode": null,
+      "episodeType": null,
+      "explicit": null,
+      "guid": "ep-11",
+      "imageUrl": null,
+      "key": "ep-11",
+      "link": null,
+      "publishedAt": null,
+      "season": null,
+      "title": "guid beside a used enclosure",
+      "transcripts": []
+    }
+  ],
+  "skipped": [
+    {
+      "index": 6,
+      "reason": "no-key"
+    },
+    {
+      "index": 7,
+      "reason": "no-key"
+    },
+    {
+      "index": 8,
+      "reason": "duplicate-key"
+    },
+    {
+      "index": 9,
+      "reason": "duplicate-key"
+    }
+  ]
+}

@@ -1,27 +1,23 @@
-"""A small RSS reader: just enough of a feed to match saved episodes.
+"""Fetching feeds for the Spotify import, read with the reference feed reader.
 
-The apps have their own full parsers, tested against ``fixtures/feeds``. This
-one reads only the show's ``podcast:guid`` and title and, for each item, its
-guid, title, date, enclosure and duration. XML is parsed with ``defusedxml``
-because feeds come from the open internet.
+The import needs only a little of each feed: the show's title and id, and for
+each item its key, title, date, enclosure and duration. Reading goes through
+``sonic_tools.feeds.reader``, the same rules the apps are held to, so an
+episode matched here has the key the apps will give it.
 """
 
 from __future__ import annotations
 
 import logging
-import re
 from dataclasses import dataclass
-from datetime import UTC, datetime
-from email.utils import parsedate_to_datetime
-from xml.etree.ElementTree import Element
+from datetime import datetime
 
 import httpx
-from defusedxml import ElementTree
+
+from sonic_tools.feeds import values
+from sonic_tools.feeds.reader import FeedReadError, read_feed
 
 log = logging.getLogger(__name__)
-
-ITUNES_NS = "http://www.itunes.com/dtds/podcast-1.0.dtd"
-PODCAST_NS = "https://podcastindex.org/namespace/1.0"
 
 
 class FeedError(RuntimeError):
@@ -30,6 +26,7 @@ class FeedError(RuntimeError):
 
 @dataclass(frozen=True)
 class FeedItem:
+    #: The contract's episode key: the guid, or the enclosure URL without one.
     guid: str
     title: str
     published: datetime | None
@@ -45,68 +42,36 @@ class Feed:
     items: list[FeedItem]
 
 
-def _text(element: Element | None) -> str:
-    return (element.text or "").strip() if element is not None else ""
-
-
 def parse_duration(value: str) -> int | None:
-    """``itunes:duration`` as whole seconds: ``3600``, ``59:59`` or ``1:02:03``."""
-    value = value.strip()
-    if not value:
-        return None
-    if re.fullmatch(r"\d+(\.\d+)?", value):
-        return int(float(value))
-    if re.fullmatch(r"\d+(:\d{1,2}){1,2}", value):
-        seconds = 0
-        for part in value.split(":"):
-            seconds = seconds * 60 + int(part)
-        return seconds
-    return None
+    """``itunes:duration`` in whole seconds (the reference reader's rule)."""
+    return values.duration_seconds(value)
 
 
 def parse_date(value: str) -> datetime | None:
-    """An RSS ``pubDate`` (RFC 2822) as an aware UTC datetime, or ``None``."""
-    if not value:
-        return None
-    try:
-        parsed = parsedate_to_datetime(value)
-    except (TypeError, ValueError):
-        return None
-    if parsed.tzinfo is None:  # RFC 2822 "-0000" means UTC with unknown origin
-        parsed = parsed.replace(tzinfo=UTC)
-    return parsed.astimezone(UTC)
-
-
-def _item(element: Element) -> FeedItem | None:
-    enclosure = element.find("enclosure")
-    enclosure_url = enclosure.get("url", "").strip() if enclosure is not None else ""
-    # The contract's episode key: the guid, or the enclosure URL without one.
-    guid = _text(element.find("guid")) or enclosure_url
-    if not guid:
-        return None
-    return FeedItem(
-        guid=guid,
-        title=_text(element.find("title")),
-        published=parse_date(_text(element.find("pubDate"))),
-        enclosure_url=enclosure_url or None,
-        duration_sec=parse_duration(_text(element.find(f"{{{ITUNES_NS}}}duration"))),
-    )
+    """A ``pubDate`` as an aware UTC datetime (the reference reader's rule)."""
+    return values.feed_date(value)
 
 
 def parse_feed(url: str, data: bytes) -> Feed:
+    """Read a feed downloaded from ``url``; raises ``FeedError`` if it is not one."""
     try:
-        root = ElementTree.fromstring(data)
-    except ElementTree.ParseError as error:
-        raise FeedError(f"{url}: not well-formed XML ({error})") from error
-    channel = root.find("channel")
-    if channel is None:
-        raise FeedError(f"{url}: no <channel>; not an RSS feed")
-    items = [item for e in channel.findall("item") if (item := _item(e)) is not None]
+        feed = read_feed(data, url)
+    except FeedReadError as error:
+        raise FeedError(f"{url}: {error}") from error
     return Feed(
         url=url,
-        title=_text(channel.find("title")),
-        podcast_guid=_text(channel.find(f"{{{PODCAST_NS}}}guid")) or None,
-        items=items,
+        title=feed.title or "",
+        podcast_guid=feed.podcast_guid,
+        items=[
+            FeedItem(
+                guid=item.key,
+                title=item.title or "",
+                published=item.published_at,
+                enclosure_url=item.enclosure.url if item.enclosure else None,
+                duration_sec=item.duration_sec,
+            )
+            for item in feed.items
+        ],
     )
 
 

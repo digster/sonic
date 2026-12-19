@@ -23,6 +23,22 @@ Things that cost time once. Read before working in the area.
   then removed, correctly trips the empty-library guard. The fixture was wrong,
   not the code, and generating expectations from the code would have hidden it.
 
+## Feed reading
+
+- **`\d` means different things on each platform.** Python's `re` matches any
+  Unicode digit (`١٢` reads as 12), Kotlin's `Regex` only 0-9, Swift's regex
+  engines both. Every shared grammar is ASCII-only: `re.ASCII` in Python,
+  `[0-9]` spelled out elsewhere. A test caught this in the reference reader.
+- **Real feeds hide the channel's real title and link.** 30 of 37 surveyed
+  feeds have an `<image><title>` and 16 put `atom:link` before `<link>`: read
+  only direct children of `channel`, matched by namespace URI.
+- **Pull parsers lose text.** Android's `XmlPullParser.nextText()` throws on a
+  child element, and SAX-style parsers hand text over in pieces. A title's
+  text is all character data inside the element, concatenated.
+- **Use the reference reader in tools too.** The Spotify import had its own
+  small reader; it now goes through `sonic_tools.feeds.reader`, so the keys it
+  writes are the keys the apps will compute.
+
 ## Android build (AGP 9)
 
 - AGP 9 has **built-in Kotlin**: do not apply `org.jetbrains.kotlin.android`.

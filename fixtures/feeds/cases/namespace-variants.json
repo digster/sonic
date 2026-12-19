@@ -1,0 +1,39 @@
+{
+  "feed": {
+    "author": "Namespace Fans",
+    "description": null,
+    "explicit": null,
+    "id": "0b7a2c1e-4d3f-5e6a-8b9c-1d2e3f4a5b6c",
+    "imageUrl": "https://cdn.example.com/prefix/cover.jpg",
+    "language": null,
+    "link": null,
+    "newFeedUrl": null,
+    "podcastGuid": "0b7a2c1e-4d3f-5e6a-8b9c-1d2e3f4a5b6c",
+    "title": "Prefix Free",
+    "type": "serial"
+  },
+  "items": [
+    {
+      "chaptersUrl": "https://media.example.com/prefix/1.json",
+      "description": "<p>Found through the content namespace.</p>",
+      "durationSec": 720,
+      "enclosure": {
+        "length": 2000000,
+        "type": "audio/x-m4a",
+        "url": "https://media.example.com/prefix/1.m4a"
+      },
+      "episode": 1,
+      "episodeType": null,
+      "explicit": null,
+      "guid": "prefix-1",
+      "imageUrl": null,
+      "key": "prefix-1",
+      "link": null,
+      "publishedAt": "2026-12-02T08:00:00.000Z",
+      "season": null,
+      "title": "Part one",
+      "transcripts": []
+    }
+  ],
+  "skipped": []
+}

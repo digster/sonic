@@ -62,3 +62,7 @@
 ## 2026-12-19
 
 - start working on the plan.
+
+- (Asked to explain the feed-corpus question in simple language; answered in chat.)
+
+- Let's go with your recommendation. (Synthetic feeds in the repository, modelled on the quirks of about 30 real feeds, plus a live check that downloads real feeds without committing them.)

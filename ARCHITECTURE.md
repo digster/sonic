@@ -46,6 +46,28 @@ Fixtures: `schema/fixtures/files` (with `manifest.json`), `canonical`,
 `merge` and `ids`. Each manifest lists every case, and a test asserts that no
 fixture file is missing from it.
 
+## The feed corpus (`fixtures/feeds/`)
+
+The second contract between the apps: what reading a feed produces.
+`fixtures/feeds/README.md` states the rules; `cases/` holds 27 synthetic feeds
+with their expected normalised output, listed in `cases/manifest.json`, and
+`normalised.schema.json` gives the output's shape. Points that differ from
+common practice:
+
+- **Synthetic, not copied.** The repository is public, so no real feed (whose
+  show notes are the publishers' text) is committed. Each case copies the
+  shape of something real feeds do, from a survey of 37 real feeds recorded in
+  the README. Real feeds are checked by the **live check**, which downloads
+  them on demand into the git-ignored `fixtures/feeds/live/`, in the same
+  manifest format, so an app's parser test can run over them locally.
+- **Small exact grammars.** Dates, durations, numbers and flags each have a
+  closed grammar; anything outside it is `null`, never a guess. All grammars
+  are ASCII-only.
+- **Elements by namespace URI and direct child only**, first one wins; an
+  element's text is all character data inside it.
+- The item key is the Drive contract's `episodeGuid`, and the show id is the
+  contract's show id, so a parsed feed maps straight onto synced records.
+
 ## Tools (`tools/`)
 
 A uv-managed package, `sonic-tools` (Python 3.13), one CLI with subcommands.
@@ -58,7 +80,8 @@ A uv-managed package, `sonic-tools` (Python 3.13), one CLI with subcommands.
 | `validate.py` | The four reading layers; returns valid / invalid (with layer) / newer |
 | `merge.py` | The reference merge, first-connect mode and the empty-library guard |
 | `ids.py` | Show ids: podcast:guid, or UUIDv5 of the feed URL |
-| `spotify_import/` | `auth` (PKCE, loopback), `spotify` (paged API client), `directory` (iTunes Search, throttled), `feeds` (small RSS reader on defusedxml), `matching` (pure matching rules), `run` (orchestration), `output` (OPML, playlist file, report) |
+| `feeds/` | The reference feed reader: `values` (the date, duration, number, flag and URL grammars), `reader` (bytes to the normalised feed), `live` (the live check), `cli` (`feeds read`, `feeds live`) |
+| `spotify_import/` | `auth` (PKCE, loopback), `spotify` (paged API client), `directory` (iTunes Search, throttled), `feeds` (fetching, then the reference reader, so matched episodes get the apps' keys), `matching` (pure matching rules), `run` (orchestration), `output` (OPML, playlist file, report) |
 | `cli.py` | Argument parsing and logging setup; subcommands may live in their own module and register themselves (`spotify_import/cli.py`) |
 
 Conventions: network access is passed in (an `httpx.Client`, a fetch
@@ -110,7 +133,7 @@ assembleDebug assembleRelease`; `./gradlew spotlessApply` to format. In AGP 9
 
 | Workflow | Runs when | Does |
 | --- | --- | --- |
-| `contract.yml` | `schema/` or `tools/` change | ruff format and lint, pytest (every fixture), CLI validation of the valid fixtures |
+| `contract.yml` | `schema/`, `fixtures/` or `tools/` change | ruff format and lint, pytest (every fixture and feed case), CLI validation of the valid fixtures |
 | `android.yml` | `apps/android/` or `schema/` change | spotlessCheck, test, lint, debug and unsigned release builds |
 
 The Mac workflow (Swift package tests on a macOS runner) arrives with

@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Flags and numbers as they appear in the wild. itunes:explicit was written false, no, yes,
+     true, No, clean and False across the 37 surveyed feeds. Expected values are in comments. -->
+<rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd">
+  <channel>
+    <title>Values Test</title>
+    <itunes:explicit>No</itunes:explicit>
+    <itunes:type> Serial </itunes:type>
+    <!-- explicit "yes": true; episodeType "Bonus": bonus; season "07": 7; episode "12": 12 -->
+    <item><guid>v1</guid><title>v1</title><itunes:explicit>yes</itunes:explicit>
+      <itunes:episodeType>Bonus</itunes:episodeType><itunes:season>07</itunes:season><itunes:episode>12</itunes:episode>
+      <enclosure url="https://media.example.com/values/1.mp3" type="audio/mpeg" length="1000"/></item>
+    <!-- explicit "True": true; episodeType "TRAILER": trailer; season "3a": null; episode "": null -->
+    <item><guid>v2</guid><title>v2</title><itunes:explicit>True</itunes:explicit>
+      <itunes:episodeType>TRAILER</itunes:episodeType><itunes:season>3a</itunes:season><itunes:episode></itunes:episode>
+      <enclosure url="https://media.example.com/values/2.mp3" type="audio/mpeg" length="1000"/></item>
+    <!-- explicit "explicit": true; episodeType "clip": null; episode above 2^31 - 1: null; season "-1": null -->
+    <item><guid>v3</guid><title>v3</title><itunes:explicit>explicit</itunes:explicit>
+      <itunes:episodeType>clip</itunes:episodeType><itunes:episode>99999999999</itunes:episode><itunes:season>-1</itunes:season>
+      <enclosure url="https://media.example.com/values/3.mp3" type="audio/mpeg" length="1000"/></item>
+    <!-- explicit "False": false; episodeType "full": full; season "0": 0 -->
+    <item><guid>v4</guid><title>v4</title><itunes:explicit>False</itunes:explicit>
+      <itunes:episodeType>full</itunes:episodeType><itunes:season>0</itunes:season>
+      <enclosure url="https://media.example.com/values/4.mp3" type="audio/mpeg" length="1000"/></item>
+    <!-- explicit "clean": false -->
+    <item><guid>v5</guid><title>v5</title><itunes:explicit>clean</itunes:explicit>
+      <enclosure url="https://media.example.com/values/5.mp3" type="audio/mpeg" length="1000"/></item>
+    <!-- explicit "no": false -->
+    <item><guid>v6</guid><title>v6</title><itunes:explicit> no </itunes:explicit>
+      <enclosure url="https://media.example.com/values/6.mp3" type="audio/mpeg" length="1000"/></item>
+    <!-- explicit "maybe": null; no episodeType: null -->
+    <item><guid>v7</guid><title>v7</title><itunes:explicit>maybe</itunes:explicit>
+      <enclosure url="https://media.example.com/values/7.mp3" type="audio/mpeg" length="1000"/></item>
+    <!-- digits are ASCII only: Arabic-Indic "١٢" is no episode number (null) -->
+    <item><guid>v8</guid><title>v8</title><itunes:episode>١٢</itunes:episode>
+      <enclosure url="https://media.example.com/values/8.mp3" type="audio/mpeg" length="1000"/></item>
+  </channel>
+</rss>
