@@ -21,7 +21,7 @@ Phase 0 (foundations) is under way; see the roadmap in the plan.
 | CI for the contract, tools and Android | Done: [.github/workflows](.github/workflows) |
 | Feed corpus for the parsers | Done: [fixtures/feeds](fixtures/feeds/README.md), synthetic cases plus a live check of 37 real feeds |
 | Mac project scaffold | Not started; needs Xcode on a Mac |
-| Drive sign-in check on both devices | Not started; needs the owner's Google Cloud project and phone |
+| Drive sign-in check on both devices | Waiting for the owner: the Google Cloud project ([steps below](#connecting-google-drive)), then the phone; the Mac follows with its app |
 | Confirm the open decisions in the plan | Waiting for the owner |
 
 Phase 1 (the Android app) has started:
@@ -42,8 +42,8 @@ Phase 1 (the Android app) has started:
 | Chapters (from the feed's chapters file or the audio file), configurable skips, sleep to the end of a chapter | Done |
 | Background refresh with an interval setting, refresh on opening, new-episode notifications | Done |
 | Battery step: Keep Sonic awake, and Samsung's Never sleeping apps | Done |
-| Onboarding: bring shows in, then notifications and background activity | Done (Drive's part waits for Drive sync) |
-| Drive sync | Not started (needs the Google Cloud setup) |
+| Onboarding: bring shows in (or connect Drive), then notifications and background activity | Done |
+| Drive sync: connect, merge, upload, sync status in Settings (`:core:drive`, `core/data/sync`, `app/sync`) | Built and tested against an in-memory Drive and a fake Drive server; not yet run against the real Drive (needs the Google Cloud setup) |
 
 ## Documents
 
@@ -137,8 +137,9 @@ Needs JDK 21 and the Android SDK (`ANDROID_HOME`; compile SDK 37.2). Modules:
 `:app` (screens, settings, download jobs), `:core:playback` (the playback
 service and recorder), `:core:data` (database, feed fetching, the library,
 listening state, Up Next, playlists and downloads),
-`:core:feed` (the feed reader), `:core:sync` (the Drive file rules) and
-`:core:model` (show ids). From `apps/android/`:
+`:core:feed` (the feed reader), `:core:sync` (the Drive file rules),
+`:core:drive` (Google Drive's REST API) and `:core:model` (show ids). From
+`apps/android/`:
 
 ```bash
 ./gradlew spotlessCheck test lint assembleDebug
@@ -221,6 +222,69 @@ Install over USB or wireless debugging:
 
 The application id `io.github.digster.sonic` is fixed: changing it would
 orphan the installed app and its Drive sign-in.
+
+### Connecting Google Drive
+
+Drive sync keeps subscriptions, saved episodes, progress, listening history
+and playlists in step between devices, through a `Sonic` folder in your own
+Google Drive. Sonic asks only for the `drive.file` permission: it sees the
+files it creates and nothing else in the Drive. There is no server, and no
+client id or secret in the app.
+
+Sonic is not a published app, so it signs in through a free Google Cloud
+project of your own. Set it up once, at console.cloud.google.com, signed in
+with the Google account whose Drive Sonic should use:
+
+1. Create a project, for example `Sonic`.
+2. APIs & Services, Library: turn on the **Google Drive API**.
+3. Google Auth Platform: give the app a name (`Sonic`) and your address as
+   the support email. Under **Audience** choose **Personal**: only the account
+   that created the project can sign in, there is no review, and sign-in does
+   not lapse. (The choice is permanent for the project. If Personal is not
+   offered, choose External and then **Publish app**; a project left in
+   Testing loses its sign-in after 7 days.)
+4. Under **Data access**, add the scope
+   `https://www.googleapis.com/auth/drive.file`.
+5. Under **Clients**, create an **Android** client with the package name
+   `io.github.digster.sonic` and the SHA-1 fingerprint of your signing key,
+   which this prints (the `SHA1:` line):
+
+   ```bash
+   keytool -list -v -keystore ~/keys/sonic.jks -alias sonic
+   ```
+
+Then build and install with that key (see above), open Settings (Home, gear
+icon) and turn on **Drive sync**, or choose **Connect Google Drive** in the
+first run. Google asks which account to use and whether Sonic may use its own
+files in your Drive.
+
+If Settings says Google does not recognise this build, the package name or
+the SHA-1 in the Android client does not match the key the app was signed
+with; a debug build without `keystore.properties` is signed with the SDK's
+debug key, which has a different fingerprint. If it says the Drive API is
+turned off, step 2 is missing or still taking effect. The Mac app will need a
+second client (type Desktop) in the same project.
+
+How sync behaves:
+
+- **When:** on opening the app, before every check for new episodes (pull to
+  refresh, Check now and the background check), about 30 seconds after you
+  change something (playback pausing included), and with Sync now. Without a
+  network it waits and retries.
+- **First connect:** an empty folder takes this phone's library; a phone with
+  nothing takes the folder's. When both have a library, Sonic shows what each
+  side would gain and merges only if you agree. Nothing is removed on a first
+  connect.
+- **Merging** is per record: the newest change wins, and an unfollow or
+  unsave on one device reaches the other. Listening history only grows.
+- **What it asks you:** if Drive's list would unfollow every show on the
+  phone, Settings asks whether to unfollow them or keep them; if a file in
+  Drive cannot be read, it offers to replace it with the phone's copy; a file
+  from a newer Sonic is left alone until you update. Home shows a card when
+  sync needs you.
+- **Turning it off** stops syncing and withdraws Google's permission. Your
+  library stays on the phone and in Drive. Deleting the `Sonic` folder in
+  Drive also stops sync; turning it on again starts a new folder.
 
 ## License
 

@@ -167,6 +167,33 @@ Things that cost time once. Read before working in the area.
 - A pure JVM module is invisible to `:app`'s lint unless it applies
   `com.android.lint`.
 
+## Drive sync
+
+- **Room's `@Upsert` notifies observers even when nothing changed.** Its
+  triggers fire per row written, values or not. Sync's change trigger listens
+  to those notifications, so code that may write a row unchanged (applying a
+  merged record, say) compares first and skips the write; otherwise every sync
+  schedules another.
+- **A record's feed caches are not the record's to impose.** Taking a synced
+  show's title or artwork from Drive over the one this device read from the
+  feed makes refresh and sync overwrite each other forever. Keep the local
+  copy when there is one (`SyncRecords.toPodcast`).
+- **Never move a change clock backwards.** Correcting a fast device clock by
+  Google's time can stamp a new edit earlier than the same device's previous
+  edit, which the merge then keeps. `CorrectedClock` only moves forward.
+- **Play services' `AuthorizationClient` never shows UI from the background.**
+  A sync that gets `hasResolution()` must stop and ask for "Sign in again" in
+  the foreground; only an Activity can launch the PendingIntent.
+- **JUnit 4 rejects a test that returns a value** ("should be void"):
+  `fun x() = runBlocking { …; someCall() }` returns whatever the last call
+  does. Write `runBlocking<Unit>`.
+- **Backticked Kotlin names cannot hold `;`** (nor `.`, `:`, `/`, `[`, `]`,
+  `<`, `>`), which test names written as sentences run into.
+- A test that plays a second device by calling `tearDown()` then `setUp()`
+  must create its coroutine scope in `setUp()`: the first `tearDown()`
+  cancelled the old one, and launches into a cancelled scope silently do
+  nothing.
+
 ## Cloud sessions
 
 - **Maven Central rate-limits the container's shared address (HTTP 429)**,

@@ -101,11 +101,12 @@ Compose BOM 2026.12.00, versions in `gradle/libs.versions.toml`.
 
 | Module | Kind | Role |
 | --- | --- | --- |
-| `:app` | application | `SonicApplication` (logging, `AppContainer`, starts the downloads' upkeep and the refresh schedule), `MainActivity` (single activity; opens a show from a notification; refreshes when stale), `ui/SonicApp` (Navigation 3 shell: Home, Library and Downloads tabs; Show, Episode, Player, Up Next, Playlist and Settings pages; the episode actions sheet), `refresh/` (`Refresher`, `RefreshWorker`, `RefreshScheduler`, `NewEpisodeNotifier`), `battery/` (`BackgroundAccess`), `ui/home`, `ui/library` (Shows and Playlists tabs), `ui/show`, `ui/player`, `ui/upnext`, `ui/playlist`, `ui/downloads`, `ui/settings`, `ui/episode` (actions sheet), `ui/components` (episode rows, the shared reorderable list, artwork, `SonicIcons`), `ui/theme`; `download/` (`DownloadWorker`, `Downloads`), `settings/` (DataStore) |
+| `:app` | application | `SonicApplication` (logging, `AppContainer`, starts the downloads' upkeep and the refresh schedule), `MainActivity` (single activity; opens a show from a notification; refreshes when stale), `ui/SonicApp` (Navigation 3 shell: Home, Library and Downloads tabs; Show, Episode, Player, Up Next, Playlist and Settings pages; the episode actions sheet), `refresh/` (`Refresher`, `RefreshWorker`, `RefreshScheduler`, `NewEpisodeNotifier`), `sync/` (`SyncCoordinator`, `GoogleDriveAccess`, `SyncWorker`, `SyncStore`), `battery/` (`BackgroundAccess`), `ui/sync` (Settings' Drive section, the first-merge dialog, Home's card), `ui/home`, `ui/library` (Shows and Playlists tabs), `ui/show`, `ui/player`, `ui/upnext`, `ui/playlist`, `ui/downloads`, `ui/settings`, `ui/episode` (actions sheet), `ui/components` (episode rows, the shared reorderable list, artwork, `SonicIcons`), `ui/theme`; `download/` (`DownloadWorker`, `Downloads`), `settings/` (DataStore) |
 | `:core:playback` | Android library | `PlaybackService` (Media3 `MediaSessionService` + ExoPlayer), `PlaybackRecorder`, `PlayerConnection` (the app's `MediaController`), `SleepTimer` |
-| `:core:data` | Android library | Room database (`db/`), `FeedFetcher` (OkHttp), `LibraryRepository` (follow, unfollow, refresh, OPML import), `ListeningRepository` (progress, history, playable episodes), `QueueRepository` (Up Next), `PlaylistRepository` (playlists and playlist-file import), `download/` (`DownloadRepository`, `EpisodeDownloader`, `AutoDownload`), `opml/` |
+| `:core:data` | Android library | Room database (`db/`), `FeedFetcher` (OkHttp), `LibraryRepository` (follow, unfollow, refresh, OPML import), `ListeningRepository` (progress, history, playable episodes), `QueueRepository` (Up Next), `PlaylistRepository` (playlists and playlist-file import), `download/` (`DownloadRepository`, `EpisodeDownloader`, `AutoDownload`), `sync/` (`DriveSync`, `LocalSyncData`, `SyncRecords`, `SyncCache`, `CorrectedClock`), `opml/` |
 | `:core:feed` | Android library | `FeedReader`: the Kotlin port of the reference feed reader, on Android's XML pull parser |
 | `:core:sync` | Kotlin (JVM) | The Drive file rules: strict JSON, canonical writer, validation, merge |
+| `:core:drive` | Kotlin (JVM) | `DriveApi` and `DriveRestClient`: Drive's REST API v3 over OkHttp (folder, list, download, multipart create, update, bin, about), typed `DriveException`s, Google's clock from the Date header; test fixtures hold `InMemoryDrive` |
 | `:core:model` | Kotlin (JVM) | `PodcastId` |
 
 Data flow today: a typed or imported address goes to `LibraryRepository`,
@@ -269,6 +270,59 @@ Rules worth knowing before changing `:core:data`:
   `AutoMigration`; `SonicDatabaseMigrationTest` runs each step against the
   exported schemas.
 
+Drive sync flow (plan, "How sync works"). `SyncCoordinator` (app) owns when
+and whether; `DriveSync` (`:core:data`) owns one run; `DriveRestClient`
+(`:core:drive`) owns HTTP; `GoogleDriveAccess` owns tokens. One run, per Drive
+file (`subscriptions`, `saved`, `progress`, `playlists`, one `history-<year>`
+per UTC year): list the folder; take Drive's copy from `SyncCache` when its
+MD5 is unchanged, else download it; validate (a newer file or an unreadable
+one is reported as a `SyncIssue` and that file is skipped, the others go on);
+fold in any duplicate copies; snapshot the database as a document
+(`LocalSyncData`, through `SyncRecords`); `Merge.merge`; apply the result in
+one transaction; upload if it differs from Drive's copy, after validating our
+own bytes; put duplicates in the bin.
+
+Rules worth knowing before changing sync:
+
+- **Apply skips what changed mid-sync.** A snapshot keeps each key's
+  canonical text; apply writes only keys whose merged state differs, and
+  skips any key whose current row no longer matches the snapshot (the player
+  saved a position meanwhile). The report's `deferred` makes the coordinator
+  queue another sync.
+- **A show's feed details stay local.** Applying a subscription record keeps
+  this device's title, author and artwork when it has them; they are caches
+  each device fills from the feed, and taking the record's copy would make
+  every refresh and sync overwrite each other. A record with a new `feedUrl`
+  clears the conditional-request validators and queues a refresh.
+- **Unknown fields** go to `extrasJson` with the known ones taken out at every
+  level (a show's `ids` and `settings` included); writing lays the known
+  fields back over them. A file's unknown top-level fields live in
+  `SyncCache` (`top-<name>`), since no table holds them.
+- **Writes that change nothing Drive carries cost no request.** A change
+  (Room's invalidation of the synced tables, debounced 30 s) queues
+  `SyncWorker` (WorkManager: network required, exponential back-off from a
+  minute). That sync first compares `LocalSyncData.fingerprint()` with the one
+  stored after the last sync, so sync's own writes and a refresh's
+  bookkeeping end there.
+- **The first merge with a folder only runs in the foreground.** Background
+  syncs need `SyncState.firstSyncDone`; until then Settings and onboarding
+  offer "Finish connecting". Both sides holding data stops at a preview
+  (`DriveSync.preview`) and `FirstMergeDialog`.
+- **The clock only moves forward.** Repositories stamp changes with
+  `CorrectedClock`, which adds Google's lead over the device (from the Date
+  header, 2 s or more) and never returns less than before. A device found
+  ahead is left alone: moving it back could make a new change look older than
+  the same device's previous one.
+- **Order of a refresh:** `Refresher` calls `beforeRefresh` (sync) inside its
+  lock, so shows followed elsewhere are checked too; opening the app syncs
+  first in `MainActivity` and the refresh then skips its own sync.
+- **Sign-in:** Play services' `AuthorizationClient` with `drive.file`. The
+  token is kept in memory until Drive answers 401 (`clearToken`, one retry
+  with a fresh token, then `SignInRequired`). A background sync never shows
+  Google's screen; it records `SyncProblem.SIGN_IN` and Settings offers
+  "Sign in again". Disconnecting clears the folder and cache and revokes the
+  access; the library stays.
+
 `:core:feed` runs Android's own `KXmlParser`, which is more permissive than XML
 in five ways the contract forbids; `FeedXml` checks them: references to
 forbidden characters, duplicate attributes, content after the root, a
@@ -298,6 +352,7 @@ contract says.
   on the JVM with Robolectric (`@Config(sdk = [36])`) and the v2
   `createComposeRule`.
 - **Backup:** off. Synced state comes back from Drive; the rest is a cache.
+  Sync's cache of Drive files is in `noBackupFilesDir/drive-sync`.
 
 Commands, from `apps/android/`: `./gradlew spotlessCheck test lint
 assembleDebug assembleRelease`; `./gradlew spotlessApply` to format. In AGP 9
