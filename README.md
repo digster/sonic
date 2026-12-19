@@ -133,7 +133,8 @@ earlier output folder.
 
 ## Android app
 
-Needs JDK 21 and the Android SDK (`ANDROID_HOME`; compile SDK 37.2). Modules:
+Needs JDK 21 and the Android SDK (`ANDROID_HOME`; compile SDK 37.2: with the
+command-line tools, `sdkmanager "platforms;android-37.2" "build-tools;37.0.0" "platform-tools"`). Modules:
 `:app` (screens, settings, download jobs), `:core:playback` (the playback
 service and recorder), `:core:data` (database, feed fetching, the library,
 listening state, Up Next, playlists and downloads),
@@ -214,10 +215,35 @@ keyPassword=…
 ```
 
 With that file present, debug and release builds are both signed with the key.
-Install over USB or wireless debugging:
+
+On the phone (a Samsung Galaxy on Android 16; other phones name things a
+little differently):
+
+1. Settings, About phone, Software information: tap **Build number** seven
+   times. Developer options appears at the bottom of Settings.
+2. Developer options: turn on **USB debugging**.
+3. Settings, Security and privacy: turn off **Auto Blocker** while installing.
+   It blocks commands over USB, and with it on `adb` sees no phone or the
+   install is refused. Turn it back on afterwards; Sonic keeps working.
+4. Connect the cable and accept the "Allow USB debugging?" prompt on the
+   phone. `adb devices` should then list it as `device`.
+
+Without a cable, Developer options, **Wireless debugging**, "Pair device with
+pairing code" gives an address and code for `adb pair <address>`, then
+`adb connect <address shown on the Wireless debugging screen>`.
+
+Build and install from `apps/android/`:
 
 ```bash
 ./gradlew assembleRelease && adb install -r app/build/outputs/apk/release/app-release.apk
+```
+
+The debug build (`assembleDebug`, `app/build/outputs/apk/debug/app-debug.apk`)
+is signed with the same key, so either can replace the other and the library
+stays; it logs more. To see Sonic's log while you use it:
+
+```bash
+adb logcat | grep -E "sonic\.|AndroidRuntime"
 ```
 
 The application id `io.github.digster.sonic` is fixed: changing it would
