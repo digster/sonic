@@ -25,3 +25,4 @@ rootProject.name = "sonic"
 include(":app")
 include(":core:model")
 include(":core:sync")
+include(":core:feed")

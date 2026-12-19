@@ -1,5 +1,5 @@
-# The Android app (apps/android) on Linux. Runs again when the contract changes,
-# because the app's tests read the fixtures in schema/.
+# The Android app (apps/android) on Linux. Runs again when the contracts change,
+# because the app's tests read the fixtures in schema/ and the corpus in fixtures/feeds/.
 name: Android
 
 on:
@@ -7,11 +7,13 @@ on:
     paths:
       - "apps/android/**"
       - "schema/**"
+      - "fixtures/**"
       - ".github/workflows/android.yml"
   pull_request:
     paths:
       - "apps/android/**"
       - "schema/**"
+      - "fixtures/**"
       - ".github/workflows/android.yml"
 
 permissions:
