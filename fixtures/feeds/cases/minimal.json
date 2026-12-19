@@ -1,0 +1,39 @@
+{
+  "feed": {
+    "author": null,
+    "description": null,
+    "explicit": null,
+    "id": "7c71a178-a581-5ecb-b4c9-3192d474ac97",
+    "imageUrl": null,
+    "language": null,
+    "link": null,
+    "newFeedUrl": null,
+    "podcastGuid": null,
+    "title": "Minimal Show",
+    "type": null
+  },
+  "items": [
+    {
+      "chaptersUrl": null,
+      "description": null,
+      "durationSec": null,
+      "enclosure": {
+        "length": 1000,
+        "type": "audio/mpeg",
+        "url": "https://media.example.com/minimal/1.mp3"
+      },
+      "episode": null,
+      "episodeType": null,
+      "explicit": null,
+      "guid": null,
+      "imageUrl": null,
+      "key": "https://media.example.com/minimal/1.mp3",
+      "link": null,
+      "publishedAt": null,
+      "season": null,
+      "title": null,
+      "transcripts": []
+    }
+  ],
+  "skipped": []
+}

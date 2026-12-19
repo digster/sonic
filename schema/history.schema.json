@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sonic.invalid/schema/history.schema.json",
+  "title": "history-<year>.json",
+  "description": "Listening history for one calendar year (UTC). An add-only log: entries are never changed or removed, so merging keeps the entries of both sides.",
+  "type": "object",
+  "allOf": [{ "$ref": "common.schema.json#/$defs/header" }],
+  "required": ["year", "entries"],
+  "properties": {
+    "year": {
+      "description": "The year in the file name. Every entry's startedAt falls in it, in UTC.",
+      "type": "integer",
+      "minimum": 2000,
+      "maximum": 9999
+    },
+    "entries": {
+      "description": "Canonical order: by startedAt, then id.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/entry" }
+    }
+  },
+  "$defs": {
+    "entry": {
+      "description": "One stretch of listening to one episode.",
+      "type": "object",
+      "allOf": [{ "$ref": "common.schema.json#/$defs/episodeKey" }],
+      "required": ["id", "startedAt", "listenedSec"],
+      "properties": {
+        "id": {
+          "description": "A random UUID chosen by the device that recorded the entry.",
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "startedAt": { "$ref": "common.schema.json#/$defs/timestamp" },
+        "listenedSec": {
+          "description": "Time actually listened, in whole seconds.",
+          "$ref": "common.schema.json#/$defs/nonNegativeSeconds"
+        },
+        "completed": {
+          "description": "True when this stretch reached the end of the episode.",
+          "type": "boolean"
+        },
+        "device": {
+          "description": "Which app recorded the entry.",
+          "enum": ["android", "mac", "ios", "web"]
+        }
+      }
+    }
+  }
+}

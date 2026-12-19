@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Elements are matched by namespace URI, never by prefix. Here the iTunes namespace uses the
+     prefix "it" and the capitalised URI from Apple's old documentation, content uses https and
+     no trailing slash, and podcast uses the namespace's legacy URI (seen in 1 of 37 surveyed
+     feeds). A prefix "itunes" bound to an unrelated URI must be ignored. -->
+<rss version="2.0"
+     xmlns:it="http://www.itunes.com/DTDs/Podcast-1.0.dtd"
+     xmlns:content="https://purl.org/rss/1.0/modules/content"
+     xmlns:podcast="https://github.com/Podcastindex-org/podcast-namespace/blob/main/docs/1.0.md"
+     xmlns:itunes="https://example.com/not-itunes">
+  <channel>
+    <title>Prefix Free</title>
+    <it:author>Namespace Fans</it:author>
+    <itunes:author>Wrong author: not the iTunes namespace</itunes:author>
+    <it:image href="https://cdn.example.com/prefix/cover.jpg"/>
+    <it:type>serial</it:type>
+    <podcast:guid>0b7a2c1e-4d3f-5e6a-8b9c-1d2e3f4a5b6c</podcast:guid>
+    <item>
+      <title>Part one</title>
+      <guid>prefix-1</guid>
+      <pubDate>Wed, 02 Dec 2026 09:00:00 +0100</pubDate>
+      <enclosure url="https://media.example.com/prefix/1.m4a" length="2000000" type="audio/x-m4a"/>
+      <it:duration>12:00</it:duration>
+      <it:episode>1</it:episode>
+      <itunes:episode>99</itunes:episode>
+      <content:encoded><![CDATA[<p>Found through the content namespace.</p>]]></content:encoded>
+      <podcast:chapters url="https://media.example.com/prefix/1.json" type="application/json+chapters"/>
+    </item>
+  </channel>
+</rss>

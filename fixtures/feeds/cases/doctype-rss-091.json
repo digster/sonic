@@ -1,0 +1,39 @@
+{
+  "feed": {
+    "author": null,
+    "description": "Since 2005.",
+    "explicit": null,
+    "id": "d079ff0d-8964-5b41-bf39-1ca77c9e4231",
+    "imageUrl": null,
+    "language": "en",
+    "link": "https://oldtimer.example.com/",
+    "newFeedUrl": null,
+    "podcastGuid": null,
+    "title": "Old Timer",
+    "type": null
+  },
+  "items": [
+    {
+      "chaptersUrl": null,
+      "description": null,
+      "durationSec": null,
+      "enclosure": {
+        "length": 123456,
+        "type": "audio/mpeg",
+        "url": "https://oldtimer.example.com/1.mp3"
+      },
+      "episode": null,
+      "episodeType": null,
+      "explicit": null,
+      "guid": null,
+      "imageUrl": null,
+      "key": "https://oldtimer.example.com/1.mp3",
+      "link": "https://oldtimer.example.com/1",
+      "publishedAt": null,
+      "season": null,
+      "title": "From the archive",
+      "transcripts": []
+    }
+  ],
+  "skipped": []
+}

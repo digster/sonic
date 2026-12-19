@@ -1,0 +1,489 @@
+package io.github.digster.sonic.core.data.db
+
+import androidx.room.Dao
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.Query
+import androidx.room.Upsert
+import kotlinx.coroutines.flow.Flow
+
+@Dao
+interface PodcastDao {
+    @Query("SELECT * FROM podcasts ORDER BY title COLLATE NOCASE")
+    fun observeAll(): Flow<List<PodcastEntity>>
+
+    @Query("SELECT * FROM podcasts WHERE id = :id")
+    fun observe(id: String): Flow<PodcastEntity?>
+
+    @Query("SELECT * FROM podcasts WHERE id = :id")
+    suspend fun get(id: String): PodcastEntity?
+
+    @Query("SELECT * FROM podcasts")
+    suspend fun all(): List<PodcastEntity>
+
+    @Upsert
+    suspend fun upsert(podcast: PodcastEntity)
+
+    @Query("DELETE FROM podcasts WHERE id = :id")
+    suspend fun delete(id: String)
+}
+
+/** An episode with its show's title and artwork, for lists that mix shows. */
+data class EpisodeRow(
+    val podcastId: String,
+    val guid: String,
+    val title: String?,
+    val publishedAt: Long?,
+    val durationSec: Long?,
+    val imageUrl: String?,
+    val podcastTitle: String?,
+    val podcastImageUrl: String?,
+    val positionSec: Long?,
+    val played: Boolean?,
+)
+
+@Dao
+interface EpisodeDao {
+    @Query("SELECT * FROM episodes WHERE podcastId = :podcastId ORDER BY publishedAt DESC")
+    fun observeForPodcast(podcastId: String): Flow<List<EpisodeEntity>>
+
+    @Query("SELECT * FROM episodes WHERE podcastId = :podcastId AND guid = :guid")
+    suspend fun get(
+        podcastId: String,
+        guid: String,
+    ): EpisodeEntity?
+
+    @Query("SELECT * FROM episodes WHERE podcastId = :podcastId AND guid = :guid")
+    fun observe(
+        podcastId: String,
+        guid: String,
+    ): Flow<EpisodeEntity?>
+
+    @Query("SELECT guid, firstSeenAt FROM episodes WHERE podcastId = :podcastId")
+    suspend fun firstSeen(podcastId: String): List<FirstSeen>
+
+    /** The newest episodes of followed shows, with listening state, for Home. */
+    @Query(
+        """
+        SELECT e.podcastId, e.guid, e.title, e.publishedAt, e.durationSec, e.imageUrl,
+               p.title AS podcastTitle, p.imageUrl AS podcastImageUrl,
+               g.positionSec AS positionSec, g.played AS played
+        FROM episodes e
+        JOIN podcasts p ON p.id = e.podcastId
+        LEFT JOIN progress g ON g.podcastId = e.podcastId AND g.episodeGuid = e.guid
+        WHERE e.inFeed = 1
+        ORDER BY e.publishedAt DESC
+        LIMIT :limit
+        """,
+    )
+    fun observeLatest(limit: Int): Flow<List<EpisodeRow>>
+
+    /** Started but not finished, most recently touched first, for "Continue listening". */
+    @Query(
+        """
+        SELECT e.podcastId, e.guid, e.title, e.publishedAt, e.durationSec, e.imageUrl,
+               p.title AS podcastTitle, p.imageUrl AS podcastImageUrl,
+               g.positionSec AS positionSec, g.played AS played
+        FROM progress g
+        JOIN episodes e ON e.podcastId = g.podcastId AND e.guid = g.episodeGuid
+        LEFT JOIN podcasts p ON p.id = g.podcastId
+        WHERE g.played = 0 AND g.positionSec > 0
+        ORDER BY g.changedAt DESC
+        LIMIT :limit
+        """,
+    )
+    fun observeInProgress(limit: Int): Flow<List<EpisodeRow>>
+
+    @Upsert
+    suspend fun upsert(episodes: List<EpisodeEntity>)
+
+    @Query("UPDATE episodes SET inFeed = 0 WHERE podcastId = :podcastId")
+    suspend fun markAllOutOfFeed(podcastId: String)
+
+    @Query("DELETE FROM episodes WHERE podcastId = :podcastId")
+    suspend fun deleteForPodcast(podcastId: String)
+}
+
+data class FirstSeen(
+    val guid: String,
+    val firstSeenAt: Long,
+)
+
+@Dao
+interface ProgressDao {
+    @Query("SELECT * FROM progress WHERE podcastId = :podcastId")
+    fun observeForPodcast(podcastId: String): Flow<List<ProgressEntity>>
+
+    @Query("SELECT * FROM progress WHERE podcastId = :podcastId AND episodeGuid = :guid")
+    suspend fun get(
+        podcastId: String,
+        guid: String,
+    ): ProgressEntity?
+
+    @Query("SELECT * FROM progress WHERE podcastId = :podcastId AND episodeGuid = :guid")
+    fun observe(
+        podcastId: String,
+        guid: String,
+    ): Flow<ProgressEntity?>
+
+    @Upsert
+    suspend fun upsert(progress: ProgressEntity)
+
+    @Query("SELECT * FROM progress")
+    suspend fun all(): List<ProgressEntity>
+
+    @Query("DELETE FROM progress WHERE podcastId = :podcastId AND episodeGuid = :guid")
+    suspend fun delete(
+        podcastId: String,
+        guid: String,
+    )
+}
+
+@Dao
+interface SavedDao {
+    @Query("SELECT * FROM saved ORDER BY savedAt DESC")
+    fun observeAll(): Flow<List<SavedEntity>>
+
+    @Query("SELECT * FROM saved WHERE podcastId = :podcastId AND episodeGuid = :guid")
+    suspend fun get(
+        podcastId: String,
+        guid: String,
+    ): SavedEntity?
+
+    @Query("SELECT * FROM saved WHERE podcastId = :podcastId AND episodeGuid = :guid")
+    fun observe(
+        podcastId: String,
+        guid: String,
+    ): Flow<SavedEntity?>
+
+    /** Saved episodes, newest saved first; the library's copy wins, the saved entry's cache fills in. */
+    @Query(
+        """
+        SELECT s.podcastId, s.episodeGuid AS guid,
+               COALESCE(e.title, s.title) AS title,
+               COALESCE(e.publishedAt, s.publishedAt) AS publishedAt,
+               COALESCE(e.durationSec, s.durationSec) AS durationSec,
+               e.imageUrl AS imageUrl,
+               COALESCE(p.title, s.podcastTitle) AS podcastTitle,
+               p.imageUrl AS podcastImageUrl,
+               g.positionSec AS positionSec, g.played AS played
+        FROM saved s
+        LEFT JOIN episodes e ON e.podcastId = s.podcastId AND e.guid = s.episodeGuid
+        LEFT JOIN podcasts p ON p.id = s.podcastId
+        LEFT JOIN progress g ON g.podcastId = s.podcastId AND g.episodeGuid = s.episodeGuid
+        ORDER BY s.savedAt DESC
+        """,
+    )
+    fun observeRows(): Flow<List<EpisodeRow>>
+
+    @Upsert
+    suspend fun upsert(saved: SavedEntity)
+
+    @Query("SELECT * FROM saved")
+    suspend fun all(): List<SavedEntity>
+
+    @Query(
+        "SELECT * FROM saved WHERE podcastId = :podcastId AND episodeGuid = :guid AND enclosureUrl IS NOT NULL",
+    )
+    suspend fun cachedWithAudio(
+        podcastId: String,
+        guid: String,
+    ): SavedEntity?
+
+    @Query("DELETE FROM saved WHERE podcastId = :podcastId AND episodeGuid = :guid")
+    suspend fun delete(
+        podcastId: String,
+        guid: String,
+    )
+}
+
+@Dao
+interface PlaylistDao {
+    @Query("SELECT * FROM playlists ORDER BY name COLLATE NOCASE")
+    fun observeAll(): Flow<List<PlaylistEntity>>
+
+    @Query("SELECT * FROM playlist_items WHERE playlistId = :playlistId ORDER BY position")
+    suspend fun items(playlistId: String): List<PlaylistItemEntity>
+
+    @Upsert
+    suspend fun upsert(playlist: PlaylistEntity)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertItems(items: List<PlaylistItemEntity>)
+
+    @Query("DELETE FROM playlist_items WHERE playlistId = :playlistId")
+    suspend fun deleteItems(playlistId: String)
+
+    @Query("DELETE FROM playlists WHERE id = :id")
+    suspend fun delete(id: String)
+
+    @Query("SELECT * FROM playlists WHERE id = :id")
+    suspend fun get(id: String): PlaylistEntity?
+
+    @Query("SELECT * FROM playlists")
+    suspend fun allPlaylists(): List<PlaylistEntity>
+
+    @Query("SELECT * FROM playlist_items ORDER BY playlistId, position")
+    suspend fun allItems(): List<PlaylistItemEntity>
+
+    @Query("SELECT * FROM playlists WHERE id = :id")
+    fun observe(id: String): Flow<PlaylistEntity?>
+
+    @Query(
+        """
+        SELECT p.id, p.name, p.source,
+               (SELECT COUNT(*) FROM playlist_items i WHERE i.playlistId = p.id) AS itemCount
+        FROM playlists p ORDER BY p.name COLLATE NOCASE
+        """,
+    )
+    fun observeSummaries(): Flow<List<PlaylistSummary>>
+
+    /**
+     * A playlist's episodes with what a list shows of them. The library's own copy
+     * wins; an episode from a show not followed falls back to the item's cached
+     * details, and can play when the cache has its audio address.
+     */
+    @Query(
+        """
+        SELECT i.position, i.podcastId, i.episodeGuid AS guid,
+               COALESCE(e.title, i.title) AS title,
+               COALESCE(p.title, i.podcastTitle) AS podcastTitle,
+               COALESCE(e.imageUrl, p.imageUrl) AS imageUrl,
+               COALESCE(e.durationSec, i.durationSec) AS durationSec,
+               g.positionSec AS positionSec, g.played AS played,
+               COALESCE(e.enclosureUrl, i.enclosureUrl) IS NOT NULL AS playable
+        FROM playlist_items i
+        LEFT JOIN episodes e ON e.podcastId = i.podcastId AND e.guid = i.episodeGuid
+        LEFT JOIN podcasts p ON p.id = i.podcastId
+        LEFT JOIN progress g ON g.podcastId = i.podcastId AND g.episodeGuid = i.episodeGuid
+        WHERE i.playlistId = :playlistId
+        ORDER BY i.position
+        """,
+    )
+    fun observeItemRows(playlistId: String): Flow<List<PlaylistItemRow>>
+
+    /** Any playlist's cached copy of an episode that has its audio address. */
+    @Query(
+        """
+        SELECT * FROM playlist_items
+        WHERE podcastId = :podcastId AND episodeGuid = :guid AND enclosureUrl IS NOT NULL
+        LIMIT 1
+        """,
+    )
+    suspend fun cachedWithAudio(
+        podcastId: String,
+        guid: String,
+    ): PlaylistItemEntity?
+}
+
+/** A playlist as the library lists it. */
+data class PlaylistSummary(
+    val id: String,
+    val name: String,
+    val source: String?,
+    val itemCount: Int,
+)
+
+/** A playlist entry with what a list shows of it. */
+data class PlaylistItemRow(
+    val position: Int,
+    val podcastId: String,
+    val guid: String,
+    val title: String?,
+    val podcastTitle: String?,
+    val imageUrl: String?,
+    val durationSec: Long?,
+    val positionSec: Long?,
+    val played: Boolean?,
+    /** False when neither the library nor the cache knows the episode's audio. */
+    val playable: Boolean,
+)
+
+@Dao
+interface HistoryDao {
+    @Insert(onConflict = OnConflictStrategy.IGNORE) // add-only: an entry never changes
+    suspend fun insert(entry: HistoryEntity)
+
+    @Query("SELECT * FROM history WHERE startedAt >= :from AND startedAt < :until ORDER BY startedAt")
+    suspend fun between(
+        from: Long,
+        until: Long,
+    ): List<HistoryEntity>
+
+    /** The UTC years that have entries: one history file each. */
+    @Query("SELECT DISTINCT CAST(strftime('%Y', startedAt / 1000, 'unixepoch') AS INTEGER) FROM history")
+    suspend fun years(): List<Int>
+}
+
+@Dao
+interface RemovalDao {
+    @Upsert
+    suspend fun upsert(marker: RemovalEntity)
+
+    @Query("DELETE FROM removals WHERE kind = :kind AND key1 = :key1 AND key2 = :key2")
+    suspend fun delete(
+        kind: String,
+        key1: String,
+        key2: String = "",
+    )
+
+    @Query("SELECT * FROM removals WHERE kind = :kind")
+    suspend fun forKind(kind: String): List<RemovalEntity>
+
+    @Query("SELECT * FROM removals WHERE kind = :kind AND key1 = :key1 AND key2 = :key2")
+    suspend fun get(
+        kind: String,
+        key1: String,
+        key2: String = "",
+    ): RemovalEntity?
+}
+
+/** An Up Next entry with what a list shows of it. */
+data class QueueRow(
+    val position: Int,
+    val podcastId: String,
+    val guid: String,
+    val title: String?,
+    val podcastTitle: String?,
+    val imageUrl: String?,
+    val durationSec: Long?,
+    val positionSec: Long?,
+    val played: Boolean?,
+)
+
+@Dao
+interface QueueDao {
+    @Query("SELECT * FROM queue ORDER BY position")
+    fun observe(): Flow<List<QueueEntity>>
+
+    @Query("SELECT * FROM queue ORDER BY position")
+    suspend fun all(): List<QueueEntity>
+
+    /** Episodes from shows not followed (from an imported playlist) fall back to the playlist's cached details. */
+    @Query(
+        """
+        SELECT q.position, q.podcastId, q.episodeGuid AS guid,
+               COALESCE(e.title, (SELECT i.title FROM playlist_items i
+                   WHERE i.podcastId = q.podcastId AND i.episodeGuid = q.episodeGuid LIMIT 1)) AS title,
+               COALESCE(p.title, (SELECT i.podcastTitle FROM playlist_items i
+                   WHERE i.podcastId = q.podcastId AND i.episodeGuid = q.episodeGuid LIMIT 1)) AS podcastTitle,
+               COALESCE(e.imageUrl, p.imageUrl) AS imageUrl,
+               COALESCE(e.durationSec, (SELECT i.durationSec FROM playlist_items i
+                   WHERE i.podcastId = q.podcastId AND i.episodeGuid = q.episodeGuid LIMIT 1)) AS durationSec,
+               g.positionSec AS positionSec, g.played AS played
+        FROM queue q
+        LEFT JOIN episodes e ON e.podcastId = q.podcastId AND e.guid = q.episodeGuid
+        LEFT JOIN podcasts p ON p.id = q.podcastId
+        LEFT JOIN progress g ON g.podcastId = q.podcastId AND g.episodeGuid = q.episodeGuid
+        ORDER BY q.position
+        """,
+    )
+    fun observeRows(): Flow<List<QueueRow>>
+
+    @Query("DELETE FROM queue")
+    suspend fun clear()
+
+    @Insert
+    suspend fun insert(entries: List<QueueEntity>)
+}
+
+/** A download with what a list shows of it. */
+data class DownloadRow(
+    val podcastId: String,
+    val guid: String,
+    val state: DownloadState,
+    val bytesDone: Long,
+    val bytesTotal: Long?,
+    val error: String?,
+    val title: String?,
+    val podcastTitle: String?,
+    val imageUrl: String?,
+    val durationSec: Long?,
+    val positionSec: Long?,
+    val played: Boolean?,
+)
+
+@Dao
+interface DownloadDao {
+    @Query("SELECT * FROM downloads WHERE podcastId = :podcastId AND episodeGuid = :guid")
+    suspend fun get(
+        podcastId: String,
+        guid: String,
+    ): DownloadEntity?
+
+    @Query("SELECT * FROM downloads WHERE podcastId = :podcastId AND episodeGuid = :guid")
+    fun observe(
+        podcastId: String,
+        guid: String,
+    ): Flow<DownloadEntity?>
+
+    @Upsert
+    suspend fun upsert(download: DownloadEntity)
+
+    @Query("DELETE FROM downloads WHERE podcastId = :podcastId AND episodeGuid = :guid")
+    suspend fun delete(
+        podcastId: String,
+        guid: String,
+    )
+
+    @Query("SELECT * FROM downloads WHERE state IN ('QUEUED', 'DOWNLOADING')")
+    suspend fun unfinished(): List<DownloadEntity>
+
+    @Query("SELECT * FROM downloads WHERE state = 'DONE'")
+    suspend fun done(): List<DownloadEntity>
+
+    /**
+     * Finished downloads of episodes played since they finished: what "remove after
+     * playing" removes. One downloaded after it was played (to hear it again) stays.
+     */
+    @Query(
+        """
+        SELECT d.* FROM downloads d
+        JOIN progress g ON g.podcastId = d.podcastId AND g.episodeGuid = d.episodeGuid
+        WHERE d.state = 'DONE' AND g.played = 1 AND g.changedAt >= d.finishedAt
+        """,
+    )
+    fun observePlayedDone(): Flow<List<DownloadEntity>>
+
+    @Query("SELECT COALESCE(SUM(bytesDone), 0) FROM downloads WHERE state = 'DONE'")
+    fun observeBytesOnDisk(): Flow<Long>
+
+    /** Newest request first; episodes from shows not followed fall back to a playlist's cached details. */
+    @Query(
+        """
+        SELECT d.podcastId, d.episodeGuid AS guid, d.state, d.bytesDone, d.bytesTotal, d.error,
+               COALESCE(e.title, (SELECT i.title FROM playlist_items i
+                   WHERE i.podcastId = d.podcastId AND i.episodeGuid = d.episodeGuid LIMIT 1)) AS title,
+               COALESCE(p.title, (SELECT i.podcastTitle FROM playlist_items i
+                   WHERE i.podcastId = d.podcastId AND i.episodeGuid = d.episodeGuid LIMIT 1)) AS podcastTitle,
+               COALESCE(e.imageUrl, p.imageUrl) AS imageUrl,
+               COALESCE(e.durationSec, (SELECT i.durationSec FROM playlist_items i
+                   WHERE i.podcastId = d.podcastId AND i.episodeGuid = d.episodeGuid LIMIT 1)) AS durationSec,
+               g.positionSec AS positionSec, g.played AS played
+        FROM downloads d
+        LEFT JOIN episodes e ON e.podcastId = d.podcastId AND e.guid = d.episodeGuid
+        LEFT JOIN podcasts p ON p.id = d.podcastId
+        LEFT JOIN progress g ON g.podcastId = d.podcastId AND g.episodeGuid = d.episodeGuid
+        ORDER BY d.requestedAt DESC
+        """,
+    )
+    fun observeRows(): Flow<List<DownloadRow>>
+}
+
+@Dao
+interface ChapterDao {
+    @Query("SELECT * FROM chapters WHERE podcastId = :podcastId AND episodeGuid = :guid")
+    suspend fun get(
+        podcastId: String,
+        guid: String,
+    ): ChapterSetEntity?
+
+    @Query("SELECT * FROM chapters WHERE podcastId = :podcastId AND episodeGuid = :guid")
+    fun observe(
+        podcastId: String,
+        guid: String,
+    ): Flow<ChapterSetEntity?>
+
+    @Upsert
+    suspend fun upsert(set: ChapterSetEntity)
+}

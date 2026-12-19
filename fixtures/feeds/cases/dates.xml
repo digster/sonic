@@ -1,0 +1,238 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- One item per pubDate form. Every surveyed feed used RFC 822 dates; the other forms are
+     known from the wider ecosystem. Expected values are in the comment before each item. -->
+<rss version="2.0">
+  <channel>
+    <title>Calendar Test</title>
+    <!-- the most common form (16,191 of 29,165 surveyed items): 2026-12-15T12:00:00.000Z -->
+    <item>
+      <title>pubDate: rfc822-plus-zero</title>
+      <guid>date-rfc822-plus-zero</guid>
+      <pubDate>Tue, 15 Dec 2026 12:00:00 +0000</pubDate>
+      <enclosure url="https://media.example.com/dates/rfc822-plus-zero.mp3" type="audio/mpeg" length="1000"/>
+    </item>
+    <!-- numeric offset west of UTC: 2026-12-15T12:00:00.000Z -->
+    <item>
+      <title>pubDate: rfc822-minus-offset</title>
+      <guid>date-rfc822-minus-offset</guid>
+      <pubDate>Tue, 15 Dec 2026 07:00:00 -0500</pubDate>
+      <enclosure url="https://media.example.com/dates/rfc822-minus-offset.mp3" type="audio/mpeg" length="1000"/>
+    </item>
+    <!-- zone name GMT: 2026-12-15T12:00:00.000Z -->
+    <item>
+      <title>pubDate: rfc822-gmt</title>
+      <guid>date-rfc822-gmt</guid>
+      <pubDate>Tue, 15 Dec 2026 12:00:00 GMT</pubDate>
+      <enclosure url="https://media.example.com/dates/rfc822-gmt.mp3" type="audio/mpeg" length="1000"/>
+    </item>
+    <!-- US zone names are known: 2026-12-15T12:00:00.000Z -->
+    <item>
+      <title>pubDate: rfc822-edt</title>
+      <guid>date-rfc822-edt</guid>
+      <pubDate>Tue, 15 Dec 2026 08:00:00 EDT</pubDate>
+      <enclosure url="https://media.example.com/dates/rfc822-edt.mp3" type="audio/mpeg" length="1000"/>
+    </item>
+    <!-- US zone names are known: 2026-12-15T12:00:00.000Z -->
+    <item>
+      <title>pubDate: rfc822-pst</title>
+      <guid>date-rfc822-pst</guid>
+      <pubDate>Tue, 15 Dec 2026 04:00:00 PST</pubDate>
+      <enclosure url="https://media.example.com/dates/rfc822-pst.mp3" type="audio/mpeg" length="1000"/>
+    </item>
+    <!-- RFC 822's UT: 2026-12-15T12:00:00.000Z -->
+    <item>
+      <title>pubDate: rfc822-ut</title>
+      <guid>date-rfc822-ut</guid>
+      <pubDate>Tue, 15 Dec 2026 12:00:00 UT</pubDate>
+      <enclosure url="https://media.example.com/dates/rfc822-ut.mp3" type="audio/mpeg" length="1000"/>
+    </item>
+    <!-- military Z: 2026-12-15T12:00:00.000Z -->
+    <item>
+      <title>pubDate: rfc822-z</title>
+      <guid>date-rfc822-z</guid>
+      <pubDate>Tue, 15 Dec 2026 12:00:00 Z</pubDate>
+      <enclosure url="https://media.example.com/dates/rfc822-z.mp3" type="audio/mpeg" length="1000"/>
+    </item>
+    <!-- other zone names are read as UTC: 2026-12-15T12:00:00.000Z -->
+    <item>
+      <title>pubDate: rfc822-unknown-zone</title>
+      <guid>date-rfc822-unknown-zone</guid>
+      <pubDate>Tue, 15 Dec 2026 12:00:00 BST</pubDate>
+      <enclosure url="https://media.example.com/dates/rfc822-unknown-zone.mp3" type="audio/mpeg" length="1000"/>
+    </item>
+    <!-- no zone means UTC: 2026-12-15T12:00:00.000Z -->
+    <item>
+      <title>pubDate: rfc822-no-zone</title>
+      <guid>date-rfc822-no-zone</guid>
+      <pubDate>Tue, 15 Dec 2026 12:00:00</pubDate>
+      <enclosure url="https://media.example.com/dates/rfc822-no-zone.mp3" type="audio/mpeg" length="1000"/>
+    </item>
+    <!-- offset written with a colon: 2026-12-15T12:00:00.000Z -->
+    <item>
+      <title>pubDate: rfc822-colon-offset</title>
+      <guid>date-rfc822-colon-offset</guid>
+      <pubDate>Tue, 15 Dec 2026 13:30:00 +01:30</pubDate>
+      <enclosure url="https://media.example.com/dates/rfc822-colon-offset.mp3" type="audio/mpeg" length="1000"/>
+    </item>
+    <!-- day without a leading zero (320 surveyed items): 2026-12-05T12:00:00.000Z -->
+    <item>
+      <title>pubDate: single-digit-day</title>
+      <guid>date-single-digit-day</guid>
+      <pubDate>Sat, 5 Dec 2026 12:00:00 +0000</pubDate>
+      <enclosure url="https://media.example.com/dates/single-digit-day.mp3" type="audio/mpeg" length="1000"/>
+    </item>
+    <!-- weekday left out: 2026-12-15T12:00:00.000Z -->
+    <item>
+      <title>pubDate: no-weekday</title>
+      <guid>date-no-weekday</guid>
+      <pubDate>15 Dec 2026 12:00:00 +0000</pubDate>
+      <enclosure url="https://media.example.com/dates/no-weekday.mp3" type="audio/mpeg" length="1000"/>
+    </item>
+    <!-- the weekday is never checked: 2026-12-15T12:00:00.000Z -->
+    <item>
+      <title>pubDate: wrong-weekday</title>
+      <guid>date-wrong-weekday</guid>
+      <pubDate>Fri, 15 Dec 2026 12:00:00 +0000</pubDate>
+      <enclosure url="https://media.example.com/dates/wrong-weekday.mp3" type="audio/mpeg" length="1000"/>
+    </item>
+    <!-- weekday without a comma: 2026-12-15T12:00:00.000Z -->
+    <item>
+      <title>pubDate: no-comma</title>
+      <guid>date-no-comma</guid>
+      <pubDate>Tue 15 Dec 2026 12:00:00 +0000</pubDate>
+      <enclosure url="https://media.example.com/dates/no-comma.mp3" type="audio/mpeg" length="1000"/>
+    </item>
+    <!-- full weekday and month names: 2026-12-15T12:00:00.000Z -->
+    <item>
+      <title>pubDate: full-month</title>
+      <guid>date-full-month</guid>
+      <pubDate>Tuesday, 15 December 2026 12:00:00 +0000</pubDate>
+      <enclosure url="https://media.example.com/dates/full-month.mp3" type="audio/mpeg" length="1000"/>
+    </item>
+    <!-- any case; any prefix of a month name of three letters or more: 2026-09-15T12:00:00.000Z -->
+    <item>
+      <title>pubDate: lowercase-month-sept</title>
+      <guid>date-lowercase-month-sept</guid>
+      <pubDate>tue, 15 sept 2026 12:00:00 +0000</pubDate>
+      <enclosure url="https://media.example.com/dates/lowercase-month-sept.mp3" type="audio/mpeg" length="1000"/>
+    </item>
+    <!-- seconds left out: 2026-12-15T12:00:00.000Z -->
+    <item>
+      <title>pubDate: no-seconds</title>
+      <guid>date-no-seconds</guid>
+      <pubDate>Tue, 15 Dec 2026 12:00 +0000</pubDate>
+      <enclosure url="https://media.example.com/dates/no-seconds.mp3" type="audio/mpeg" length="1000"/>
+    </item>
+    <!-- two-digit years below 50 are 20xx: 2026-12-15T12:00:00.000Z -->
+    <item>
+      <title>pubDate: two-digit-year-26</title>
+      <guid>date-two-digit-year-26</guid>
+      <pubDate>Tue, 15 Dec 26 12:00:00 +0000</pubDate>
+      <enclosure url="https://media.example.com/dates/two-digit-year-26.mp3" type="audio/mpeg" length="1000"/>
+    </item>
+    <!-- two-digit years from 50 are 19xx: 1999-12-15T12:00:00.000Z -->
+    <item>
+      <title>pubDate: two-digit-year-99</title>
+      <guid>date-two-digit-year-99</guid>
+      <pubDate>Wed, 15 Dec 99 12:00:00 +0000</pubDate>
+      <enclosure url="https://media.example.com/dates/two-digit-year-99.mp3" type="audio/mpeg" length="1000"/>
+    </item>
+    <!-- runs of spaces and padding: 2026-12-15T12:00:00.000Z -->
+    <item>
+      <title>pubDate: extra-spaces</title>
+      <guid>date-extra-spaces</guid>
+      <pubDate>  Tue,  15  Dec  2026  12:00:00  +0000  </pubDate>
+      <enclosure url="https://media.example.com/dates/extra-spaces.mp3" type="audio/mpeg" length="1000"/>
+    </item>
+    <!-- the offset can move the date into another year: 2027-01-01T01:30:00.000Z -->
+    <item>
+      <title>pubDate: crosses-midnight</title>
+      <guid>date-crosses-midnight</guid>
+      <pubDate>Thu, 31 Dec 2026 22:30:00 -0300</pubDate>
+      <enclosure url="https://media.example.com/dates/crosses-midnight.mp3" type="audio/mpeg" length="1000"/>
+    </item>
+    <!-- ISO 8601 in pubDate: 2026-12-15T12:00:00.000Z -->
+    <item>
+      <title>pubDate: iso-utc</title>
+      <guid>date-iso-utc</guid>
+      <pubDate>2026-12-15T12:00:00Z</pubDate>
+      <enclosure url="https://media.example.com/dates/iso-utc.mp3" type="audio/mpeg" length="1000"/>
+    </item>
+    <!-- ISO 8601 with a fraction (truncated to ms) and an offset: 2026-12-15T12:00:00.123Z -->
+    <item>
+      <title>pubDate: iso-offset-fraction</title>
+      <guid>date-iso-offset-fraction</guid>
+      <pubDate>2026-12-15T13:00:00.123456+01:00</pubDate>
+      <enclosure url="https://media.example.com/dates/iso-offset-fraction.mp3" type="audio/mpeg" length="1000"/>
+    </item>
+    <!-- a date alone is midnight UTC: 2026-12-15T00:00:00.000Z -->
+    <item>
+      <title>pubDate: iso-date-only</title>
+      <guid>date-iso-date-only</guid>
+      <pubDate>2026-12-15</pubDate>
+      <enclosure url="https://media.example.com/dates/iso-date-only.mp3" type="audio/mpeg" length="1000"/>
+    </item>
+    <!-- 30 February does not exist: unknown (null) -->
+    <item>
+      <title>pubDate: impossible-date</title>
+      <guid>date-impossible-date</guid>
+      <pubDate>Mon, 30 Feb 2026 12:00:00 +0000</pubDate>
+      <enclosure url="https://media.example.com/dates/impossible-date.mp3" type="audio/mpeg" length="1000"/>
+    </item>
+    <!-- hours run 0 to 23: unknown (null) -->
+    <item>
+      <title>pubDate: hour-24</title>
+      <guid>date-hour-24</guid>
+      <pubDate>Tue, 15 Dec 2026 24:00:00 +0000</pubDate>
+      <enclosure url="https://media.example.com/dates/hour-24.mp3" type="audio/mpeg" length="1000"/>
+    </item>
+    <!-- second 60 is not accepted: unknown (null) -->
+    <item>
+      <title>pubDate: leap-second</title>
+      <guid>date-leap-second</guid>
+      <pubDate>Tue, 15 Dec 2026 23:59:60 +0000</pubDate>
+      <enclosure url="https://media.example.com/dates/leap-second.mp3" type="audio/mpeg" length="1000"/>
+    </item>
+    <!-- not a month name: unknown (null) -->
+    <item>
+      <title>pubDate: unknown-month</title>
+      <guid>date-unknown-month</guid>
+      <pubDate>Tue, 15 Dex 2026 12:00:00 +0000</pubDate>
+      <enclosure url="https://media.example.com/dates/unknown-month.mp3" type="audio/mpeg" length="1000"/>
+    </item>
+    <!-- anything after the zone: unknown (null) -->
+    <item>
+      <title>pubDate: trailing-words</title>
+      <guid>date-trailing-words</guid>
+      <pubDate>Tue, 15 Dec 2026 12:00:00 +0000 (Coordinated Universal Time)</pubDate>
+      <enclosure url="https://media.example.com/dates/trailing-words.mp3" type="audio/mpeg" length="1000"/>
+    </item>
+    <!-- not a date: unknown (null) -->
+    <item>
+      <title>pubDate: words</title>
+      <guid>date-words</guid>
+      <pubDate>last Tuesday</pubDate>
+      <enclosure url="https://media.example.com/dates/words.mp3" type="audio/mpeg" length="1000"/>
+    </item>
+    <!-- empty: unknown (null) -->
+    <item>
+      <title>pubDate: empty</title>
+      <guid>date-empty</guid>
+      <pubDate>   </pubDate>
+      <enclosure url="https://media.example.com/dates/empty.mp3" type="audio/mpeg" length="1000"/>
+    </item>
+    <!-- digits are ASCII only: unknown (null) -->
+    <item>
+      <title>pubDate: arabic-indic-digits</title>
+      <guid>date-arabic-indic-digits</guid>
+      <pubDate>Tue, ١٥ Dec ٢٠٢٦ 12:00:00 +0000</pubDate>
+      <enclosure url="https://media.example.com/dates/arabic-indic-digits.mp3" type="audio/mpeg" length="1000"/>
+    </item>
+    <!-- no pubDate at all: null -->
+    <item>
+      <title>pubDate: missing</title>
+      <guid>date-missing</guid>
+      <enclosure url="https://media.example.com/dates/missing.mp3" type="audio/mpeg" length="1000"/>
+    </item>
+  </channel>
+</rss>

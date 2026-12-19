@@ -1,0 +1,2 @@
+<!-- No XML declaration at all (2 of 37 surveyed feeds): the encoding is UTF-8. -->
+<rss version="2.0"><channel><title>Sans déclaration</title><item><guid>enc-1</guid><title>Grüße aus Köln</title><enclosure url="https://media.example.com/enc-test/1.mp3" type="audio/mpeg" length="1000"/></item></channel></rss>

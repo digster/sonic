@@ -1,0 +1,21 @@
+{
+  "generatedBy": "sonic-android/0.1.0",
+  "podcasts": [
+    {
+      "changedAt": "2026-12-01T07:00:00.000Z",
+      "feedUrl": "https://podnews.net/rss",
+      "id": "9b024349-ccf0-5f69-a609-6b82873eab3c",
+      "title": "Quote \" backslash \\ tab \t newline \n return \r bell \u0007 unit \u001f del  line-sep   emoji 🎧 slash /",
+      "x": {
+        "Z": 5,
+        "a": 4,
+        "é": 3,
+        "｡": 2,
+        "😀": 1
+      }
+    }
+  ],
+  "removed": [],
+  "schemaVersion": 1,
+  "updatedAt": "2026-12-18T18:03:00.000Z"
+}

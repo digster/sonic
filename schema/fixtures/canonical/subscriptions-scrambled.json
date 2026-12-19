@@ -1,0 +1,32 @@
+{
+  "generatedBy": "sonic-mac/0.1.0",
+  "podcasts": [
+    {
+      "changedAt": "2026-12-18T18:03:00.500Z",
+      "feedUrl": "https://feeds.example.com/curious-minds.xml",
+      "id": "917393e3-1b1e-5cef-ace4-edaa54e1f810",
+      "settings": {
+        "playbackSpeed": 1.5
+      },
+      "subscribedAt": "2026-03-02T08:15:00.000Z"
+    },
+    {
+      "changedAt": "2026-12-01T07:00:00.000Z",
+      "feedUrl": "https://podnews.net/rss",
+      "id": "9b024349-ccf0-5f69-a609-6b82873eab3c",
+      "settings": {
+        "playbackSpeed": 2,
+        "skipIntroSec": 30
+      },
+      "title": "Podnews édition"
+    }
+  ],
+  "removed": [
+    {
+      "id": "0f6e1c9a-52c4-5d0b-9d4e-3a1b7c2e8f10",
+      "removedAt": "2026-12-11T09:40:00.000Z"
+    }
+  ],
+  "schemaVersion": 1,
+  "updatedAt": "2026-12-18T18:03:00.123Z"
+}

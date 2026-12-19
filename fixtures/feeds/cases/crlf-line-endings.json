@@ -1,0 +1,60 @@
+{
+  "feed": {
+    "author": null,
+    "description": null,
+    "explicit": null,
+    "id": "da80ba36-e39a-5919-b274-c3a9955860a0",
+    "imageUrl": null,
+    "language": null,
+    "link": null,
+    "newFeedUrl": null,
+    "podcastGuid": null,
+    "title": "Carriage Returns",
+    "type": null
+  },
+  "items": [
+    {
+      "chaptersUrl": null,
+      "description": "Line one\nLine two\nLine three",
+      "durationSec": null,
+      "enclosure": {
+        "length": 1000,
+        "type": "audio/mpeg",
+        "url": "https://media.example.com/bytes/crlf-1.mp3"
+      },
+      "episode": null,
+      "episodeType": null,
+      "explicit": null,
+      "guid": "crlf-1",
+      "imageUrl": null,
+      "key": "crlf-1",
+      "link": null,
+      "publishedAt": null,
+      "season": null,
+      "title": "Windows notes",
+      "transcripts": []
+    },
+    {
+      "chaptersUrl": null,
+      "description": "Before\rAfter",
+      "durationSec": null,
+      "enclosure": {
+        "length": 1000,
+        "type": "audio/mpeg",
+        "url": "https://media.example.com/bytes/crlf-2.mp3"
+      },
+      "episode": null,
+      "episodeType": null,
+      "explicit": null,
+      "guid": "crlf-2",
+      "imageUrl": null,
+      "key": "crlf-2",
+      "link": null,
+      "publishedAt": null,
+      "season": null,
+      "title": "Kept carriage return",
+      "transcripts": []
+    }
+  ],
+  "skipped": []
+}

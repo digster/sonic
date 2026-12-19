@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Shaped like the output of the big hosting services: an atom:link before <link>,
+     an <image> block with its own <title>, content:encoded beside description and
+     itunes:summary, itunes:title beside <title>. Shows, people and text are invented. -->
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:podcast="https://podcastindex.org/namespace/1.0" xmlns:googleplay="http://www.google.com/schemas/play-podcasts/1.0">
+  <channel>
+    <atom:link href="https://feeds.example.com/typical.xml" rel="self" type="application/rss+xml"/>
+    <title>Harbour Lights</title>
+    <link>https://harbourlights.example.com/</link>
+    <language>en-gb</language>
+    <copyright>© 2026 Example Audio</copyright>
+    <description><![CDATA[<p>Stories from the lighthouses of a coast that does not exist.</p>]]></description>
+    <itunes:summary>Stories from the lighthouses of a coast that does not exist.</itunes:summary>
+    <image>
+      <url>https://cdn.example.com/harbour/cover-small.jpg</url>
+      <title>Harbour Lights cover</title>
+      <link>https://harbourlights.example.com/</link>
+    </image>
+    <itunes:image href="https://cdn.example.com/harbour/cover-3000.jpg"/>
+    <itunes:author>Example Audio</itunes:author>
+    <itunes:owner><itunes:name>Example Audio</itunes:name><itunes:email>owner@example.com</itunes:email></itunes:owner>
+    <itunes:category text="Arts"><itunes:category text="Books"/></itunes:category>
+    <itunes:explicit>false</itunes:explicit>
+    <itunes:type>episodic</itunes:type>
+    <podcast:guid>c3b1a2d4-5e6f-5a7b-8c9d-0e1f2a3b4c5d</podcast:guid>
+    <googleplay:block>no</googleplay:block>
+    <item>
+      <title>The keeper who counted ships</title>
+      <itunes:title>The keeper who counted ships</itunes:title>
+      <description><![CDATA[<p>A keeper's logbook, read aloud.</p>]]></description>
+      <itunes:summary>A keeper's logbook, read aloud.</itunes:summary>
+      <content:encoded><![CDATA[<p>A keeper's logbook, read aloud. <a href="https://harbourlights.example.com/12">Notes</a></p>]]></content:encoded>
+      <link>https://harbourlights.example.com/12</link>
+      <guid isPermaLink="false">harbour-lights-12</guid>
+      <pubDate>Tue, 15 Dec 2026 05:00:00 +0000</pubDate>
+      <enclosure url="https://media.example.com/harbour/12.mp3?source=feed" length="41823744" type="audio/mpeg"/>
+      <itunes:duration>00:43:34</itunes:duration>
+      <itunes:season>2</itunes:season>
+      <itunes:episode>12</itunes:episode>
+      <itunes:episodeType>full</itunes:episodeType>
+      <itunes:explicit>false</itunes:explicit>
+      <itunes:image href="https://cdn.example.com/harbour/12.jpg"/>
+    </item>
+    <item>
+      <title>Fog signals, explained</title>
+      <description>Why foghorns sound the way they do.</description>
+      <guid isPermaLink="false">harbour-lights-11</guid>
+      <pubDate>Tue, 8 Dec 2026 05:00:00 +0000</pubDate>
+      <enclosure url="https://media.example.com/harbour/11.mp3" length="38211072" type="audio/mpeg"/>
+      <itunes:duration>2389</itunes:duration>
+      <itunes:season>2</itunes:season>
+      <itunes:episode>11</itunes:episode>
+      <itunes:episodeType>full</itunes:episodeType>
+      <itunes:explicit>false</itunes:explicit>
+    </item>
+    <item>
+      <title>Season two is coming</title>
+      <description>A short trailer.</description>
+      <guid isPermaLink="false">harbour-lights-trailer-2</guid>
+      <pubDate>Mon, 30 Nov 2026 17:30:00 GMT</pubDate>
+      <enclosure url="https://media.example.com/harbour/trailer-2.mp3" length="1452032" type="audio/mpeg"/>
+      <itunes:duration>1:30</itunes:duration>
+      <itunes:season>2</itunes:season>
+      <itunes:episodeType>trailer</itunes:episodeType>
+    </item>
+  </channel>
+</rss>

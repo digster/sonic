@@ -11,30 +11,309 @@ else (episodes, downloads) stays on each device in its platform's own storage.
 
 ## Status
 
-Planning. No application code yet.
+Phase 0 (foundations) is under way; see the roadmap in the plan.
+
+| Phase 0 item | State |
+| --- | --- |
+| Drive file contract: schemas, fixtures, merge rules | Done: [schema/](schema/README.md) |
+| Spotify import (followed shows and saved episodes) | Done: `sonic-tools spotify-import` |
+| Android project scaffold | Done: [apps/android](apps/android) |
+| CI for the contract, tools and Android | Done: [.github/workflows](.github/workflows) |
+| Feed corpus for the parsers | Done: [fixtures/feeds](fixtures/feeds/README.md), synthetic cases plus a live check of 37 real feeds |
+| Mac project scaffold | Not started; needs Xcode on a Mac |
+| Drive sign-in check on both devices | Waiting for the owner: the Google Cloud project ([steps below](#connecting-google-drive)), then the phone; the Mac follows with its app |
+| Confirm the open decisions in the plan | Waiting for the owner |
+
+Phase 1 (the Android app) has started:
+
+| Phase 1 piece | State |
+| --- | --- |
+| Drive file rules in Kotlin (`:core:sync`) | Done: passes every shared fixture |
+| Feed reader in Kotlin (`:core:feed`) | Done: passes the corpus and matches the reference on all 37 real feeds |
+| Local database with change times and removal markers (`:core:data`) | Done |
+| Follow by address, unfollow, refresh, OPML import | Done |
+| Home, Library and Show screens | Done |
+| Playback service, Player screen and mini player | Done: background audio, lock-screen and notification controls, resume, speed, sleep timer |
+| Listening history and progress recorded from the first build | Done |
+| Up Next: play next or last, reorder, continuous play | Done |
+| Manual playlists, with playlist-file import (the Spotify import's included) | Done |
+| Downloads: by hand or automatic, Wi-Fi only, removed once played; Downloads tab; Settings | Done |
+| Episode screen with show notes (links, tappable timestamps); saved episodes | Done |
+| Chapters (from the feed's chapters file or the audio file), configurable skips, sleep to the end of a chapter | Done |
+| Background refresh with an interval setting, refresh on opening, new-episode notifications | Done |
+| Battery step: Keep Sonic awake, and Samsung's Never sleeping apps | Done |
+| Onboarding: bring shows in (or connect Drive), then notifications and background activity | Done |
+| Drive sync: connect, merge, upload, sync status in Settings (`:core:drive`, `core/data/sync`, `app/sync`) | Built and tested against an in-memory Drive and a fake Drive server; not yet run against the real Drive (needs the Google Cloud setup) |
+| Signed release build installed with `adb install -r` | Done on the S22 Ultra (19 Dec 2026): the first-run checklist passed; three small faults are open, listed in [HANDOFF.md](HANDOFF.md#results-of-the-first-device-run) |
 
 ## Documents
 
 | File | Contents |
 | --- | --- |
 | [docs/plan.html](docs/plan.html) | The build plan in one document: requirements, open decisions, architecture, Google Drive sync design, feature scope, mockups of the phone and Mac screens with the design rules, colour themes and design options, roadmap, testing approach, risks, and the feature comparison of the leading podcast apps |
-| [ARCHITECTURE.md](ARCHITECTURE.md) | Architecture of what is actually built (a stub until code lands) |
+| [schema/README.md](schema/README.md) | The Drive file contract both apps implement: formats, reading checks, canonical form, merge rules, fixtures |
+| [fixtures/feeds/README.md](fixtures/feeds/README.md) | How both apps must read a feed: the rules, the synthetic cases, the survey of real feeds, the live check |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | Architecture of what is built so far, with build and test commands |
+| [LEARNINGS.md](LEARNINGS.md) | Pitfalls met while building, so they are not met twice |
+| [HANDOFF.md](HANDOFF.md) | Running this branch on your own computer: setup, signing key, phone, install, first-run and Drive checklists, troubleshooting |
 
 The plan is a single self-contained HTML page. GitHub shows its source, so
 open the file in a browser to read it. The same file is published as a Claude
 artifact, private to the owner, where it can be commented on:
 <https://claude.ai/artifact/CktVSVHNHv1xJ8p4ET1DJX>.
 
-## Planned layout
+## Layout
 
 ```
-apps/apple/      Swift / SwiftUI app for macOS, later iOS
-apps/android/    Kotlin / Jetpack Compose app
-schema/          JSON Schemas and fixtures for the Drive sync files
-fixtures/feeds/  Real-world RSS feed corpus used by both parsers' tests
-tools/           uv-managed Python utilities (Spotify import, OPML, validation)
+apps/android/    Kotlin / Jetpack Compose app (Gradle)
+apps/apple/      Swift / SwiftUI app for macOS, later iOS (not started)
+schema/          The Drive file contract: JSON Schemas, rules, fixtures
+fixtures/feeds/  Feed corpus for both parsers: synthetic cases, live-check list
+tools/           uv-managed Python: contract reference implementation, Spotify import
 docs/            The build plan
 ```
+
+## Tools
+
+Python 3.13 and [uv](https://docs.astral.sh/uv/) are needed. From `tools/`:
+
+```bash
+uv sync
+```
+
+```bash
+uv run pytest
+```
+
+```bash
+uv run sonic-tools validate --canonical path/to/subscriptions.json
+```
+
+Other subcommands: `format` (rewrite a Drive file in canonical form), `merge`
+(merge two files as the apps do), `podcast-id` (the id Sonic gives a feed),
+`feeds read` (a feed file in the normalised form the apps must match),
+`feeds live` (the live check against real feeds, below) and `spotify-import`.
+Add `-v` or `-vv` before the subcommand for more logging.
+
+### Checking real feeds
+
+The committed feed corpus is synthetic. To check the reader against real
+feeds, without committing them:
+
+```bash
+uv run sonic-tools -v feeds live
+```
+
+It downloads the 37 feeds in `fixtures/feeds/live-feeds.json` into
+`fixtures/feeds/live/` (ignored by git, about 150 MB) and writes `report.md`
+there, listing anything the reader could not use.
+
+### Importing from Spotify
+
+Spotify has no OPML export, so the import reads your library through the
+Spotify Web API.
+
+1. Create an app at [developer.spotify.com](https://developer.spotify.com/dashboard)
+   (the Personal tier is enough) and add the redirect URI
+   `http://127.0.0.1:8888/callback`.
+2. Put its client id in `SONIC_SPOTIFY_CLIENT_ID` (see [.env.example](.env.example)).
+   No client secret is needed: sign-in uses PKCE.
+3. Run, from `tools/`:
+
+```bash
+uv run sonic-tools -v spotify-import --out ~/Downloads/spotify-import
+```
+
+A browser window asks you to sign in. The output folder then holds
+`subscriptions.opml` (the followed shows that have a public feed),
+`spotify-playlist.json` (the saved episodes as one new playlist, named like
+"Spotify, 19 Dec 2026") and `report.md` (what matched, and every show or
+episode that did not, such as Spotify-only shows). Either app imports the
+first two: on Android, in Library's menu (⋮), choose "Import subscriptions
+(OPML)", then "Import playlists (file)". Running it again makes a new playlist and never overwrites an
+earlier output folder.
+
+## Android app
+
+Needs JDK 21 and the Android SDK (`ANDROID_HOME`; compile SDK 37.2: with the
+command-line tools, `sdkmanager "platforms;android-37.2" "build-tools;37.0.0" "platform-tools"`). Modules:
+`:app` (screens, settings, download jobs), `:core:playback` (the playback
+service and recorder), `:core:data` (database, feed fetching, the library,
+listening state, Up Next, playlists and downloads),
+`:core:feed` (the feed reader), `:core:sync` (the Drive file rules),
+`:core:drive` (Google Drive's REST API) and `:core:model` (show ids). From
+`apps/android/`:
+
+```bash
+./gradlew spotlessCheck test lint assembleDebug
+```
+
+`./gradlew spotlessApply` fixes formatting.
+
+On first launch Sonic opens on two steps. The first brings your shows in:
+import the `subscriptions.opml` from the Spotify import (or any podcast
+app's OPML export), import the `spotify-playlist.json` of saved episodes,
+or follow a show by its address. The second asks for notifications,
+background activity and, on a Samsung phone, Never sleeping apps. Both can
+be skipped; everything in them is also in Library and Settings.
+
+Sonic checks every show for new episodes in the background (every 5 hours
+by default; from every 15 minutes to once a day, or never), when it is
+opened (if the last check is over 30 minutes old), and when you pull down on
+Home or Library. Settings (Home, gear icon) sets the interval, shows when
+the last check ran, and has Check now. New episodes from background checks are notified, one
+notification per show; the permission is asked for during the first run
+(or, if that was skipped, when you follow your first show). An episode counts as new only if it was published
+in the last week.
+
+Android and Samsung both hold back background work to save battery. Once a
+show is followed, Home shows a card that asks for whichever the first run
+did not get: "Allow" opens
+Android's dialog to exempt Sonic from battery optimisation, then, on a
+Samsung phone, "Open the list" opens Samsung's Never sleeping apps list,
+where you add Sonic with +. (An app cannot add itself there.) The same two
+are in Settings: "Keep Sonic awake" and "Never sleeping apps (Samsung)".
+
+Tapping an episode anywhere opens its page: Play or Resume, Save, Download,
+Play next, and the show notes, whose links open in the browser and whose
+timestamps (such as 12:34) play the episode from that moment. The round
+button on each row plays it straight away. Saved episodes are in Library,
+under Saved.
+
+Episodes with chapters show them in the player ("Chapter 3 of 6, …", a
+scrubber cut into chapters, previous and next chapter buttons; tap the
+chapter name for the list) and on the episode page. Sonic reads them from
+the chapters file a feed names (Podcasting 2.0) or from the audio file
+itself (MP3 and M4A). The sleep timer can stop at the end of a chapter.
+Skip lengths are in Settings, under Playback: back 5 to 60 seconds, forward
+10 to 90; the notification and headset buttons follow them.
+
+Downloaded episodes are kept in the app's own folder,
+`Android/data/io.github.digster.sonic/files/Podcasts`: no storage permission
+is needed, and uninstalling the app removes them. Settings has Wi-Fi only
+(on by default), automatic downloads of new episodes (off by default) and
+removal after playing (on by default). Each show can override notifications
+and automatic downloads from its page's menu ("Notifications and
+downloads"); that choice syncs with the subscription.
+
+### Signing and installing on the phone
+
+Every build that reaches the phone must be signed with the same key: Android
+only updates an app signed with the key it was installed with, and Google
+sign-in for Drive is registered against that key's fingerprint. Create the key
+once and keep it, and a backup, outside the repository:
+
+```bash
+keytool -genkeypair -v -keystore ~/keys/sonic.jks -alias sonic -keyalg RSA -keysize 4096 -validity 36500
+```
+
+Then create `apps/android/keystore.properties` (ignored by git):
+
+```properties
+storeFile=/home/you/keys/sonic.jks
+storePassword=…
+keyAlias=sonic
+keyPassword=…
+```
+
+With that file present, debug and release builds are both signed with the key.
+
+On the phone (a Samsung Galaxy on Android 16; other phones name things a
+little differently):
+
+1. Settings, About phone, Software information: tap **Build number** seven
+   times. Developer options appears at the bottom of Settings.
+2. Developer options: turn on **USB debugging**.
+3. Settings, Security and privacy: turn off **Auto Blocker** while installing.
+   It blocks commands over USB, and with it on `adb` sees no phone or the
+   install is refused. Turn it back on afterwards; Sonic keeps working.
+4. Connect the cable and accept the "Allow USB debugging?" prompt on the
+   phone. `adb devices` should then list it as `device`.
+
+Without a cable, Developer options, **Wireless debugging**, "Pair device with
+pairing code" gives an address and code for `adb pair <address>`, then
+`adb connect <address shown on the Wireless debugging screen>`.
+
+Build and install from `apps/android/`:
+
+```bash
+./gradlew assembleRelease && adb install -r app/build/outputs/apk/release/app-release.apk
+```
+
+The debug build (`assembleDebug`, `app/build/outputs/apk/debug/app-debug.apk`)
+is signed with the same key, so either can replace the other and the library
+stays; it logs more. To see Sonic's log while you use it:
+
+```bash
+adb logcat | grep -E "sonic\.|AndroidRuntime"
+```
+
+The application id `io.github.digster.sonic` is fixed: changing it would
+orphan the installed app and its Drive sign-in.
+
+### Connecting Google Drive
+
+Drive sync keeps subscriptions, saved episodes, progress, listening history
+and playlists in step between devices, through a `Sonic` folder in your own
+Google Drive. Sonic asks only for the `drive.file` permission: it sees the
+files it creates and nothing else in the Drive. There is no server, and no
+client id or secret in the app.
+
+Sonic is not a published app, so it signs in through a free Google Cloud
+project of your own. Set it up once, at console.cloud.google.com, signed in
+with the Google account whose Drive Sonic should use:
+
+1. Create a project, for example `Sonic`.
+2. APIs & Services, Library: turn on the **Google Drive API**.
+3. Google Auth Platform: give the app a name (`Sonic`) and your address as
+   the support email. Under **Audience** choose **Personal**: only the account
+   that created the project can sign in, there is no review, and sign-in does
+   not lapse. (The choice is permanent for the project. If Personal is not
+   offered, choose External and then **Publish app**; a project left in
+   Testing loses its sign-in after 7 days.)
+4. Under **Data access**, add the scope
+   `https://www.googleapis.com/auth/drive.file`.
+5. Under **Clients**, create an **Android** client with the package name
+   `io.github.digster.sonic` and the SHA-1 fingerprint of your signing key,
+   which this prints (the `SHA1:` line):
+
+   ```bash
+   keytool -list -v -keystore ~/keys/sonic.jks -alias sonic
+   ```
+
+Then build and install with that key (see above), open Settings (Home, gear
+icon) and turn on **Drive sync**, or choose **Connect Google Drive** in the
+first run. Google asks which account to use and whether Sonic may use its own
+files in your Drive.
+
+If Settings says Google does not recognise this build, the package name or
+the SHA-1 in the Android client does not match the key the app was signed
+with; a debug build without `keystore.properties` is signed with the SDK's
+debug key, which has a different fingerprint. If it says the Drive API is
+turned off, step 2 is missing or still taking effect. The Mac app will need a
+second client (type Desktop) in the same project.
+
+How sync behaves:
+
+- **When:** on opening the app, before every check for new episodes (pull to
+  refresh, Check now and the background check), about 30 seconds after you
+  change something (playback pausing included), and with Sync now. Without a
+  network it waits and retries.
+- **First connect:** an empty folder takes this phone's library; a phone with
+  nothing takes the folder's. When both have a library and the merge would
+  add to either, Sonic shows what each side would gain and merges only if
+  you agree; when they already match (turning sync off and on again, say), it
+  just connects. Nothing is removed on a first connect.
+- **Merging** is per record: the newest change wins, and an unfollow or
+  unsave on one device reaches the other. Listening history only grows.
+- **What it asks you:** if Drive's list would unfollow every show on the
+  phone, Settings asks whether to unfollow them or keep them; if a file in
+  Drive cannot be read, it offers to replace it with the phone's copy; a file
+  from a newer Sonic is left alone until you update. Home shows a card when
+  sync needs you.
+- **Turning it off** stops syncing and withdraws Google's permission. Your
+  library stays on the phone and in Drive. Deleting the `Sonic` folder in
+  Drive also stops sync; turning it on again starts a new folder.
 
 ## License
 

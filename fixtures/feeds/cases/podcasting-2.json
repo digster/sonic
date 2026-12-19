@@ -1,0 +1,58 @@
+{
+  "feed": {
+    "author": null,
+    "description": "A show about open podcasting.",
+    "explicit": null,
+    "id": "a1b2c3d4-e5f6-5a7b-9c8d-0e1f2a3b4c5d",
+    "imageUrl": null,
+    "language": null,
+    "link": "https://openwavelengths.example.org",
+    "newFeedUrl": null,
+    "podcastGuid": "A1B2C3D4-E5F6-5A7B-9C8D-0E1F2A3B4C5D",
+    "title": "Open Wavelengths",
+    "type": null
+  },
+  "items": [
+    {
+      "chaptersUrl": "https://media.example.org/ow/40.chapters.json",
+      "description": null,
+      "durationSec": 3600,
+      "enclosure": {
+        "length": 52428800,
+        "type": "audio/mpeg",
+        "url": "https://media.example.org/ow/40.mp3"
+      },
+      "episode": null,
+      "episodeType": null,
+      "explicit": null,
+      "guid": "ow-40",
+      "imageUrl": null,
+      "key": "ow-40",
+      "link": null,
+      "publishedAt": "2026-12-18T20:00:00.000Z",
+      "season": null,
+      "title": "Episode 40: Chapters and transcripts",
+      "transcripts": [
+        {
+          "language": null,
+          "rel": "captions",
+          "type": "application/x-subrip",
+          "url": "https://media.example.org/ow/40.srt"
+        },
+        {
+          "language": "en",
+          "rel": null,
+          "type": "text/vtt",
+          "url": "https://media.example.org/ow/40.vtt"
+        },
+        {
+          "language": "en",
+          "rel": "captions",
+          "type": "application/json",
+          "url": "https://media.example.org/ow/40.json"
+        }
+      ]
+    }
+  ],
+  "skipped": []
+}

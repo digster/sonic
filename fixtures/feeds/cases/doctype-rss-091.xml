@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE rss PUBLIC "-//Netscape Communications//DTD RSS 0.91//EN" "http://my.netscape.com/publish/formats/rss-0.91.dtd">
+<!-- An old RSS 0.91 feed with an external DOCTYPE: allowed, and the DTD is never fetched. -->
+<rss version="0.91">
+  <channel>
+    <title>Old Timer</title>
+    <link>https://oldtimer.example.com/</link>
+    <description>Since 2005.</description>
+    <language>en</language>
+    <item>
+      <title>From the archive</title>
+      <link>https://oldtimer.example.com/1</link>
+      <enclosure url="https://oldtimer.example.com/1.mp3" length="123456" type="audio/mpeg"/>
+    </item>
+  </channel>
+</rss>

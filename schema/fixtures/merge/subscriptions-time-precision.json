@@ -1,0 +1,62 @@
+{
+  "description": "Times are compared at millisecond precision: .0009 is read as .000, so the record and the marker tie and the marker wins. Drive's file holds the same data in a non-canonical form, so nothing is uploaded.",
+  "expected": {
+    "document": {
+      "podcasts": [
+        {
+          "changedAt": "2026-12-02T08:00:00.000Z",
+          "feedUrl": "https://podnews.net/rss",
+          "id": "9b024349-ccf0-5f69-a609-6b82873eab3c"
+        }
+      ],
+      "removed": [
+        {
+          "id": "917393e3-1b1e-5cef-ace4-edaa54e1f810",
+          "removedAt": "2026-12-15T10:00:00.000Z"
+        }
+      ],
+      "schemaVersion": 1
+    },
+    "guard": null,
+    "uploadNeeded": false
+  },
+  "kind": "subscriptions",
+  "local": {
+    "generatedBy": "sonic-android/0.1.0",
+    "podcasts": [
+      {
+        "changedAt": "2026-12-15T10:00:00.0009Z",
+        "feedUrl": "https://feeds.example.com/curious-minds.xml",
+        "id": "917393e3-1b1e-5cef-ace4-edaa54e1f810"
+      },
+      {
+        "changedAt": "2026-12-02T08:00:00.000Z",
+        "feedUrl": "https://podnews.net/rss",
+        "id": "9b024349-ccf0-5f69-a609-6b82873eab3c"
+      }
+    ],
+    "removed": [],
+    "schemaVersion": 1,
+    "updatedAt": "2026-12-19T11:00:00.000Z"
+  },
+  "mode": "sync",
+  "now": "2026-12-19T12:00:00.000Z",
+  "remote": {
+    "generatedBy": "sonic-mac/0.1.0",
+    "podcasts": [
+      {
+        "changedAt": "2026-12-02T08:00:00Z",
+        "feedUrl": "https://podnews.net/rss",
+        "id": "9b024349-ccf0-5f69-a609-6b82873eab3c"
+      }
+    ],
+    "removed": [
+      {
+        "id": "917393e3-1b1e-5cef-ace4-edaa54e1f810",
+        "removedAt": "2026-12-15T11:00:00+01:00"
+      }
+    ],
+    "schemaVersion": 1,
+    "updatedAt": "2026-12-19T10:00:00.000Z"
+  }
+}

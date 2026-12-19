@@ -1,0 +1,39 @@
+{
+  "feed": {
+    "author": "Plain Author",
+    "description": "Described by itunes:summary.",
+    "explicit": null,
+    "id": "1e073f32-decf-5703-ae3c-9a6ebb536532",
+    "imageUrl": "https://cdn.example.com/fallbacks/cover.png",
+    "language": "en-US",
+    "link": null,
+    "newFeedUrl": "https://feeds.example.net/fallbacks.xml",
+    "podcastGuid": null,
+    "title": null,
+    "type": null
+  },
+  "items": [
+    {
+      "chaptersUrl": null,
+      "description": null,
+      "durationSec": null,
+      "enclosure": {
+        "length": 1000,
+        "type": "audio/mpeg",
+        "url": "https://media.example.com/fallbacks/1.mp3"
+      },
+      "episode": null,
+      "episodeType": null,
+      "explicit": null,
+      "guid": "f1",
+      "imageUrl": null,
+      "key": "f1",
+      "link": null,
+      "publishedAt": null,
+      "season": null,
+      "title": "Only episode",
+      "transcripts": []
+    }
+  ],
+  "skipped": []
+}

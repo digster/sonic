@@ -1,0 +1,186 @@
+{
+  "feed": {
+    "author": null,
+    "description": null,
+    "explicit": false,
+    "id": "0941f6b4-fc82-5183-843a-37483f5307e4",
+    "imageUrl": null,
+    "language": null,
+    "link": null,
+    "newFeedUrl": null,
+    "podcastGuid": null,
+    "title": "Values Test",
+    "type": "serial"
+  },
+  "items": [
+    {
+      "chaptersUrl": null,
+      "description": null,
+      "durationSec": null,
+      "enclosure": {
+        "length": 1000,
+        "type": "audio/mpeg",
+        "url": "https://media.example.com/values/1.mp3"
+      },
+      "episode": 12,
+      "episodeType": "bonus",
+      "explicit": true,
+      "guid": "v1",
+      "imageUrl": null,
+      "key": "v1",
+      "link": null,
+      "publishedAt": null,
+      "season": 7,
+      "title": "v1",
+      "transcripts": []
+    },
+    {
+      "chaptersUrl": null,
+      "description": null,
+      "durationSec": null,
+      "enclosure": {
+        "length": 1000,
+        "type": "audio/mpeg",
+        "url": "https://media.example.com/values/2.mp3"
+      },
+      "episode": null,
+      "episodeType": "trailer",
+      "explicit": true,
+      "guid": "v2",
+      "imageUrl": null,
+      "key": "v2",
+      "link": null,
+      "publishedAt": null,
+      "season": null,
+      "title": "v2",
+      "transcripts": []
+    },
+    {
+      "chaptersUrl": null,
+      "description": null,
+      "durationSec": null,
+      "enclosure": {
+        "length": 1000,
+        "type": "audio/mpeg",
+        "url": "https://media.example.com/values/3.mp3"
+      },
+      "episode": null,
+      "episodeType": null,
+      "explicit": true,
+      "guid": "v3",
+      "imageUrl": null,
+      "key": "v3",
+      "link": null,
+      "publishedAt": null,
+      "season": null,
+      "title": "v3",
+      "transcripts": []
+    },
+    {
+      "chaptersUrl": null,
+      "description": null,
+      "durationSec": null,
+      "enclosure": {
+        "length": 1000,
+        "type": "audio/mpeg",
+        "url": "https://media.example.com/values/4.mp3"
+      },
+      "episode": null,
+      "episodeType": "full",
+      "explicit": false,
+      "guid": "v4",
+      "imageUrl": null,
+      "key": "v4",
+      "link": null,
+      "publishedAt": null,
+      "season": 0,
+      "title": "v4",
+      "transcripts": []
+    },
+    {
+      "chaptersUrl": null,
+      "description": null,
+      "durationSec": null,
+      "enclosure": {
+        "length": 1000,
+        "type": "audio/mpeg",
+        "url": "https://media.example.com/values/5.mp3"
+      },
+      "episode": null,
+      "episodeType": null,
+      "explicit": false,
+      "guid": "v5",
+      "imageUrl": null,
+      "key": "v5",
+      "link": null,
+      "publishedAt": null,
+      "season": null,
+      "title": "v5",
+      "transcripts": []
+    },
+    {
+      "chaptersUrl": null,
+      "description": null,
+      "durationSec": null,
+      "enclosure": {
+        "length": 1000,
+        "type": "audio/mpeg",
+        "url": "https://media.example.com/values/6.mp3"
+      },
+      "episode": null,
+      "episodeType": null,
+      "explicit": false,
+      "guid": "v6",
+      "imageUrl": null,
+      "key": "v6",
+      "link": null,
+      "publishedAt": null,
+      "season": null,
+      "title": "v6",
+      "transcripts": []
+    },
+    {
+      "chaptersUrl": null,
+      "description": null,
+      "durationSec": null,
+      "enclosure": {
+        "length": 1000,
+        "type": "audio/mpeg",
+        "url": "https://media.example.com/values/7.mp3"
+      },
+      "episode": null,
+      "episodeType": null,
+      "explicit": null,
+      "guid": "v7",
+      "imageUrl": null,
+      "key": "v7",
+      "link": null,
+      "publishedAt": null,
+      "season": null,
+      "title": "v7",
+      "transcripts": []
+    },
+    {
+      "chaptersUrl": null,
+      "description": null,
+      "durationSec": null,
+      "enclosure": {
+        "length": 1000,
+        "type": "audio/mpeg",
+        "url": "https://media.example.com/values/8.mp3"
+      },
+      "episode": null,
+      "episodeType": null,
+      "explicit": null,
+      "guid": "v8",
+      "imageUrl": null,
+      "key": "v8",
+      "link": null,
+      "publishedAt": null,
+      "season": null,
+      "title": "v8",
+      "transcripts": []
+    }
+  ],
+  "skipped": []
+}

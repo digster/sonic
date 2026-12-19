@@ -1,0 +1,355 @@
+# Handoff: run this branch on your own computer
+
+Written 19 December 2026, at commit `5c0d645` of the branch
+`claude/nifty-mccarthy-8l1pg6`, and updated the same evening after the first
+run on the phone, from a Claude Code session on the owner's Mac. Everything
+below happens on your computer and your phone; cloud sessions can reach
+neither. This file is for you and for any session that continues the work.
+
+## Where things stand
+
+- **Phase 1 (the Android app) is built:** every screen in the plan, playback,
+  Up Next, playlists, downloads, background refresh and notifications,
+  chapters, onboarding, and Drive sync.
+- **Checked:**
+  - 271 unit and UI tests (1 skipped), lint with warnings as errors, debug
+    and release builds: on GitHub's CI and on the owner's Mac.
+  - The signed, R8-shrunk release build on the phone (Galaxy S22 Ultra,
+    SM-S908W, Android 16): see "Results of the first device run" below.
+- **Done on the owner's Mac:** the signing key exists (`~/keys/sonic.jks`,
+  alias `sonic`, SHA-1
+  `65:6F:85:77:11:11:8F:30:57:CE:08:FA:10:68:9B:D2:A0:E8:B6:8A`) and
+  `apps/android/keystore.properties` points at it. Both stay off git.
+- **Still to do:**
+  - Install the build with the three fixes (below) and check them on the
+    phone: the faults the device run found are fixed and tested, but only on
+    the JVM so far.
+  - Create the Google Cloud project and connect Drive (step 5), then the
+    phase 0 sign-in check: sign-in still works after 7 days. The owner
+    plans to do the imports and Drive from the Mac app, once it exists.
+  - New-episode notifications on the phone wait for a real new episode.
+- **The work is on this branch only.** It has not been merged into `main`.
+  Its pull request is https://github.com/digster/sonic/pull/2 (opened from
+  the Claude Code app); every push to the branch updates it.
+
+## Results of the first device run
+
+19 December 2026, release build 0.1.0 (1), installed with
+`adb install -r --user 0`, driven over adb (taps, media keys, `dumpsys`).
+
+Worked:
+
+- First run: following two shows by address (one with `https://`, one bare),
+  the notifications prompt, the battery exemption, opening Samsung's list,
+  Start listening.
+- Home lists new episodes, with artwork; pull to refresh; Settings shows the
+  last check.
+- Playback in the foreground service with a media notification; media keys:
+  skip forward 30 s, back 15 s, pause, headset play/pause; speed 1.5x; sleep
+  timer (5 minutes, paused on time); skip length changed in Settings (45 s)
+  reaches the notification and the forward key.
+- Resume after the app was force-stopped.
+- Up Next: play next, play last, drag to reorder, swipe to remove.
+- Playlists: create from "Add to playlist", open, Play all.
+- Downloads: done in about a second by the WorkManager job; played with
+  Sonic's network cut (and an undownloaded episode failed, proving the cut);
+  removed once played.
+- Chapters from a `podcast:chapters` file: episode page list, "Chapter 2 of
+  23" label, segmented scrubber, next chapter.
+- Saved episodes; the periodic background check (`refresh (SCHEDULED)`).
+- R8 broke nothing that was exercised; no crash all run.
+
+Faults found, each now fixed after a failing test reproduced it (fixed in
+the cloud session of 19 December 2026; not yet checked on the phone):
+
+1. **A seek made while paused is not saved.** Pause, jump (next chapter or
+   the scrubber), and leave: after the process ends, the episode resumes at
+   the pause point. Progress is saved every 15 s, on pause and before an
+   episode is replaced (`PlaybackRecorder`, `core/playback`), never on a seek
+   while paused. Drive sync would carry the old position too.
+   *Fixed:* every seek is saved at once (`PlaybackRecorder.seeked`, from the
+   service's `onPositionDiscontinuity`); an episode that ended stays played.
+   To check: pause, jump to the next chapter, force-stop Sonic, reopen.
+2. **Replaying an episode whose download was removed fails.** Play a
+   downloaded episode to its end (the download is removed), then press Play
+   in the mini player: ExoPlayer still holds the deleted file and reports
+   `FileNotFoundException` (ENOENT); the screen shows nothing. It should
+   stream instead. *Fixed:* `MissingFileRecovery` answers a missing local
+   file by asking the library again (which now gives the stream) and goes on
+   from the same position. To check: download, play to the end, press Play.
+3. **A cancelled player connection is logged as an error.** If the activity
+   stops before its `MediaController` connects (the phone locks right after
+   Sonic opens), `PlayerConnection.connect` logs `could not connect to the
+   player` with a `CancellationException`, which `release()` caused on
+   purpose. Not an error. *Fixed:* a connection released or replaced before
+   it finished is dropped quietly; a real failure is still logged, and the
+   next command now connects again instead of waiting for the next start.
+
+Smaller observations:
+
+- Playback errors show nothing on screen (a known gap). They are now logged
+  under `sonic.player` too ("playback of … failed: ERROR_CODE_…").
+- Once Background activity is allowed, Android sets Sonic to Unrestricted and
+  Samsung's Never sleeping apps picker no longer offers Sonic, so the
+  "Add Sonic with + in the list" step cannot be followed (One UI on Android
+  16). The copy, or treating the step as done, may need a change.
+- Not exercised: the lock screen itself (the phone stayed unlocked), Drive,
+  OPML and Spotify imports, automatic downloads, the Wi-Fi-only wait.
+
+State left behind: Sonic installed with its data cleared (a fresh first run,
+notification permission not yet granted), battery Unrestricted, media volume
+as found, and USB debugging authorised for the Mac.
+
+## 1. Prepare the computer
+
+You need git, JDK 21, the Android SDK and `adb`. Gradle downloads itself
+(wrapper 9.9.4). On a Mac with Homebrew, one way:
+
+```bash
+brew install openjdk@21
+```
+
+```bash
+brew install --cask android-commandlinetools
+```
+
+Run Gradle with JDK 21 as `JAVA_HOME`: the build compiles for Java 21 and
+does not download a JDK by itself. With Homebrew's:
+
+```bash
+export JAVA_HOME="$(brew --prefix openjdk@21)/libexec/openjdk.jdk/Contents/Home"
+```
+ Point `ANDROID_HOME` at the SDK (Homebrew's
+command-line tools live in `/opt/homebrew/share/android-commandlinetools`),
+accept the licences and add the packages:
+
+```bash
+sdkmanager --licenses
+```
+
+```bash
+sdkmanager "platforms;android-37.2" "build-tools;37.0.0" "platform-tools"
+```
+
+Get the branch:
+
+```bash
+git clone https://github.com/digster/sonic.git
+```
+
+```bash
+cd sonic && git checkout claude/nifty-mccarthy-8l1pg6
+```
+
+Optional, to confirm the computer builds what CI built (a few minutes; the
+first test run downloads Robolectric's Android jars). From `apps/android/`:
+
+```bash
+./gradlew spotlessCheck test lint assembleDebug
+```
+
+**If Android Studio is already installed** (as on the owner's Mac, checked
+19 December 2026), none of the Homebrew steps above are needed:
+
+- Any JDK 21 works. Check `/usr/libexec/java_home -V`, then set
+  `JAVA_HOME` to it, for example
+  `/Library/Java/JavaVirtualMachines/zulu-21.jdk/Contents/Home`. A default
+  `JAVA_HOME` that points at Java 8 fails the build.
+- Point Gradle at Studio's SDK with `sdk.dir=/Users/<you>/Library/Android/sdk`
+  in `apps/android/local.properties`, which git ignores.
+- No `sdkmanager` is needed: when the SDK's licence is already accepted, AGP
+  installs `platforms;android-37.2` and the build tools it uses (36.0.0) on the
+  first build. `adb` is in the SDK's `platform-tools/`.
+
+On that Mac the full check passed in 2 minutes 15 seconds: 271 tests,
+1 skipped, 0 failures.
+
+The cloud sessions needed a Maven Central mirror script in `~/.gradle/init.d/`
+because of rate limits on a shared address. A home connection should not need
+it; see LEARNINGS.md, "Cloud sessions", if Gradle reports HTTP 429.
+
+## 2. Create the signing key (once, and keep it)
+
+Every build the phone sees must be signed with this one key. Android only
+updates an app signed with the key it was installed with, and Google sign-in
+is registered against the key's fingerprint. Keep the key and a backup outside
+the repository; git ignores `*.jks` and `keystore.properties` anyway.
+
+```bash
+keytool -genkeypair -v -keystore ~/keys/sonic.jks -alias sonic -keyalg RSA -keysize 4096 -validity 36500
+```
+
+Create `apps/android/keystore.properties`:
+
+```properties
+storeFile=/Users/you/keys/sonic.jks
+storePassword=…
+keyAlias=sonic
+keyPassword=…
+```
+
+Note the key's SHA-1 for step 5 (the `SHA1:` line):
+
+```bash
+keytool -list -v -keystore ~/keys/sonic.jks -alias sonic
+```
+
+## 3. Prepare the phone
+
+1. Settings, About phone, Software information: tap **Build number** seven
+   times. Developer options appears at the bottom of Settings.
+2. Developer options: turn on **USB debugging**.
+3. Settings, Security and privacy: turn off **Auto Blocker** while installing
+   (it blocks commands over USB). Turn it back on afterwards.
+4. Connect the cable and accept "Allow USB debugging?" on the phone. If the
+   prompt never appears and `adb devices` says `unauthorized`, open the USB
+   notification and change **Use USB for** from "Charging phone only" to
+   **Transferring files / Android Auto**: on the S22 Ultra the prompt only
+   came up after that. This should list the phone as `device`:
+
+```bash
+adb devices
+```
+
+Without a cable: Developer options, Wireless debugging, "Pair device with
+pairing code", then `adb pair <address>` and `adb connect <address>`.
+
+## 4. Install and try it
+
+From `apps/android/`:
+
+```bash
+./gradlew assembleRelease && adb install -r --user 0 app/build/outputs/apk/release/app-release.apk
+```
+
+If the release build closes as soon as it opens, it is probably R8 shrinking
+something the app needs. Install the debug build instead, with
+`./gradlew assembleDebug` and then `adb install -r` on
+`app/build/outputs/apk/debug/app-debug.apk`. It uses the same key, so the
+library stays, and it logs more. Capture the log either way:
+
+```bash
+adb logcat | grep -E "sonic\.|AndroidRuntime"
+```
+
+First-run checklist (the plan's "manual run in the real app before each phase
+closes"). Ticked items passed on 19 December 2026; notes say what was left
+out:
+
+- [x] The first run opens. Import `subscriptions.opml` and
+      `spotify-playlist.json` from `sonic-tools spotify-import`, or follow a
+      show by its address. *(Following by address; the imports wait for the
+      real Spotify run.)*
+- [x] Step 2: allow notifications and background activity, then add Sonic to
+      Samsung's Never sleeping apps. *(Once background activity is allowed,
+      Samsung's picker does not offer Sonic; see the observations above.)*
+- [x] Home lists new episodes. Pull to refresh works. Settings shows the last
+      check.
+- [x] Play an episode. Lock the phone: the lock-screen and notification
+      controls work, skip lengths follow Settings, and headset buttons work.
+      *(Media notification and keys checked; the lock screen itself was not
+      looked at.)*
+- [x] Leave and reopen: the episode resumes where it stopped. Speed and the
+      sleep timer work. *(Except a seek made while paused: fault 1.)*
+- [x] Up Next: play next, reorder, and swipe to remove.
+- [ ] Playlists: the imported Spotify playlist plays. *(A playlist made in
+      the app plays; the Spotify file has not been produced yet.)*
+- [x] Download an episode. It plays offline in flight mode, and is removed
+      once played. *(Offline for Sonic alone, not flight mode; replaying it
+      afterwards fails: fault 2.)*
+- [x] An episode with chapters shows them, and its scrubber is cut into
+      chapters.
+- [ ] A few hours later, a background check has run (Settings shows the time),
+      and any new episode was notified. *(A scheduled check ran; no new
+      episode has been notified yet.)*
+
+## 5. Connect Google Drive
+
+Follow README.md, "Connecting Google Drive":
+
+1. Create the Cloud project.
+2. Turn on the Drive API.
+3. Set the audience to **Personal**. This choice is permanent.
+4. Add the `drive.file` scope.
+5. Create an Android client for `io.github.digster.sonic` with the SHA-1 from
+   step 2.
+
+Then, in Sonic, Settings, Google Drive, turn on **Drive sync**.
+
+Checks:
+
+- [ ] Google asks for the account and for access to Sonic's own files.
+- [ ] Settings shows "Signed in as …" and a last sync time.
+- [ ] drive.google.com has a `Sonic` folder with `subscriptions.json`,
+      `saved.json`, `progress.json` and `playlists.json`, plus
+      `history-2026.json` once something has been played. Each is readable
+      JSON.
+- [ ] Unfollow a show. About 30 seconds later, `subscriptions.json` has it
+      under `removed`.
+- [ ] Turn Drive sync off and on again. It finds the same folder and
+      reconnects without asking anything, since neither side would gain
+      anything from a merge.
+- [ ] After 7 days: sync still works without signing in again. This is the
+      phase 0 sign-in check.
+
+## Troubleshooting
+
+| What you see | Likely cause |
+| --- | --- |
+| `adb devices` is empty or "unauthorized" | Auto Blocker is on, the cable only charges, or the USB-debugging prompt was not accepted. No prompt at all: set Use USB for to Transferring files |
+| "Shell does not have permission to access user 150" | Samsung's Secure Folder is user 150. Add `--user 0` (`adb install -r --user 0 …`, `pm list packages --user 0`) |
+| `INSTALL_FAILED_UPDATE_INCOMPATIBLE` | The installed copy was signed with another key. Uninstalling removes its library, so only do it before you rely on the data |
+| Release build closes at start | R8 shrinking; try the debug build and send the `AndroidRuntime` lines |
+| Settings: "Google does not recognise this build" | The Android client's package name or SHA-1 does not match the signing key. A debug build without `keystore.properties` uses the SDK's debug key |
+| Settings: "The Drive API is turned off" | Step 2 of the Cloud setup is missing, or still taking effect (a few minutes) |
+| Sign-in lapses after 7 days | The project's audience is External in Testing; it should be Personal, or published In production |
+| Background checks stop after a few days | Samsung put Sonic to sleep. Check that Sonic's battery use is Unrestricted (App info, Battery) and Keep Sonic awake is on; add it to Never sleeping apps if Samsung offers it |
+
+## For a Claude Code session on this computer
+
+- **Read first:**
+  - `CLAUDE.md` (kept empty).
+  - The last two files in `memory/`.
+  - `LEARNINGS.md`.
+  - `ARCHITECTURE.md`, which explains the modules, the data flow, sync's
+    rules and the build commands.
+  - `docs/plan.html`, which is the plan; its roadmap says what is next.
+- **House rules from the owner's instructions:**
+  - Commits are by `digster <3542726+digster@users.noreply.github.com>`, with
+    no co-author lines.
+  - Every prompt is appended to `PROMPT.md`, and a summary of each session
+    goes in `memory/YYYY-MM-DD.md`.
+  - A bug gets a failing test first.
+  - Keep README, ARCHITECTURE and LEARNINGS current.
+  - Never add Claude as an author.
+- **Keep working on this branch** (`claude/nifty-mccarthy-8l1pg6`) unless the
+  owner says otherwise. Its pull request, digster/sonic#2, follows the branch;
+  do not open another.
+- **Things only this computer can do:**
+  - Install and watch logcat.
+  - Run `tools/` (`uv run sonic-tools spotify-import`) against the real
+    Spotify library, the other open phase 0 item.
+  - The Mac app, which needs Xcode, for phase 2.
+- **Where to look when something breaks:**
+  - Start-up wiring: `app/.../AppContainer.kt`.
+  - Sync: `app/.../sync/SyncCoordinator.kt`, then
+    `core/data/.../sync/DriveSync.kt`, then
+    `core/drive/.../DriveRestClient.kt`.
+  - Playback: `core/playback/.../PlaybackService.kt`.
+  - Refresh: `app/.../refresh/`.
+  - Logs carry the tags `sonic.app`, `sonic.sync`, `sonic.feed`,
+    `sonic.player`, `sonic.downloads`, `sonic.playlists`, `sonic.drive`,
+    `sonic.db` and `sonic.speed`.
+- **After a device run:** record what passed and what failed in `memory/`
+  and in "Results" above. The plan's progress note in `docs/plan.html` is
+  also a Claude artifact, https://claude.ai/artifact/CktVSVHNHv1xJ8p4ET1DJX,
+  republished with it. LEARNINGS, "Testing on the phone", has the adb
+  techniques the first run used.
+
+## What to send back
+
+If you come back to the cloud session instead, send:
+
+- the checklist with what failed;
+- any `AndroidRuntime` stack trace from logcat;
+- what Settings' Google Drive section says, if Drive does not connect.

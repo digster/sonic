@@ -1,0 +1,39 @@
+{
+  "feed": {
+    "author": null,
+    "description": null,
+    "explicit": null,
+    "id": "7ddb98be-cbb4-5707-aff6-eb8f6ebfa152",
+    "imageUrl": null,
+    "language": null,
+    "link": null,
+    "newFeedUrl": null,
+    "podcastGuid": null,
+    "title": "Café Español",
+    "type": null
+  },
+  "items": [
+    {
+      "chaptersUrl": null,
+      "description": null,
+      "durationSec": null,
+      "enclosure": {
+        "length": 1000,
+        "type": "audio/mpeg",
+        "url": "https://media.example.com/enc-test/1.mp3"
+      },
+      "episode": null,
+      "episodeType": null,
+      "explicit": null,
+      "guid": "enc-1",
+      "imageUrl": null,
+      "key": "enc-1",
+      "link": null,
+      "publishedAt": null,
+      "season": null,
+      "title": "Niño, über, garçon",
+      "transcripts": []
+    }
+  ],
+  "skipped": []
+}

@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- How each item gets its key: the trimmed guid, else the enclosure URL. Items with neither
+     are skipped ("no-key"), and so is a later item whose key was already seen ("duplicate-key",
+     4 items in 1 of 37 surveyed feeds). Skipped items are counted by their position (from 0)
+     among the channel's items. -->
+<rss version="2.0">
+  <channel>
+    <title>Key Test</title>
+    <!-- 0: plain guid -->
+    <item><title>guid</title><guid isPermaLink="false">ep-1</guid>
+      <enclosure url="https://media.example.com/keys/1.mp3" type="audio/mpeg" length="1000"/></item>
+    <!-- 1: guid padded with whitespace and newlines (trimmed) -->
+    <item><title>padded guid</title><guid isPermaLink="false">
+        ep-2
+      </guid>
+      <enclosure url="https://media.example.com/keys/2.mp3" type="audio/mpeg" length="1000"/></item>
+    <!-- 2: a URL guid with isPermaLink true is still just a key -->
+    <item><title>permalink guid</title><guid isPermaLink="true">https://keys.example.com/episodes/3</guid>
+      <enclosure url="https://media.example.com/keys/3.mp3" type="audio/mpeg" length="1000"/></item>
+    <!-- 3: no guid: the enclosure URL is the key -->
+    <item><title>no guid</title>
+      <enclosure url="https://media.example.com/keys/4.mp3" type="audio/mpeg" length="1000"/></item>
+    <!-- 4: an empty guid counts as none -->
+    <item><title>empty guid</title><guid>   </guid>
+      <enclosure url="https://media.example.com/keys/5.mp3" type="audio/mpeg" length="1000"/></item>
+    <!-- 5: guids are compared exactly: EP-1 is not ep-1 -->
+    <item><title>guid differs only in case</title><guid>EP-1</guid>
+      <enclosure url="https://media.example.com/keys/6.mp3" type="audio/mpeg" length="1000"/></item>
+    <!-- 6: skipped, no-key: neither guid nor enclosure -->
+    <item><title>nothing to key on</title><description>A text-only post.</description></item>
+    <!-- 7: skipped, no-key: no guid, and the enclosure URL has a space so it is no URL -->
+    <item><title>broken enclosure</title>
+      <enclosure url="https://media.example.com/keys/eight mp3" type="audio/mpeg" length="1000"/></item>
+    <!-- 8: skipped, duplicate-key: the same guid as item 0; the first one wins -->
+    <item><title>guid again</title><guid isPermaLink="false">ep-1</guid>
+      <enclosure url="https://media.example.com/keys/9.mp3" type="audio/mpeg" length="1000"/></item>
+    <!-- 9: skipped, duplicate-key: no guid, and the same enclosure URL as item 3 -->
+    <item><title>enclosure again</title>
+      <enclosure url="https://media.example.com/keys/4.mp3" type="audio/mpeg" length="1000"/></item>
+    <!-- 10: a guid wins over the enclosure URL, even when that URL is another item's key -->
+    <item><title>guid beside a used enclosure</title><guid>ep-11</guid>
+      <enclosure url="https://media.example.com/keys/1.mp3" type="audio/mpeg" length="1000"/></item>
+  </channel>
+</rss>

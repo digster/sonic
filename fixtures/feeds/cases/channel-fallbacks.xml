@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Channel fields from their second sources: no itunes:image, so image/url; no itunes:author,
+     so <author>; no description, so itunes:summary. Also: no channel title (null), a padded
+     language, a relative <link> (null), and itunes:new-feed-url (15 of 37 surveyed feeds). -->
+<rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd">
+  <channel>
+    <link>/about</link>
+    <language>
+      en-US
+    </language>
+    <author>Plain Author</author>
+    <itunes:summary>Described by itunes:summary.</itunes:summary>
+    <image>
+      <title>Not the show's title</title>
+      <url> https://cdn.example.com/fallbacks/cover.png </url>
+    </image>
+    <itunes:new-feed-url>https://feeds.example.net/fallbacks.xml</itunes:new-feed-url>
+    <itunes:explicit>sometimes</itunes:explicit>
+    <itunes:type>daily</itunes:type>
+    <item><guid>f1</guid><title>Only episode</title>
+      <enclosure url="https://media.example.com/fallbacks/1.mp3" type="audio/mpeg" length="1000"/></item>
+  </channel>
+</rss>

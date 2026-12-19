@@ -1,0 +1,297 @@
+{
+  "description": "Validity fixtures for the Drive files. expect is valid, invalid or newer; canonical (valid files only) says whether the bytes are already in canonical form; layer says which check rejects an invalid file: syntax (not strict UTF-8 JSON), schema (the JSON Schema) or rules (checks a schema cannot express). See schema/README.md.",
+  "fixtures": [
+    {
+      "canonical": true,
+      "expect": "valid",
+      "file": "valid/subscriptions-minimal.json",
+      "kind": "subscriptions",
+      "note": "Only the required fields, and no removals."
+    },
+    {
+      "canonical": true,
+      "expect": "valid",
+      "file": "valid/subscriptions-empty.json",
+      "kind": "subscriptions",
+      "note": "No shows at all is a valid file."
+    },
+    {
+      "canonical": true,
+      "expect": "valid",
+      "file": "valid/subscriptions-full.json",
+      "kind": "subscriptions",
+      "note": "Every known field, plus a removal marker."
+    },
+    {
+      "canonical": true,
+      "expect": "valid",
+      "file": "valid/subscriptions-unknown-fields.json",
+      "kind": "subscriptions",
+      "note": "Fields this version does not know, at the top level, in a record, in settings and in a marker. Readers ignore them; writers keep them."
+    },
+    {
+      "canonical": false,
+      "expect": "valid",
+      "file": "valid/subscriptions-offset-timestamps.json",
+      "kind": "subscriptions",
+      "note": "Timestamps with a UTC offset, no fraction or extra digits are valid to read. They are not canonical; writers emit UTC with milliseconds."
+    },
+    {
+      "canonical": true,
+      "expect": "valid",
+      "file": "valid/saved-full.json",
+      "kind": "saved",
+      "note": "Saved episodes with and without cached details. The second key is an enclosure URL, used when an item has no guid."
+    },
+    {
+      "canonical": true,
+      "expect": "valid",
+      "file": "valid/progress-full.json",
+      "kind": "progress",
+      "note": "In progress, played, and a pruned record."
+    },
+    {
+      "canonical": true,
+      "expect": "valid",
+      "file": "valid/history-2026.json",
+      "kind": "history",
+      "note": "Three stretches of listening, one of them finishing the episode."
+    },
+    {
+      "canonical": true,
+      "expect": "valid",
+      "file": "valid/playlists-full.json",
+      "kind": "playlists",
+      "note": "A playlist made in Sonic (items in play order, not sorted), an empty one imported from Spotify, and a deleted one."
+    },
+    {
+      "canonical": true,
+      "expect": "valid",
+      "file": "valid/playlists-feed-urls.json",
+      "kind": "playlists",
+      "note": "URLs copied from feeds keep the scheme as written, including capitals (HTTPS://), and plain http."
+    },
+    {
+      "expect": "invalid",
+      "file": "invalid/subscriptions-empty-file.json",
+      "kind": "subscriptions",
+      "layer": "syntax",
+      "note": "A zero-byte file is not JSON."
+    },
+    {
+      "expect": "invalid",
+      "file": "invalid/subscriptions-truncated.json",
+      "kind": "subscriptions",
+      "layer": "syntax",
+      "note": "An upload cut short."
+    },
+    {
+      "expect": "invalid",
+      "file": "invalid/subscriptions-duplicate-member.json",
+      "kind": "subscriptions",
+      "layer": "syntax",
+      "note": "The same object key twice is rejected, because platforms disagree on which one wins."
+    },
+    {
+      "expect": "invalid",
+      "file": "invalid/subscriptions-bom.json",
+      "kind": "subscriptions",
+      "layer": "syntax",
+      "note": "A UTF-8 byte-order mark is not allowed."
+    },
+    {
+      "expect": "invalid",
+      "file": "invalid/subscriptions-top-level-array.json",
+      "kind": "subscriptions",
+      "layer": "schema",
+      "note": "The top level must be an object."
+    },
+    {
+      "expect": "invalid",
+      "file": "invalid/subscriptions-version-string.json",
+      "kind": "subscriptions",
+      "layer": "schema",
+      "note": "schemaVersion must be an integer."
+    },
+    {
+      "expect": "invalid",
+      "file": "invalid/subscriptions-version-zero.json",
+      "kind": "subscriptions",
+      "layer": "schema",
+      "note": "schemaVersion starts at 1."
+    },
+    {
+      "expect": "invalid",
+      "file": "invalid/subscriptions-missing-removed.json",
+      "kind": "subscriptions",
+      "layer": "schema",
+      "note": "Writers always write the removed array, even when empty."
+    },
+    {
+      "expect": "invalid",
+      "file": "invalid/subscriptions-missing-feedurl.json",
+      "kind": "subscriptions",
+      "layer": "schema",
+      "note": "feedUrl is required."
+    },
+    {
+      "expect": "invalid",
+      "file": "invalid/subscriptions-uppercase-id.json",
+      "kind": "subscriptions",
+      "layer": "schema",
+      "note": "Ids are lowercase UUIDs."
+    },
+    {
+      "expect": "invalid",
+      "file": "invalid/subscriptions-bad-timestamp.json",
+      "kind": "subscriptions",
+      "layer": "schema",
+      "note": "changedAt must be an RFC 3339 date-time."
+    },
+    {
+      "expect": "invalid",
+      "file": "invalid/subscriptions-feed-not-http.json",
+      "kind": "subscriptions",
+      "layer": "schema",
+      "note": "Feed URLs are http or https."
+    },
+    {
+      "expect": "invalid",
+      "file": "invalid/subscriptions-speed-out-of-range.json",
+      "kind": "subscriptions",
+      "layer": "schema",
+      "note": "Playback speed runs from 0.5 to 3."
+    },
+    {
+      "expect": "invalid",
+      "file": "invalid/subscriptions-duplicate-id.json",
+      "kind": "subscriptions",
+      "layer": "rules",
+      "note": "A show appears once."
+    },
+    {
+      "expect": "invalid",
+      "file": "invalid/subscriptions-record-and-marker.json",
+      "kind": "subscriptions",
+      "layer": "rules",
+      "note": "A key is either live or removed, not both."
+    },
+    {
+      "expect": "invalid",
+      "file": "invalid/saved-missing-guid.json",
+      "kind": "saved",
+      "layer": "schema",
+      "note": "episodeGuid is required."
+    },
+    {
+      "expect": "invalid",
+      "file": "invalid/saved-empty-guid.json",
+      "kind": "saved",
+      "layer": "schema",
+      "note": "episodeGuid cannot be empty."
+    },
+    {
+      "expect": "invalid",
+      "file": "invalid/progress-negative-position.json",
+      "kind": "progress",
+      "layer": "schema",
+      "note": "Positions are zero or more."
+    },
+    {
+      "expect": "invalid",
+      "file": "invalid/progress-fractional-position.json",
+      "kind": "progress",
+      "layer": "schema",
+      "note": "Positions are whole seconds."
+    },
+    {
+      "expect": "invalid",
+      "file": "invalid/history-wrong-year.json",
+      "kind": "history",
+      "layer": "rules",
+      "note": "Every entry starts in the file's year (UTC). 2026-12-31T23:30-01:00 is 2027 in UTC."
+    },
+    {
+      "expect": "invalid",
+      "file": "invalid/history-duplicate-id.json",
+      "kind": "history",
+      "layer": "rules",
+      "note": "Entry ids are unique."
+    },
+    {
+      "expect": "invalid",
+      "file": "invalid/playlists-missing-items.json",
+      "kind": "playlists",
+      "layer": "schema",
+      "note": "items is required, even when empty."
+    },
+    {
+      "expect": "invalid",
+      "file": "invalid/playlists-empty-name.json",
+      "kind": "playlists",
+      "layer": "schema",
+      "note": "A playlist has a name."
+    },
+    {
+      "expect": "invalid",
+      "file": "invalid/playlists-duplicate-item.json",
+      "kind": "playlists",
+      "layer": "rules",
+      "note": "An episode appears at most once in a playlist."
+    },
+    {
+      "expect": "invalid",
+      "file": "invalid/subscriptions-number-overflow.json",
+      "kind": "subscriptions",
+      "layer": "syntax",
+      "note": "A number too large for a double (1E400) is refused rather than read as infinity."
+    },
+    {
+      "expect": "invalid",
+      "file": "invalid/subscriptions-lone-surrogate.json",
+      "kind": "subscriptions",
+      "layer": "syntax",
+      "note": "A string with a lone surrogate escape cannot be written as UTF-8."
+    },
+    {
+      "expect": "invalid",
+      "file": "invalid/progress-impossible-date.json",
+      "kind": "progress",
+      "layer": "rules",
+      "note": "A timestamp must be a real moment: 30 February matches the pattern but is no date."
+    },
+    {
+      "expect": "invalid",
+      "file": "invalid/saved-timestamp-out-of-range.json",
+      "kind": "saved",
+      "layer": "rules",
+      "note": "Year 1 at +01:00 falls before year 1 in UTC, so it is no moment either."
+    },
+    {
+      "expect": "invalid",
+      "file": "invalid/subscriptions-timestamp-newline.json",
+      "kind": "subscriptions",
+      "layer": "schema",
+      "note": "A pattern matches the whole string: a timestamp followed by a newline does not match (as in ECMA-262; Python's $ would allow it)."
+    },
+    {
+      "expect": "invalid",
+      "file": "invalid/subscriptions-unsafe-integer.json",
+      "kind": "subscriptions",
+      "layer": "rules",
+      "note": "Every number must be exactly representable as a double, anywhere in the file, so every platform reads the same value. 2^53 + 1 is not."
+    },
+    {
+      "expect": "newer",
+      "file": "newer/subscriptions-v2.json",
+      "kind": "subscriptions",
+      "note": "Written by a future app: shown as an update prompt, never applied or overwritten, even though its shape is unknown."
+    },
+    {
+      "expect": "newer",
+      "file": "newer/progress-v3.json",
+      "kind": "progress",
+      "note": "Any version above 1 is newer."
+    }
+  ]
+}

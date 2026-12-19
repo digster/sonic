@@ -1,0 +1,68 @@
+{
+  "description": "Show ids: the feed's podcast:guid when it is a UUID, else the UUIDv5 of the feed URL (scheme and trailing slashes removed) in the namespace ead4c236-bf58-58c6-a2c6-a6b28d128cb6.",
+  "vectors": [
+    {
+      "description": "Example from the podcast:guid spec",
+      "feedUrl": "mp3s.nashownotes.com/pc20rss.xml",
+      "id": "917393e3-1b1e-5cef-ace4-edaa54e1f810"
+    },
+    {
+      "description": "Example from the podcast:guid spec",
+      "feedUrl": "podnews.net/rss",
+      "id": "9b024349-ccf0-5f69-a609-6b82873eab3c"
+    },
+    {
+      "description": "The https scheme is stripped",
+      "feedUrl": "https://podnews.net/rss",
+      "id": "9b024349-ccf0-5f69-a609-6b82873eab3c"
+    },
+    {
+      "description": "The http scheme is stripped",
+      "feedUrl": "http://podnews.net/rss",
+      "id": "9b024349-ccf0-5f69-a609-6b82873eab3c"
+    },
+    {
+      "description": "Trailing slashes are stripped, however many",
+      "feedUrl": "https://podnews.net/rss///",
+      "id": "9b024349-ccf0-5f69-a609-6b82873eab3c"
+    },
+    {
+      "description": "Case is kept: a different seed from the lowercase URL",
+      "feedUrl": "https://Podnews.net/RSS",
+      "id": "4ed14cdc-505e-5bde-ae93-900bbb2d62f3"
+    },
+    {
+      "description": "www is kept",
+      "feedUrl": "https://www.podnews.net/rss",
+      "id": "a127ff90-b2ba-58c5-a4b9-6a22feb8fe68"
+    },
+    {
+      "description": "Query strings and ports are kept",
+      "feedUrl": "https://feeds.example.com:8443/show.xml?format=mp3",
+      "id": "8b1e67fd-67b1-51a3-8479-97f5d8c8ce15"
+    },
+    {
+      "description": "Surrounding whitespace is trimmed first",
+      "feedUrl": "  https://podnews.net/rss \n",
+      "id": "9b024349-ccf0-5f69-a609-6b82873eab3c"
+    },
+    {
+      "description": "A valid podcast:guid in the feed wins over the URL",
+      "feedGuid": "917393e3-1b1e-5cef-ace4-edaa54e1f810",
+      "feedUrl": "https://podnews.net/rss",
+      "id": "917393e3-1b1e-5cef-ace4-edaa54e1f810"
+    },
+    {
+      "description": "An uppercase podcast:guid is lowercased",
+      "feedGuid": "917393E3-1B1E-5CEF-ACE4-EDAA54E1F810",
+      "feedUrl": "https://podnews.net/rss",
+      "id": "917393e3-1b1e-5cef-ace4-edaa54e1f810"
+    },
+    {
+      "description": "A podcast:guid that is not a UUID is ignored",
+      "feedGuid": "not-a-uuid",
+      "feedUrl": "https://podnews.net/rss",
+      "id": "9b024349-ccf0-5f69-a609-6b82873eab3c"
+    }
+  ]
+}

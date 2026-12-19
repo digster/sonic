@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The least a usable feed holds: a title and one item with an enclosure. Without a guid the
+     enclosure URL is the episode's key; without podcast:guid the show id comes from the feed URL. -->
+<rss version="2.0">
+  <channel>
+    <title>Minimal Show</title>
+    <item>
+      <enclosure url="https://media.example.com/minimal/1.mp3" type="audio/mpeg" length="1000"/>
+    </item>
+  </channel>
+</rss>

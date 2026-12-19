@@ -1,30 +1,385 @@
 # Architecture
 
-**Status: nothing is implemented yet.** This file documents the architecture
-that exists in the code, so it stays a stub until the first component lands.
-The proposed design lives in the "Architecture" chapter of
-[docs/plan.html](docs/plan.html).
+This file describes what is built. The intended design, including what is not
+built yet, lives in the "Architecture" chapter of [docs/plan.html](docs/plan.html).
 
-## Intended shape (to be replaced by what is actually built)
+## The big picture
 
-- Two native apps with no shared code: `apps/apple` (Swift/SwiftUI) and
-  `apps/android` (Kotlin/Compose).
-- No backend. Each app fetches RSS feeds and audio directly and keeps all data
-  in a local database.
-- One shared store, and no other: a private `Sonic` folder in the owner's
-  Google Drive, read and written by both apps. It holds a few JSON files
-  (`subscriptions.json`, `saved.json`, `progress.json`, a `history-<year>.json`
-  log, and `playlists.json`), merged record by record with the newest change
-  winning and removals kept as markers; history entries are only ever added. There is
-  no GitHub sync; it was planned at first and withdrawn on 2026-12-18.
-- The contract between the apps is the JSON Schema and fixtures in `schema/`
-  plus the feed corpus in `fixtures/feeds/`, enforced by tests on both sides.
+- Two native apps with no shared code: `apps/android` (Kotlin/Compose, started)
+  and `apps/apple` (Swift/SwiftUI, not started). No backend: each app fetches
+  feeds and audio itself and keeps its data in its own database.
+- One store between devices: a private `Sonic` folder in the owner's Google
+  Drive holding five kinds of JSON file (`subscriptions.json`, `saved.json`,
+  `progress.json`, `history-<year>.json`, `playlists.json`). There is no
+  GitHub sync; it was planned at first and withdrawn on 2026-12-18.
+- The apps meet only at the **contract** in `schema/`: the file formats, the
+  rules for reading, writing and merging, and fixtures that both apps' test
+  suites run. `tools/` holds a Python reference implementation of the same
+  rules, tested against every fixture, so the fixtures themselves are checked.
+
+```
+             schema/ (JSON Schemas, README rules, fixtures)
+            /                    |                       \
+  tools/ (Python reference)  apps/android tests      apps/apple tests (later)
+   pytest runs every fixture  read fixtures by path   read fixtures by path
+```
+
+## The contract (`schema/`)
+
+`schema/README.md` is the specification; read it before touching any sync
+code. Points that differ from common practice:
+
+- **Records are merged one by one, newest change wins, whole record.** A
+  removal leaves a marker (`removed`) that beats older records and expires
+  after 90 days. Ties are broken deterministically (marker first, then the
+  greater canonical text by UTF-8 bytes), so both devices converge.
+- **Canonical writing.** Files are written byte-for-byte deterministically:
+  sorted keys, two-space indent, RFC 8785 string escaping and number form,
+  timestamps as `YYYY-MM-DDTHH:MM:SS.sssZ`. Reading is tolerant (any RFC 3339
+  time). Every number must be exactly representable as a double.
+- **Unknown fields survive.** Readers ignore them, writers keep them, at every
+  level, so an older app never strips a newer app's data.
+- **Reading has four layers** (syntax, envelope/version, schema, rules), and the
+  validity fixtures name the layer that must reject each invalid file.
+
+Fixtures: `schema/fixtures/files` (with `manifest.json`), `canonical`,
+`merge` and `ids`. Each manifest lists every case, and a test asserts that no
+fixture file is missing from it.
+
+## The feed corpus (`fixtures/feeds/`)
+
+The second contract between the apps: what reading a feed produces.
+`fixtures/feeds/README.md` states the rules; `cases/` holds 32 synthetic feeds
+with their expected normalised output, listed in `cases/manifest.json`, and
+`normalised.schema.json` gives the output's shape. Points that differ from
+common practice:
+
+- **Synthetic, not copied.** The repository is public, so no real feed (whose
+  show notes are the publishers' text) is committed. Each case copies the
+  shape of something real feeds do, from a survey of 37 real feeds recorded in
+  the README. Real feeds are checked by the **live check**, which downloads
+  them on demand into the git-ignored `fixtures/feeds/live/`, in the same
+  manifest format, so an app's parser test can run over them locally.
+- **Small exact grammars.** Dates, durations, numbers and flags each have a
+  closed grammar; anything outside it is `null`, never a guess. All grammars
+  are ASCII-only.
+- **Elements by namespace URI and direct child only**, first one wins; an
+  element's text is all character data inside it.
+- The item key is the Drive contract's `episodeGuid`, and the show id is the
+  contract's show id, so a parsed feed maps straight onto synced records.
+
+## Tools (`tools/`)
+
+A uv-managed package, `sonic-tools` (Python 3.13), one CLI with subcommands.
+
+| Module | Role |
+| --- | --- |
+| `kinds.py` | Per-file layout: collections, record keys, sort order, timestamp fields |
+| `canonical.py` | Strict reader and canonical writer |
+| `timeutil.py` | Tolerant RFC 3339 reading, canonical formatting, ms truncation |
+| `validate.py` | The four reading layers; returns valid / invalid (with layer) / newer |
+| `merge.py` | The reference merge, first-connect mode and the empty-library guard |
+| `ids.py` | Show ids: podcast:guid, or UUIDv5 of the feed URL |
+| `feeds/` | The reference feed reader: `values` (the date, duration, number, flag and URL grammars), `reader` (bytes to the normalised feed), `live` (the live check), `cli` (`feeds read`, `feeds live`) |
+| `spotify_import/` | `auth` (PKCE, loopback), `spotify` (paged API client), `directory` (iTunes Search, throttled), `feeds` (fetching, then the reference reader, so matched episodes get the apps' keys), `matching` (pure matching rules), `run` (orchestration), `output` (OPML, playlist file, report) |
+| `cli.py` | Argument parsing and logging setup; subcommands may live in their own module and register themselves (`spotify_import/cli.py`) |
+
+Conventions: network access is passed in (an `httpx.Client`, a fetch
+function, a sleep or clock function), so tests run offline with `respx` and
+fake clocks. Logs go to stderr through `logging` (`-v` info, `-vv` debug);
+results go to stdout. Every file the tools write for the apps is validated
+against the contract before it is written.
+
+Commands, from `tools/`: `uv run pytest`, `uv run ruff check .`,
+`uv run ruff format .`.
+
+## Android app (`apps/android/`)
+
+Gradle 9.9.4 (wrapper checksum-pinned), AGP 9.5.3 with **built-in Kotlin**
+(no `kotlin-android` plugin; AGP compiles Kotlin itself), Kotlin 2.5.0,
+Compose BOM 2026.12.00, versions in `gradle/libs.versions.toml`.
+
+| Module | Kind | Role |
+| --- | --- | --- |
+| `:app` | application | `SonicApplication` (logging, `AppContainer`, starts the downloads' upkeep and the refresh schedule), `MainActivity` (single activity; opens a show from a notification; refreshes when stale), `ui/SonicApp` (Navigation 3 shell: Home, Library and Downloads tabs; Show, Episode, Player, Up Next, Playlist and Settings pages; the episode actions sheet), `refresh/` (`Refresher`, `RefreshWorker`, `RefreshScheduler`, `NewEpisodeNotifier`), `sync/` (`SyncCoordinator`, `GoogleDriveAccess`, `SyncWorker`, `SyncStore`), `battery/` (`BackgroundAccess`), `ui/sync` (Settings' Drive section, the first-merge dialog, Home's card), `ui/home`, `ui/library` (Shows and Playlists tabs), `ui/show`, `ui/player`, `ui/upnext`, `ui/playlist`, `ui/downloads`, `ui/settings`, `ui/episode` (actions sheet), `ui/components` (episode rows, the shared reorderable list, artwork, `SonicIcons`), `ui/theme`; `download/` (`DownloadWorker`, `Downloads`), `settings/` (DataStore) |
+| `:core:playback` | Android library | `PlaybackService` (Media3 `MediaSessionService` + ExoPlayer), `PlaybackRecorder`, `PlayerConnection` (the app's `MediaController`), `SleepTimer` |
+| `:core:data` | Android library | Room database (`db/`), `FeedFetcher` (OkHttp), `LibraryRepository` (follow, unfollow, refresh, OPML import), `ListeningRepository` (progress, history, playable episodes), `QueueRepository` (Up Next), `PlaylistRepository` (playlists and playlist-file import), `download/` (`DownloadRepository`, `EpisodeDownloader`, `AutoDownload`), `sync/` (`DriveSync`, `LocalSyncData`, `SyncRecords`, `SyncCache`, `CorrectedClock`), `opml/` |
+| `:core:feed` | Android library | `FeedReader`: the Kotlin port of the reference feed reader, on Android's XML pull parser |
+| `:core:sync` | Kotlin (JVM) | The Drive file rules: strict JSON, canonical writer, validation, merge |
+| `:core:drive` | Kotlin (JVM) | `DriveApi` and `DriveRestClient`: Drive's REST API v3 over OkHttp (folder, list, download, multipart create, update, bin, about), typed `DriveException`s, Google's clock from the Date header; test fixtures hold `InMemoryDrive` |
+| `:core:model` | Kotlin (JVM) | `PodcastId` |
+
+Data flow today: a typed or imported address goes to `LibraryRepository`,
+which fetches with `FeedFetcher`, reads with `FeedReader` and stores shows and
+episodes in Room in one transaction; screens observe Room through `Flow`s in
+small view models (`ui/*`), so every change shows up without reloading.
+Screens are stateless composables fed by those view models, which is what the
+Robolectric tests render. Wiring is by hand in `AppContainer` (no DI framework).
+
+Playback flow: a row's play button, or Play on the episode page, calls
+`PlayerConnection.play(EpisodeRef, startAtMs?)` (a tap on the row itself
+opens the episode page; Up Next and playlists keep tap to play), which sends a
+media item holding only the encoded id (`MediaIds`: the 36-character show id,
+`/`, the episode key). `PlaybackService`'s session callback resolves it through
+`ListeningRepository.playable`: audio URL, metadata for the notification,
+resume position (0 once played) and the show's speed. Player events feed
+`PlaybackRecorder` (pure Kotlin, no Media3 types): position every 15 s, on
+pause, on every seek (a jump made while paused has no later save) and before
+an episode is replaced; played at its end; one history entry
+per stretch of listening of 10 s or more, in wall-clock seconds. The service
+needs the app's repositories but cannot depend on `:app`, so the
+`Application` implements `PlaybackEnvironment.Provider`. The sleep timer is a
+process-wide `StateFlow` the screens set and the service acts on (Sonic runs
+in one process). The service is exported, as Media3 requires, but
+`onConnect` accepts only Sonic and trusted system controllers.
+`PlayerConnection` connects in `MainActivity.onStart` and releases in
+`onStop`; playback continues in the service. A connection released before it
+finished is dropped quietly, and a failed one is retried by the next command
+(its controller builder is a parameter, so tests can make it hang or fail).
+`MissingFileRecovery` (a player listener in the service) answers "file not
+found" on a `file://` item by resolving the episode again: once a download is
+removed the library gives the stream, and playback goes on from the same
+position. Player errors are logged under `sonic.player`.
+
+Up Next is the `queue` table, local to the device (decision D8); every change
+rewrites it in one transaction, so positions stay dense and an episode is in
+it at most once. When an episode ends, the service takes the first entry that
+can play (`takeNextPlayable`), unless the sleep timer stops at the end of the
+episode; starting an episode takes it out of the queue. Playing a playlist
+plays its first playable episode and puts the rest at the front of Up Next
+(`QueueRepository.playNextAll`), ahead of what was already queued.
+
+Playlists are records of `playlists.json`: every change, to the name or the
+items, stamps the playlist's `changedAt`; deleting leaves a removal marker.
+Items cache the episode's details (the contract's episodeCache), and
+`ListeningRepository.playable` falls back to that cache (then to saved
+episodes), so an imported playlist plays episodes of shows that are not
+followed. A playlist file is checked with `:core:sync`'s `Validator` and
+imported by id: again changes nothing unless the file is newer; imported
+playlists are stamped with the import time; the file's `removed` list is
+ignored.
+
+Download flow: `Downloads.download` (in `:app`) records the request
+(`DownloadRepository.request`) and enqueues one unique WorkManager job per
+episode, constrained to an unmetered network when Wi-Fi only is on.
+`DownloadWorker` runs `EpisodeDownloader`, which streams to `<file>.part`,
+resumes with an HTTP Range request when the job runs again (WorkManager stops
+jobs after about ten minutes or when the network goes), checks the size, then
+renames the file into place. The worker reaches the repository through
+`DownloadEnvironment.Provider` on the `Application`, as the playback service
+does. `Downloads.start`, run from `SonicApplication.onCreate`, reconciles
+records with files, reschedules unfinished downloads (and all of them when
+Wi-Fi only changes), and removes played downloads when that setting is on.
+After a refresh, `Downloads.afterRefresh` fetches new episodes as each show's
+`autoDownload` says, or the default in Settings. `playable` prefers a finished
+file. Settings are a Preferences DataStore in `:app`, local to the device.
+
+Refresh flow: every check goes through `refresh/Refresher` (in `:app`),
+whatever starts it: pull to refresh (Home and Library), `MainActivity.onStart`
+when the last check is over 30 minutes old, or `RefreshWorker`, a periodic
+WorkManager job that `RefreshScheduler` keeps in step with the interval
+setting (`ExistingPeriodicWorkPolicy.UPDATE`, so restarts do not push the next
+run back; interval 0 cancels it). A mutex lets one check run at a time; a
+second request is dropped, and `Refresher.refreshing` drives every screen's
+indicator. `LibraryRepository.refreshAll` checks four feeds at a time. After a
+check, `LibraryRepository.newEpisodes` keeps the episodes first seen and
+published in the last week (or undated): they go to automatic downloads and,
+for background checks only, to `NewEpisodeNotifier` (framework
+notifications, one per show tagged by show id, a group summary for two or
+more, tap opens the show through `MainActivity.EXTRA_PODCAST_ID`). A show's
+`notifyNewEpisodes` and `autoDownload` (synced, set from the show page)
+override the Settings defaults. The notification permission is asked once,
+when the first show is followed (`AskForNotificationsOnce`); after that the
+Settings switch asks again or opens the system page.
+
+First run (`ui/onboarding`): `SonicApp` reads `Settings.onboardingDone`
+(DataStore) and shows `OnboardingScreen` until it is set, then the shell
+(`SonicShell`); nothing shows while the flag loads, so neither flashes. Step
+1 imports OPML and playlist files through the shared `rememberFilePicker`
+(`ui/components/FilePicker`) and follows by address; `OnboardingViewModel`
+runs them in the app's scope, so finishing mid-import does not cancel it. `LibraryViewModel` does the same for its imports, following
+and new playlists: view models use `viewModelScope` only to observe.
+Step 2 asks for the notification permission (and marks it asked, so
+`AskForNotificationsOnce` stays quiet), the battery exemption and Samsung's
+list, reading each state again on resume.
+
+Battery step (`battery/BackgroundAccess`): Android's battery optimisation
+exemption is asked with `ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` (the
+permission is declared with `tools:ignore="BatteryLife"`: Sonic is installed
+by hand, outside Play's policy) and read back with
+`PowerManager.isIgnoringBatteryOptimizations`. Samsung's sleeping apps cannot
+be read or changed by an app; Sonic opens the "Never sleeping apps" list with
+Samsung's documented deep link (`com.samsung.android.sm.ACTION_OPEN_CHECKABLE_LISTACTIVITY`,
+package `com.samsung.android.lool`, `activity_type` 2, declared under
+`<queries>`), and counts opening it as done. Home's card asks for both in
+turn (`rememberBackgroundStep`); Settings has both rows.
+
+Chapters (`core/data/chapters/ChaptersRepository`, `core/model/Chapter`):
+one cached row per episode in the `chapters` table (database version 3),
+holding Sonic's own compact JSON of the list and where it came from (`JSON`,
+`EMBEDDED` or `NONE`). `ensure` fetches the podcast:chapters file the feed
+names (`EpisodeEntity.chaptersUrl`; parsed with `org.json`, `toc: false`
+left out, only web links kept), when an episode is played (the service) or
+its page opens; an empty or failed fetch is stored as `NONE` and tried again
+after a day. The playback service reads chapters inside the audio file from
+the tracks' metadata (`EmbeddedChapters`: Media3's `Chapter` entries, ID3
+CHAP in MP3 and QuickTime chapters in M4A) and `saveEmbedded`s them unless
+the JSON file gave some. `Chapters` (in `:core:model`) holds the navigation
+rules: the chapter at a position, previous (restart unless within 3 s of
+its start) and next. The player screen shows the label, a segmented
+scrubber (`ChapterTrack`), previous and next chapter buttons and a sheet;
+the episode page lists them. "End of chapter" sleep: the service polls the
+position against the next chapter's start (recomputed after a seek), fades
+out, and pauses; in the last chapter it is the episode's end.
+
+Skips (`core/playback/SkippingPlayer`): ExoPlayer fixes its skip lengths at
+build time, so the media session wraps it in a `ForwardingPlayer` that reads
+the lengths from Settings (`PlaybackEnvironment.skipLengths`) on each skip;
+the notification's skip buttons are rebuilt with Media3's numbered icons
+(5, 10, 15, 30; a plain arrow otherwise) when the setting changes.
+
+Episode page (`ui/episode/EpisodeScreen`, `EpisodeViewModel`): combines the
+library's episode and show, progress, saved state, download, and
+`ListeningRepository.playable` (whether audio is known, and the cached details
+of an episode outside the library). `ShowNotes.format` turns the feed's notes
+into an `AnnotatedString`: `fromHtml` (plain text keeps its line breaks), then
+only http, https and mailto links are kept, bare addresses are linked, and
+timestamps (h:mm:ss or m:ss, not clock times like "10:30 am", not past the
+end) become `LinkAnnotation.Clickable`s that play from that second. Saved
+episodes (`SavedRepository`, `saved` table) stamp `savedAt` and `changedAt`,
+cache the episode's details, and leave a removal marker on unsave.
+
+Rules worth knowing before changing `:core:data`:
+
+- **A refresh is not a change.** Only following, unfollowing and a feed moving
+  (a permanent redirect or `itunes:new-feed-url`) set `PodcastEntity.changedAt`.
+  Titles, artwork and episodes are caches; if both devices stamped them on
+  every refresh they would keep overwriting each other through Drive.
+- **Removal markers** live in one table, `removals` (kind, key1, key2,
+  removedAt), for every keyed Drive file. Unfollowing writes one; following
+  again deletes it.
+- **Unknown Drive fields** are kept per record in `extrasJson`, ready for sync.
+- **Progress writes skip repeats**: saving the same position and played state
+  again writes nothing, so a paused player does not produce changes for sync.
+- **Episodes stay** when they drop out of their feed (`inFeed = false`), so
+  progress and saves still point at them; `firstSeenAt` is kept across
+  refreshes and drives "new".
+- **Downloads and Up Next are local**: neither table syncs; each device
+  chooses what to keep offline and what to play next.
+- **Refresh results list the new episodes** (`RefreshResult.newGuids`, newest
+  first): automatic downloads and notifications pick from them, after the
+  one-week rule. Following a show stores its whole back catalogue but
+  downloads and notifies nothing.
+- **A show's choices are a change**: `setShowChoices` stamps the
+  subscription's `changedAt` (they sync), unlike a refresh.
+- The Room schema is exported to `core/data/schemas/`: commit every change.
+  Database version 2 added `downloads` and version 3 `chapters`, each by an
+  `AutoMigration`; `SonicDatabaseMigrationTest` runs each step against the
+  exported schemas.
+
+Drive sync flow (plan, "How sync works"). `SyncCoordinator` (app) owns when
+and whether; `DriveSync` (`:core:data`) owns one run; `DriveRestClient`
+(`:core:drive`) owns HTTP; `GoogleDriveAccess` owns tokens. One run, per Drive
+file (`subscriptions`, `saved`, `progress`, `playlists`, one `history-<year>`
+per UTC year): list the folder; take Drive's copy from `SyncCache` when its
+MD5 is unchanged, else download it; validate (a newer file or an unreadable
+one is reported as a `SyncIssue` and that file is skipped, the others go on);
+fold in any duplicate copies; snapshot the database as a document
+(`LocalSyncData`, through `SyncRecords`); `Merge.merge`; apply the result in
+one transaction; upload if it differs from Drive's copy, after validating our
+own bytes; put duplicates in the bin.
+
+Rules worth knowing before changing sync:
+
+- **Apply skips what changed mid-sync.** A snapshot keeps each key's
+  canonical text; apply writes only keys whose merged state differs, and
+  skips any key whose current row no longer matches the snapshot (the player
+  saved a position meanwhile). The report's `deferred` makes the coordinator
+  queue another sync.
+- **A show's feed details stay local.** Applying a subscription record keeps
+  this device's title, author and artwork when it has them; they are caches
+  each device fills from the feed, and taking the record's copy would make
+  every refresh and sync overwrite each other. A record with a new `feedUrl`
+  clears the conditional-request validators and queues a refresh.
+- **Unknown fields** go to `extrasJson` with the known ones taken out at every
+  level (a show's `ids` and `settings` included); writing lays the known
+  fields back over them. A file's unknown top-level fields live in
+  `SyncCache` (`top-<name>`), since no table holds them.
+- **Writes that change nothing Drive carries cost no request.** A change
+  (Room's invalidation of the synced tables, debounced 30 s) queues
+  `SyncWorker` (WorkManager: network required, exponential back-off from a
+  minute). That sync first compares `LocalSyncData.fingerprint()` with the one
+  stored after the last sync, so sync's own writes and a refresh's
+  bookkeeping end there.
+- **The first merge with a folder only runs in the foreground.** Background
+  syncs need `SyncState.firstSyncDone`; until then Settings and onboarding
+  offer "Finish connecting". Both sides holding data stops at a preview
+  (`DriveSync.preview`) and `FirstMergeDialog`, unless the preview adds
+  nothing to either side, when it merges without asking.
+- **The clock only moves forward.** Repositories stamp changes with
+  `CorrectedClock`, which adds Google's lead over the device (from the Date
+  header, 2 s or more) and never returns less than before. A device found
+  ahead is left alone: moving it back could make a new change look older than
+  the same device's previous one.
+- **Order of a refresh:** `Refresher` calls `beforeRefresh` (sync) inside its
+  lock, so shows followed elsewhere are checked too; opening the app syncs
+  first in `MainActivity` and the refresh then skips its own sync.
+- **Sign-in:** Play services' `AuthorizationClient` with `drive.file`. The
+  token is kept in memory until Drive answers 401 (`clearToken`, one retry
+  with a fresh token, then `SignInRequired`). A background sync never shows
+  Google's screen; it records `SyncProblem.SIGN_IN` and Settings offers
+  "Sign in again". Disconnecting clears the folder and cache and revokes the
+  access; the library stays.
+
+`:core:feed` runs Android's own `KXmlParser`, which is more permissive than XML
+in five ways the contract forbids; `FeedXml` checks them: references to
+forbidden characters, duplicate attributes, content after the root, a
+document that ends inside an element, and unnormalised whitespace in
+attribute values. The reader decodes bytes itself before parsing, as the
+contract says.
+
+- **SDK levels:** minSdk 36 (Android 16, the owner's phone, decision D7),
+  compileSdk 37.2 (the Compose libraries require 37.1 or later), targetSdk 37.
+- **Contract tests:** test tasks get the system property `sonic.repoRoot` (the
+  repository root) and read the shared fixtures directly: `:core:model` the id
+  vectors, `:core:sync` every file, canonical and merge fixture, `:core:feed`
+  every feed case, plus `fixtures/feeds/live/` when the live check has filled
+  it (skipped otherwise, as in CI). Android-library tests run on Robolectric,
+  so `:core:feed` exercises the phone's own XML parser.
+- **Logging:** Timber, with `LogCategory` tags `sonic.app`, `sonic.sync`,
+  `sonic.feed`, `sonic.player`, `sonic.downloads` (the same categories the Mac
+  app will use). Debug builds log everything; release builds log info and
+  above to Logcat. There is no crash reporting or remote logging.
+- **Signing:** `app/build.gradle.kts` reads an untracked
+  `keystore.properties`; when present, debug and release are both signed with
+  that key (needed for Drive sign-in and in-place updates). Without it, debug
+  uses the SDK debug key and release is unsigned.
+- **Quality gates:** Spotless + ktlint (official style, trailing commas),
+  Android lint with warnings as errors (also over `:core:model` through the
+  `com.android.lint` plugin), Kotlin warnings as errors. Compose UI is tested
+  on the JVM with Robolectric (`@Config(sdk = [36])`) and the v2
+  `createComposeRule`.
+- **Backup:** off. Synced state comes back from Drive; the rest is a cache.
+  Sync's cache of Drive files is in `noBackupFilesDir/drive-sync`.
+
+Commands, from `apps/android/`: `./gradlew spotlessCheck test lint
+assembleDebug assembleRelease`; `./gradlew spotlessApply` to format. In AGP 9
+`test` runs the debug unit tests only.
+
+## CI (`.github/workflows/`)
+
+| Workflow | Runs when | Does |
+| --- | --- | --- |
+| `contract.yml` | `schema/`, `fixtures/` or `tools/` change | ruff format and lint, pytest (every fixture and feed case), CLI validation of the valid fixtures |
+| `android.yml` | `apps/android/` or `schema/` change | spotlessCheck, test, lint, debug and unsigned release builds |
+
+The Mac workflow (Swift package tests on a macOS runner) arrives with
+`apps/apple`.
 
 ## Planning document
 
-- `docs/plan.html` is the plan and its only copy. It holds the plan and the
-  feature comparison in one self-contained page: inline CSS, inline SVG
-  diagrams, no script. There is no Markdown version.
+- `docs/plan.html` is the plan and its only copy: one self-contained page
+  (inline CSS, inline SVG diagrams, no script). There is no Markdown version.
 - The same file is published, unchanged, as a Claude artifact so the owner can
   comment on it: <https://claude.ai/artifact/CktVSVHNHv1xJ8p4ET1DJX> (slug
   `5f353d4a-64b5-457f-89df-21bb1d69fba8`, private to the owner). The artifact
@@ -48,8 +403,8 @@ The proposed design lives in the "Architecture" chapter of
   icons referenced from the SVG sprite at the top of `<body>`. Inside a mockup
   only `div` and `span` are used and sizes are in px, so the prose rules do not
   reach in and the picture does not scale with the reader's text size. A
-  settled decision uses `.pill[data-state="decided"]`; an answered fact uses
-  `.checklist li.done`.
+  settled decision uses `.pill[data-state="decided"]`; an answered fact, and a
+  finished roadmap item, use `.checklist li.done`.
 - Colour themes in the same chapter are `th-<name>-l` and `th-<name>-d`
   classes that re-point the `--app-*` tokens, so one mockup can be shown in any
   palette and mode. Detail variants are small modifier classes on a `.mk-crop`
@@ -57,6 +412,5 @@ The proposed design lives in the "Architecture" chapter of
 
 ## Update rule
 
-When a component is built, replace the matching bullet above with a section
-describing the real structure: key files, data flow, and the commands needed to
-build, test and debug it.
+When a component is built or changes shape, update its section here: key
+files, data flow, and the commands needed to build, test and debug it.

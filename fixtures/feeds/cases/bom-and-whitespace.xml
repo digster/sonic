@@ -1,0 +1,5 @@
+﻿
+
+  <?xml version="1.0" encoding="UTF-8"?>
+<!-- A byte-order mark and blank lines before the XML declaration, as some publishing tools write: both are dropped before parsing. Known from the wider ecosystem. -->
+<rss version="2.0"><channel><title>Leading Blank Lines</title><item><guid>enc-1</guid><title>Still read</title><enclosure url="https://media.example.com/enc-test/1.mp3" type="audio/mpeg" length="1000"/></item></channel></rss>

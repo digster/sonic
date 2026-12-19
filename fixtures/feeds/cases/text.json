@@ -1,0 +1,291 @@
+{
+  "feed": {
+    "author": "Smith & Jones",
+    "description": null,
+    "explicit": null,
+    "id": "2b6e5d6b-b9c8-51d0-a740-aff91a15863e",
+    "imageUrl": null,
+    "language": null,
+    "link": null,
+    "newFeedUrl": null,
+    "podcastGuid": null,
+    "title": "Text Test",
+    "type": null
+  },
+  "items": [
+    {
+      "chaptersUrl": null,
+      "description": null,
+      "durationSec": null,
+      "enclosure": {
+        "length": 1000,
+        "type": "audio/mpeg",
+        "url": "https://media.example.com/text/1.mp3"
+      },
+      "episode": null,
+      "episodeType": null,
+      "explicit": null,
+      "guid": "t1",
+      "imageUrl": null,
+      "key": "t1",
+      "link": null,
+      "publishedAt": null,
+      "season": null,
+      "title": "Padded and folded title",
+      "transcripts": []
+    },
+    {
+      "chaptersUrl": null,
+      "description": null,
+      "durationSec": null,
+      "enclosure": {
+        "length": 1000,
+        "type": "audio/mpeg",
+        "url": "https://media.example.com/text/2.mp3"
+      },
+      "episode": null,
+      "episodeType": null,
+      "explicit": null,
+      "guid": "t2",
+      "imageUrl": null,
+      "key": "t2",
+      "link": null,
+      "publishedAt": null,
+      "season": null,
+      "title": "Rock & Roll – it’s back",
+      "transcripts": []
+    },
+    {
+      "chaptersUrl": null,
+      "description": null,
+      "durationSec": null,
+      "enclosure": {
+        "length": 1000,
+        "type": "audio/mpeg",
+        "url": "https://media.example.com/text/3.mp3"
+      },
+      "episode": null,
+      "episodeType": null,
+      "explicit": null,
+      "guid": "t3",
+      "imageUrl": null,
+      "key": "t3",
+      "link": null,
+      "publishedAt": null,
+      "season": null,
+      "title": "Tom &amp; Jerry&nbsp;forever &#0;",
+      "transcripts": []
+    },
+    {
+      "chaptersUrl": null,
+      "description": null,
+      "durationSec": null,
+      "enclosure": {
+        "length": 1000,
+        "type": "audio/mpeg",
+        "url": "https://media.example.com/text/4.mp3"
+      },
+      "episode": null,
+      "episodeType": null,
+      "explicit": null,
+      "guid": "t4",
+      "imageUrl": null,
+      "key": "t4",
+      "link": null,
+      "publishedAt": null,
+      "season": null,
+      "title": "Bold move and a footnote",
+      "transcripts": []
+    },
+    {
+      "chaptersUrl": null,
+      "description": null,
+      "durationSec": null,
+      "enclosure": {
+        "length": 1000,
+        "type": "audio/mpeg",
+        "url": "https://media.example.com/text/5.mp3"
+      },
+      "episode": null,
+      "episodeType": null,
+      "explicit": null,
+      "guid": "t5",
+      "imageUrl": null,
+      "key": "t5",
+      "link": null,
+      "publishedAt": null,
+      "season": null,
+      "title": "Split CDATA and text",
+      "transcripts": []
+    },
+    {
+      "chaptersUrl": null,
+      "description": null,
+      "durationSec": null,
+      "enclosure": {
+        "length": 1000,
+        "type": "audio/mpeg",
+        "url": "https://media.example.com/text/6.mp3"
+      },
+      "episode": null,
+      "episodeType": null,
+      "explicit": null,
+      "guid": "t6",
+      "imageUrl": null,
+      "key": "t6",
+      "link": null,
+      "publishedAt": null,
+      "season": null,
+      "title": "Café ☕ 🎧 שלום مرحبا end",
+      "transcripts": []
+    },
+    {
+      "chaptersUrl": null,
+      "description": null,
+      "durationSec": null,
+      "enclosure": {
+        "length": 1000,
+        "type": "audio/mpeg",
+        "url": "https://media.example.com/text/7.mp3"
+      },
+      "episode": null,
+      "episodeType": null,
+      "explicit": null,
+      "guid": "t7",
+      "imageUrl": null,
+      "key": "t7",
+      "link": null,
+      "publishedAt": null,
+      "season": null,
+      "title": "From itunes:title",
+      "transcripts": []
+    },
+    {
+      "chaptersUrl": null,
+      "description": null,
+      "durationSec": null,
+      "enclosure": {
+        "length": 1000,
+        "type": "audio/mpeg",
+        "url": "https://media.example.com/text/8.mp3"
+      },
+      "episode": null,
+      "episodeType": null,
+      "explicit": null,
+      "guid": "t8",
+      "imageUrl": null,
+      "key": "t8",
+      "link": null,
+      "publishedAt": null,
+      "season": null,
+      "title": "Empty title, so itunes:title",
+      "transcripts": []
+    },
+    {
+      "chaptersUrl": null,
+      "description": null,
+      "durationSec": null,
+      "enclosure": {
+        "length": 1000,
+        "type": "audio/mpeg",
+        "url": "https://media.example.com/text/9.mp3"
+      },
+      "episode": null,
+      "episodeType": null,
+      "explicit": null,
+      "guid": "t9",
+      "imageUrl": null,
+      "key": "t9",
+      "link": null,
+      "publishedAt": null,
+      "season": null,
+      "title": null,
+      "transcripts": []
+    },
+    {
+      "chaptersUrl": null,
+      "description": "<p>Hello &amp; welcome</p>",
+      "durationSec": null,
+      "enclosure": {
+        "length": 1000,
+        "type": "audio/mpeg",
+        "url": "https://media.example.com/text/10.mp3"
+      },
+      "episode": null,
+      "episodeType": null,
+      "explicit": null,
+      "guid": "t10",
+      "imageUrl": null,
+      "key": "t10",
+      "link": null,
+      "publishedAt": null,
+      "season": null,
+      "title": "Escaped HTML description",
+      "transcripts": []
+    },
+    {
+      "chaptersUrl": null,
+      "description": "<p>From description.</p>",
+      "durationSec": null,
+      "enclosure": {
+        "length": 1000,
+        "type": "audio/mpeg",
+        "url": "https://media.example.com/text/11.mp3"
+      },
+      "episode": null,
+      "episodeType": null,
+      "explicit": null,
+      "guid": "t11",
+      "imageUrl": null,
+      "key": "t11",
+      "link": null,
+      "publishedAt": null,
+      "season": null,
+      "title": "Empty content:encoded",
+      "transcripts": []
+    },
+    {
+      "chaptersUrl": null,
+      "description": "From itunes:summary.",
+      "durationSec": null,
+      "enclosure": {
+        "length": 1000,
+        "type": "audio/mpeg",
+        "url": "https://media.example.com/text/12.mp3"
+      },
+      "episode": null,
+      "episodeType": null,
+      "explicit": null,
+      "guid": "t12",
+      "imageUrl": null,
+      "key": "t12",
+      "link": null,
+      "publishedAt": null,
+      "season": null,
+      "title": "Summary only",
+      "transcripts": []
+    },
+    {
+      "chaptersUrl": null,
+      "description": null,
+      "durationSec": null,
+      "enclosure": {
+        "length": 1000,
+        "type": "audio/mpeg",
+        "url": "https://media.example.com/text/13.mp3"
+      },
+      "episode": null,
+      "episodeType": null,
+      "explicit": null,
+      "guid": "t13",
+      "imageUrl": null,
+      "key": "t13",
+      "link": null,
+      "publishedAt": null,
+      "season": null,
+      "title": "First title",
+      "transcripts": []
+    }
+  ],
+  "skipped": []
+}

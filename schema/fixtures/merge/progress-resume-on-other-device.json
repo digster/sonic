@@ -1,0 +1,76 @@
+{
+  "description": "Paused on the Mac later than on the phone: the phone takes the Mac's position. Drive already holds the result.",
+  "expected": {
+    "document": {
+      "episodes": [
+        {
+          "changedAt": "2026-12-12T07:45:00.000Z",
+          "episodeGuid": "e211",
+          "played": true,
+          "podcastId": "917393e3-1b1e-5cef-ace4-edaa54e1f810",
+          "positionSec": 2580
+        },
+        {
+          "changedAt": "2026-12-18T20:00:00.000Z",
+          "durationSec": 2640,
+          "episodeGuid": "e212",
+          "played": false,
+          "podcastId": "917393e3-1b1e-5cef-ace4-edaa54e1f810",
+          "positionSec": 1187
+        }
+      ],
+      "removed": [],
+      "schemaVersion": 1
+    },
+    "guard": null,
+    "uploadNeeded": false
+  },
+  "kind": "progress",
+  "local": {
+    "episodes": [
+      {
+        "changedAt": "2026-12-12T07:45:00.000Z",
+        "episodeGuid": "e211",
+        "played": true,
+        "podcastId": "917393e3-1b1e-5cef-ace4-edaa54e1f810",
+        "positionSec": 2580
+      },
+      {
+        "changedAt": "2026-12-18T08:10:00.000Z",
+        "episodeGuid": "e212",
+        "played": false,
+        "podcastId": "917393e3-1b1e-5cef-ace4-edaa54e1f810",
+        "positionSec": 600
+      }
+    ],
+    "generatedBy": "sonic-android/0.1.0",
+    "removed": [],
+    "schemaVersion": 1,
+    "updatedAt": "2026-12-19T11:00:00.000Z"
+  },
+  "mode": "sync",
+  "now": "2026-12-19T12:00:00.000Z",
+  "remote": {
+    "episodes": [
+      {
+        "changedAt": "2026-12-12T07:45:00.000Z",
+        "episodeGuid": "e211",
+        "played": true,
+        "podcastId": "917393e3-1b1e-5cef-ace4-edaa54e1f810",
+        "positionSec": 2580
+      },
+      {
+        "changedAt": "2026-12-18T20:00:00.000Z",
+        "durationSec": 2640,
+        "episodeGuid": "e212",
+        "played": false,
+        "podcastId": "917393e3-1b1e-5cef-ace4-edaa54e1f810",
+        "positionSec": 1187
+      }
+    ],
+    "generatedBy": "sonic-mac/0.1.0",
+    "removed": [],
+    "schemaVersion": 1,
+    "updatedAt": "2026-12-19T10:00:00.000Z"
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "cases": [
+    "subscriptions-first-connect-drive-empty.json",
+    "subscriptions-first-connect-device-empty.json",
+    "subscriptions-first-connect-nothing-removed.json",
+    "subscriptions-disjoint-additions.json",
+    "subscriptions-newer-remote-wins.json",
+    "subscriptions-newer-local-wins-whole-record.json",
+    "subscriptions-removal-beats-older-record.json",
+    "subscriptions-resubscribe-beats-older-removal.json",
+    "subscriptions-tie-marker-wins.json",
+    "subscriptions-tie-records-text-decides.json",
+    "subscriptions-time-precision.json",
+    "subscriptions-expired-markers.json",
+    "subscriptions-crossed-uploads.json",
+    "subscriptions-unknown-fields-kept.json",
+    "subscriptions-guard-empty-library.json",
+    "subscriptions-same-data-no-upload.json",
+    "saved-save-and-unsave.json",
+    "progress-resume-on-other-device.json",
+    "history-union.json",
+    "playlists-newer-edit-wins.json",
+    "playlists-deleted-elsewhere.json"
+  ],
+  "description": "Merge fixtures. Merge local (the device's data; null for none) with remote (Drive's file; null when missing) at time now, in mode sync or first-connect. expected.document is the merged file without updatedAt and generatedBy; compare it in canonical form. expected.uploadNeeded says whether Drive's file must be replaced; expected.guard names a result the owner must confirm first. See schema/README.md, 'Merging'."
+}

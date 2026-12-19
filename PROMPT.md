@@ -58,3 +58,51 @@
 - Commit and push.
 
 - (App action) Create a pull request for the changes in this session.
+
+## 2026-12-19
+
+- start working on the plan.
+
+- (Asked to explain the feed-corpus question in simple language; answered in chat.)
+
+- Let's go with your recommendation. (Synthetic feeds in the repository, modelled on the quirks of about 30 real feeds, plus a live check that downloads real feeds without committing them.)
+
+- Start Android Phase 1
+
+- yes (build playback next)
+
+- yes (build Up Next, playlists and downloads next)
+
+- yes (build the background refresh worker with new-episode notifications next)
+
+- Samsung step and Episode
+
+- Chapters and skips
+
+- Build onboarding
+
+- Do this task here: "Keep Library imports running after leaving Library"
+
+- Set up Drive sync
+
+- Install on my phone
+
+- create a handoff node so that I can run this branch from my local computer.
+
+- Skip it when empty
+
+- Go through the handoff note.
+
+- auto blocker is off but this are the options I see for USB. also USB debugging is enabled. (with a screenshot of the phone's USB settings)
+
+- Setting it to transferring files did the trick.
+
+- Why don't you run the commands yourself and create the file as well?
+
+- Key created
+
+- I have unlocked the phone. You can test anything if you want. Also I will be doing the import and everything else from the Mac app and sync later. Once everything is done, commit and push so that I can continue in the online session.
+
+- done with the local changes continue with next.
+
+- A pull request was just created for this branch from the Claude Code UI: https://github.com/digster/sonic/pull/2 (reference it going forward; pushing updates it).

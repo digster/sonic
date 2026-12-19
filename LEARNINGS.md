@@ -1,0 +1,262 @@
+# Learnings
+
+Things that cost time once. Read before working in the area.
+
+## The Drive file contract
+
+- **Python reads big integers exactly; Kotlin and Swift do not.** JSON numbers
+  become doubles on both apps, so `9007199254740993` is read as `…992` there
+  but exactly in Python. The contract therefore treats every number as a
+  double (RFC 8785): a value no double holds exactly makes a file invalid, and
+  integer literals are written as ECMAScript writes the double (`10^21` is
+  `1e+21`). Python's `json` would otherwise make the reference implementation
+  disagree with both apps.
+- **String order is UTF-8 byte order.** Kotlin's `String.compareTo` compares
+  UTF-16 units (an emoji sorts before U+FF61), and Swift's `String <` uses
+  canonical equivalence (`é` equals `e` + U+0301). Compare UTF-8 bytes, or code
+  points, for both sorting and merge tie-breaks.
+- **Library JSON writers are not canonical.** Swift's `JSONEncoder` escapes
+  `/`; kotlinx serialization keeps a number's source text in `JsonPrimitive`.
+  Use a small hand-written writer and test it on `schema/fixtures/canonical`.
+- **Write expected merge results by hand, from the rules.** Two fixtures
+  first failed because a device that followed one show, which the other device
+  then removed, correctly trips the empty-library guard. The fixture was wrong,
+  not the code, and generating expectations from the code would have hidden it.
+
+## Feed reading
+
+- **`\d` means different things on each platform.** Python's `re` matches any
+  Unicode digit (`١٢` reads as 12), Kotlin's `Regex` only 0-9, Swift's regex
+  engines both. Every shared grammar is ASCII-only: `re.ASCII` in Python,
+  `[0-9]` spelled out elsewhere. A test caught this in the reference reader.
+- **Real feeds hide the channel's real title and link.** 30 of 37 surveyed
+  feeds have an `<image><title>` and 16 put `atom:link` before `<link>`: read
+  only direct children of `channel`, matched by namespace URI.
+- **Pull parsers lose text.** Android's `XmlPullParser.nextText()` throws on a
+  child element, and SAX-style parsers hand text over in pieces. A title's
+  text is all character data inside the element, concatenated.
+- **Use the reference reader in tools too.** The Spotify import had its own
+  small reader; it now goes through `sonic_tools.feeds.reader`, so the keys it
+  writes are the keys the apps will compute.
+
+## Porting the contracts to Kotlin
+
+- **Write the port before trusting the reference.** Porting exposed seven
+  places where the Python reference accepted what another platform would not
+  (or the reverse): `1E400` read as infinity, lone surrogate escapes,
+  Python's `$` matching before a trailing newline, impossible dates passing a
+  pattern, year 1 at +01:00 crashing a merge, lowercase-only URL schemes, and
+  XML decoding left to the parser. Each became a contract rule and a fixture.
+- **Android's `KXmlParser` is lenient.** It accepts `&#1;`, duplicate
+  attributes, junk after the root element and a cut-off document, keeps raw
+  tabs in attribute values, and replaces bad bytes with U+FFFD. Robolectric
+  runs the real parser (`com.android.org.kxml2.io.KXmlParser`), so a probe
+  test shows exactly what it does; `FeedXml` enforces the rest.
+- **Decode feed bytes yourself.** expat cannot read Shift_JIS and KXmlParser
+  hides encoding errors, so both readers decode (byte-order mark, declared
+  encoding, UTF-8) before parsing, and hand the parser text.
+- **JSON Schema "integer" is any whole number**: `1.0` and `1e2` qualify.
+  `maxLength` counts code points, not Kotlin's UTF-16 `length`.
+- **Use `matchEntire` in Kotlin** for whole-string patterns; Java's `$` also
+  matches before any final line terminator.
+- **Platform `Double.toString` is not ECMAScript's.** `:core:sync` finds the
+  shortest round-trip digits with `BigDecimal` instead; a test checks 20,000
+  random doubles round-trip.
+
+## Android UI and tests
+
+- With Kotlin warnings as errors, `-> Unit` branches in a `when` statement fail
+  the build ("expression is unused"); use an empty block with a comment.
+- Lazy lists only compose what is on screen: in a Robolectric test, scroll with
+  `performScrollToNode` before asserting a row further down.
+- To look at a screen without a device, render it in a throwaway Robolectric
+  test with `@GraphicsMode(NATIVE)` and `onRoot().captureToImage()`. Dialogs
+  are separate windows and need `onAllNodes(isRoot())`. Delete the test and
+  images afterwards.
+- KSP 2.3.16 with Room 2.8.5 works with AGP 9's built-in Kotlin.
+- Robolectric's default screen is small (about 320 x 470 dp). Tests failed
+  because the player's controls were pushed off screen, which was a real bug
+  for split screen: give large artwork `weight(1f)` and let it shrink, and
+  make long dialogs scroll.
+- Material 3 1.5 deprecates the value-based `Slider`; use `rememberSliderState`
+  with the `Slider(state, onValueChange, onValueChangeFinished)` overload. Its
+  `rememberSliderState` takes the range positionally. To read a library's
+  real signatures, unzip `classes.jar` from the AAR in the Gradle cache and run
+  `javap`.
+- A partial `ColorScheme` lets Material's purple defaults show in sliders and
+  tracks: give the fallback palette its secondary and surface-container tones.
+- Media3 marks media button preferences, `pauseAtEndOfMediaItems` and the
+  session callback's media-item overrides "unstable": opt in with
+  `@OptIn(UnstableApi::class)` where used (lint fails otherwise).
+- Lint wants `<plurals>` for "%d minutes"; use `pluralStringResource`. It also
+  flags "%1$d new" (any word after a number): plural it, or reword so a
+  number is followed by punctuation ("Imported: %1$d.").
+- Reading strings with `LocalContext.current.getString` in a composable fails
+  lint (`LocalContextGetResourceValueCall`); use `LocalResources.current`.
+- material3 1.5 deprecates `ListItem(headlineContent = …)`; with warnings as
+  errors, write a plain clickable `Text` row or use the content-lambda overload.
+- Robolectric's default screen is small (about 320 × 470 dp): a row below the
+  fold "exists but is not displayed". Give such tests
+  `qualifiers = "w411dp-h891dp"`.
+- `hasAnyAncestor(hasAnyDescendant(hasText(x)))` matches every node in the
+  list (the list is everyone's ancestor). Pick rows by index or by a unique
+  merged node instead.
+- JVM test names cannot contain `;` (nor `.`, `:`, `/`, `<`, `>`, `[`, `]`).
+- Robolectric builds a new `Application` for every test and closes the
+  previous one's database. Work started in `Application.onCreate` must not
+  throw into the test (the app scope has a `CoroutineExceptionHandler`) and
+  must not need WorkManager (look it up lazily: it is not initialised there).
+- `:app` tests that build a `SonicDatabase` need `room-runtime` on their own
+  classpath: `:core:data` keeps Room as an `implementation` dependency.
+- A repository that stamps imports with "now" needs a test clock set to a
+  real date: a clock at 1970 makes every 2026 file look newer.
+- A `PendingIntent` per show needs something `Intent.filterEquals` sees:
+  extras do not count. `Intent.setIdentifier("show:<id>")` keeps one per show.
+- A local function inside a composable and an interface method of the same
+  name: `override fun x() = x()` calls itself. Name the local one differently.
+- Robolectric reads notifications back with
+  `shadowOf(notificationManager).allNotifications`; grant
+  `POST_NOTIFICATIONS` with `shadowOf(app).grantPermissions(...)` first, or
+  nothing is posted.
+- `runBlocking` on the test thread deadlocks a `viewModelScope` flow under
+  Robolectric (both want the main thread). Set `Dispatchers.setMain(UnconfinedTestDispatcher())`
+  for the test, or render the view model through Compose.
+- material3 1.5 deprecates `rememberModalBottomSheetState(skipPartiallyExpanded = true)`;
+  use `rememberBottomSheetState(SheetValue.Hidden, setOf(SheetValue.Hidden, SheetValue.Expanded))`.
+  Make sheet content scroll: a short screen cannot fit seven actions.
+- Lint wants a composable's `modifier` as its first optional parameter; add new
+  optional parameters after it.
+- Robolectric 4.18 deprecates `addResolveInfoForIntent`; register a stand-in
+  activity with `addActivityIfNotPresent` and `addIntentFilterForActivity`.
+- Lint's `UseKtx` flags `Uri.parse`; use `String.toUri()` from core-ktx.
+- A new Room version's schema JSON is written while the build compiles, after
+  the test assets were gathered: the first migration test run after bumping
+  the version fails to find it. Run again (and commit the schema).
+- Media3 1.11 reports chapters from MP3 (ID3 CHAP) and M4A (QuickTime) alike
+  as `androidx.media3.extractor.metadata.Chapter` entries in the tracks'
+  format metadata; use that interface rather than `ChapterFrame`.
+- `SimpleBasePlayer` caches its state: a test stub that changes position by
+  hand must call `invalidateState()`.
+- `SliderState` in material3 1.5 has no public value range; with the
+  default 0..1, `value` is already the fraction.
+- A view model in a Navigation 3 entry is cleared when its tab is left, and
+  `viewModelScope` with it. Work the listener started and expects to finish
+  (imports, following a show, creating a playlist) runs in `AppContainer.scope`,
+  passed in as the view model's `work`; `viewModelScope` is for observing.
+  `LibraryImportTest` shows the failure: an OPML import followed 0 of 2 shows
+  after the screen went.
+- Spotless turns `null -> Unit` into `null -> { Unit }`, which still fails
+  "expression is unused". Write the branch as a block with a comment.
+- To test a download cut off midway, MockWebServer 5 has
+  `onResponseBody(SocketEffect.ShutdownConnection)`: it sends part of the body
+  and drops the connection.
+
+## Android build (AGP 9)
+
+- AGP 9 has **built-in Kotlin**: do not apply `org.jetbrains.kotlin.android`.
+  Configure the compiler with the `kotlin { compilerOptions { … } }` block.
+- Compose libraries from BOM 2026.12 require **compileSdk 37.1 or later**. Use
+  the minor-level DSL: `compileSdk { version = release(37) { minorApiLevel = 2 } }`,
+  and install `platforms;android-37.2`.
+- The framework has no `Theme.Material.DayNight.NoActionBar`. Use
+  `Theme.Material.Light.NoActionBar` with a `values-night` override.
+- `createComposeRule()` in `androidx.compose.ui.test.junit4` is deprecated;
+  use `androidx.compose.ui.test.junit4.v2.createComposeRule`. With Kotlin
+  warnings as errors the old one fails the build.
+- In AGP 9, `./gradlew test` runs debug unit tests only.
+- A pure JVM module is invisible to `:app`'s lint unless it applies
+  `com.android.lint`.
+- AGP installs missing SDK packages on its own once the SDK's licence is
+  accepted: on an Android Studio SDK without them, the first build added
+  `platforms;android-37.2` and build tools 36.0.0 (the version AGP 9.5.3
+  uses), with no `sdkmanager`. `build-tools;37.0.0` is not required.
+
+## Drive sync
+
+- **Room's `@Upsert` notifies observers even when nothing changed.** Its
+  triggers fire per row written, values or not. Sync's change trigger listens
+  to those notifications, so code that may write a row unchanged (applying a
+  merged record, say) compares first and skips the write; otherwise every sync
+  schedules another.
+- **A record's feed caches are not the record's to impose.** Taking a synced
+  show's title or artwork from Drive over the one this device read from the
+  feed makes refresh and sync overwrite each other forever. Keep the local
+  copy when there is one (`SyncRecords.toPodcast`).
+- **Never move a change clock backwards.** Correcting a fast device clock by
+  Google's time can stamp a new edit earlier than the same device's previous
+  edit, which the merge then keeps. `CorrectedClock` only moves forward.
+- **Play services' `AuthorizationClient` never shows UI from the background.**
+  A sync that gets `hasResolution()` must stop and ask for "Sign in again" in
+  the foreground; only an Activity can launch the PendingIntent.
+- **JUnit 4 rejects a test that returns a value** ("should be void"):
+  `fun x() = runBlocking { …; someCall() }` returns whatever the last call
+  does. Write `runBlocking<Unit>`.
+- **Backticked Kotlin names cannot hold `;`** (nor `.`, `:`, `/`, `[`, `]`,
+  `<`, `>`), which test names written as sentences run into.
+- A test that plays a second device by calling `tearDown()` then `setUp()`
+  must create its coroutine scope in `setUp()`: the first `tearDown()`
+  cancelled the old one, and launches into a cancelled scope silently do
+  nothing.
+
+## Testing playback
+
+- **A `SimpleBasePlayer` fake reads its first state lazily**, on the first
+  call that needs it. Change the fake's fields (an error, say) before anything
+  has read the state and that change *is* the first state: `invalidateState()`
+  sees nothing new and no listener hears of it. Read a property (such as
+  `playbackState`) once after adding the listeners, then change it.
+- **Robolectric's `bindService` connects with a null component name**, which
+  Media3's `MediaController` dereferences (NPE). Do not build a real
+  controller in a unit test; `PlayerConnection` takes its controller builder
+  as a parameter instead.
+- `androidx.annotation.OptIn` only covers Android's `@RequiresOptIn` APIs
+  (Media3's `UnstableApi`). Kotlin's, such as `ExperimentalCoroutinesApi`,
+  need `kotlin.OptIn`; write both when a class needs both.
+
+## Testing on the phone (adb)
+
+- **No "Allow USB debugging?" prompt on the S22 Ultra** while its USB mode is
+  "Charging phone only": `adb devices` says `unauthorized` forever. Switching
+  "Use USB for" to "Transferring files" brought the prompt up.
+- **Samsung's Secure Folder is Android user 150**, and `adb shell` may not
+  touch it: `pm list packages` fails with "Shell does not have permission to
+  access user 150". Pass `--user 0` to `pm`, `am start` and `adb install`.
+- **Drive the release build with uiautomator.** Compose exposes text and
+  content descriptions to `uiautomator dump`, so a node's bounds give tap
+  points (`input tap`); `input draganddrop` reorders lists; media keys
+  (`KEYCODE_MEDIA_FAST_FORWARD`, `KEYCODE_HEADSETHOOK`) reach the session;
+  `dumpsys media_session` gives state, position, speed, custom actions and
+  errors without any debug build.
+- **Cut the network for Sonic alone** instead of flight mode, which would
+  also drop the owner's other connections:
+  `cmd connectivity set-chain3-enabled true`, then
+  `cmd connectivity set-package-networking-enabled false io.github.digster.sonic`.
+  Check `get-chain3-enabled` first and put both back afterwards.
+- **A periodic WorkManager job cannot be forced early**:
+  `cmd jobscheduler run -f` reaches WorkManager, which delays work run before
+  its schedule. Instead set the interval to 15 minutes in Settings: UPDATE
+  keeps the first enqueue time, so a job first enqueued over 15 minutes ago
+  runs at once (`refresh (SCHEDULED)` in the log).
+- `input text` into a Samsung keyboard may change letter case (an address
+  arrived as `HTTPS://RSS.…`); the app accepted it, but check fields typed
+  this way.
+- `pm clear --user 0 io.github.digster.sonic` returns the app to a fresh first
+  run and revokes its notification permission; the battery exemption stays.
+  Clear test data before Drive is connected: synced history never shrinks.
+
+## Cloud sessions
+
+- **Maven Central rate-limits the container's shared address (HTTP 429)**,
+  for Gradle and for Robolectric's own jar downloads. Do not change the
+  project's repositories; add a container-only init script that prefers
+  Google's mirror, `https://maven-central.storage-download.googleapis.com/maven2/`,
+  at `~/.gradle/init.d/maven-central-mirror.gradle.kts`, and pass
+  `robolectric.dependency.repo.url` to test tasks from the same script.
+- The Android SDK is not preinstalled. Install the command-line tools into
+  `/opt/android-sdk`, accept licences, then `platforms;android-37.2`,
+  `build-tools;37.0.0` and `platform-tools`; export `ANDROID_HOME`.
+- `curl` the Gradle `.sha256` file with `-L`: the URL redirects, and without
+  `-L` the "checksum" is an HTML page. Gradle's wrapper then (rightly) refuses
+  the distribution.
+- `uv init` writes Claude as the package author. Replace it: the owner is
+  `digster`.

@@ -1,0 +1,81 @@
+{
+  "feed": {
+    "author": "Example Audio",
+    "description": "<p>Stories from the lighthouses of a coast that does not exist.</p>",
+    "explicit": false,
+    "id": "c3b1a2d4-5e6f-5a7b-8c9d-0e1f2a3b4c5d",
+    "imageUrl": "https://cdn.example.com/harbour/cover-3000.jpg",
+    "language": "en-gb",
+    "link": "https://harbourlights.example.com/",
+    "newFeedUrl": null,
+    "podcastGuid": "c3b1a2d4-5e6f-5a7b-8c9d-0e1f2a3b4c5d",
+    "title": "Harbour Lights",
+    "type": "episodic"
+  },
+  "items": [
+    {
+      "chaptersUrl": null,
+      "description": "<p>A keeper's logbook, read aloud. <a href=\"https://harbourlights.example.com/12\">Notes</a></p>",
+      "durationSec": 2614,
+      "enclosure": {
+        "length": 41823744,
+        "type": "audio/mpeg",
+        "url": "https://media.example.com/harbour/12.mp3?source=feed"
+      },
+      "episode": 12,
+      "episodeType": "full",
+      "explicit": false,
+      "guid": "harbour-lights-12",
+      "imageUrl": "https://cdn.example.com/harbour/12.jpg",
+      "key": "harbour-lights-12",
+      "link": "https://harbourlights.example.com/12",
+      "publishedAt": "2026-12-15T05:00:00.000Z",
+      "season": 2,
+      "title": "The keeper who counted ships",
+      "transcripts": []
+    },
+    {
+      "chaptersUrl": null,
+      "description": "Why foghorns sound the way they do.",
+      "durationSec": 2389,
+      "enclosure": {
+        "length": 38211072,
+        "type": "audio/mpeg",
+        "url": "https://media.example.com/harbour/11.mp3"
+      },
+      "episode": 11,
+      "episodeType": "full",
+      "explicit": false,
+      "guid": "harbour-lights-11",
+      "imageUrl": null,
+      "key": "harbour-lights-11",
+      "link": null,
+      "publishedAt": "2026-12-08T05:00:00.000Z",
+      "season": 2,
+      "title": "Fog signals, explained",
+      "transcripts": []
+    },
+    {
+      "chaptersUrl": null,
+      "description": "A short trailer.",
+      "durationSec": 90,
+      "enclosure": {
+        "length": 1452032,
+        "type": "audio/mpeg",
+        "url": "https://media.example.com/harbour/trailer-2.mp3"
+      },
+      "episode": null,
+      "episodeType": "trailer",
+      "explicit": null,
+      "guid": "harbour-lights-trailer-2",
+      "imageUrl": null,
+      "key": "harbour-lights-trailer-2",
+      "link": null,
+      "publishedAt": "2026-11-30T17:30:00.000Z",
+      "season": 2,
+      "title": "Season two is coming",
+      "transcripts": []
+    }
+  ],
+  "skipped": []
+}

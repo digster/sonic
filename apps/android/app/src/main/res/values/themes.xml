@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The window theme only matters for the moment before Compose draws; Compose's
+         SonicTheme does the rest. The dark variant is in values-night. -->
+    <style name="Theme.Sonic" parent="android:Theme.Material.Light.NoActionBar" />
+</resources>

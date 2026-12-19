@@ -1,0 +1,125 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sonic.invalid/fixtures/feeds/normalised.schema.json",
+  "title": "A feed as the reader normalises it",
+  "description": "The output every feed reader (the reference in tools/, and each app's parser in its tests) produces for one feed. Every key is always present; unknown or unusable values are null. See fixtures/feeds/README.md for the rules behind each field.",
+  "oneOf": [
+    {
+      "type": "object",
+      "required": ["error"],
+      "additionalProperties": false,
+      "properties": {
+        "error": {
+          "description": "not-xml: not well-formed XML, empty, or with an internal DTD subset. not-rss: well-formed, but no <rss> root with a <channel>.",
+          "enum": ["not-xml", "not-rss"]
+        }
+      }
+    },
+    {
+      "type": "object",
+      "required": ["feed", "items", "skipped"],
+      "additionalProperties": false,
+      "properties": {
+        "feed": { "$ref": "#/$defs/feed" },
+        "items": {
+          "description": "In document order. Not sorted.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/item" }
+        },
+        "skipped": {
+          "description": "Items left out, by position (from 0) among the channel's items.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["index", "reason"],
+            "additionalProperties": false,
+            "properties": {
+              "index": { "type": "integer", "minimum": 0 },
+              "reason": { "enum": ["no-key", "duplicate-key"] }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "text": { "type": ["string", "null"], "minLength": 1 },
+    "url": { "type": ["string", "null"], "pattern": "^[Hh][Tt][Tt][Pp][Ss]?://[^ \\t\\r\\n]+$" },
+    "timestamp": {
+      "type": ["string", "null"],
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$"
+    },
+    "count": { "type": ["integer", "null"], "minimum": 0, "maximum": 2147483647 },
+    "flag": { "type": ["boolean", "null"] },
+    "feed": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "podcastGuid", "title", "author", "description", "link", "imageUrl", "language", "explicit", "type", "newFeedUrl"],
+      "properties": {
+        "id": {
+          "description": "The show id of the Drive contract (schema/README.md, 'Show id').",
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "podcastGuid": { "description": "podcast:guid as written, trimmed.", "$ref": "#/$defs/text" },
+        "title": { "$ref": "#/$defs/text" },
+        "author": { "$ref": "#/$defs/text" },
+        "description": { "$ref": "#/$defs/text" },
+        "link": { "$ref": "#/$defs/url" },
+        "imageUrl": { "$ref": "#/$defs/url" },
+        "language": { "$ref": "#/$defs/text" },
+        "explicit": { "$ref": "#/$defs/flag" },
+        "type": { "enum": ["episodic", "serial", null] },
+        "newFeedUrl": { "$ref": "#/$defs/url" }
+      }
+    },
+    "item": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["key", "guid", "title", "publishedAt", "enclosure", "durationSec", "season", "episode", "episodeType", "explicit", "link", "imageUrl", "description", "chaptersUrl", "transcripts"],
+      "properties": {
+        "key": {
+          "description": "The episodeGuid of the Drive contract: the trimmed guid, else the enclosure URL.",
+          "type": "string",
+          "minLength": 1
+        },
+        "guid": { "$ref": "#/$defs/text" },
+        "title": { "$ref": "#/$defs/text" },
+        "publishedAt": { "$ref": "#/$defs/timestamp" },
+        "enclosure": {
+          "type": ["object", "null"],
+          "additionalProperties": false,
+          "required": ["url", "type", "length"],
+          "properties": {
+            "url": { "type": "string", "pattern": "^[Hh][Tt][Tt][Pp][Ss]?://[^ \\t\\r\\n]+$" },
+            "type": { "$ref": "#/$defs/text" },
+            "length": { "type": ["integer", "null"], "minimum": 1, "maximum": 9007199254740991 }
+          }
+        },
+        "durationSec": { "$ref": "#/$defs/count", "minimum": 1 },
+        "season": { "$ref": "#/$defs/count" },
+        "episode": { "$ref": "#/$defs/count" },
+        "episodeType": { "enum": ["full", "trailer", "bonus", null] },
+        "explicit": { "$ref": "#/$defs/flag" },
+        "link": { "$ref": "#/$defs/url" },
+        "imageUrl": { "$ref": "#/$defs/url" },
+        "description": { "$ref": "#/$defs/text" },
+        "chaptersUrl": { "$ref": "#/$defs/url" },
+        "transcripts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["url", "type", "language", "rel"],
+            "properties": {
+              "url": { "type": "string", "pattern": "^[Hh][Tt][Tt][Pp][Ss]?://[^ \\t\\r\\n]+$" },
+              "type": { "$ref": "#/$defs/text" },
+              "language": { "$ref": "#/$defs/text" },
+              "rel": { "$ref": "#/$defs/text" }
+            }
+          }
+        }
+      }
+    }
+  }
+}

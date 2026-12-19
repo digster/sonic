@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sonic.invalid/schema/playlists.schema.json",
+  "title": "playlists.json",
+  "description": "Manual playlists. Each playlist is one record: if it is edited on two devices before a sync, the newer edit wins for the whole playlist. Import files (for example from tools/spotify-import) use the same format.",
+  "type": "object",
+  "allOf": [{ "$ref": "common.schema.json#/$defs/header" }],
+  "required": ["playlists", "removed"],
+  "properties": {
+    "playlists": {
+      "description": "Canonical order: by id.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/playlist" }
+    },
+    "removed": {
+      "description": "Playlists deleted in the last 90 days. Canonical order: by id.",
+      "type": "array",
+      "items": { "$ref": "common.schema.json#/$defs/idRemoval" }
+    }
+  },
+  "$defs": {
+    "playlist": {
+      "type": "object",
+      "required": ["id", "name", "changedAt", "items"],
+      "properties": {
+        "id": {
+          "description": "A random UUID chosen when the playlist is created.",
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "name": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "changedAt": { "$ref": "common.schema.json#/$defs/timestamp" },
+        "createdAt": { "$ref": "common.schema.json#/$defs/timestamp" },
+        "source": {
+          "description": "Where an imported playlist came from, e.g. spotify. Absent for playlists made in Sonic.",
+          "type": "string",
+          "pattern": "^[a-z0-9-]+$"
+        },
+        "items": {
+          "description": "Episodes in play order. Not sorted by the writer. An episode appears at most once.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/item" }
+        }
+      }
+    },
+    "item": {
+      "type": "object",
+      "allOf": [
+        { "$ref": "common.schema.json#/$defs/episodeKey" },
+        { "$ref": "common.schema.json#/$defs/episodeCache" }
+      ]
+    }
+  }
+}

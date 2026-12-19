@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The launcher's five sound-wave bars, cropped for the status bar (Android tints it). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="54"
+    android:viewportHeight="54">
+    <group
+        android:translateX="-27"
+        android:translateY="-27">
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M36,48a3,3 0,0 1,3 3v6a3,3 0,0 1,-6 0v-6a3,3 0,0 1,3 -3z M45,40a3,3 0,0 1,3 3v22a3,3 0,0 1,-6 0v-22a3,3 0,0 1,3 -3z M54,32a3,3 0,0 1,3 3v38a3,3 0,0 1,-6 0v-38a3,3 0,0 1,3 -3z M63,40a3,3 0,0 1,3 3v22a3,3 0,0 1,-6 0v-22a3,3 0,0 1,3 -3z M72,48a3,3 0,0 1,3 3v6a3,3 0,0 1,-6 0v-6a3,3 0,0 1,3 -3z" />
+    </group>
+</vector>

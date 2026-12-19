@@ -1,0 +1,39 @@
+{
+  "feed": {
+    "author": null,
+    "description": null,
+    "explicit": null,
+    "id": "2e493d55-a353-5dc7-880c-b9a08be8b541",
+    "imageUrl": null,
+    "language": null,
+    "link": null,
+    "newFeedUrl": null,
+    "podcastGuid": null,
+    "title": "Stray Controls",
+    "type": null
+  },
+  "items": [
+    {
+      "chaptersUrl": null,
+      "description": "Pasted from a word processor.",
+      "durationSec": null,
+      "enclosure": {
+        "length": 1000,
+        "type": "audio/mpeg",
+        "url": "https://media.example.com/bytes/ctrl-1.mp3"
+      },
+      "episode": null,
+      "episodeType": null,
+      "explicit": null,
+      "guid": "ctrl-1",
+      "imageUrl": null,
+      "key": "ctrl-1",
+      "link": null,
+      "publishedAt": null,
+      "season": null,
+      "title": "Backspace and tab",
+      "transcripts": []
+    }
+  ],
+  "skipped": []
+}

@@ -1,0 +1,229 @@
+{
+  "cases": [
+    {
+      "covers": "A clean feed as the big hosts write it; atom:link before <link>, <image><title>, content:encoded, itunes:title.",
+      "expected": "typical.json",
+      "feed": "typical.xml",
+      "feedUrl": "https://feeds.example.com/typical.xml",
+      "name": "typical"
+    },
+    {
+      "covers": "Only a title and one enclosure: every optional field null, key from the enclosure, id from the feed URL.",
+      "expected": "minimal.json",
+      "feed": "minimal.xml",
+      "feedUrl": "https://feeds.example.com/minimal.xml",
+      "name": "minimal"
+    },
+    {
+      "covers": "podcast:guid in capitals, transcripts (a relative one dropped), chapters, ignored Podcasting 2.0 tags.",
+      "expected": "podcasting-2.json",
+      "feed": "podcasting-2.xml",
+      "feedUrl": "https://feeds.example.com/podcasting-2.xml",
+      "name": "podcasting-2"
+    },
+    {
+      "covers": "Matching by namespace URI, not prefix: other prefixes, capitalised and https URIs, the legacy podcast URI.",
+      "expected": "namespace-variants.json",
+      "feed": "namespace-variants.xml",
+      "feedUrl": "https://feeds.example.com/namespace-variants.xml",
+      "name": "namespace-variants"
+    },
+    {
+      "covers": "Every pubDate form the reader accepts or refuses.",
+      "expected": "dates.json",
+      "feed": "dates.xml",
+      "feedUrl": "https://feeds.example.com/dates.xml",
+      "name": "dates"
+    },
+    {
+      "covers": "Every itunes:duration form the reader accepts or refuses.",
+      "expected": "durations.json",
+      "feed": "durations.xml",
+      "feedUrl": "https://feeds.example.com/durations.xml",
+      "name": "durations"
+    },
+    {
+      "covers": "Item keys from guid or enclosure URL; skipped items without a key and with a repeated key.",
+      "expected": "keys.json",
+      "feed": "keys.xml",
+      "feedUrl": "https://feeds.example.com/keys.xml",
+      "name": "keys"
+    },
+    {
+      "covers": "Text extraction: whitespace, double escaping, markup and comments in titles, CDATA, fallbacks between fields.",
+      "expected": "text.json",
+      "feed": "text.xml",
+      "feedUrl": "https://feeds.example.com/text.xml",
+      "name": "text"
+    },
+    {
+      "covers": "itunes:explicit, itunes:type, episodeType, season and episode in their real-world spellings.",
+      "expected": "itunes-values.json",
+      "feed": "itunes-values.xml",
+      "feedUrl": "https://feeds.example.com/itunes-values.xml",
+      "name": "itunes-values"
+    },
+    {
+      "covers": "Enclosures: first wins, length 0 and non-numbers, missing attributes, http, relative and odd URLs.",
+      "expected": "enclosures.json",
+      "feed": "enclosures.xml",
+      "feedUrl": "https://feeds.example.com/enclosures.xml",
+      "name": "enclosures"
+    },
+    {
+      "covers": "Channel fields from their second sources; missing title; itunes:new-feed-url; unknown flag values.",
+      "expected": "channel-fallbacks.json",
+      "feed": "channel-fallbacks.xml",
+      "feedUrl": "https://feeds.example.com/channel-fallbacks.xml",
+      "name": "channel-fallbacks"
+    },
+    {
+      "covers": "RSS 0.91 with an external DOCTYPE, which is allowed and never fetched.",
+      "expected": "doctype-rss-091.json",
+      "feed": "doctype-rss-091.xml",
+      "feedUrl": "https://feeds.example.com/doctype-rss-091.xml",
+      "name": "doctype-rss-091"
+    },
+    {
+      "covers": "Declared ISO-8859-1.",
+      "expected": "latin-1.json",
+      "feed": "latin-1.xml",
+      "feedUrl": "https://feeds.example.com/latin-1.xml",
+      "name": "latin-1"
+    },
+    {
+      "covers": "Declared windows-1252.",
+      "expected": "windows-1252.json",
+      "feed": "windows-1252.xml",
+      "feedUrl": "https://feeds.example.com/windows-1252.xml",
+      "name": "windows-1252"
+    },
+    {
+      "covers": "No XML declaration: UTF-8.",
+      "expected": "no-declaration.json",
+      "feed": "no-declaration.xml",
+      "feedUrl": "https://feeds.example.com/no-declaration.xml",
+      "name": "no-declaration"
+    },
+    {
+      "covers": "A byte-order mark and blank lines before the XML declaration.",
+      "expected": "bom-and-whitespace.json",
+      "feed": "bom-and-whitespace.xml",
+      "feedUrl": "https://feeds.example.com/bom-and-whitespace.xml",
+      "name": "bom-and-whitespace"
+    },
+    {
+      "covers": "UTF-16 with a byte-order mark.",
+      "expected": "utf-16.json",
+      "feed": "utf-16.xml",
+      "feedUrl": "https://feeds.example.com/utf-16.xml",
+      "name": "utf-16"
+    },
+    {
+      "covers": "400 items: order is kept and nothing depends on size.",
+      "expected": "large.json",
+      "feed": "large.xml",
+      "feedUrl": "https://feeds.example.com/large.xml",
+      "name": "large"
+    },
+    {
+      "covers": "A download cut short: not-xml.",
+      "expected": "error-truncated.json",
+      "feed": "error-truncated.xml",
+      "feedUrl": "https://feeds.example.com/error-truncated.xml",
+      "name": "error-truncated"
+    },
+    {
+      "covers": "Only whitespace: not-xml.",
+      "expected": "error-empty.json",
+      "feed": "error-empty.xml",
+      "feedUrl": "https://feeds.example.com/error-empty.xml",
+      "name": "error-empty"
+    },
+    {
+      "covers": "An HTML error page: not-xml.",
+      "expected": "error-html-page.json",
+      "feed": "error-html-page.xml",
+      "feedUrl": "https://feeds.example.com/error-html-page.xml",
+      "name": "error-html-page"
+    },
+    {
+      "covers": "Well-formed XHTML: not-rss.",
+      "expected": "error-xhtml.json",
+      "feed": "error-xhtml.xml",
+      "feedUrl": "https://feeds.example.com/error-xhtml.xml",
+      "name": "error-xhtml"
+    },
+    {
+      "covers": "An Atom feed, which Sonic does not read: not-rss.",
+      "expected": "error-atom.json",
+      "feed": "error-atom.xml",
+      "feedUrl": "https://feeds.example.com/error-atom.xml",
+      "name": "error-atom"
+    },
+    {
+      "covers": "rss without a channel: not-rss.",
+      "expected": "error-no-channel.json",
+      "feed": "error-no-channel.xml",
+      "feedUrl": "https://feeds.example.com/error-no-channel.xml",
+      "name": "error-no-channel"
+    },
+    {
+      "covers": "&nbsp; outside CDATA is not XML: not-xml.",
+      "expected": "error-undefined-entity.json",
+      "feed": "error-undefined-entity.xml",
+      "feedUrl": "https://feeds.example.com/error-undefined-entity.xml",
+      "name": "error-undefined-entity"
+    },
+    {
+      "covers": "Bytes that are not UTF-8 in a UTF-8 document: not-xml.",
+      "expected": "error-invalid-utf8.json",
+      "feed": "error-invalid-utf8.xml",
+      "feedUrl": "https://feeds.example.com/error-invalid-utf8.xml",
+      "name": "error-invalid-utf8"
+    },
+    {
+      "covers": "A DOCTYPE with an internal subset (the entity-expansion attack vector): not-xml.",
+      "expected": "error-entity-expansion.json",
+      "feed": "error-entity-expansion.xml",
+      "feedUrl": "https://feeds.example.com/error-entity-expansion.xml",
+      "name": "error-entity-expansion"
+    },
+    {
+      "covers": "CRLF and lone CR line endings become LF; a carriage return written as &#13; is kept.",
+      "expected": "crlf-line-endings.json",
+      "feed": "crlf-line-endings.xml",
+      "feedUrl": "https://feeds.example.com/crlf-line-endings.xml",
+      "name": "crlf-line-endings"
+    },
+    {
+      "covers": "Declared Shift_JIS, a multi-byte encoding: the reader decodes it, not the XML parser.",
+      "expected": "shift-jis.json",
+      "feed": "shift-jis.xml",
+      "feedUrl": "https://feeds.example.com/shift-jis.xml",
+      "name": "shift-jis"
+    },
+    {
+      "covers": "Raw characters XML forbids are removed rather than failing the feed.",
+      "expected": "control-characters.json",
+      "feed": "control-characters.xml",
+      "feedUrl": "https://feeds.example.com/control-characters.xml",
+      "name": "control-characters"
+    },
+    {
+      "covers": "An encoding name no platform knows: not-xml.",
+      "expected": "error-unknown-encoding.json",
+      "feed": "error-unknown-encoding.xml",
+      "feedUrl": "https://feeds.example.com/error-unknown-encoding.xml",
+      "name": "error-unknown-encoding"
+    },
+    {
+      "covers": "A reference to a forbidden character (&#1;): not-xml.",
+      "expected": "error-forbidden-character-reference.json",
+      "feed": "error-forbidden-character-reference.xml",
+      "feedUrl": "https://feeds.example.com/error-forbidden-character-reference.xml",
+      "name": "error-forbidden-character-reference"
+    }
+  ],
+  "description": "Feed reader cases. Reading each feed (with feedUrl as the address the owner follows) must give the expected JSON exactly: compare in canonical form. See fixtures/feeds/README.md."
+}

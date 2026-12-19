@@ -1,0 +1,29 @@
+{
+  "futureTopLevel": {
+    "enabled": true
+  },
+  "generatedBy": "sonic-android/0.1.0",
+  "podcasts": [
+    {
+      "changedAt": "2026-12-01T07:00:00.000Z",
+      "feedUrl": "https://podnews.net/rss",
+      "id": "9b024349-ccf0-5f69-a609-6b82873eab3c",
+      "rating": 5,
+      "settings": {
+        "chapterSkips": [
+          "Sponsor"
+        ],
+        "playbackSpeed": 1.5
+      }
+    }
+  ],
+  "removed": [
+    {
+      "id": "0f6e1c9a-52c4-5d0b-9d4e-3a1b7c2e8f10",
+      "reason": "user",
+      "removedAt": "2026-12-11T09:40:00.000Z"
+    }
+  ],
+  "schemaVersion": 1,
+  "updatedAt": "2026-12-18T18:03:00.000Z"
+}

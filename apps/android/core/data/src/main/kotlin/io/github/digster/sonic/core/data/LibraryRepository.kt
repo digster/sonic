@@ -1,0 +1,408 @@
+package io.github.digster.sonic.core.data
+
+import androidx.room.withTransaction
+import io.github.digster.sonic.core.data.db.EpisodeEntity
+import io.github.digster.sonic.core.data.db.EpisodeRow
+import io.github.digster.sonic.core.data.db.PodcastEntity
+import io.github.digster.sonic.core.data.db.ProgressEntity
+import io.github.digster.sonic.core.data.db.RemovalEntity
+import io.github.digster.sonic.core.data.db.SonicDatabase
+import io.github.digster.sonic.core.data.network.FeedFetchException
+import io.github.digster.sonic.core.data.network.FeedFetcher
+import io.github.digster.sonic.core.data.network.FetchResult
+import io.github.digster.sonic.core.data.opml.Opml
+import io.github.digster.sonic.core.feed.Feed
+import io.github.digster.sonic.core.feed.FeedReadException
+import io.github.digster.sonic.core.feed.FeedReader
+import io.github.digster.sonic.core.model.EpisodeRef
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
+import timber.log.Timber
+
+/** The time source for change times, injectable so tests control it. */
+fun interface Clock {
+    fun nowMillis(): Long
+
+    companion object {
+        val SYSTEM = Clock { System.currentTimeMillis() }
+    }
+}
+
+sealed interface SubscribeResult {
+    data class Subscribed(
+        val podcastId: String,
+        val title: String?,
+    ) : SubscribeResult
+
+    data class AlreadyFollowed(
+        val podcastId: String,
+    ) : SubscribeResult
+
+    data class Failed(
+        val reason: String,
+    ) : SubscribeResult
+}
+
+data class RefreshResult(
+    val podcastId: String,
+    /** Episodes this refresh saw for the first time, newest first (what automatic downloads pick from). */
+    val newGuids: List<String> = emptyList(),
+    /** Null when the refresh worked; otherwise why not. The library is never emptied by a failure. */
+    val error: String? = null,
+) {
+    val newEpisodes: Int get() = newGuids.size
+}
+
+/** An episode a refresh found for the first time. */
+data class NewEpisode(
+    val guid: String,
+    val title: String?,
+    val publishedAt: Long?,
+)
+
+/** A show's new episodes from a refresh, with the show's own choices (null: as Settings say). */
+data class NewEpisodes(
+    val podcastId: String,
+    val podcastTitle: String?,
+    val notify: Boolean?,
+    val autoDownload: String?,
+    val episodes: List<NewEpisode>,
+)
+
+data class ImportResult(
+    val subscribed: Int,
+    val alreadyFollowed: Int,
+    val failed: List<Pair<String, String>>,
+)
+
+/**
+ * The library: followed shows and their episodes.
+ *
+ * Change times: following, unfollowing and a feed moving to a new address are
+ * changes of the synced subscription record ([PodcastEntity.changedAt]). A
+ * refresh that only updates titles, artwork or episodes is not: those are
+ * caches, and if both devices stamped them they would overwrite each other.
+ */
+class LibraryRepository(
+    private val db: SonicDatabase,
+    private val fetcher: FeedFetcher,
+    private val clock: Clock = Clock.SYSTEM,
+) {
+    private val log get() = Timber.tag("sonic.feed")
+
+    fun observePodcasts(): Flow<List<PodcastEntity>> = db.podcasts().observeAll()
+
+    fun observePodcast(id: String): Flow<PodcastEntity?> = db.podcasts().observe(id)
+
+    fun observeEpisodes(podcastId: String): Flow<List<EpisodeEntity>> = db.episodes().observeForPodcast(podcastId)
+
+    fun observeProgress(podcastId: String): Flow<List<ProgressEntity>> = db.progress().observeForPodcast(podcastId)
+
+    fun observeLatest(limit: Int = 50): Flow<List<EpisodeRow>> = db.episodes().observeLatest(limit)
+
+    fun observeInProgress(limit: Int = 20): Flow<List<EpisodeRow>> = db.episodes().observeInProgress(limit)
+
+    /** Follows the feed at [input], which may lack a scheme or use feed://. */
+    suspend fun subscribe(input: String): SubscribeResult {
+        val url = normaliseFeedUrl(input) ?: return SubscribeResult.Failed("That is not a web address.")
+        val fetched =
+            try {
+                fetcher.fetch(url) as? FetchResult.Fetched
+                    ?: return SubscribeResult.Failed("The server sent nothing to read.")
+            } catch (error: FeedFetchException) {
+                log.w(error, "subscribe: fetch failed for %s", url)
+                return SubscribeResult.Failed("Could not download the feed: ${error.message}")
+            }
+        val feedUrl = if (fetched.movedPermanently) fetched.finalUrl else url
+        val feed =
+            try {
+                FeedReader.read(fetched.bytes, feedUrl)
+            } catch (error: FeedReadException) {
+                log.w("subscribe: %s is not a feed (%s)", url, error.kind)
+                return SubscribeResult.Failed(
+                    if (error.kind ==
+                        "not-rss"
+                    ) {
+                        "That page is not a podcast feed."
+                    } else {
+                        "The feed could not be read."
+                    },
+                )
+            }
+        val id = feed.id.value
+        if (db.podcasts().get(id) != null) return SubscribeResult.AlreadyFollowed(id)
+        val now = clock.nowMillis()
+        db.withTransaction {
+            db.podcasts().upsert(
+                feed.toPodcast(id, feedUrl, subscribedAt = now, changedAt = now).copy(
+                    etag = fetched.etag,
+                    lastModified = fetched.lastModified,
+                    lastRefreshAt = now,
+                ),
+            )
+            db.removals().delete(KIND_SUBSCRIPTIONS, id) // following again outdates an earlier removal
+            storeEpisodes(id, feed, now)
+        }
+        log.i("subscribed to %s (%s, %d episodes)", feed.title, id, feed.items.size)
+        return SubscribeResult.Subscribed(id, feed.title)
+    }
+
+    /** Unfollows a show, leaving a removal marker so other devices unfollow it too. */
+    suspend fun unsubscribe(podcastId: String) {
+        val now = clock.nowMillis()
+        db.withTransaction {
+            db.podcasts().delete(podcastId)
+            db.episodes().deleteForPodcast(podcastId) // progress and saves stay: they are the owner's
+            db.removals().upsert(RemovalEntity(KIND_SUBSCRIPTIONS, podcastId, removedAt = now))
+        }
+        log.i("unsubscribed from %s", podcastId)
+    }
+
+    /** Re-reads one show's feed. Failures are recorded on the show; nothing is removed. */
+    suspend fun refresh(podcastId: String): RefreshResult {
+        val podcast = db.podcasts().get(podcastId) ?: return RefreshResult(podcastId, error = "not followed")
+        val now = clock.nowMillis()
+        val result =
+            try {
+                fetcher.fetch(podcast.feedUrl, podcast.etag, podcast.lastModified)
+            } catch (error: FeedFetchException) {
+                return failed(podcast, now, error.message ?: "fetch failed")
+            }
+        if (result !is FetchResult.Fetched) {
+            db.podcasts().upsert(podcast.copy(lastRefreshAt = now, refreshError = null))
+            return RefreshResult(podcastId)
+        }
+        val feed =
+            try {
+                FeedReader.read(result.bytes, podcast.feedUrl)
+            } catch (error: FeedReadException) {
+                return failed(podcast, now, error.kind)
+            }
+        // A permanent redirect, or the feed's own itunes:new-feed-url, moves the show.
+        val movedTo = (if (result.movedPermanently) result.finalUrl else null) ?: feed.newFeedUrl
+        val newUrl = movedTo?.takeIf { it != podcast.feedUrl }
+        var added = emptyList<String>()
+        db.withTransaction {
+            val updated =
+                feed.toPodcast(podcastId, newUrl ?: podcast.feedUrl, podcast.subscribedAt, podcast.changedAt).copy(
+                    folder = podcast.folder,
+                    itunesId = podcast.itunesId,
+                    podcastIndexId = podcast.podcastIndexId,
+                    spotifyId = podcast.spotifyId,
+                    playbackSpeed = podcast.playbackSpeed,
+                    skipIntroSec = podcast.skipIntroSec,
+                    skipOutroSec = podcast.skipOutroSec,
+                    autoDownload = podcast.autoDownload,
+                    notifyNewEpisodes = podcast.notifyNewEpisodes,
+                    extrasJson = podcast.extrasJson,
+                    changedAt = if (newUrl != null) now else podcast.changedAt,
+                    etag = result.etag,
+                    lastModified = result.lastModified,
+                    lastRefreshAt = now,
+                    refreshError = null,
+                )
+            db.podcasts().upsert(updated)
+            added = storeEpisodes(podcastId, feed, now)
+        }
+        if (newUrl != null) log.i("%s moved to %s", podcast.feedUrl, newUrl)
+        log.d("refreshed %s: %d new", podcastId, added.size)
+        return RefreshResult(podcastId, added)
+    }
+
+    /** One episode as the library has it; null for an episode of a show not followed. */
+    fun observeEpisode(ref: EpisodeRef): Flow<EpisodeEntity?> = db.episodes().observe(ref.podcastId, ref.guid)
+
+    /**
+     * Refreshes every followed show, [parallel] at a time: feeds live on
+     * different servers, so waiting on one need not hold up the rest (the
+     * background refresh has about ten minutes). Room serialises the writes.
+     * Results come in the library's order.
+     */
+    suspend fun refreshAll(parallel: Int = 4): List<RefreshResult> =
+        coroutineScope {
+            val gate = Semaphore(parallel)
+            db
+                .podcasts()
+                .all()
+                .map { podcast -> async { gate.withPermit { refresh(podcast.id) } } }
+                .awaitAll()
+        }
+
+    /**
+     * What a set of refreshes found that is worth telling the listener about:
+     * per show, the new episodes published at or after [publishedSince] (or
+     * undated), newest first. The date rule keeps a publisher that re-keys its
+     * back catalogue from looking like dozens of new episodes.
+     */
+    suspend fun newEpisodes(
+        results: List<RefreshResult>,
+        publishedSince: Long,
+    ): List<NewEpisodes> =
+        results
+            .filter { it.error == null && it.newGuids.isNotEmpty() }
+            .mapNotNull { result ->
+                val podcast = db.podcasts().get(result.podcastId) ?: return@mapNotNull null
+                val episodes =
+                    result.newGuids
+                        .mapNotNull { db.episodes().get(result.podcastId, it) }
+                        .filter { it.publishedAt == null || it.publishedAt >= publishedSince }
+                        .map { NewEpisode(it.guid, it.title, it.publishedAt) }
+                if (episodes.isEmpty()) {
+                    null
+                } else {
+                    NewEpisodes(podcast.id, podcast.title, podcast.notifyNewEpisodes, podcast.autoDownload, episodes)
+                }
+            }
+
+    /**
+     * A show's own choices, which sync with its subscription: notifications for
+     * its new episodes and what of them to download. Null means "as Settings
+     * say". A change stamps the subscription, so it reaches other devices.
+     */
+    suspend fun setShowChoices(
+        podcastId: String,
+        notifyNewEpisodes: Boolean?,
+        autoDownload: String?,
+    ) = db.withTransaction {
+        val podcast = db.podcasts().get(podcastId) ?: return@withTransaction
+        if (podcast.notifyNewEpisodes == notifyNewEpisodes &&
+            podcast.autoDownload == autoDownload
+        ) {
+            return@withTransaction
+        }
+        db.podcasts().upsert(
+            podcast.copy(
+                notifyNewEpisodes = notifyNewEpisodes,
+                autoDownload = autoDownload,
+                changedAt = clock.nowMillis(),
+            ),
+        )
+    }
+
+    /**
+     * Stamps every followed show as changed now. When Drive's list would unfollow
+     * them all and the owner chooses to keep them, this makes this device's
+     * records the newest, so the next sync keeps them here and puts them back on Drive.
+     */
+    suspend fun restampSubscriptions() =
+        db.withTransaction {
+            val now = clock.nowMillis()
+            db.podcasts().all().forEach { db.podcasts().upsert(it.copy(changedAt = now)) }
+        }
+
+    /** Follows every show in an OPML file; one that fails does not stop the others. */
+    suspend fun importOpml(data: ByteArray): ImportResult {
+        var subscribed = 0
+        var already = 0
+        val failed = mutableListOf<Pair<String, String>>()
+        for (outline in Opml.read(data)) {
+            when (val result = subscribe(outline.feedUrl)) {
+                is SubscribeResult.Subscribed -> subscribed++
+                is SubscribeResult.AlreadyFollowed -> already++
+                is SubscribeResult.Failed -> failed += (outline.title ?: outline.feedUrl) to result.reason
+            }
+        }
+        return ImportResult(subscribed, already, failed)
+    }
+
+    private suspend fun failed(
+        podcast: PodcastEntity,
+        now: Long,
+        reason: String,
+    ): RefreshResult {
+        log.w("refresh of %s failed: %s", podcast.feedUrl, reason)
+        db.podcasts().upsert(podcast.copy(lastRefreshAt = now, refreshError = reason))
+        return RefreshResult(podcast.id, error = reason)
+    }
+
+    /**
+     * Stores the feed's episodes: new ones get [now] as their first-seen time,
+     * known ones keep theirs, and ones no longer in the feed stay but are marked.
+     * Returns the keys of the new ones, newest first (undated ones last, in feed order).
+     */
+    private suspend fun storeEpisodes(
+        podcastId: String,
+        feed: Feed,
+        now: Long,
+    ): List<String> {
+        val firstSeen = db.episodes().firstSeen(podcastId).associate { it.guid to it.firstSeenAt }
+        db.episodes().markAllOutOfFeed(podcastId)
+        db.episodes().upsert(
+            feed.items.map { item ->
+                EpisodeEntity(
+                    podcastId = podcastId,
+                    guid = item.key,
+                    title = item.title,
+                    publishedAt = item.publishedAt?.toEpochMilli(),
+                    enclosureUrl = item.enclosure?.url,
+                    enclosureType = item.enclosure?.type,
+                    enclosureLength = item.enclosure?.length,
+                    durationSec = item.durationSec,
+                    season = item.season,
+                    episode = item.episode,
+                    episodeType = item.episodeType,
+                    explicit = item.explicit,
+                    link = item.link,
+                    imageUrl = item.imageUrl,
+                    description = item.description,
+                    chaptersUrl = item.chaptersUrl,
+                    firstSeenAt = firstSeen[item.key] ?: now,
+                    inFeed = true,
+                )
+            },
+        )
+        return feed.items
+            .filter { it.key !in firstSeen }
+            .sortedByDescending { it.publishedAt }
+            .map { it.key }
+    }
+
+    companion object {
+        /** The Drive file whose removal markers unfollowed shows leave. */
+        const val KIND_SUBSCRIPTIONS = "subscriptions"
+
+        private val SCHEMES = listOf("feed://", "itpc://", "pcast://", "podcast://")
+
+        /**
+         * A typed or pasted address as a feed URL: trimmed, podcast-app schemes
+         * (feed://, itpc://…) read as https, and https added when no scheme is given.
+         */
+        fun normaliseFeedUrl(input: String): String? {
+            var url = input.trim()
+            if (url.isEmpty() || url.any { it.isWhitespace() }) return null
+            SCHEMES.firstOrNull { url.startsWith(it, ignoreCase = true) }?.let {
+                url =
+                    "https://" + url.substring(it.length)
+            }
+            if (url.startsWith("feed:", ignoreCase = true)) url = url.substring(5) // feed:https://…
+            if (!url.contains("://")) url = "https://$url"
+            val scheme = url.substringBefore("://").lowercase()
+            return url.takeIf { scheme == "http" || scheme == "https" }
+        }
+    }
+}
+
+/** The show's details from its feed; sync fields are set by the caller. */
+private fun Feed.toPodcast(
+    id: String,
+    feedUrl: String,
+    subscribedAt: Long,
+    changedAt: Long,
+) = PodcastEntity(
+    id = id,
+    feedUrl = feedUrl,
+    title = title,
+    author = author,
+    description = description,
+    imageUrl = imageUrl,
+    link = link,
+    language = language,
+    explicit = explicit,
+    type = type,
+    subscribedAt = subscribedAt,
+    changedAt = changedAt,
+)

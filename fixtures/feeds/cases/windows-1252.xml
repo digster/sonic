@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="windows-1252"?>
+<!-- Declared windows-1252: bytes 0x80-0x9F are curly quotes, dashes and the euro sign. Known from older feeds. -->
+<rss version="2.0"><channel><title>Smart ‘Quotes’</title><item><guid>enc-1</guid><title>It’s €5 – a “deal”</title><enclosure url="https://media.example.com/enc-test/1.mp3" type="audio/mpeg" length="1000"/></item></channel></rss>

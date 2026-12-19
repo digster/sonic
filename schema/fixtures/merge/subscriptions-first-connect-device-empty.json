@@ -1,0 +1,45 @@
+{
+  "description": "First connect from a device with no data: it takes Drive's data, markers included, and has nothing to upload.",
+  "expected": {
+    "document": {
+      "podcasts": [
+        {
+          "changedAt": "2026-12-01T08:00:00.000Z",
+          "feedUrl": "https://feeds.example.com/curious-minds.xml",
+          "id": "917393e3-1b1e-5cef-ace4-edaa54e1f810"
+        }
+      ],
+      "removed": [
+        {
+          "id": "0f6e1c9a-52c4-5d0b-9d4e-3a1b7c2e8f10",
+          "removedAt": "2026-12-10T08:00:00.000Z"
+        }
+      ],
+      "schemaVersion": 1
+    },
+    "guard": null,
+    "uploadNeeded": false
+  },
+  "kind": "subscriptions",
+  "local": null,
+  "mode": "first-connect",
+  "now": "2026-12-19T12:00:00.000Z",
+  "remote": {
+    "generatedBy": "sonic-mac/0.1.0",
+    "podcasts": [
+      {
+        "changedAt": "2026-12-01T08:00:00.000Z",
+        "feedUrl": "https://feeds.example.com/curious-minds.xml",
+        "id": "917393e3-1b1e-5cef-ace4-edaa54e1f810"
+      }
+    ],
+    "removed": [
+      {
+        "id": "0f6e1c9a-52c4-5d0b-9d4e-3a1b7c2e8f10",
+        "removedAt": "2026-12-10T08:00:00.000Z"
+      }
+    ],
+    "schemaVersion": 1,
+    "updatedAt": "2026-12-19T10:00:00.000Z"
+  }
+}

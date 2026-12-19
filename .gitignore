@@ -24,8 +24,9 @@ DerivedData/
 *.xcuserstate
 *.xcscmblueprint
 
-# --- Android (Gradle) ---
+# --- Android (Gradle, Kotlin) ---
 .gradle/
+.kotlin/
 build/
 captures/
 .cxx/
@@ -44,3 +45,6 @@ playwright-report/
 test-results/
 screenshots/
 *.log
+
+# --- Live feed check (real feeds, downloaded on demand, never committed) ---
+fixtures/feeds/live/

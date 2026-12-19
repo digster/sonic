@@ -1,0 +1,1076 @@
+package io.github.digster.sonic.ui
+
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.provider.Settings
+import androidx.activity.compose.LocalActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.IntentSenderRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material3.Icon
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
+import androidx.navigation3.runtime.NavKey
+import androidx.navigation3.runtime.entryProvider
+import androidx.navigation3.runtime.rememberNavBackStack
+import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
+import androidx.navigation3.ui.NavDisplay
+import io.github.digster.sonic.AppContainer
+import io.github.digster.sonic.BuildConfig
+import io.github.digster.sonic.R
+import io.github.digster.sonic.SonicApplication
+import io.github.digster.sonic.core.data.PlaylistImportResult
+import io.github.digster.sonic.core.data.download.AutoDownload
+import io.github.digster.sonic.core.data.sync.SyncIssue
+import io.github.digster.sonic.core.model.EpisodeRef
+import io.github.digster.sonic.core.playback.PlayerConnection
+import io.github.digster.sonic.core.playback.SkipLengths
+import io.github.digster.sonic.core.playback.SleepSetting
+import io.github.digster.sonic.core.playback.SleepTimer
+import io.github.digster.sonic.logging.LogCategory
+import io.github.digster.sonic.refresh.Refresher
+import io.github.digster.sonic.sync.SyncStatus
+import io.github.digster.sonic.ui.components.EpisodeState
+import io.github.digster.sonic.ui.components.ImportFileTypes
+import io.github.digster.sonic.ui.components.SonicIcons
+import io.github.digster.sonic.ui.components.rememberFilePicker
+import io.github.digster.sonic.ui.downloads.DownloadsScreen
+import io.github.digster.sonic.ui.episode.EpisodeActionHandler
+import io.github.digster.sonic.ui.episode.EpisodeActions
+import io.github.digster.sonic.ui.episode.EpisodeActionsSheet
+import io.github.digster.sonic.ui.episode.EpisodeScreen
+import io.github.digster.sonic.ui.episode.EpisodeTarget
+import io.github.digster.sonic.ui.episode.EpisodeViewModel
+import io.github.digster.sonic.ui.home.BackgroundStep
+import io.github.digster.sonic.ui.home.HomeScreen
+import io.github.digster.sonic.ui.home.HomeViewModel
+import io.github.digster.sonic.ui.library.LibraryEvent
+import io.github.digster.sonic.ui.library.LibraryScreen
+import io.github.digster.sonic.ui.library.LibraryViewModel
+import io.github.digster.sonic.ui.onboarding.OnboardingActions
+import io.github.digster.sonic.ui.onboarding.OnboardingScreen
+import io.github.digster.sonic.ui.onboarding.OnboardingViewModel
+import io.github.digster.sonic.ui.onboarding.SetupStatus
+import io.github.digster.sonic.ui.player.MiniPlayer
+import io.github.digster.sonic.ui.player.PlayerActions
+import io.github.digster.sonic.ui.player.PlayerScreen
+import io.github.digster.sonic.ui.playlist.AddToPlaylistDialog
+import io.github.digster.sonic.ui.playlist.PlaylistActions
+import io.github.digster.sonic.ui.playlist.PlaylistNameDialog
+import io.github.digster.sonic.ui.playlist.PlaylistScreen
+import io.github.digster.sonic.ui.settings.SettingsActions
+import io.github.digster.sonic.ui.settings.SettingsScreen
+import io.github.digster.sonic.ui.settings.SettingsStatus
+import io.github.digster.sonic.ui.show.ShowScreen
+import io.github.digster.sonic.ui.show.ShowViewModel
+import io.github.digster.sonic.ui.sync.DriveSyncActions
+import io.github.digster.sonic.ui.sync.DriveSyncSection
+import io.github.digster.sonic.ui.sync.FirstMergeDialog
+import io.github.digster.sonic.ui.sync.driveAttention
+import io.github.digster.sonic.ui.upnext.UpNextScreen
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.Serializable
+
+/** Where the app can be. Keys are saved across process death, so they are serializable. */
+@Serializable
+data object HomeKey : NavKey
+
+@Serializable
+data object LibraryKey : NavKey
+
+@Serializable
+data object PlayerKey : NavKey
+
+@Serializable
+data object UpNextKey : NavKey
+
+@Serializable
+data object DownloadsKey : NavKey
+
+@Serializable
+data object SettingsKey : NavKey
+
+@Serializable
+data class EpisodeKey(
+    val podcastId: String,
+    val guid: String,
+) : NavKey
+
+@Serializable
+data class PlaylistKey(
+    val playlistId: String,
+) : NavKey
+
+@Serializable
+data class ShowKey(
+    val podcastId: String,
+) : NavKey
+
+private data class Tab(
+    val key: NavKey,
+    val label: Int,
+    val icon: ImageVector,
+)
+
+private val tabs =
+    listOf(
+        Tab(HomeKey, R.string.nav_home, Icons.Filled.Home),
+        Tab(LibraryKey, R.string.nav_library, Icons.AutoMirrored.Filled.List),
+        Tab(DownloadsKey, R.string.nav_downloads, SonicIcons.Download),
+    )
+
+/**
+ * The app: the first-run steps until they are done (or skipped), then the shell.
+ * Nothing shows for the moment it takes to read which, so neither flashes.
+ */
+@Composable
+fun SonicApp(
+    /** Shows to open, from tapped new-episode notifications. */
+    openShow: Flow<String> = emptyFlow(),
+    container: AppContainer = (LocalContext.current.applicationContext as SonicApplication).container,
+) {
+    val onboardingDone by remember(container) { container.settings.onboardingDone }
+        .collectAsStateWithLifecycle(initialValue = null)
+    // The first merge with a Drive that has a library waits for the owner, wherever they connected from.
+    val sync by remember(container) { container.sync.status }.collectAsStateWithLifecycle(initialValue = SyncStatus())
+    sync.firstMerge?.let { report ->
+        FirstMergeDialog(
+            report,
+            onMerge = container.sync::confirmFirstMerge,
+            onCancel = container.sync::cancelFirstMerge,
+        )
+    }
+    when (onboardingDone) {
+        null -> {
+            // still reading the setting: show nothing rather than flash the wrong start
+        }
+
+        false -> {
+            OnboardingRoute(container)
+        }
+
+        true -> {
+            SonicShell(openShow, container)
+        }
+    }
+}
+
+/** The app shell: tabs along the bottom (one thumb on the phone), screens above. */
+@Composable
+private fun SonicShell(
+    openShow: Flow<String>,
+    container: AppContainer,
+) {
+    val backStack = rememberNavBackStack(HomeKey)
+    LaunchedEffect(openShow) {
+        openShow.collect { podcastId ->
+            // A notification's show opens over Home, so Back leads to what is new.
+            backStack.clear()
+            backStack.add(HomeKey)
+            backStack.add(ShowKey(podcastId))
+        }
+    }
+    AskForNotificationsOnce(container)
+    val root = backStack.firstOrNull()
+    val playerState by container.player.state.collectAsStateWithLifecycle()
+    val sleep by SleepTimer.setting.collectAsStateWithLifecycle()
+    val actions = remember(container) { ConnectionActions(container.player) }
+    // App-wide messages ("Will play next") sit above the mini player and tabs.
+    val snackbar = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val resources = LocalResources.current
+    // The episode whose actions sheet is open, if any; then the one being added to a playlist.
+    var sheetFor by remember { mutableStateOf<EpisodeTarget?>(null) }
+    var pickPlaylistFor by remember { mutableStateOf<EpisodeTarget?>(null) }
+    var newPlaylistFor by remember { mutableStateOf<EpisodeTarget?>(null) }
+    // The playing episode's chapters and the skip lengths, for the player screen.
+    val playingChapters by remember(container, playerState.episode) {
+        playerState.episode?.let(container.chapters::observe) ?: flowOf(emptyList())
+    }.collectAsStateWithLifecycle(initialValue = emptyList())
+    val skipLengths by remember(container) {
+        container.settings.settings.map { SkipLengths(it.skipBackSec, it.skipForwardSec) }
+    }.collectAsStateWithLifecycle(initialValue = SkipLengths())
+    // Any episode row, the player's title, a saved or downloaded episode: all open its page.
+    val openEpisode: (EpisodeRef) -> Unit = { backStack.add(EpisodeKey(it.podcastId, it.guid)) }
+    val episodeActions =
+        remember(container, resources) {
+            AppEpisodeActions(
+                container,
+                notify = { message, args ->
+                    scope.launch {
+                        snackbar.currentSnackbarData?.dismiss()
+                        snackbar.showSnackbar(resources.getString(message, *args.toTypedArray()))
+                    }
+                },
+                openPlaylistPicker = { pickPlaylistFor = it },
+            )
+        }
+    Scaffold(
+        snackbarHost = { SnackbarHost(snackbar) },
+        bottomBar = {
+            // The full player covers the tabs; elsewhere the mini player sits above them.
+            if (backStack.lastOrNull() == PlayerKey) return@Scaffold
+            Column {
+                if (playerState.episode != null) {
+                    MiniPlayer(
+                        playerState,
+                        onTogglePlayPause = actions::togglePlayPause,
+                        onOpen = { backStack.add(PlayerKey) },
+                    )
+                }
+                NavigationBar {
+                    tabs.forEach { tab ->
+                        NavigationBarItem(
+                            selected = root == tab.key,
+                            onClick = {
+                                // A tab starts its own stack; tapping the current tab returns to its top.
+                                backStack.clear()
+                                backStack.add(tab.key)
+                            },
+                            icon = { Icon(tab.icon, contentDescription = null) },
+                            label = { Text(stringResource(tab.label)) },
+                        )
+                    }
+                }
+            }
+        },
+    ) { padding ->
+        NavDisplay(
+            backStack = backStack,
+            onBack = { if (backStack.size > 1) backStack.removeLastOrNull() },
+            modifier = Modifier.padding(padding),
+            entryDecorators =
+                listOf(
+                    rememberSaveableStateHolderNavEntryDecorator(),
+                    rememberViewModelStoreNavEntryDecorator(),
+                ),
+            entryProvider =
+                entryProvider {
+                    entry<HomeKey> {
+                        HomeRoute(
+                            container,
+                            onOpenEpisode = openEpisode,
+                            onEpisodeMore = { sheetFor = it },
+                            onOpenSettings = { backStack.add(SettingsKey) },
+                        )
+                    }
+                    entry<DownloadsKey> {
+                        DownloadsRoute(container, onOpenEpisode = openEpisode, onEpisodeMore = { sheetFor = it })
+                    }
+                    entry<EpisodeKey> { key ->
+                        EpisodeRoute(
+                            container,
+                            EpisodeRef(key.podcastId, key.guid),
+                            onBack = { backStack.removeLastOrNull() },
+                            onOpenShow = { backStack.add(ShowKey(it)) },
+                            onMore = { sheetFor = it },
+                        )
+                    }
+                    entry<SettingsKey> { SettingsRoute(container, onBack = { backStack.removeLastOrNull() }) }
+                    entry<PlayerKey> {
+                        PlayerScreen(
+                            playerState,
+                            sleep,
+                            actions,
+                            onClose = { backStack.removeLastOrNull() },
+                            onOpenUpNext = { backStack.add(UpNextKey) },
+                            onOpenEpisode = { playerState.episode?.let { openEpisode(it) } },
+                            chapters = playingChapters,
+                            skipLengths = skipLengths,
+                        )
+                    }
+                    entry<UpNextKey> { UpNextRoute(container, onBack = { backStack.removeLastOrNull() }) }
+                    entry<LibraryKey> {
+                        LibraryRoute(
+                            container,
+                            onOpenShow = { backStack.add(ShowKey(it)) },
+                            onOpenPlaylist = { backStack.add(PlaylistKey(it)) },
+                            onOpenEpisode = openEpisode,
+                            onEpisodeMore = { sheetFor = it },
+                        )
+                    }
+                    entry<PlaylistKey> { key ->
+                        PlaylistRoute(container, key.playlistId, onBack = { backStack.removeLastOrNull() })
+                    }
+                    entry<ShowKey> { key ->
+                        ShowRoute(
+                            container,
+                            key.podcastId,
+                            onBack = { backStack.removeLastOrNull() },
+                            onOpenEpisode = openEpisode,
+                            onEpisodeMore = { sheetFor = it },
+                        )
+                    }
+                },
+        )
+    }
+    sheetFor?.let { target ->
+        val download by remember(target.ref) { container.downloadRepository.observe(target.ref) }
+            .collectAsStateWithLifecycle(initialValue = null)
+        val saved by remember(target.ref) {
+            container.saved.isSaved(target.ref)
+        }.collectAsStateWithLifecycle(initialValue = false)
+        EpisodeActionsSheet(target, episodeActions, onDismiss = { sheetFor = null }, download = download, saved = saved)
+    }
+    pickPlaylistFor?.let { target ->
+        val playlists by remember(container) { container.playlists.observeAll() }
+            .collectAsStateWithLifecycle(initialValue = emptyList())
+        AddToPlaylistDialog(
+            playlists = playlists,
+            onPick = { playlist ->
+                pickPlaylistFor = null
+                episodeActions.addTo(playlist.id, playlist.name, target.ref)
+            },
+            onNew = {
+                pickPlaylistFor = null
+                newPlaylistFor = target
+            },
+            onDismiss = { pickPlaylistFor = null },
+        )
+    }
+    newPlaylistFor?.let { target ->
+        PlaylistNameDialog(
+            title = stringResource(R.string.new_playlist),
+            confirmLabel = stringResource(R.string.create),
+            onConfirm = { name ->
+                newPlaylistFor = null
+                episodeActions.addToNewPlaylist(name, target.ref)
+            },
+            onDismiss = { newPlaylistFor = null },
+        )
+    }
+}
+
+@Composable
+private fun PlaylistRoute(
+    container: AppContainer,
+    playlistId: String,
+    onBack: () -> Unit,
+) {
+    val playlist by remember(playlistId) { container.playlists.observe(playlistId) }
+        .collectAsStateWithLifecycle(initialValue = null)
+    val items by remember(playlistId) { container.playlists.observeItems(playlistId) }
+        .collectAsStateWithLifecycle(initialValue = null)
+    val currentOnBack by rememberUpdatedState(onBack)
+    val actions =
+        remember(container, playlistId) {
+            object : PlaylistActions {
+                override fun play(
+                    first: EpisodeRef,
+                    following: List<EpisodeRef>,
+                ) {
+                    container.player.play(first)
+                    container.scope.launch { container.queue.playNextAll(following) }
+                }
+
+                override fun remove(ref: EpisodeRef) {
+                    container.scope.launch { container.playlists.remove(playlistId, ref) }
+                }
+
+                override fun reorder(order: List<EpisodeRef>) {
+                    container.scope.launch { container.playlists.reorder(playlistId, order) }
+                }
+
+                override fun rename(name: String) {
+                    container.scope.launch { container.playlists.rename(playlistId, name) }
+                }
+
+                override fun delete() {
+                    container.scope.launch { container.playlists.delete(playlistId) }
+                    currentOnBack()
+                }
+            }
+        }
+    PlaylistScreen(playlist, items, actions, onBack = onBack)
+}
+
+@Composable
+private fun DownloadsRoute(
+    container: AppContainer,
+    onOpenEpisode: (EpisodeRef) -> Unit,
+    onEpisodeMore: (EpisodeTarget) -> Unit,
+) {
+    val nowPlaying = rememberNowPlaying(container)
+    val rows by remember(container) { container.downloadRepository.observeRows() }
+        .collectAsStateWithLifecycle(initialValue = null)
+    val bytes by remember(container) { container.downloadRepository.observeBytesOnDisk() }
+        .collectAsStateWithLifecycle(initialValue = 0L)
+    val settings by remember(container) { container.settings.settings }.collectAsStateWithLifecycle(initialValue = null)
+    DownloadsScreen(
+        rows = rows,
+        bytesOnDisk = bytes,
+        wifiOnly = settings?.wifiOnly ?: true,
+        onOpen = { onOpenEpisode(EpisodeRef(it.podcastId, it.guid)) },
+        onPlay = { container.playOrPause(EpisodeRef(it.podcastId, it.guid)) },
+        nowPlaying = nowPlaying,
+        onMore = { row ->
+            onEpisodeMore(EpisodeTarget(EpisodeRef(row.podcastId, row.guid), row.title ?: row.guid, row.played == true))
+        },
+    )
+}
+
+@Composable
+private fun SettingsRoute(
+    container: AppContainer,
+    onBack: () -> Unit,
+) {
+    val settings by remember(container) { container.settings.settings }.collectAsStateWithLifecycle(initialValue = null)
+    val lastRefreshAt by remember(container) { container.settings.lastRefreshAt }
+        .collectAsStateWithLifecycle(initialValue = null)
+    val asked by remember(container) { container.settings.notificationPermissionAsked }
+        .collectAsStateWithLifecycle(initialValue = false)
+    val context = LocalContext.current
+    val activity = LocalActivity.current
+    val refreshing by container.refresher.refreshing.collectAsStateWithLifecycle()
+    val access = container.backgroundAccess
+    val samsung = remember(access) { access.hasSamsungSleepingApps() }
+    // Checked again on every return to the screen: the listener may have changed them in system settings.
+    var notificationsAllowed by remember { mutableStateOf(container.notifier.canNotify()) }
+    var unrestricted by remember { mutableStateOf(access.isUnrestricted()) }
+    LifecycleResumeEffect(container) {
+        notificationsAllowed = container.notifier.canNotify()
+        unrestricted = access.isUnrestricted()
+        onPauseOrDispose {}
+    }
+    val permission =
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            notificationsAllowed = container.notifier.canNotify()
+            if (granted) container.scope.launch { container.settings.setNotifyNewEpisodes(true) }
+        }
+
+    // Android shows its permission dialog until the listener has refused twice; after
+    // that only the system's settings page for Sonic can turn notifications on.
+    fun requestNotifications() {
+        val canAsk =
+            !asked || activity?.shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS) == true
+        if (canAsk) {
+            container.scope.launch { container.settings.setNotificationPermissionAsked() }
+            permission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            context.startActivity(
+                Intent(
+                    Settings.ACTION_APP_NOTIFICATION_SETTINGS,
+                ).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName),
+            )
+        }
+    }
+    val actions =
+        object : SettingsActions {
+            override fun setWifiOnly(value: Boolean) {
+                container.scope.launch { container.settings.setWifiOnly(value) }
+            }
+
+            override fun setAutoDownload(value: AutoDownload) {
+                container.scope.launch { container.settings.setAutoDownload(value) }
+            }
+
+            override fun setRemoveAfterPlaying(value: Boolean) {
+                container.scope.launch { container.settings.setRemoveAfterPlaying(value) }
+            }
+
+            override fun setRefreshInterval(minutes: Int) {
+                container.scope.launch { container.settings.setRefreshIntervalMinutes(minutes) }
+            }
+
+            override fun refreshNow() {
+                container.scope.launch { container.refresher.refreshAll(Refresher.Trigger.ON_DEMAND) }
+            }
+
+            override fun setKeepAwake(on: Boolean) =
+                access.open(context, if (on) access.askUnrestricted() else access.batterySettings())
+
+            override fun setSkipBack(seconds: Int) {
+                container.scope.launch { container.settings.setSkipBack(seconds) }
+            }
+
+            override fun setSkipForward(seconds: Int) {
+                container.scope.launch { container.settings.setSkipForward(seconds) }
+            }
+
+            override fun openSamsungSleepingApps() {
+                container.scope.launch { container.settings.setSamsungStepDone() }
+                access.open(context, access.samsungNeverSleeping())
+            }
+
+            override fun setNotifyNewEpisodes(value: Boolean) {
+                container.scope.launch { container.settings.setNotifyNewEpisodes(value) }
+            }
+
+            override fun allowNotifications() = requestNotifications()
+        }
+    val syncStatus by remember(
+        container,
+    ) { container.sync.status }.collectAsStateWithLifecycle(initialValue = SyncStatus())
+    val driveActions = rememberDriveSyncActions(container)
+    SettingsScreen(
+        settings = settings,
+        status = SettingsStatus(lastRefreshAt, refreshing, notificationsAllowed, unrestricted, samsung),
+        version = BuildConfig.VERSION_NAME,
+        actions = actions,
+        onBack = onBack,
+        driveSection = { DriveSyncSection(syncStatus, driveActions) },
+    )
+}
+
+/**
+ * Drive sync's actions for a screen. Connecting may need Google's own screen
+ * (choosing the account, agreeing to the access); its answer goes back to the
+ * coordinator, which carries on in the app's scope.
+ */
+@Composable
+private fun rememberDriveSyncActions(container: AppContainer): DriveSyncActions {
+    val sync = container.sync
+    val scope = rememberCoroutineScope()
+    val consent =
+        rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
+            sync.consentResult(result.data)
+        }
+    return remember(sync, consent) {
+        object : DriveSyncActions {
+            override fun connect() {
+                scope.launch {
+                    sync.connect()?.let { consent.launch(IntentSenderRequest.Builder(it).build()) }
+                }
+            }
+
+            override fun syncNow() = sync.syncNow()
+
+            override fun disconnect() = sync.disconnect()
+
+            override fun confirmFirstMerge() = sync.confirmFirstMerge()
+
+            override fun cancelFirstMerge() = sync.cancelFirstMerge()
+
+            override fun resolve(
+                issue: SyncIssue,
+                accept: Boolean,
+            ) = sync.resolve(issue, accept)
+        }
+    }
+}
+
+@Composable
+private fun HomeRoute(
+    container: AppContainer,
+    onOpenEpisode: (EpisodeRef) -> Unit,
+    onEpisodeMore: (EpisodeTarget) -> Unit,
+    onOpenSettings: () -> Unit,
+) {
+    val viewModel = viewModel { HomeViewModel(container.library) }
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val refreshing by container.refresher.refreshing.collectAsStateWithLifecycle()
+    val step = rememberBackgroundStep(container, hasShows = state?.hasShows == true)
+    val context = LocalContext.current
+    val syncStatus by remember(
+        container,
+    ) { container.sync.status }.collectAsStateWithLifecycle(initialValue = SyncStatus())
+    HomeScreen(
+        state,
+        driveAttention = driveAttention(syncStatus),
+        backgroundStep = step,
+        onBackgroundStep = {
+            val access = container.backgroundAccess
+            when (step) {
+                BackgroundStep.ALLOW_BACKGROUND -> {
+                    access.open(context, access.askUnrestricted())
+                }
+
+                BackgroundStep.SAMSUNG_NEVER_SLEEPING -> {
+                    container.scope.launch { container.settings.setSamsungStepDone() }
+                    access.open(context, access.samsungNeverSleeping())
+                }
+
+                null -> {
+                    // no card is showing
+                }
+            }
+        },
+        onDismissBackgroundStep = { container.scope.launch { container.settings.dismissBackgroundCard() } },
+        refreshing = refreshing,
+        onRefresh = { container.scope.launch { container.refresher.refreshAll(Refresher.Trigger.ON_DEMAND) } },
+        onEpisode = { onOpenEpisode(EpisodeRef(it.podcastId, it.guid)) },
+        onPlay = { container.playOrPause(EpisodeRef(it.podcastId, it.guid)) },
+        nowPlaying = rememberNowPlaying(container),
+        onEpisodeMore = { row ->
+            onEpisodeMore(EpisodeTarget(EpisodeRef(row.podcastId, row.guid), row.title ?: row.guid, row.played == true))
+        },
+        onOpenSettings = onOpenSettings,
+    )
+}
+
+@Composable
+private fun UpNextRoute(
+    container: AppContainer,
+    onBack: () -> Unit,
+) {
+    val rows by remember(container) { container.queue.observe() }.collectAsStateWithLifecycle(initialValue = null)
+    UpNextScreen(
+        rows = rows,
+        onBack = onBack,
+        onPlay = container.player::play,
+        onRemove = { container.scope.launch { container.queue.remove(it) } },
+        onReorder = { container.scope.launch { container.queue.replace(it) } },
+        onClear = { container.scope.launch { container.queue.clear() } },
+    )
+}
+
+/**
+ * The episode actions, wherever the sheet opens. Queue and played-state writes run
+ * in the app's scope, so closing the sheet (or the screen) does not cancel them.
+ */
+private class AppEpisodeActions(
+    private val container: AppContainer,
+    /** Shows a message: a string resource and its format arguments. */
+    private val notify: (message: Int, args: List<Any>) -> Unit,
+    private val openPlaylistPicker: (EpisodeTarget) -> Unit,
+) : EpisodeActionHandler {
+    override fun play(ref: EpisodeRef) = container.player.play(ref)
+
+    override fun playNext(ref: EpisodeRef) {
+        if (isCurrent(ref)) return
+        container.scope.launch { container.queue.playNext(ref) }
+        notify(R.string.queued_next, emptyList())
+    }
+
+    override fun playLast(ref: EpisodeRef) {
+        if (isCurrent(ref)) return
+        container.scope.launch { container.queue.playLast(ref) }
+        notify(R.string.queued_last, emptyList())
+    }
+
+    override fun setPlayed(
+        ref: EpisodeRef,
+        played: Boolean,
+    ) {
+        container.scope.launch { container.listening.markPlayed(ref.podcastId, ref.guid, played) }
+    }
+
+    override fun addToPlaylist(target: EpisodeTarget) = openPlaylistPicker(target)
+
+    override fun download(ref: EpisodeRef) {
+        container.scope.launch {
+            notify(
+                if (container.downloads.download(ref)) R.string.download_added else R.string.download_unavailable,
+                emptyList(),
+            )
+        }
+    }
+
+    override fun setSaved(
+        ref: EpisodeRef,
+        saved: Boolean,
+    ) {
+        container.scope.launch { container.saved.setSaved(ref, saved) }
+        notify(if (saved) R.string.saved_episode else R.string.unsaved_episode, emptyList())
+    }
+
+    override fun removeDownload(ref: EpisodeRef) {
+        container.scope.launch { container.downloads.remove(ref) }
+    }
+
+    fun addTo(
+        playlistId: String,
+        name: String,
+        ref: EpisodeRef,
+    ) {
+        container.scope.launch {
+            val added = container.playlists.add(playlistId, ref)
+            notify(if (added) R.string.added_to_playlist else R.string.already_in_playlist, listOf(name))
+        }
+    }
+
+    fun addToNewPlaylist(
+        name: String,
+        ref: EpisodeRef,
+    ) {
+        container.scope.launch {
+            val id = container.playlists.create(name)
+            container.playlists.add(id, ref)
+            notify(R.string.added_to_playlist, listOf(name.trim()))
+        }
+    }
+
+    /** Queueing the episode that is playing would play it twice; it is already "now". */
+    private fun isCurrent(ref: EpisodeRef) = container.player.state.value.episode == ref
+}
+
+/** The player screen's actions, sent to the playback service. */
+private class ConnectionActions(
+    private val player: PlayerConnection,
+) : PlayerActions {
+    override fun togglePlayPause() = player.togglePlayPause()
+
+    override fun seekBack() = player.seekBack()
+
+    override fun seekForward() = player.seekForward()
+
+    override fun seekTo(positionMs: Long) = player.seekTo(positionMs)
+
+    override fun setSpeed(speed: Float) = player.setSpeed(speed)
+
+    override fun setSleep(setting: SleepSetting) = SleepTimer.set(setting)
+}
+
+@Composable
+private fun LibraryRoute(
+    container: AppContainer,
+    onOpenShow: (String) -> Unit,
+    onOpenPlaylist: (String) -> Unit,
+    onOpenEpisode: (EpisodeRef) -> Unit,
+    onEpisodeMore: (EpisodeTarget) -> Unit,
+) {
+    val saved by remember(container) { container.saved.observeAll() }.collectAsStateWithLifecycle(initialValue = null)
+    val viewModel =
+        viewModel {
+            LibraryViewModel(container.library, container.playlists, container.scope)
+        }
+    val playlists by viewModel.playlists.collectAsStateWithLifecycle()
+    val podcasts by viewModel.podcasts.collectAsStateWithLifecycle()
+    val refreshing by container.refresher.refreshing.collectAsStateWithLifecycle()
+    val addShow by viewModel.addShow.collectAsStateWithLifecycle()
+    val snackbar = remember { SnackbarHostState() }
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val importDone = stringResource(R.string.import_done)
+    val importFailed = stringResource(R.string.import_failed)
+    val playlistsDone = stringResource(R.string.import_playlists_done)
+    val playlistsFailed = stringResource(R.string.import_playlists_failed)
+    val playlistsNewer = stringResource(R.string.import_playlists_newer)
+
+    val unreadable: () -> Unit = { scope.launch { snackbar.showSnackbar(importFailed) } }
+    val pickOpml = rememberFilePicker(viewModel::importOpml, unreadable)
+    val pickPlaylists = rememberFilePicker(viewModel::importPlaylists, unreadable)
+    LaunchedEffect(viewModel) {
+        viewModel.events.collect { event ->
+            val message =
+                when (event) {
+                    is LibraryEvent.Imported -> {
+                        String.format(
+                            importDone,
+                            event.result.subscribed,
+                            event.result.alreadyFollowed,
+                            event.result.failed.size,
+                        )
+                    }
+
+                    LibraryEvent.ImportFailed -> {
+                        importFailed
+                    }
+
+                    is LibraryEvent.PlaylistsImported -> {
+                        when (val result = event.result) {
+                            is PlaylistImportResult.Imported -> {
+                                String.format(playlistsDone, result.added, result.unchanged)
+                            }
+
+                            is PlaylistImportResult.Rejected -> {
+                                LogCategory.APP.log.w("playlist import refused: %s", result.reason)
+                                playlistsFailed
+                            }
+
+                            PlaylistImportResult.Newer -> {
+                                playlistsNewer
+                            }
+                        }
+                    }
+                }
+            snackbar.showSnackbar(message)
+        }
+    }
+    LibraryScreen(
+        podcasts = podcasts,
+        refreshing = refreshing,
+        addShow = addShow,
+        onRefresh = { container.scope.launch { container.refresher.refreshAll(Refresher.Trigger.ON_DEMAND) } },
+        onOpenShow = onOpenShow,
+        onOpenAddShow = viewModel::openAddShow,
+        onCloseAddShow = viewModel::closeAddShow,
+        onSubscribe = viewModel::subscribe,
+        // OPML files come as text/x-opml, application/xml or plain text, depending on the app that saved them.
+        onImportOpml = { pickOpml(ImportFileTypes.OPML) },
+        playlists = playlists,
+        onOpenPlaylist = onOpenPlaylist,
+        onCreatePlaylist = viewModel::createPlaylist,
+        onImportPlaylists = { pickPlaylists(ImportFileTypes.PLAYLISTS) },
+        saved = saved,
+        onOpenEpisode = { onOpenEpisode(EpisodeRef(it.podcastId, it.guid)) },
+        onPlayEpisode = { container.playOrPause(EpisodeRef(it.podcastId, it.guid)) },
+        onEpisodeMore = { row ->
+            onEpisodeMore(EpisodeTarget(EpisodeRef(row.podcastId, row.guid), row.title ?: row.guid, row.played == true))
+        },
+        nowPlaying = rememberNowPlaying(container),
+        snackbarHostState = snackbar,
+    )
+}
+
+@Composable
+private fun ShowRoute(
+    container: AppContainer,
+    podcastId: String,
+    onBack: () -> Unit,
+    onOpenEpisode: (EpisodeRef) -> Unit,
+    onEpisodeMore: (EpisodeTarget) -> Unit,
+) {
+    val viewModel = viewModel(key = podcastId) { ShowViewModel(podcastId, container.library) }
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    ShowScreen(
+        state = state,
+        onBack = onBack,
+        onUnfollow = { viewModel.unfollow(onDone = onBack) },
+        onShowChoices = { notify, autoDownload ->
+            container.scope.launch { container.library.setShowChoices(podcastId, notify, autoDownload) }
+        },
+        onEpisode = { onOpenEpisode(EpisodeRef(it.podcastId, it.guid)) },
+        onPlay = { container.playOrPause(EpisodeRef(it.podcastId, it.guid)) },
+        nowPlaying = rememberNowPlaying(container),
+        onEpisodeMore = { (episode, state) ->
+            onEpisodeMore(
+                EpisodeTarget(
+                    EpisodeRef(episode.podcastId, episode.guid),
+                    episode.title ?: episode.guid,
+                    state is EpisodeState.Played,
+                ),
+            )
+        },
+    )
+}
+
+/**
+ * Asks for permission to notify once, when the first show is followed: the
+ * moment new-episode notifications start to mean something. After that the
+ * switch in Settings asks (or opens the system page).
+ */
+@Composable
+private fun AskForNotificationsOnce(container: AppContainer) {
+    val context = LocalContext.current
+    val hasShows by remember(container) { container.library.observePodcasts().map { it.isNotEmpty() } }
+        .collectAsStateWithLifecycle(initialValue = false)
+    val permission =
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            LogCategory.APP.log.i("notification permission %s", if (granted) "granted" else "refused")
+        }
+    LaunchedEffect(hasShows) {
+        if (!hasShows) return@LaunchedEffect
+        val granted =
+            context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+        if (granted || container.settings.notificationPermissionAsked.first()) return@LaunchedEffect
+        container.settings.setNotificationPermissionAsked()
+        permission.launch(Manifest.permission.POST_NOTIFICATIONS)
+    }
+}
+
+/**
+ * The setup step the plan asks for, as a card on Home once a show is followed
+ * and background checks are on: first Android's battery exemption, then, on a
+ * Samsung phone, its "Never sleeping apps" list. Null when there is nothing
+ * to ask, or the listener said "Not now".
+ */
+@Composable
+private fun rememberBackgroundStep(
+    container: AppContainer,
+    hasShows: Boolean,
+): BackgroundStep? {
+    val access = container.backgroundAccess
+    val card by remember(
+        container,
+    ) { container.settings.backgroundCard }.collectAsStateWithLifecycle(initialValue = null)
+    val settings by remember(container) { container.settings.settings }.collectAsStateWithLifecycle(initialValue = null)
+    val samsung = remember(access) { access.hasSamsungSleepingApps() }
+    // Read again on every return: the answer comes from a system dialog or screen.
+    var unrestricted by remember { mutableStateOf(access.isUnrestricted()) }
+    LifecycleResumeEffect(access) {
+        unrestricted = access.isUnrestricted()
+        onPauseOrDispose {}
+    }
+    val current = card
+    return when {
+        !hasShows || current == null || current.dismissed -> null
+        settings?.refreshIntervalMinutes == 0 -> null
+        !unrestricted -> BackgroundStep.ALLOW_BACKGROUND
+        samsung && !current.samsungStepDone -> BackgroundStep.SAMSUNG_NEVER_SLEEPING
+        else -> null
+    }
+}
+
+/** The episode playing right now (not merely loaded and paused), for the rows' pause buttons. */
+@Composable
+private fun rememberNowPlaying(container: AppContainer): EpisodeRef? {
+    val state by container.player.state.collectAsStateWithLifecycle()
+    return state.episode.takeIf { state.isPlaying }
+}
+
+/** A row's round button: pauses the episode playing now, else plays this one (resuming where it was). */
+private fun AppContainer.playOrPause(ref: EpisodeRef) {
+    val state = player.state.value
+    if (state.episode == ref && state.isPlaying) player.togglePlayPause() else player.play(ref)
+}
+
+/** The episode page, wired to the player, the library and the episode's actions sheet. */
+@Composable
+private fun EpisodeRoute(
+    container: AppContainer,
+    ref: EpisodeRef,
+    onBack: () -> Unit,
+    onOpenShow: (String) -> Unit,
+    onMore: (EpisodeTarget) -> Unit,
+) {
+    val viewModel =
+        viewModel(key = "${ref.podcastId}/${ref.guid}") {
+            EpisodeViewModel(
+                ref,
+                container.library,
+                container.listening,
+                container.saved,
+                container.downloadRepository,
+                container.chapters,
+            )
+        }
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val playing = rememberNowPlaying(container) == ref
+    val current by rememberUpdatedState(state)
+    val actions =
+        remember(container, ref) {
+            object : EpisodeActions {
+                override fun play(startAtMs: Long?) = container.player.play(ref, startAtMs)
+
+                override fun pause() = container.player.togglePlayPause()
+
+                override fun setSaved(saved: Boolean) {
+                    container.scope.launch { container.saved.setSaved(ref, saved) }
+                }
+
+                override fun download() {
+                    container.scope.launch { container.downloads.download(ref) }
+                }
+
+                override fun removeDownload() {
+                    container.scope.launch { container.downloads.remove(ref) }
+                }
+
+                override fun playNext() {
+                    container.scope.launch { container.queue.playNext(ref) }
+                }
+
+                override fun openShow() = onOpenShow(ref.podcastId)
+
+                override fun more() {
+                    val episode = current ?: return
+                    onMore(EpisodeTarget(ref, episode.title, episode.state == EpisodeState.Played))
+                }
+            }
+        }
+    EpisodeScreen(state, playing, actions, onBack = onBack)
+}
+
+/**
+ * The first run, wired to the library, the file picker, the notification
+ * permission and the battery screens. What Android allows is read again on
+ * every return to the screen, since the answers come from system dialogs.
+ */
+@Composable
+private fun OnboardingRoute(container: AppContainer) {
+    val viewModel = viewModel { OnboardingViewModel(container.library, container.playlists, container.scope) }
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val access = container.backgroundAccess
+    val samsung = remember(access) { access.hasSamsungSleepingApps() }
+    val card by remember(
+        container,
+    ) { container.settings.backgroundCard }.collectAsStateWithLifecycle(initialValue = null)
+    var notificationsAllowed by remember { mutableStateOf(container.notifier.canNotify()) }
+    var unrestricted by remember { mutableStateOf(access.isUnrestricted()) }
+    LifecycleResumeEffect(container) {
+        notificationsAllowed = container.notifier.canNotify()
+        unrestricted = access.isUnrestricted()
+        onPauseOrDispose {}
+    }
+    val permission =
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+            notificationsAllowed = container.notifier.canNotify()
+        }
+    val pickSubscriptions =
+        rememberFilePicker(viewModel::importSubscriptions) { viewModel.unreadable(subscriptions = true) }
+    val pickPlaylists = rememberFilePicker(viewModel::importPlaylists) { viewModel.unreadable(subscriptions = false) }
+    val syncStatus by remember(
+        container,
+    ) { container.sync.status }.collectAsStateWithLifecycle(initialValue = SyncStatus())
+    val driveActions = rememberDriveSyncActions(container)
+    val actions =
+        object : OnboardingActions {
+            override fun connectDrive() = driveActions.connect()
+
+            override fun importSubscriptions() = pickSubscriptions(ImportFileTypes.OPML)
+
+            override fun importSavedEpisodes() = pickPlaylists(ImportFileTypes.PLAYLISTS)
+
+            override fun follow(address: String) = viewModel.follow(address)
+
+            override fun next() = viewModel.next()
+
+            override fun back() = viewModel.back()
+
+            override fun allowNotifications() {
+                // Asked here, so the shell does not ask again when the first show arrives.
+                container.scope.launch { container.settings.setNotificationPermissionAsked() }
+                permission.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+
+            override fun allowBackground() = access.open(context, access.askUnrestricted())
+
+            override fun openSamsungSleepingApps() {
+                container.scope.launch { container.settings.setSamsungStepDone() }
+                access.open(context, access.samsungNeverSleeping())
+            }
+
+            override fun finish() {
+                container.scope.launch { container.settings.setOnboardingDone() }
+            }
+        }
+    OnboardingScreen(
+        state = state,
+        setup =
+            SetupStatus(
+                notificationsAllowed = notificationsAllowed,
+                backgroundUnrestricted = unrestricted,
+                samsungSleepingApps = samsung,
+                samsungStepDone = card?.samsungStepDone == true,
+            ),
+        actions = actions,
+        drive = syncStatus,
+    )
+}
