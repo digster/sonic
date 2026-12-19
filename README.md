@@ -11,30 +11,127 @@ else (episodes, downloads) stays on each device in its platform's own storage.
 
 ## Status
 
-Planning. No application code yet.
+Phase 0 (foundations) is under way; see the roadmap in the plan.
+
+| Phase 0 item | State |
+| --- | --- |
+| Drive file contract: schemas, fixtures, merge rules | Done: [schema/](schema/README.md) |
+| Spotify import (followed shows and saved episodes) | Done: `sonic-tools spotify-import` |
+| Android project scaffold | Done: [apps/android](apps/android) |
+| CI for the contract, tools and Android | Done: [.github/workflows](.github/workflows) |
+| Feed corpus for the parsers (`fixtures/feeds/`) | Not started |
+| Mac project scaffold | Not started; needs Xcode on a Mac |
+| Drive sign-in check on both devices | Not started; needs the owner's Google Cloud project and phone |
+| Confirm the open decisions in the plan | Waiting for the owner |
 
 ## Documents
 
 | File | Contents |
 | --- | --- |
 | [docs/plan.html](docs/plan.html) | The build plan in one document: requirements, open decisions, architecture, Google Drive sync design, feature scope, mockups of the phone and Mac screens with the design rules, colour themes and design options, roadmap, testing approach, risks, and the feature comparison of the leading podcast apps |
-| [ARCHITECTURE.md](ARCHITECTURE.md) | Architecture of what is actually built (a stub until code lands) |
+| [schema/README.md](schema/README.md) | The Drive file contract both apps implement: formats, reading checks, canonical form, merge rules, fixtures |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | Architecture of what is built so far, with build and test commands |
+| [LEARNINGS.md](LEARNINGS.md) | Pitfalls met while building, so they are not met twice |
 
 The plan is a single self-contained HTML page. GitHub shows its source, so
 open the file in a browser to read it. The same file is published as a Claude
 artifact, private to the owner, where it can be commented on:
 <https://claude.ai/artifact/CktVSVHNHv1xJ8p4ET1DJX>.
 
-## Planned layout
+## Layout
 
 ```
-apps/apple/      Swift / SwiftUI app for macOS, later iOS
-apps/android/    Kotlin / Jetpack Compose app
-schema/          JSON Schemas and fixtures for the Drive sync files
-fixtures/feeds/  Real-world RSS feed corpus used by both parsers' tests
-tools/           uv-managed Python utilities (Spotify import, OPML, validation)
+apps/android/    Kotlin / Jetpack Compose app (Gradle)
+apps/apple/      Swift / SwiftUI app for macOS, later iOS (not started)
+schema/          The Drive file contract: JSON Schemas, rules, fixtures
+fixtures/feeds/  Real-world RSS feed corpus for both parsers (not started)
+tools/           uv-managed Python: contract reference implementation, Spotify import
 docs/            The build plan
 ```
+
+## Tools
+
+Python 3.13 and [uv](https://docs.astral.sh/uv/) are needed. From `tools/`:
+
+```bash
+uv sync
+```
+
+```bash
+uv run pytest
+```
+
+```bash
+uv run sonic-tools validate --canonical path/to/subscriptions.json
+```
+
+Other subcommands: `format` (rewrite a Drive file in canonical form), `merge`
+(merge two files as the apps do), `podcast-id` (the id Sonic gives a feed) and
+`spotify-import`. Add `-v` or `-vv` before the subcommand for more logging.
+
+### Importing from Spotify
+
+Spotify has no OPML export, so the import reads your library through the
+Spotify Web API.
+
+1. Create an app at [developer.spotify.com](https://developer.spotify.com/dashboard)
+   (the Personal tier is enough) and add the redirect URI
+   `http://127.0.0.1:8888/callback`.
+2. Put its client id in `SONIC_SPOTIFY_CLIENT_ID` (see [.env.example](.env.example)).
+   No client secret is needed: sign-in uses PKCE.
+3. Run, from `tools/`:
+
+```bash
+uv run sonic-tools -v spotify-import --out ~/Downloads/spotify-import
+```
+
+A browser window asks you to sign in. The output folder then holds
+`subscriptions.opml` (the followed shows that have a public feed),
+`spotify-playlist.json` (the saved episodes as one new playlist, named like
+"Spotify, 19 Dec 2026") and `report.md` (what matched, and every show or
+episode that did not, such as Spotify-only shows). Either app imports the
+first two. Running it again makes a new playlist and never overwrites an
+earlier output folder.
+
+## Android app
+
+Needs JDK 21 and the Android SDK (`ANDROID_HOME`). From `apps/android/`:
+
+```bash
+./gradlew spotlessCheck test lint assembleDebug
+```
+
+`./gradlew spotlessApply` fixes formatting.
+
+### Signing and installing on the phone
+
+Every build that reaches the phone must be signed with the same key: Android
+only updates an app signed with the key it was installed with, and Google
+sign-in for Drive is registered against that key's fingerprint. Create the key
+once and keep it, and a backup, outside the repository:
+
+```bash
+keytool -genkeypair -v -keystore ~/keys/sonic.jks -alias sonic -keyalg RSA -keysize 4096 -validity 36500
+```
+
+Then create `apps/android/keystore.properties` (ignored by git):
+
+```properties
+storeFile=/home/you/keys/sonic.jks
+storePassword=…
+keyAlias=sonic
+keyPassword=…
+```
+
+With that file present, debug and release builds are both signed with the key.
+Install over USB or wireless debugging:
+
+```bash
+./gradlew assembleRelease && adb install -r app/build/outputs/apk/release/app-release.apk
+```
+
+The application id `io.github.digster.sonic` is fixed: changing it would
+orphan the installed app and its Drive sign-in.
 
 ## License
 

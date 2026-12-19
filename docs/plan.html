@@ -153,8 +153,8 @@ main ul, main ol { margin: 0 0 1.1rem; padding-left: 1.4rem; display: grid; gap:
 
 /* Facts the plan depends on: an empty box is unanswered, a ticked box is answered. */
 .checklist { list-style: none; padding-left: 0; }
-.checklist li { display: grid; grid-template-columns: 1.1rem 1fr; gap: 0.6rem; align-items: baseline; }
-.checklist li::before { content: ""; width: 0.95rem; height: 0.95rem; border: 1.5px solid var(--muted); border-radius: 3px; transform: translateY(0.14rem); }
+.checklist li { position: relative; padding-left: 1.7rem; }
+.checklist li::before { content: ""; position: absolute; left: 0; top: 0.32em; box-sizing: border-box; width: 0.95rem; height: 0.95rem; border: 1.5px solid var(--muted); border-radius: 3px; }
 .checklist li.done::before { content: "\2713"; display: grid; place-items: center; background: var(--accent); border-color: var(--accent); color: var(--surface); font: 700 0.68rem/1 var(--font-body); }
 
 /* ---- Tables -------------------------------------------------------------- */
@@ -451,8 +451,8 @@ figure svg .dg-quiet { fill: var(--muted); }
     <h1>Sonic build plan</h1>
     <p class="status">
       <span class="pill" data-state="open">Proposal</span>
-      <span>Nothing built yet</span>
-      <span>Last updated <time datetime="2026-12-18">18 December 2026</time></span>
+      <span>Phase 0 under way</span>
+      <span>Last updated <time datetime="2026-12-19">19 December 2026</time></span>
     </p>
   </header>
 
@@ -488,7 +488,7 @@ figure svg .dg-quiet { fill: var(--muted); }
         <li><strong>Sync:</strong> a few small JSON files in the Drive folder, which both apps read and write. Nothing is published, and each app also works on its own.</li>
         <li><strong>Order:</strong> shared file formats first, then Android, then Mac, then the power features on both.</li>
       </ul>
-      <p>No application code exists yet. This plan is the only deliverable so far.</p>
+      <p>Phase 0 is under way: the Drive file contract, the Spotify import tool and the Android project are in the repository. The <a href="#phase-0-foundations-s">roadmap</a> shows what is left.</p>
     </section>
 
     <section id="requirements">
@@ -754,6 +754,7 @@ figure svg .dg-quiet { fill: var(--muted); }
         <li>A playlist is one record. If the same playlist is edited on both devices before a sync, the newer edit wins for that playlist.</li>
         <li>Private feeds are left out unless D8 is widened.</li>
       </ul>
+      <p>These rules are a summary. The contract itself, with every field, the canonical form, the merge rules and the fixtures both apps test against, is <code>schema/README.md</code> in the repository.</p>
       <h3 id="how-sync-works">How sync works</h3>
       <p>Sync is download, merge, upload. Each run takes these steps:</p>
       <ol>
@@ -1491,17 +1492,18 @@ figure svg .dg-quiet { fill: var(--muted); }
       </figure>
       <p>Phases 1 and 2 depend only on phase 0, so they can run in parallel. Phase 3 ships feature by feature on both apps.</p>
       <h3 id="phase-0-foundations-s">Phase 0: Foundations (S)</h3>
-      <ul>
+      <ul class="checklist">
         <li>Confirm the decisions above, and the screens in Screens and design.</li>
-        <li>Add <code>schema/</code> for the Drive files, with fixtures: valid, invalid, newer version, unknown fields.</li>
-        <li>Add merge fixtures: both sides changed, removal markers, crossed uploads.</li>
+        <li class="done">Add <code>schema/</code> for the Drive files, with fixtures: valid, invalid, newer version, unknown fields.</li>
+        <li class="done">Add merge fixtures: both sides changed, removal markers, crossed uploads.</li>
         <li>Add <code>fixtures/feeds/</code> with about 30 real feeds and their expected output.</li>
         <li>Scaffold both app projects with lint, formatting, logging and a first test.</li>
-        <li>Build <code>tools/spotify-import</code>. It reads followed shows from the Spotify Web API, matches each to an RSS feed, writes an OPML file that either app imports, and lists what could not be matched. Spotify offers no OPML export, so this is the migration path.</li>
-        <li>The same tool reads the episodes saved in Spotify, through its <a href="https://developer.spotify.com/documentation/web-api/reference/get-users-saved-episodes">saved episodes endpoint</a>. It matches each one to an episode in its show’s feed by title and date, and writes them as one new playlist, named with the source and date, for example “Spotify, 19 Dec 2026”. Either app imports that file. Running the import again makes another playlist and leaves the earlier ones alone. Episodes from Spotify-only shows, and old episodes that have dropped out of their feed, cannot be matched and are listed.</li>
+        <li class="done">Build <code>tools/spotify-import</code>. It reads followed shows from the Spotify Web API, matches each to an RSS feed, writes an OPML file that either app imports, and lists what could not be matched. Spotify offers no OPML export, so this is the migration path.</li>
+        <li class="done">The same tool reads the episodes saved in Spotify, through its <a href="https://developer.spotify.com/documentation/web-api/reference/get-users-saved-episodes">saved episodes endpoint</a>. It matches each one to an episode in its show’s feed by title and date, and writes them as one new playlist, named with the source and date, for example “Spotify, 19 Dec 2026”. Either app imports that file. Running the import again makes another playlist and leaves the earlier ones alone. Episodes from Spotify-only shows, and old episodes that have dropped out of their feed, cannot be matched and are listed.</li>
         <li>Drive sign-in check. Create the Google Cloud project as the Personal type, with an OAuth client for each app. Prove on the Mac and on the real phone that sign-in lasts beyond 7 days and that both apps see the same folder.</li>
         <li>Set up CI: schema and tools on Linux, Android build and unit tests on Linux, Swift package tests on a macOS runner.</li>
       </ul>
+      <p><strong>Progress, 19 December 2026:</strong> the Android project is scaffolded, and CI covers the contract, the tools and the Android app on Linux. The Mac project and its macOS CI wait for a session on the Mac with Xcode. The feed corpus, the Drive sign-in check and running the import on the real Spotify library are still to do.</p>
       <p class="gate"><strong>Done when:</strong> CI is green, the Spotify import has produced the real subscription list and saved episodes, and Drive sign-in is proven on both devices.</p>
       <h3 id="phase-1-android-mvp-l">Phase 1: Android MVP (L)</h3>
       <ul>
