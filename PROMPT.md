@@ -54,3 +54,7 @@
 - I could also cast my Spotify episodes to my Google Home speakers. Is that possible?
 
 - Keep in phase 4
+
+- Commit and push.
+
+- (App action) Create a pull request for the changes in this session.
