@@ -139,6 +139,8 @@ Things that cost time once. Read before working in the area.
   hand must call `invalidateState()`.
 - `SliderState` in material3 1.5 has no public value range; with the
   default 0..1, `value` is already the fraction.
+- Spotless turns `null -> Unit` into `null -> { Unit }`, which still fails
+  "expression is unused". Write the branch as a block with a comment.
 - To test a download cut off midway, MockWebServer 5 has
   `onResponseBody(SocketEffect.ShutdownConnection)`: it sends part of the body
   and drops the connection.

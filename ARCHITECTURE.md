@@ -184,6 +184,16 @@ override the Settings defaults. The notification permission is asked once,
 when the first show is followed (`AskForNotificationsOnce`); after that the
 Settings switch asks again or opens the system page.
 
+First run (`ui/onboarding`): `SonicApp` reads `Settings.onboardingDone`
+(DataStore) and shows `OnboardingScreen` until it is set, then the shell
+(`SonicShell`); nothing shows while the flag loads, so neither flashes. Step
+1 imports OPML and playlist files through the shared `rememberFilePicker`
+(`ui/components/FilePicker`) and follows by address; `OnboardingViewModel`
+runs them in the app's scope, so finishing mid-import does not cancel it.
+Step 2 asks for the notification permission (and marks it asked, so
+`AskForNotificationsOnce` stays quiet), the battery exemption and Samsung's
+list, reading each state again on resume.
+
 Battery step (`battery/BackgroundAccess`): Android's battery optimisation
 exemption is asked with `ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` (the
 permission is declared with `tools:ignore="BatteryLife"`: Sonic is installed

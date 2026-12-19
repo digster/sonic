@@ -42,6 +42,7 @@ Phase 1 (the Android app) has started:
 | Chapters (from the feed's chapters file or the audio file), configurable skips, sleep to the end of a chapter | Done |
 | Background refresh with an interval setting, refresh on opening, new-episode notifications | Done |
 | Battery step: Keep Sonic awake, and Samsung's Never sleeping apps | Done |
+| Onboarding: bring shows in, then notifications and background activity | Done (Drive's part waits for Drive sync) |
 | Drive sync | Not started (needs the Google Cloud setup) |
 
 ## Documents
@@ -145,17 +146,25 @@ listening state, Up Next, playlists and downloads),
 
 `./gradlew spotlessApply` fixes formatting.
 
+On first launch Sonic opens on two steps. The first brings your shows in:
+import the `subscriptions.opml` from the Spotify import (or any podcast
+app's OPML export), import the `spotify-playlist.json` of saved episodes,
+or follow a show by its address. The second asks for notifications,
+background activity and, on a Samsung phone, Never sleeping apps. Both can
+be skipped; everything in them is also in Library and Settings.
+
 Sonic checks every show for new episodes in the background (every 5 hours
 by default; from every 15 minutes to once a day, or never), when it is
 opened (if the last check is over 30 minutes old), and when you pull down on
 Home or Library. Settings (Home, gear icon) sets the interval, shows when
 the last check ran, and has Check now. New episodes from background checks are notified, one
-notification per show; Sonic asks for the notification permission when you
-follow your first show. An episode counts as new only if it was published
+notification per show; the permission is asked for during the first run
+(or, if that was skipped, when you follow your first show). An episode counts as new only if it was published
 in the last week.
 
 Android and Samsung both hold back background work to save battery. Once a
-show is followed, Home shows a card that asks for both: "Allow" opens
+show is followed, Home shows a card that asks for whichever the first run
+did not get: "Allow" opens
 Android's dialog to exempt Sonic from battery optimisation, then, on a
 Samsung phone, "Open the list" opens Samsung's Never sleeping apps list,
 where you add Sonic with +. (An app cannot add itself there.) The same two
