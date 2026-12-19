@@ -1,6 +1,7 @@
 package io.github.digster.sonic.core.playback
 
 import io.github.digster.sonic.core.data.ListeningRepository
+import io.github.digster.sonic.core.data.QueueRepository
 
 /**
  * What the playback service needs from the app. The application object provides
@@ -8,6 +9,7 @@ import io.github.digster.sonic.core.data.ListeningRepository
  */
 class PlaybackEnvironment(
     val listening: ListeningRepository,
+    val queue: QueueRepository,
 ) {
     /** Implemented by the Application. */
     interface Provider {

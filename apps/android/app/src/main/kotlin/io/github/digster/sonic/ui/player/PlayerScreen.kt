@@ -101,6 +101,7 @@ fun PlayerScreen(
     actions: PlayerActions,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
+    onOpenUpNext: () -> Unit = {},
     nowMillis: () -> Long = System::currentTimeMillis,
 ) {
     var showSpeed by rememberSaveable { mutableStateOf(false) }
@@ -114,6 +115,11 @@ fun PlayerScreen(
                 navigationIcon = {
                     IconButton(onClick = onClose) {
                         Icon(Icons.Filled.KeyboardArrowDown, contentDescription = stringResource(R.string.close_player))
+                    }
+                },
+                actions = {
+                    IconButton(onClick = onOpenUpNext) {
+                        Icon(PlayerIcons.QueueMusic, contentDescription = stringResource(R.string.up_next))
                     }
                 },
             )

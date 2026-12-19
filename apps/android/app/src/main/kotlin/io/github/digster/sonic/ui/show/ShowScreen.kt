@@ -105,6 +105,7 @@ fun ShowScreen(
     onUnfollow: () -> Unit,
     onEpisode: (EpisodeEntity) -> Unit,
     modifier: Modifier = Modifier,
+    onEpisodeMore: (ShowEpisode) -> Unit = {},
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
 ) {
     var menuOpen by remember { mutableStateOf(false) }
@@ -148,7 +149,8 @@ fun ShowScreen(
                     modifier = Modifier.padding(start = 16.dp, top = 8.dp, bottom = 4.dp),
                 )
             }
-            items(state.episodes, key = { it.episode.guid }) { (episode, episodeState) ->
+            items(state.episodes, key = { it.episode.guid }) { item ->
+                val (episode, episodeState) = item
                 EpisodeListItem(
                     title = episode.title ?: episode.guid,
                     supporting = Formatting.date(episode.publishedAt),
@@ -156,6 +158,7 @@ fun ShowScreen(
                     durationSec = episode.durationSec,
                     imageUrl = episode.imageUrl ?: podcast.imageUrl,
                     onClick = { onEpisode(episode) },
+                    onMore = { onEpisodeMore(item) },
                 )
                 HorizontalDivider(Modifier.padding(start = 76.dp))
             }

@@ -1,5 +1,6 @@
 package io.github.digster.sonic.core.playback
 
+import io.github.digster.sonic.core.model.EpisodeRef
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull

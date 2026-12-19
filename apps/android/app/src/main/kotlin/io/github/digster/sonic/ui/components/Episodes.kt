@@ -1,7 +1,7 @@
 package io.github.digster.sonic.ui.components
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,7 +15,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -24,12 +26,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import io.github.digster.sonic.R
 
 /** Where an episode stands, shown wherever it is listed (plan: "Progress is always visible"). */
 sealed interface EpisodeState {
@@ -60,7 +64,13 @@ sealed interface EpisodeState {
     }
 }
 
-/** An episode in a list: title, show or date, length, and its state marker. */
+/**
+ * An episode in a list: title, show or date, length, and its state marker.
+ *
+ * [onMore] adds a "more" button (and the same on a long press) that opens the
+ * episode's actions; [trailing] adds something after the marker, such as Up
+ * Next's drag handle.
+ */
 @Composable
 fun EpisodeListItem(
     title: String,
@@ -70,9 +80,16 @@ fun EpisodeListItem(
     imageUrl: String?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    onMore: (() -> Unit)? = null,
+    trailing: (@Composable () -> Unit)? = null,
 ) {
     Row(
-        modifier = modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp),
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .combinedClickable(onClick = onClick, onLongClick = onMore)
+                .padding(start = 16.dp, end = if (onMore != null || trailing != null) 4.dp else 16.dp)
+                .padding(vertical = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -107,6 +124,12 @@ fun EpisodeListItem(
             }
         }
         StateMarker(state)
+        if (onMore != null) {
+            IconButton(onClick = onMore) {
+                Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.episode_actions))
+            }
+        }
+        trailing?.invoke()
     }
 }
 

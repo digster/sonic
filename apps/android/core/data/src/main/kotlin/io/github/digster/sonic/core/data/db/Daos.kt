@@ -182,10 +182,46 @@ interface RemovalDao {
     suspend fun forKind(kind: String): List<RemovalEntity>
 }
 
+/** An Up Next entry with what a list shows of it. */
+data class QueueRow(
+    val position: Int,
+    val podcastId: String,
+    val guid: String,
+    val title: String?,
+    val podcastTitle: String?,
+    val imageUrl: String?,
+    val durationSec: Long?,
+    val positionSec: Long?,
+    val played: Boolean?,
+)
+
 @Dao
 interface QueueDao {
     @Query("SELECT * FROM queue ORDER BY position")
     fun observe(): Flow<List<QueueEntity>>
+
+    @Query("SELECT * FROM queue ORDER BY position")
+    suspend fun all(): List<QueueEntity>
+
+    /** Episodes from shows not followed (from an imported playlist) fall back to the playlist's cached details. */
+    @Query(
+        """
+        SELECT q.position, q.podcastId, q.episodeGuid AS guid,
+               COALESCE(e.title, (SELECT i.title FROM playlist_items i
+                   WHERE i.podcastId = q.podcastId AND i.episodeGuid = q.episodeGuid LIMIT 1)) AS title,
+               COALESCE(p.title, (SELECT i.podcastTitle FROM playlist_items i
+                   WHERE i.podcastId = q.podcastId AND i.episodeGuid = q.episodeGuid LIMIT 1)) AS podcastTitle,
+               COALESCE(e.imageUrl, p.imageUrl) AS imageUrl,
+               e.durationSec AS durationSec,
+               g.positionSec AS positionSec, g.played AS played
+        FROM queue q
+        LEFT JOIN episodes e ON e.podcastId = q.podcastId AND e.guid = q.episodeGuid
+        LEFT JOIN podcasts p ON p.id = q.podcastId
+        LEFT JOIN progress g ON g.podcastId = q.podcastId AND g.episodeGuid = q.episodeGuid
+        ORDER BY q.position
+        """,
+    )
+    fun observeRows(): Flow<List<QueueRow>>
 
     @Query("DELETE FROM queue")
     suspend fun clear()

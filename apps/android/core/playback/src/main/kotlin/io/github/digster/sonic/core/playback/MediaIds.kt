@@ -1,10 +1,6 @@
 package io.github.digster.sonic.core.playback
 
-/** An episode's identity in the library: the show id and the episode key. */
-data class EpisodeRef(
-    val podcastId: String,
-    val guid: String,
-)
+import io.github.digster.sonic.core.model.EpisodeRef
 
 /**
  * Media ids carry an [EpisodeRef] between the app and the service. A show id is

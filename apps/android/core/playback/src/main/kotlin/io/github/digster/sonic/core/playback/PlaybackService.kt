@@ -19,6 +19,8 @@ import com.google.common.collect.ImmutableList
 import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.SettableFuture
 import io.github.digster.sonic.core.data.ListeningRepository
+import io.github.digster.sonic.core.data.QueueRepository
+import io.github.digster.sonic.core.model.EpisodeRef
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
@@ -44,6 +46,7 @@ class PlaybackService : MediaSessionService() {
     private lateinit var player: ExoPlayer
     private lateinit var recorder: PlaybackRecorder
     private lateinit var listening: ListeningRepository
+    private lateinit var queue: QueueRepository
     private var session: MediaSession? = null
     private var sleepJob: Job? = null
 
@@ -54,7 +57,9 @@ class PlaybackService : MediaSessionService() {
     @OptIn(UnstableApi::class)
     override fun onCreate() {
         super.onCreate()
-        listening = (application as PlaybackEnvironment.Provider).playbackEnvironment.listening
+        val environment = (application as PlaybackEnvironment.Provider).playbackEnvironment
+        listening = environment.listening
+        queue = environment.queue
         recorder = PlaybackRecorder(RepositorySink(listening), System::currentTimeMillis)
         player =
             ExoPlayer
@@ -164,6 +169,51 @@ class PlaybackService : MediaSessionService() {
 
     private fun Player.durationOrNull(): Long? = duration.takeIf { it != C.TIME_UNSET && it > 0 }
 
+    /** The playable item and its resume position in seconds, or null if it cannot play. */
+    private suspend fun resolve(mediaId: String): Pair<MediaItem, Long>? {
+        val ref = MediaIds.decode(mediaId) ?: return null
+        val episode = listening.playable(ref.podcastId, ref.guid) ?: return null
+        val extras = Bundle().apply { episode.playbackSpeed?.let { putDouble(EXTRA_SPEED, it) } }
+        val metadata =
+            MediaMetadata
+                .Builder()
+                .setTitle(episode.title)
+                .setArtist(episode.podcastTitle)
+                .setAlbumTitle(episode.podcastTitle)
+                .setArtworkUri(episode.artworkUrl?.toUri())
+                .setDurationMs(episode.durationSec?.times(1000))
+                .setMediaType(MediaMetadata.MEDIA_TYPE_PODCAST_EPISODE)
+                .setExtras(extras)
+                .build()
+        val item =
+            MediaItem
+                .Builder()
+                .setMediaId(mediaId)
+                .setUri(episode.audioUrl)
+                .setMediaMetadata(metadata)
+                .build()
+        return item to episode.resumeAtSec
+    }
+
+    /** Continuous play: the next episode from Up Next, skipping any that cannot play. */
+    private suspend fun playNextFromQueue() {
+        val (next, playable) =
+            takeNextPlayable(queue::popNext) { ref ->
+                resolve(MediaIds.encode(ref)).also {
+                    if (it ==
+                        null
+                    ) {
+                        log.w("up next: skipped %s, it cannot play", ref.guid)
+                    }
+                }
+            } ?: return
+        val (item, resumeSec) = playable
+        log.i("up next: %s", next.guid)
+        player.setMediaItem(item, resumeSec * 1000)
+        player.prepare()
+        player.play()
+    }
+
     /** Feeds the recorder and applies per-show speed. */
     private inner class PlayerEvents : Player.Listener {
         override fun onMediaItemTransition(
@@ -190,8 +240,13 @@ class PlaybackService : MediaSessionService() {
         override fun onPlaybackStateChanged(playbackState: Int) {
             if (playbackState != Player.STATE_ENDED) return
             val duration = player.durationOrNull()
-            scope.launch { recorder.ended(duration) }
-            if (SleepTimer.setting.value == SleepSetting.EndOfEpisode) SleepTimer.set(SleepSetting.Off)
+            // "Sleep at the end of the episode" means stop here, not go on to Up Next.
+            val stopHere = SleepTimer.setting.value == SleepSetting.EndOfEpisode
+            if (stopHere) SleepTimer.set(SleepSetting.Off)
+            scope.launch {
+                recorder.ended(duration)
+                if (!stopHere) playNextFromQueue()
+            }
         }
 
         override fun onPlayWhenReadyChanged(
@@ -239,6 +294,8 @@ class PlaybackService : MediaSessionService() {
             scope.launch {
                 recorder.leaving(leavingAt, leavingDuration) // save the episode being replaced
                 val resolved = mediaItems.mapNotNull { resolve(it.mediaId) }
+                // An episode started by hand leaves Up Next.
+                mediaItems.mapNotNull { MediaIds.decode(it.mediaId) }.forEach { queue.remove(it) }
                 if (resolved.isEmpty()) {
                     future.setException(IllegalArgumentException("no playable episode in $mediaItems"))
                     return@launch
@@ -263,32 +320,6 @@ class PlaybackService : MediaSessionService() {
             val future = SettableFuture.create<MutableList<MediaItem>>()
             scope.launch { future.set(mediaItems.mapNotNull { resolve(it.mediaId)?.first }.toMutableList()) }
             return future
-        }
-
-        /** The playable item and its resume position in seconds, or null if it cannot play. */
-        private suspend fun resolve(mediaId: String): Pair<MediaItem, Long>? {
-            val ref = MediaIds.decode(mediaId) ?: return null
-            val episode = listening.playable(ref.podcastId, ref.guid) ?: return null
-            val extras = Bundle().apply { episode.playbackSpeed?.let { putDouble(EXTRA_SPEED, it) } }
-            val metadata =
-                MediaMetadata
-                    .Builder()
-                    .setTitle(episode.title)
-                    .setArtist(episode.podcastTitle)
-                    .setAlbumTitle(episode.podcastTitle)
-                    .setArtworkUri(episode.artworkUrl?.toUri())
-                    .setDurationMs(episode.durationSec?.times(1000))
-                    .setMediaType(MediaMetadata.MEDIA_TYPE_PODCAST_EPISODE)
-                    .setExtras(extras)
-                    .build()
-            val item =
-                MediaItem
-                    .Builder()
-                    .setMediaId(mediaId)
-                    .setUri(episode.audioUrl)
-                    .setMediaMetadata(metadata)
-                    .build()
-            return item to episode.resumeAtSec
         }
     }
 

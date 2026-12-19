@@ -8,7 +8,7 @@ import androidx.compose.ui.unit.dp
 
 /**
  * The few player icons the core Material icon set lacks, drawn from the Material
- * icon outlines (Apache 2.0). Defining four is lighter than the extended set.
+ * icon outlines (Apache 2.0). Defining a handful is lighter than the extended set.
  */
 object PlayerIcons {
     private fun icon(
@@ -24,6 +24,18 @@ object PlayerIcons {
                 viewportHeight = 24f,
             ).addPath(pathData = PathParser().parsePathString(path).toNodes(), fill = SolidColor(Color.Black))
             .build()
+
+    /** Two bars: the handle a row is dragged by. */
+    val DragHandle: ImageVector by lazy { icon("DragHandle", "M20,9H4v2h16V9zM4,15h16v-2H4v2z") }
+
+    /** A list with a note: Up Next. */
+    val QueueMusic: ImageVector by lazy {
+        icon(
+            "QueueMusic",
+            "M15,6H3v2h12V6zM15,10H3v2h12v-2zM3,16h8v-2H3v2zM17,6v8.18C16.69,14.07 16.35,14 16,14" +
+                "c-1.66,0 -3,1.34 -3,3s1.34,3 3,3 3,-1.34 3,-3V8h3V6h-5z",
+        )
+    }
 
     val Pause: ImageVector by lazy { icon("Pause", "M6,19h4L10,5L6,5v14zM14,5v14h4L18,5h-4z") }
 

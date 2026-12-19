@@ -1,5 +1,6 @@
 package io.github.digster.sonic.core.playback
 
+import io.github.digster.sonic.core.model.EpisodeRef
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 

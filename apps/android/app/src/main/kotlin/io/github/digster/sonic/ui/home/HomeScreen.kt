@@ -64,6 +64,7 @@ fun HomeScreen(
     state: HomeUiState?,
     onEpisode: (EpisodeRow) -> Unit,
     modifier: Modifier = Modifier,
+    onEpisodeMore: (EpisodeRow) -> Unit = {},
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
 ) {
     Scaffold(
@@ -88,10 +89,13 @@ fun HomeScreen(
                         items(
                             state.continueListening,
                             key = { "c-${it.podcastId}-${it.guid}" },
-                        ) { row -> Row(row, onEpisode) }
+                        ) { row -> Row(row, onEpisode, onEpisodeMore) }
                     }
                     item { SectionTitle(stringResource(R.string.new_from_your_shows)) }
-                    items(state.latest, key = { "n-${it.podcastId}-${it.guid}" }) { row -> Row(row, onEpisode) }
+                    items(
+                        state.latest,
+                        key = { "n-${it.podcastId}-${it.guid}" },
+                    ) { row -> Row(row, onEpisode, onEpisodeMore) }
                 }
             }
         }
@@ -102,6 +106,7 @@ fun HomeScreen(
 private fun Row(
     row: EpisodeRow,
     onEpisode: (EpisodeRow) -> Unit,
+    onMore: (EpisodeRow) -> Unit,
 ) {
     EpisodeListItem(
         title = row.title ?: row.guid,
@@ -110,6 +115,7 @@ private fun Row(
         durationSec = row.durationSec,
         imageUrl = row.imageUrl ?: row.podcastImageUrl,
         onClick = { onEpisode(row) },
+        onMore = { onMore(row) },
     )
 }
 

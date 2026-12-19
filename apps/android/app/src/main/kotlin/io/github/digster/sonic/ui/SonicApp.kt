@@ -12,16 +12,20 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -34,11 +38,15 @@ import androidx.navigation3.ui.NavDisplay
 import io.github.digster.sonic.AppContainer
 import io.github.digster.sonic.R
 import io.github.digster.sonic.SonicApplication
-import io.github.digster.sonic.core.playback.EpisodeRef
+import io.github.digster.sonic.core.model.EpisodeRef
 import io.github.digster.sonic.core.playback.PlayerConnection
 import io.github.digster.sonic.core.playback.SleepSetting
 import io.github.digster.sonic.core.playback.SleepTimer
 import io.github.digster.sonic.logging.LogCategory
+import io.github.digster.sonic.ui.components.EpisodeState
+import io.github.digster.sonic.ui.episode.EpisodeActionHandler
+import io.github.digster.sonic.ui.episode.EpisodeActionsSheet
+import io.github.digster.sonic.ui.episode.EpisodeTarget
 import io.github.digster.sonic.ui.home.HomeScreen
 import io.github.digster.sonic.ui.home.HomeViewModel
 import io.github.digster.sonic.ui.library.LibraryEvent
@@ -49,6 +57,7 @@ import io.github.digster.sonic.ui.player.PlayerActions
 import io.github.digster.sonic.ui.player.PlayerScreen
 import io.github.digster.sonic.ui.show.ShowScreen
 import io.github.digster.sonic.ui.show.ShowViewModel
+import io.github.digster.sonic.ui.upnext.UpNextScreen
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -63,6 +72,9 @@ data object LibraryKey : NavKey
 
 @Serializable
 data object PlayerKey : NavKey
+
+@Serializable
+data object UpNextKey : NavKey
 
 @Serializable
 data class ShowKey(
@@ -89,7 +101,23 @@ fun SonicApp(container: AppContainer = (LocalContext.current.applicationContext 
     val playerState by container.player.state.collectAsStateWithLifecycle()
     val sleep by SleepTimer.setting.collectAsStateWithLifecycle()
     val actions = remember(container) { ConnectionActions(container.player) }
+    // App-wide messages ("Will play next") sit above the mini player and tabs.
+    val snackbar = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val resources = LocalResources.current
+    val episodeActions =
+        remember(container, resources) {
+            AppEpisodeActions(container) { message ->
+                scope.launch {
+                    snackbar.currentSnackbarData?.dismiss()
+                    snackbar.showSnackbar(resources.getString(message))
+                }
+            }
+        }
+    // The episode whose actions sheet is open, if any.
+    var sheetFor by remember { mutableStateOf<EpisodeTarget?>(null) }
     Scaffold(
+        snackbarHost = { SnackbarHost(snackbar) },
         bottomBar = {
             // The full player covers the tabs; elsewhere the mini player sits above them.
             if (backStack.lastOrNull() == PlayerKey) return@Scaffold
@@ -129,24 +157,97 @@ fun SonicApp(container: AppContainer = (LocalContext.current.applicationContext 
                 ),
             entryProvider =
                 entryProvider {
-                    entry<HomeKey> { HomeRoute(container) }
+                    entry<HomeKey> { HomeRoute(container, onEpisodeMore = { sheetFor = it }) }
                     entry<PlayerKey> {
-                        PlayerScreen(playerState, sleep, actions, onClose = { backStack.removeLastOrNull() })
+                        PlayerScreen(
+                            playerState,
+                            sleep,
+                            actions,
+                            onClose = { backStack.removeLastOrNull() },
+                            onOpenUpNext = { backStack.add(UpNextKey) },
+                        )
                     }
+                    entry<UpNextKey> { UpNextRoute(container, onBack = { backStack.removeLastOrNull() }) }
                     entry<LibraryKey> { LibraryRoute(container, onOpenShow = { backStack.add(ShowKey(it)) }) }
                     entry<ShowKey> { key ->
-                        ShowRoute(container, key.podcastId, onBack = { backStack.removeLastOrNull() })
+                        ShowRoute(
+                            container,
+                            key.podcastId,
+                            onBack = { backStack.removeLastOrNull() },
+                            onEpisodeMore = { sheetFor = it },
+                        )
                     }
                 },
         )
     }
+    sheetFor?.let { target ->
+        EpisodeActionsSheet(target, episodeActions, onDismiss = { sheetFor = null })
+    }
 }
 
 @Composable
-private fun HomeRoute(container: AppContainer) {
+private fun HomeRoute(
+    container: AppContainer,
+    onEpisodeMore: (EpisodeTarget) -> Unit,
+) {
     val viewModel = viewModel { HomeViewModel(container.library) }
     val state by viewModel.state.collectAsStateWithLifecycle()
-    HomeScreen(state, onEpisode = { container.player.play(EpisodeRef(it.podcastId, it.guid)) })
+    HomeScreen(
+        state,
+        onEpisode = { container.player.play(EpisodeRef(it.podcastId, it.guid)) },
+        onEpisodeMore = { row ->
+            onEpisodeMore(EpisodeTarget(EpisodeRef(row.podcastId, row.guid), row.title ?: row.guid, row.played == true))
+        },
+    )
+}
+
+@Composable
+private fun UpNextRoute(
+    container: AppContainer,
+    onBack: () -> Unit,
+) {
+    val rows by remember(container) { container.queue.observe() }.collectAsStateWithLifecycle(initialValue = null)
+    UpNextScreen(
+        rows = rows,
+        onBack = onBack,
+        onPlay = container.player::play,
+        onRemove = { container.scope.launch { container.queue.remove(it) } },
+        onReorder = { container.scope.launch { container.queue.replace(it) } },
+        onClear = { container.scope.launch { container.queue.clear() } },
+    )
+}
+
+/**
+ * The episode actions, wherever the sheet opens. Queue and played-state writes run
+ * in the app's scope, so closing the sheet (or the screen) does not cancel them.
+ */
+private class AppEpisodeActions(
+    private val container: AppContainer,
+    private val notify: (Int) -> Unit,
+) : EpisodeActionHandler {
+    override fun play(ref: EpisodeRef) = container.player.play(ref)
+
+    override fun playNext(ref: EpisodeRef) {
+        if (isCurrent(ref)) return
+        container.scope.launch { container.queue.playNext(ref) }
+        notify(R.string.queued_next)
+    }
+
+    override fun playLast(ref: EpisodeRef) {
+        if (isCurrent(ref)) return
+        container.scope.launch { container.queue.playLast(ref) }
+        notify(R.string.queued_last)
+    }
+
+    override fun setPlayed(
+        ref: EpisodeRef,
+        played: Boolean,
+    ) {
+        container.scope.launch { container.listening.markPlayed(ref.podcastId, ref.guid, played) }
+    }
+
+    /** Queueing the episode that is playing would play it twice; it is already "now". */
+    private fun isCurrent(ref: EpisodeRef) = container.player.state.value.episode == ref
 }
 
 /** The player screen's actions, sent to the playback service. */
@@ -240,6 +341,7 @@ private fun ShowRoute(
     container: AppContainer,
     podcastId: String,
     onBack: () -> Unit,
+    onEpisodeMore: (EpisodeTarget) -> Unit,
 ) {
     val viewModel = viewModel(key = podcastId) { ShowViewModel(podcastId, container.library) }
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -248,5 +350,14 @@ private fun ShowRoute(
         onBack = onBack,
         onUnfollow = { viewModel.unfollow(onDone = onBack) },
         onEpisode = { container.player.play(EpisodeRef(it.podcastId, it.guid)) },
+        onEpisodeMore = { (episode, state) ->
+            onEpisodeMore(
+                EpisodeTarget(
+                    EpisodeRef(episode.podcastId, episode.guid),
+                    episode.title ?: episode.guid,
+                    state is EpisodeState.Played,
+                ),
+            )
+        },
     )
 }
