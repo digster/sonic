@@ -59,16 +59,19 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.digster.sonic.R
+import io.github.digster.sonic.core.data.db.EpisodeRow
 import io.github.digster.sonic.core.data.db.PlaylistSummary
 import io.github.digster.sonic.core.data.db.PodcastEntity
+import io.github.digster.sonic.core.model.EpisodeRef
 import io.github.digster.sonic.ui.components.Artwork
+import io.github.digster.sonic.ui.components.EpisodeRowItem
 import io.github.digster.sonic.ui.components.SonicIcons
 import io.github.digster.sonic.ui.playlist.PlaylistNameDialog
 import io.github.digster.sonic.ui.playlist.sourceLabel
 
 /**
- * The library, in two tabs: every followed show as artwork in a grid, and the
- * playlists. The plus adds a show by its address or makes a playlist, by tab.
+ * The library, in three tabs: every followed show as artwork in a grid, the
+ * saved episodes, and the playlists. The plus adds a show by its address or makes a playlist, by tab.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -87,6 +90,12 @@ fun LibraryScreen(
     onCreatePlaylist: (String) -> Unit,
     onImportPlaylists: () -> Unit,
     modifier: Modifier = Modifier,
+    saved: List<EpisodeRow>? = null,
+    onOpenEpisode: (EpisodeRow) -> Unit = {},
+    onPlayEpisode: (EpisodeRow) -> Unit = {},
+    onEpisodeMore: (EpisodeRow) -> Unit = {},
+    /** The episode playing now, for its pause button; null while nothing plays. */
+    nowPlaying: EpisodeRef? = null,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
 ) {
     var menuOpen by remember { mutableStateOf(false) }
@@ -117,13 +126,21 @@ fun LibraryScreen(
             )
         },
         floatingActionButton = {
-            if (tab == TAB_SHOWS) {
-                FloatingActionButton(onClick = onOpenAddShow) {
-                    Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.add_show))
+            when (tab) {
+                TAB_SHOWS -> {
+                    FloatingActionButton(onClick = onOpenAddShow) {
+                        Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.add_show))
+                    }
                 }
-            } else {
-                FloatingActionButton(onClick = { newPlaylist = true }) {
-                    Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.new_playlist))
+
+                TAB_PLAYLISTS -> {
+                    FloatingActionButton(onClick = { newPlaylist = true }) {
+                        Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.new_playlist))
+                    }
+                }
+
+                else -> {
+                    // saved episodes are added from an episode, not here
                 }
             }
         },
@@ -136,6 +153,11 @@ fun LibraryScreen(
                     text = { Text(stringResource(R.string.tab_shows)) },
                 )
                 Tab(
+                    selected = tab == TAB_SAVED,
+                    onClick = { tab = TAB_SAVED },
+                    text = { Text(stringResource(R.string.tab_saved)) },
+                )
+                Tab(
                     selected = tab == TAB_PLAYLISTS,
                     onClick = { tab = TAB_PLAYLISTS },
                     text = { Text(stringResource(R.string.tab_playlists)) },
@@ -143,6 +165,10 @@ fun LibraryScreen(
             }
             if (tab == TAB_PLAYLISTS) {
                 PlaylistList(playlists, onOpenPlaylist)
+                return@Column
+            }
+            if (tab == TAB_SAVED) {
+                SavedList(saved, nowPlaying, onOpenEpisode, onPlayEpisode, onEpisodeMore)
                 return@Column
             }
             PullToRefreshBox(
@@ -190,8 +216,45 @@ fun LibraryScreen(
     }
 }
 
+// The plan's order: shows, then saved episodes ("a filter in Library"), then playlists.
 private const val TAB_SHOWS = 0
-private const val TAB_PLAYLISTS = 1
+private const val TAB_SAVED = 1
+private const val TAB_PLAYLISTS = 2
+
+/** Saved episodes, most recently saved first. */
+@Composable
+private fun SavedList(
+    saved: List<EpisodeRow>?,
+    nowPlaying: EpisodeRef?,
+    onOpen: (EpisodeRow) -> Unit,
+    onPlay: (EpisodeRow) -> Unit,
+    onMore: (EpisodeRow) -> Unit,
+) {
+    when {
+        saved == null -> {
+            // still loading
+        }
+
+        saved.isEmpty() -> {
+            Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
+                Text(
+                    stringResource(R.string.saved_empty),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
+            }
+        }
+
+        else -> {
+            LazyColumn(Modifier.fillMaxSize()) {
+                items(saved, key = { "${it.podcastId}/${it.guid}" }) { row ->
+                    EpisodeRowItem(row, nowPlaying == EpisodeRef(row.podcastId, row.guid), onOpen, onPlay, onMore)
+                }
+            }
+        }
+    }
+}
 
 /** Playlists by name, each with its size and where it came from. */
 @Composable

@@ -37,7 +37,9 @@ import androidx.lifecycle.viewModelScope
 import io.github.digster.sonic.R
 import io.github.digster.sonic.core.data.LibraryRepository
 import io.github.digster.sonic.core.data.db.EpisodeRow
+import io.github.digster.sonic.core.model.EpisodeRef
 import io.github.digster.sonic.ui.components.EpisodeListItem
+import io.github.digster.sonic.ui.components.EpisodeRowItem
 import io.github.digster.sonic.ui.components.EpisodeState
 import io.github.digster.sonic.ui.theme.SonicTheme
 import kotlinx.coroutines.flow.SharingStarted
@@ -65,7 +67,8 @@ class HomeViewModel(
 }
 
 /**
- * Home: "Continue listening" and "New from your shows" in one place. Until a
+ * Home: "Continue listening" and "New from your shows" in one place. A tap on
+ * an episode opens it ([onEpisode]); its round button plays it ([onPlay]). Until a
  * show is followed it shows how to add one.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -74,6 +77,9 @@ fun HomeScreen(
     state: HomeUiState?,
     onEpisode: (EpisodeRow) -> Unit,
     modifier: Modifier = Modifier,
+    onPlay: (EpisodeRow) -> Unit = {},
+    /** The episode playing now, for its pause button; null while nothing plays. */
+    nowPlaying: EpisodeRef? = null,
     onEpisodeMore: (EpisodeRow) -> Unit = {},
     onOpenSettings: () -> Unit = {},
     refreshing: Boolean = false,
@@ -121,35 +127,34 @@ fun HomeScreen(
                             items(
                                 state.continueListening,
                                 key = { "c-${it.podcastId}-${it.guid}" },
-                            ) { row -> HomeEpisodeRow(row, onEpisode, onEpisodeMore) }
+                            ) { row ->
+                                EpisodeRowItem(
+                                    row,
+                                    nowPlaying == EpisodeRef(row.podcastId, row.guid),
+                                    onEpisode,
+                                    onPlay,
+                                    onEpisodeMore,
+                                )
+                            }
                         }
                         item { SectionTitle(stringResource(R.string.new_from_your_shows)) }
                         items(
                             state.latest,
                             key = { "n-${it.podcastId}-${it.guid}" },
-                        ) { row -> HomeEpisodeRow(row, onEpisode, onEpisodeMore) }
+                        ) { row ->
+                            EpisodeRowItem(
+                                row,
+                                nowPlaying == EpisodeRef(row.podcastId, row.guid),
+                                onEpisode,
+                                onPlay,
+                                onEpisodeMore,
+                            )
+                        }
                     }
                 }
             }
         }
     }
-}
-
-@Composable
-private fun HomeEpisodeRow(
-    row: EpisodeRow,
-    onEpisode: (EpisodeRow) -> Unit,
-    onMore: (EpisodeRow) -> Unit,
-) {
-    EpisodeListItem(
-        title = row.title ?: row.guid,
-        supporting = row.podcastTitle,
-        state = EpisodeState.of(row.positionSec, row.durationSec, row.played),
-        durationSec = row.durationSec,
-        imageUrl = row.imageUrl ?: row.podcastImageUrl,
-        onClick = { onEpisode(row) },
-        onMore = { onMore(row) },
-    )
 }
 
 /** The steps of the background setup card, in the order they are asked. */

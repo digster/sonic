@@ -8,6 +8,7 @@ import io.github.digster.sonic.core.data.LibraryRepository
 import io.github.digster.sonic.core.data.ListeningRepository
 import io.github.digster.sonic.core.data.PlaylistRepository
 import io.github.digster.sonic.core.data.QueueRepository
+import io.github.digster.sonic.core.data.SavedRepository
 import io.github.digster.sonic.core.data.db.SonicDatabase
 import io.github.digster.sonic.core.data.download.DownloadRepository
 import io.github.digster.sonic.core.data.download.EpisodeDownloader
@@ -54,6 +55,7 @@ class AppContainer(
     val listening: ListeningRepository by lazy { ListeningRepository(database, downloads = downloadRepository) }
     val queue: QueueRepository by lazy { QueueRepository(database) }
     val playlists: PlaylistRepository by lazy { PlaylistRepository(database) }
+    val saved: SavedRepository by lazy { SavedRepository(database) }
 
     val settings: SettingsRepository by lazy { SettingsRepository.create(context) }
 

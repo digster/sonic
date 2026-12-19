@@ -102,6 +102,8 @@ fun PlayerScreen(
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
     onOpenUpNext: () -> Unit = {},
+    /** Opens the playing episode's page (its show notes, chapters later). */
+    onOpenEpisode: () -> Unit = {},
     nowMillis: () -> Long = System::currentTimeMillis,
 ) {
     var showSpeed by rememberSaveable { mutableStateOf(false) }
@@ -135,7 +137,10 @@ fun PlayerScreen(
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                 Artwork(state.artworkUrl, modifier = Modifier.widthIn(max = 360.dp))
             }
-            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(
+                Modifier.fillMaxWidth().clickable(onClick = onOpenEpisode),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
                 Text(
                     state.title.orEmpty(),
                     style = MaterialTheme.typography.titleLarge,

@@ -86,13 +86,24 @@ class PlayerConnection(
         controller = null
     }
 
-    /** Plays an episode from where it was left (the service looks up the position). */
-    fun play(ref: EpisodeRef) =
-        command {
-            it.setMediaItem(MediaItem.Builder().setMediaId(MediaIds.encode(ref)).build())
+    /**
+     * Plays an episode: from where it was left (the service looks up the
+     * position), or from [startAtMs], such as a timestamp in its show notes.
+     * The episode already loaded is not loaded again: it seeks, or just plays.
+     */
+    fun play(
+        ref: EpisodeRef,
+        startAtMs: Long? = null,
+    ) = command {
+        if (it.currentMediaItem?.mediaId == MediaIds.encode(ref)) {
+            startAtMs?.let(it::seekTo)
+        } else {
+            val item = MediaItem.Builder().setMediaId(MediaIds.encode(ref)).build()
+            if (startAtMs != null) it.setMediaItem(item, startAtMs) else it.setMediaItem(item)
             it.prepare()
-            it.play()
         }
+        it.play()
+    }
 
     fun togglePlayPause() = command { if (it.isPlaying) it.pause() else it.play() }
 

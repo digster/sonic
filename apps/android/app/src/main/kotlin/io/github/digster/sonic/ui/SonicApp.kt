@@ -58,8 +58,11 @@ import io.github.digster.sonic.ui.components.EpisodeState
 import io.github.digster.sonic.ui.components.SonicIcons
 import io.github.digster.sonic.ui.downloads.DownloadsScreen
 import io.github.digster.sonic.ui.episode.EpisodeActionHandler
+import io.github.digster.sonic.ui.episode.EpisodeActions
 import io.github.digster.sonic.ui.episode.EpisodeActionsSheet
+import io.github.digster.sonic.ui.episode.EpisodeScreen
 import io.github.digster.sonic.ui.episode.EpisodeTarget
+import io.github.digster.sonic.ui.episode.EpisodeViewModel
 import io.github.digster.sonic.ui.home.BackgroundStep
 import io.github.digster.sonic.ui.home.HomeScreen
 import io.github.digster.sonic.ui.home.HomeViewModel
@@ -106,6 +109,12 @@ data object DownloadsKey : NavKey
 
 @Serializable
 data object SettingsKey : NavKey
+
+@Serializable
+data class EpisodeKey(
+    val podcastId: String,
+    val guid: String,
+) : NavKey
 
 @Serializable
 data class PlaylistKey(
@@ -159,6 +168,8 @@ fun SonicApp(
     var sheetFor by remember { mutableStateOf<EpisodeTarget?>(null) }
     var pickPlaylistFor by remember { mutableStateOf<EpisodeTarget?>(null) }
     var newPlaylistFor by remember { mutableStateOf<EpisodeTarget?>(null) }
+    // Any episode row, the player's title, a saved or downloaded episode: all open its page.
+    val openEpisode: (EpisodeRef) -> Unit = { backStack.add(EpisodeKey(it.podcastId, it.guid)) }
     val episodeActions =
         remember(container, resources) {
             AppEpisodeActions(
@@ -216,11 +227,23 @@ fun SonicApp(
                     entry<HomeKey> {
                         HomeRoute(
                             container,
+                            onOpenEpisode = openEpisode,
                             onEpisodeMore = { sheetFor = it },
                             onOpenSettings = { backStack.add(SettingsKey) },
                         )
                     }
-                    entry<DownloadsKey> { DownloadsRoute(container, onEpisodeMore = { sheetFor = it }) }
+                    entry<DownloadsKey> {
+                        DownloadsRoute(container, onOpenEpisode = openEpisode, onEpisodeMore = { sheetFor = it })
+                    }
+                    entry<EpisodeKey> { key ->
+                        EpisodeRoute(
+                            container,
+                            EpisodeRef(key.podcastId, key.guid),
+                            onBack = { backStack.removeLastOrNull() },
+                            onOpenShow = { backStack.add(ShowKey(it)) },
+                            onMore = { sheetFor = it },
+                        )
+                    }
                     entry<SettingsKey> { SettingsRoute(container, onBack = { backStack.removeLastOrNull() }) }
                     entry<PlayerKey> {
                         PlayerScreen(
@@ -229,6 +252,7 @@ fun SonicApp(
                             actions,
                             onClose = { backStack.removeLastOrNull() },
                             onOpenUpNext = { backStack.add(UpNextKey) },
+                            onOpenEpisode = { playerState.episode?.let { openEpisode(it) } },
                         )
                     }
                     entry<UpNextKey> { UpNextRoute(container, onBack = { backStack.removeLastOrNull() }) }
@@ -237,6 +261,8 @@ fun SonicApp(
                             container,
                             onOpenShow = { backStack.add(ShowKey(it)) },
                             onOpenPlaylist = { backStack.add(PlaylistKey(it)) },
+                            onOpenEpisode = openEpisode,
+                            onEpisodeMore = { sheetFor = it },
                         )
                     }
                     entry<PlaylistKey> { key ->
@@ -247,6 +273,7 @@ fun SonicApp(
                             container,
                             key.podcastId,
                             onBack = { backStack.removeLastOrNull() },
+                            onOpenEpisode = openEpisode,
                             onEpisodeMore = { sheetFor = it },
                         )
                     }
@@ -256,7 +283,10 @@ fun SonicApp(
     sheetFor?.let { target ->
         val download by remember(target.ref) { container.downloadRepository.observe(target.ref) }
             .collectAsStateWithLifecycle(initialValue = null)
-        EpisodeActionsSheet(target, episodeActions, onDismiss = { sheetFor = null }, download = download)
+        val saved by remember(target.ref) {
+            container.saved.isSaved(target.ref)
+        }.collectAsStateWithLifecycle(initialValue = false)
+        EpisodeActionsSheet(target, episodeActions, onDismiss = { sheetFor = null }, download = download, saved = saved)
     }
     pickPlaylistFor?.let { target ->
         val playlists by remember(container) { container.playlists.observeAll() }
@@ -333,8 +363,10 @@ private fun PlaylistRoute(
 @Composable
 private fun DownloadsRoute(
     container: AppContainer,
+    onOpenEpisode: (EpisodeRef) -> Unit,
     onEpisodeMore: (EpisodeTarget) -> Unit,
 ) {
+    val nowPlaying = rememberNowPlaying(container)
     val rows by remember(container) { container.downloadRepository.observeRows() }
         .collectAsStateWithLifecycle(initialValue = null)
     val bytes by remember(container) { container.downloadRepository.observeBytesOnDisk() }
@@ -344,7 +376,9 @@ private fun DownloadsRoute(
         rows = rows,
         bytesOnDisk = bytes,
         wifiOnly = settings?.wifiOnly ?: true,
-        onPlay = { container.player.play(EpisodeRef(it.podcastId, it.guid)) },
+        onOpen = { onOpenEpisode(EpisodeRef(it.podcastId, it.guid)) },
+        onPlay = { container.playOrPause(EpisodeRef(it.podcastId, it.guid)) },
+        nowPlaying = nowPlaying,
         onMore = { row ->
             onEpisodeMore(EpisodeTarget(EpisodeRef(row.podcastId, row.guid), row.title ?: row.guid, row.played == true))
         },
@@ -444,6 +478,7 @@ private fun SettingsRoute(
 @Composable
 private fun HomeRoute(
     container: AppContainer,
+    onOpenEpisode: (EpisodeRef) -> Unit,
     onEpisodeMore: (EpisodeTarget) -> Unit,
     onOpenSettings: () -> Unit,
 ) {
@@ -475,7 +510,9 @@ private fun HomeRoute(
         onDismissBackgroundStep = { container.scope.launch { container.settings.dismissBackgroundCard() } },
         refreshing = refreshing,
         onRefresh = { container.scope.launch { container.refresher.refreshAll(Refresher.Trigger.ON_DEMAND) } },
-        onEpisode = { container.player.play(EpisodeRef(it.podcastId, it.guid)) },
+        onEpisode = { onOpenEpisode(EpisodeRef(it.podcastId, it.guid)) },
+        onPlay = { container.playOrPause(EpisodeRef(it.podcastId, it.guid)) },
+        nowPlaying = rememberNowPlaying(container),
         onEpisodeMore = { row ->
             onEpisodeMore(EpisodeTarget(EpisodeRef(row.podcastId, row.guid), row.title ?: row.guid, row.played == true))
         },
@@ -541,6 +578,14 @@ private class AppEpisodeActions(
         }
     }
 
+    override fun setSaved(
+        ref: EpisodeRef,
+        saved: Boolean,
+    ) {
+        container.scope.launch { container.saved.setSaved(ref, saved) }
+        notify(if (saved) R.string.saved_episode else R.string.unsaved_episode, emptyList())
+    }
+
     override fun removeDownload(ref: EpisodeRef) {
         container.scope.launch { container.downloads.remove(ref) }
     }
@@ -593,7 +638,10 @@ private fun LibraryRoute(
     container: AppContainer,
     onOpenShow: (String) -> Unit,
     onOpenPlaylist: (String) -> Unit,
+    onOpenEpisode: (EpisodeRef) -> Unit,
+    onEpisodeMore: (EpisodeTarget) -> Unit,
 ) {
+    val saved by remember(container) { container.saved.observeAll() }.collectAsStateWithLifecycle(initialValue = null)
     val viewModel =
         viewModel {
             LibraryViewModel(container.library, container.playlists)
@@ -695,6 +743,13 @@ private fun LibraryRoute(
                 arrayOf("application/json", "text/plain", "application/octet-stream"),
             )
         },
+        saved = saved,
+        onOpenEpisode = { onOpenEpisode(EpisodeRef(it.podcastId, it.guid)) },
+        onPlayEpisode = { container.playOrPause(EpisodeRef(it.podcastId, it.guid)) },
+        onEpisodeMore = { row ->
+            onEpisodeMore(EpisodeTarget(EpisodeRef(row.podcastId, row.guid), row.title ?: row.guid, row.played == true))
+        },
+        nowPlaying = rememberNowPlaying(container),
         snackbarHostState = snackbar,
     )
 }
@@ -704,6 +759,7 @@ private fun ShowRoute(
     container: AppContainer,
     podcastId: String,
     onBack: () -> Unit,
+    onOpenEpisode: (EpisodeRef) -> Unit,
     onEpisodeMore: (EpisodeTarget) -> Unit,
 ) {
     val viewModel = viewModel(key = podcastId) { ShowViewModel(podcastId, container.library) }
@@ -715,7 +771,9 @@ private fun ShowRoute(
         onShowChoices = { notify, autoDownload ->
             container.scope.launch { container.library.setShowChoices(podcastId, notify, autoDownload) }
         },
-        onEpisode = { container.player.play(EpisodeRef(it.podcastId, it.guid)) },
+        onEpisode = { onOpenEpisode(EpisodeRef(it.podcastId, it.guid)) },
+        onPlay = { container.playOrPause(EpisodeRef(it.podcastId, it.guid)) },
+        nowPlaying = rememberNowPlaying(container),
         onEpisodeMore = { (episode, state) ->
             onEpisodeMore(
                 EpisodeTarget(
@@ -783,4 +841,67 @@ private fun rememberBackgroundStep(
         samsung && !current.samsungStepDone -> BackgroundStep.SAMSUNG_NEVER_SLEEPING
         else -> null
     }
+}
+
+/** The episode playing right now (not merely loaded and paused), for the rows' pause buttons. */
+@Composable
+private fun rememberNowPlaying(container: AppContainer): EpisodeRef? {
+    val state by container.player.state.collectAsStateWithLifecycle()
+    return state.episode.takeIf { state.isPlaying }
+}
+
+/** A row's round button: pauses the episode playing now, else plays this one (resuming where it was). */
+private fun AppContainer.playOrPause(ref: EpisodeRef) {
+    val state = player.state.value
+    if (state.episode == ref && state.isPlaying) player.togglePlayPause() else player.play(ref)
+}
+
+/** The episode page, wired to the player, the library and the episode's actions sheet. */
+@Composable
+private fun EpisodeRoute(
+    container: AppContainer,
+    ref: EpisodeRef,
+    onBack: () -> Unit,
+    onOpenShow: (String) -> Unit,
+    onMore: (EpisodeTarget) -> Unit,
+) {
+    val viewModel =
+        viewModel(key = "${ref.podcastId}/${ref.guid}") {
+            EpisodeViewModel(ref, container.library, container.listening, container.saved, container.downloadRepository)
+        }
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val playing = rememberNowPlaying(container) == ref
+    val current by rememberUpdatedState(state)
+    val actions =
+        remember(container, ref) {
+            object : EpisodeActions {
+                override fun play(startAtSec: Long?) = container.player.play(ref, startAtSec?.times(1000))
+
+                override fun pause() = container.player.togglePlayPause()
+
+                override fun setSaved(saved: Boolean) {
+                    container.scope.launch { container.saved.setSaved(ref, saved) }
+                }
+
+                override fun download() {
+                    container.scope.launch { container.downloads.download(ref) }
+                }
+
+                override fun removeDownload() {
+                    container.scope.launch { container.downloads.remove(ref) }
+                }
+
+                override fun playNext() {
+                    container.scope.launch { container.queue.playNext(ref) }
+                }
+
+                override fun openShow() = onOpenShow(ref.podcastId)
+
+                override fun more() {
+                    val episode = current ?: return
+                    onMore(EpisodeTarget(ref, episode.title, episode.state == EpisodeState.Played))
+                }
+            }
+        }
+    EpisodeScreen(state, playing, actions, onBack = onBack)
 }

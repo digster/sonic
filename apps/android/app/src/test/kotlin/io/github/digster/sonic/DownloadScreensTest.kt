@@ -74,7 +74,7 @@ class DownloadScreensTest {
             )
         compose.setContent {
             SonicTheme(dynamicColor = false) {
-                DownloadsScreen(rows, bytesOnDisk = 48_000_000, wifiOnly = true, onPlay = {}, onMore = { opened = it })
+                DownloadsScreen(rows, bytesOnDisk = 48_000_000, wifiOnly = true, onOpen = {}, onMore = { opened = it })
             }
         }
         compose.onNodeWithText("On this phone: 48 MB").assertIsDisplayed()
@@ -91,7 +91,7 @@ class DownloadScreensTest {
     fun `no downloads explains how to get some`() {
         compose.setContent {
             SonicTheme(dynamicColor = false) {
-                DownloadsScreen(emptyList(), bytesOnDisk = 0, wifiOnly = true, onPlay = {}, onMore = {})
+                DownloadsScreen(emptyList(), bytesOnDisk = 0, wifiOnly = true, onOpen = {}, onMore = {})
             }
         }
         compose.onNodeWithText("Nothing downloaded", substring = true).assertIsDisplayed()
@@ -178,6 +178,13 @@ class DownloadScreensTest {
 
                 override fun removeDownload(ref: EpisodeRef) {
                     calls += "remove"
+                }
+
+                override fun setSaved(
+                    ref: EpisodeRef,
+                    saved: Boolean,
+                ) {
+                    calls += "saved=$saved"
                 }
             }
         val ref = EpisodeRef(podcast.id, "a")

@@ -16,6 +16,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -36,6 +38,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import io.github.digster.sonic.R
+import io.github.digster.sonic.core.data.db.EpisodeRow
 
 /** Where an episode stands, shown wherever it is listed (plan: "Progress is always visible"). */
 sealed interface EpisodeState {
@@ -67,12 +70,16 @@ sealed interface EpisodeState {
 }
 
 /**
- * An episode in a list: title, show or date, length, and its state marker.
+ * An episode in a list, as the plan's mockups draw it: title, then its state
+ * inline with the details (a dot for unplayed, a bar for in progress, a tick
+ * for played), and a round play button.
  *
- * [onMore] adds a "more" button (and the same on a long press) that opens the
- * episode's actions; [trailing] adds something after the marker, such as Up
- * Next's drag handle. [note] is a line of its own under the details, such as
- * where a download stands, in [noteColor] (the error colour for a failure).
+ * [onClick] is a tap on the row (most lists open the episode). [onPlay] adds
+ * the round play button, showing pause while [playing]. [onMore] adds a "more"
+ * button (and the same on a long press) that opens the episode's actions;
+ * [trailing] adds something after it, such as Up Next's drag handle. [note] is
+ * a line of its own under the details, such as where a download stands, in
+ * [noteColor] (the error colour for a failure).
  */
 @Composable
 fun EpisodeListItem(
@@ -83,17 +90,20 @@ fun EpisodeListItem(
     imageUrl: String?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    onPlay: (() -> Unit)? = null,
+    playing: Boolean = false,
     onMore: (() -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
     note: String? = null,
     noteColor: Color = Color.Unspecified,
 ) {
+    val hasTrailing = onPlay != null || onMore != null || trailing != null
     Row(
         modifier =
             modifier
                 .fillMaxWidth()
                 .combinedClickable(onClick = onClick, onLongClick = onMore)
-                .padding(start = 16.dp, end = if (onMore != null || trailing != null) 4.dp else 16.dp)
+                .padding(start = 16.dp, end = if (hasTrailing) 4.dp else 16.dp)
                 .padding(vertical = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -101,24 +111,20 @@ fun EpisodeListItem(
         Artwork(imageUrl, size = 48.dp)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            val details =
-                listOfNotNull(
-                    supporting,
-                    if (state is EpisodeState.InProgress) {
-                        Formatting.remaining(
-                            state.positionSec,
-                            durationSec,
-                        )
-                    } else {
-                        Formatting.duration(durationSec)
-                    },
-                ).joinToString(" · ")
-            if (details.isNotEmpty()) {
+            val length =
+                when (state) {
+                    is EpisodeState.InProgress -> Formatting.remaining(state.positionSec, durationSec)
+                    EpisodeState.Played -> stringResource(R.string.played)
+                    EpisodeState.Unplayed -> Formatting.duration(durationSec)
+                }
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                StateMarker(state)
                 Text(
-                    details,
+                    listOfNotNull(supporting, length).joinToString(" · "),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
             if (note != null) {
@@ -130,14 +136,15 @@ fun EpisodeListItem(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            if (state is EpisodeState.InProgress) {
-                LinearProgressIndicator(
-                    progress = { state.fraction },
-                    modifier = Modifier.width(120.dp).padding(top = 4.dp),
+        }
+        if (onPlay != null) {
+            FilledTonalIconButton(onClick = onPlay, modifier = Modifier.size(40.dp)) {
+                Icon(
+                    if (playing) SonicIcons.Pause else Icons.Filled.PlayArrow,
+                    contentDescription = stringResource(if (playing) R.string.pause else R.string.play),
                 )
             }
         }
-        StateMarker(state)
         if (onMore != null) {
             IconButton(onClick = onMore) {
                 Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.episode_actions))
@@ -147,7 +154,35 @@ fun EpisodeListItem(
     }
 }
 
-/** A dot for unplayed, nothing extra for in progress (its bar shows), a tick for played. */
+/**
+ * An episode from a cross-show list (Home, Saved): its show beside its state,
+ * a tap opens it, and the round button plays it (or pauses it, while [playing]).
+ */
+@Composable
+fun EpisodeRowItem(
+    row: EpisodeRow,
+    playing: Boolean,
+    onOpen: (EpisodeRow) -> Unit,
+    onPlay: (EpisodeRow) -> Unit,
+    onMore: (EpisodeRow) -> Unit,
+) {
+    EpisodeListItem(
+        title = row.title ?: row.guid,
+        supporting = row.podcastTitle,
+        state = EpisodeState.of(row.positionSec, row.durationSec, row.played),
+        durationSec = row.durationSec,
+        imageUrl = row.imageUrl ?: row.podcastImageUrl,
+        onClick = { onOpen(row) },
+        onPlay = { onPlay(row) },
+        playing = playing,
+        onMore = { onMore(row) },
+    )
+}
+
+/**
+ * Where an episode stands, inline before its length: a dot for unplayed, a
+ * short bar for in progress, a tick for played (plan, "Progress is always visible").
+ */
 @Composable
 fun StateMarker(state: EpisodeState) {
     val description =
@@ -156,25 +191,23 @@ fun StateMarker(state: EpisodeState) {
             is EpisodeState.InProgress -> "In progress"
             EpisodeState.Played -> "Played"
         }
-    Box(Modifier.size(24.dp).semantics { contentDescription = description }, contentAlignment = Alignment.Center) {
-        when (state) {
-            EpisodeState.Unplayed -> {
-                Box(
-                    Modifier.size(8.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary),
-                )
-            }
+    val marked = Modifier.semantics { contentDescription = description }
+    when (state) {
+        EpisodeState.Unplayed -> {
+            Box(marked.size(6.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary))
+        }
 
-            EpisodeState.Played -> {
-                Icon(
-                    Icons.Filled.Check,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+        is EpisodeState.InProgress -> {
+            LinearProgressIndicator(progress = { state.fraction }, modifier = marked.width(28.dp))
+        }
 
-            is EpisodeState.InProgress -> {
-                // its progress bar shows the state
-            }
+        EpisodeState.Played -> {
+            Icon(
+                Icons.Filled.Check,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = marked.size(14.dp),
+            )
         }
     }
 }

@@ -7,6 +7,7 @@ import io.github.digster.sonic.core.data.db.ProgressEntity
 import io.github.digster.sonic.core.data.db.SonicDatabase
 import io.github.digster.sonic.core.data.download.DownloadRepository
 import io.github.digster.sonic.core.model.EpisodeRef
+import kotlinx.coroutines.flow.Flow
 import timber.log.Timber
 import java.util.UUID
 
@@ -68,6 +69,9 @@ class ListeningRepository(
             playbackSpeed = podcast?.playbackSpeed,
         )
     }
+
+    /** Where one episode stands, as it changes; null before it is first played or marked. */
+    fun observeProgress(ref: EpisodeRef): Flow<ProgressEntity?> = db.progress().observe(ref.podcastId, ref.guid)
 
     /**
      * Records where an episode stands. Writing the same state again is skipped,

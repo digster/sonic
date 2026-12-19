@@ -14,6 +14,7 @@ import io.github.digster.sonic.core.data.opml.Opml
 import io.github.digster.sonic.core.feed.Feed
 import io.github.digster.sonic.core.feed.FeedReadException
 import io.github.digster.sonic.core.feed.FeedReader
+import io.github.digster.sonic.core.model.EpisodeRef
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -211,6 +212,9 @@ class LibraryRepository(
         log.d("refreshed %s: %d new", podcastId, added.size)
         return RefreshResult(podcastId, added)
     }
+
+    /** One episode as the library has it; null for an episode of a show not followed. */
+    fun observeEpisode(ref: EpisodeRef): Flow<EpisodeEntity?> = db.episodes().observe(ref.podcastId, ref.guid)
 
     /**
      * Refreshes every followed show, [parallel] at a time: feeds live on

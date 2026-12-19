@@ -28,6 +28,29 @@ object SonicIcons {
     /** An arrow into a tray: Downloads. */
     val Download: ImageVector by lazy { icon("Download", "M19,9h-4V3H9v6H5l7,7 7,-7zM5,18v2h14v-2H5z") }
 
+    /** A downloaded episode: a tick over a tray. */
+    val DownloadDone: ImageVector by lazy {
+        icon("DownloadDone", "M5,18h14v2H5v-2zM9.6,15.3L5,10.7l2,-1.9 2.6,2.6L17,4l2,2 -9.4,9.3z")
+    }
+
+    /** A saved episode. */
+    val Bookmark: ImageVector by lazy {
+        icon("Bookmark", "M17,3H7c-1.1,0 -1.99,0.9 -1.99,2L5,21l7,-3 7,3V5c0,-1.1 -0.9,-2 -2,-2z")
+    }
+
+    /** An episode not saved: the outline. */
+    val BookmarkBorder: ImageVector by lazy {
+        icon(
+            "BookmarkBorder",
+            "M17,3H7c-1.1,0 -1.99,0.9 -1.99,2L5,21l7,-3 7,3V5c0,-1.1 -0.9,-2 -2,-2zM17,18l-5,-2.18L7,18V5h10v13z",
+        )
+    }
+
+    /** A list with a plus: put in Up Next. */
+    val PlaylistAdd: ImageVector by lazy {
+        icon("PlaylistAdd", "M14,10H2v2h12v-2zM14,6H2v2h12V6zM18,14v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zM2,16h8v-2H2v2z")
+    }
+
     /** Two bars: the handle a row is dragged by. */
     val DragHandle: ImageVector by lazy { icon("DragHandle", "M20,9H4v2h16V9zM4,15h16v-2H4v2z") }
 

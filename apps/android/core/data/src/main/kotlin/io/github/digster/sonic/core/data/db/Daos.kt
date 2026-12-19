@@ -53,6 +53,12 @@ interface EpisodeDao {
         guid: String,
     ): EpisodeEntity?
 
+    @Query("SELECT * FROM episodes WHERE podcastId = :podcastId AND guid = :guid")
+    fun observe(
+        podcastId: String,
+        guid: String,
+    ): Flow<EpisodeEntity?>
+
     @Query("SELECT guid, firstSeenAt FROM episodes WHERE podcastId = :podcastId")
     suspend fun firstSeen(podcastId: String): List<FirstSeen>
 
@@ -114,6 +120,12 @@ interface ProgressDao {
         guid: String,
     ): ProgressEntity?
 
+    @Query("SELECT * FROM progress WHERE podcastId = :podcastId AND episodeGuid = :guid")
+    fun observe(
+        podcastId: String,
+        guid: String,
+    ): Flow<ProgressEntity?>
+
     @Upsert
     suspend fun upsert(progress: ProgressEntity)
 }
@@ -122,6 +134,38 @@ interface ProgressDao {
 interface SavedDao {
     @Query("SELECT * FROM saved ORDER BY savedAt DESC")
     fun observeAll(): Flow<List<SavedEntity>>
+
+    @Query("SELECT * FROM saved WHERE podcastId = :podcastId AND episodeGuid = :guid")
+    suspend fun get(
+        podcastId: String,
+        guid: String,
+    ): SavedEntity?
+
+    @Query("SELECT * FROM saved WHERE podcastId = :podcastId AND episodeGuid = :guid")
+    fun observe(
+        podcastId: String,
+        guid: String,
+    ): Flow<SavedEntity?>
+
+    /** Saved episodes, newest saved first; the library's copy wins, the saved entry's cache fills in. */
+    @Query(
+        """
+        SELECT s.podcastId, s.episodeGuid AS guid,
+               COALESCE(e.title, s.title) AS title,
+               COALESCE(e.publishedAt, s.publishedAt) AS publishedAt,
+               COALESCE(e.durationSec, s.durationSec) AS durationSec,
+               e.imageUrl AS imageUrl,
+               COALESCE(p.title, s.podcastTitle) AS podcastTitle,
+               p.imageUrl AS podcastImageUrl,
+               g.positionSec AS positionSec, g.played AS played
+        FROM saved s
+        LEFT JOIN episodes e ON e.podcastId = s.podcastId AND e.guid = s.episodeGuid
+        LEFT JOIN podcasts p ON p.id = s.podcastId
+        LEFT JOIN progress g ON g.podcastId = s.podcastId AND g.episodeGuid = s.episodeGuid
+        ORDER BY s.savedAt DESC
+        """,
+    )
+    fun observeRows(): Flow<List<EpisodeRow>>
 
     @Upsert
     suspend fun upsert(saved: SavedEntity)

@@ -44,6 +44,7 @@ import io.github.digster.sonic.core.data.LibraryRepository
 import io.github.digster.sonic.core.data.db.EpisodeEntity
 import io.github.digster.sonic.core.data.db.PodcastEntity
 import io.github.digster.sonic.core.data.db.ProgressEntity
+import io.github.digster.sonic.core.model.EpisodeRef
 import io.github.digster.sonic.ui.components.Artwork
 import io.github.digster.sonic.ui.components.EpisodeListItem
 import io.github.digster.sonic.ui.components.EpisodeState
@@ -106,6 +107,9 @@ fun ShowScreen(
     onEpisode: (EpisodeEntity) -> Unit,
     modifier: Modifier = Modifier,
     onEpisodeMore: (ShowEpisode) -> Unit = {},
+    onPlay: (EpisodeEntity) -> Unit = {},
+    /** The episode playing now, for its pause button; null while nothing plays. */
+    nowPlaying: EpisodeRef? = null,
     /** Saves the show's own notification and automatic-download choices (null: as in Settings). */
     onShowChoices: (notify: Boolean?, autoDownload: String?) -> Unit = { _, _ -> },
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
@@ -165,6 +169,8 @@ fun ShowScreen(
                     durationSec = episode.durationSec,
                     imageUrl = episode.imageUrl ?: podcast.imageUrl,
                     onClick = { onEpisode(episode) },
+                    onPlay = { onPlay(episode) },
+                    playing = nowPlaying == EpisodeRef(episode.podcastId, episode.guid),
                     onMore = { onEpisodeMore(item) },
                 )
                 HorizontalDivider(Modifier.padding(start = 76.dp))

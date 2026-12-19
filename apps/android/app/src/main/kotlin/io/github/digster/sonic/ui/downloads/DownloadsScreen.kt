@@ -23,12 +23,14 @@ import androidx.compose.ui.unit.dp
 import io.github.digster.sonic.R
 import io.github.digster.sonic.core.data.db.DownloadRow
 import io.github.digster.sonic.core.data.db.DownloadState
+import io.github.digster.sonic.core.model.EpisodeRef
 import io.github.digster.sonic.ui.components.EpisodeListItem
 import io.github.digster.sonic.ui.components.EpisodeState
 
 /**
  * Downloads: what is on this phone and what is on its way, newest first.
- * Tapping one plays it (from the file once it is here); its menu removes it.
+ * Tapping one opens it; its round button plays it (from the file once it is
+ * here); its menu removes it.
  * [rows] is null while loading.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -37,9 +39,12 @@ fun DownloadsScreen(
     rows: List<DownloadRow>?,
     bytesOnDisk: Long,
     wifiOnly: Boolean,
-    onPlay: (DownloadRow) -> Unit,
+    onOpen: (DownloadRow) -> Unit,
     onMore: (DownloadRow) -> Unit,
     modifier: Modifier = Modifier,
+    onPlay: (DownloadRow) -> Unit = {},
+    /** The episode playing now, for its pause button; null while nothing plays. */
+    nowPlaying: EpisodeRef? = null,
 ) {
     val context = LocalContext.current
     Scaffold(
@@ -83,7 +88,9 @@ fun DownloadsScreen(
                             state = EpisodeState.of(row.positionSec, row.durationSec, row.played),
                             durationSec = row.durationSec,
                             imageUrl = row.imageUrl,
-                            onClick = { onPlay(row) },
+                            onClick = { onOpen(row) },
+                            onPlay = { onPlay(row) },
+                            playing = nowPlaying == EpisodeRef(row.podcastId, row.guid),
                             onMore = { onMore(row) },
                             note = status(row, wifiOnly),
                             noteColor =

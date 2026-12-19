@@ -25,6 +25,7 @@
     <string name="episodes">Episodes</string>
     <string name="close_player">Close player</string>
     <string name="play">Play</string>
+    <string name="played">Played</string>
     <string name="pause">Pause</string>
     <string name="skip_back">Back 15 seconds</string>
     <string name="skip_forward">Forward 30 seconds</string>
@@ -106,6 +107,15 @@
     <string name="notify_new">Notify about new episodes</string>
     <string name="notify_new_body">For shows without their own choice. Only checks in the background notify.</string>
     <string name="notify_blocked">Notifications are off for Sonic. Tap to allow them.</string>
+    <string name="resume">Resume</string>
+    <string name="play_again">Play again</string>
+    <string name="save_episode">Save</string>
+    <string name="unsave">Remove from saved</string>
+    <string name="saved_episode">Saved</string>
+    <string name="unsaved_episode">Removed from saved</string>
+    <string name="no_show_notes">No show notes.</string>
+    <string name="tab_saved">Saved</string>
+    <string name="saved_empty">Nothing saved yet. Save an episode from its page, or from its menu (\u22ee).</string>
     <string name="check_now">Check now</string>
     <string name="keep_awake">Keep Sonic awake</string>
     <string name="keep_awake_body">Stops Android holding back background checks to save battery.</string>

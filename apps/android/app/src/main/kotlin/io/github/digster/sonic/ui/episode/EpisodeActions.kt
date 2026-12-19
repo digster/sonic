@@ -4,10 +4,14 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -43,6 +47,11 @@ interface EpisodeActionHandler {
 
     fun download(ref: EpisodeRef)
 
+    fun setSaved(
+        ref: EpisodeRef,
+        saved: Boolean,
+    )
+
     /** Cancels a download on its way, or deletes a finished one. */
     fun removeDownload(ref: EpisodeRef)
 }
@@ -59,9 +68,16 @@ fun EpisodeActionsSheet(
     onDismiss: () -> Unit,
     /** The episode's download, if it has one: decides between Download, Cancel and Remove. */
     download: DownloadEntity? = null,
+    /** Whether it is saved: decides between Save and Remove from saved. */
+    saved: Boolean = false,
 ) {
-    ModalBottomSheet(onDismissRequest = onDismiss) {
-        Column(Modifier.padding(bottom = 24.dp)) {
+    // A short list of actions: open it fully, so the last one is never below the fold.
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberBottomSheetState(SheetValue.Hidden, setOf(SheetValue.Hidden, SheetValue.Expanded)),
+    ) {
+        // Scrolls when the screen is short (landscape, split screen).
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
             Text(
                 target.title,
                 style = MaterialTheme.typography.titleMedium,
@@ -83,6 +99,10 @@ fun EpisodeActionsSheet(
             }
             Action(stringResource(R.string.add_to_playlist)) {
                 handler.addToPlaylist(target)
+                onDismiss()
+            }
+            Action(stringResource(if (saved) R.string.unsave else R.string.save_episode)) {
+                handler.setSaved(target.ref, !saved)
                 onDismiss()
             }
             val downloadLabel =

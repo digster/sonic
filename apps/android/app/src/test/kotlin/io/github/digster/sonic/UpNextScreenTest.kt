@@ -13,6 +13,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
 import io.github.digster.sonic.core.data.db.EpisodeRow
@@ -188,6 +189,13 @@ class UpNextScreenTest {
                 override fun removeDownload(ref: EpisodeRef) {
                     calls += "remove download ${ref.guid}"
                 }
+
+                override fun setSaved(
+                    ref: EpisodeRef,
+                    saved: Boolean,
+                ) {
+                    calls += "saved=$saved"
+                }
             }
         var target by mutableStateOf<EpisodeTarget?>(EpisodeTarget(EpisodeRef(podcast.id, "a"), "Episode A", false))
         compose.setContent {
@@ -202,7 +210,7 @@ class UpNextScreenTest {
         target = EpisodeTarget(EpisodeRef(podcast.id, "b"), "Episode B", played = true)
         // A played episode offers the way back.
         compose.onNodeWithText("Mark as played").assertDoesNotExist()
-        compose.onNodeWithText("Mark as unplayed").performClick()
+        compose.onNodeWithText("Mark as unplayed").performScrollTo().performClick()
         assertEquals(listOf("next a", "played=false b"), calls)
     }
 
