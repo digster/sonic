@@ -19,6 +19,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import timber.log.Timber
+import java.util.concurrent.CancellationException
+import java.util.concurrent.ExecutionException
 
 /** What the screens show of the player. */
 data class PlayerState(
@@ -41,6 +43,8 @@ data class PlayerState(
  */
 class PlayerConnection(
     private val context: Context,
+    /** Builds the controller; tests give one that never connects, or fails. */
+    private val connector: (Context) -> ListenableFuture<MediaController> = { buildController(it) },
 ) {
     private val scope = MainScope()
     private val current = MutableStateFlow(PlayerState())
@@ -50,6 +54,7 @@ class PlayerConnection(
     private var controller: MediaController? = null
     private val pending = mutableListOf<(MediaController) -> Unit>()
     private var ticker: Job? = null
+    private val log get() = Timber.tag("sonic.player")
 
     private val listener =
         object : Player.Listener {
@@ -61,13 +66,22 @@ class PlayerConnection(
 
     fun connect() {
         if (future != null) return
-        val token = SessionToken(context, ComponentName(context, PlaybackService::class.java))
-        val building = MediaController.Builder(context, token).buildAsync()
+        val building = connector(context)
         future = building
         building.addListener({
+            // Released, or connecting anew, before this one finished: release() let it go already.
+            // Locking the phone right after opening Sonic does this; it is not a failure.
+            if (future !== building) return@addListener
             val connected =
-                runCatching { building.get() }.getOrElse {
-                    Timber.tag("sonic.player").e(it, "could not connect to the player")
+                try {
+                    building.get()
+                } catch (cancelled: CancellationException) {
+                    log.d("player connection cancelled")
+                    future = null
+                    return@addListener
+                } catch (failed: ExecutionException) {
+                    log.e(failed.cause ?: failed, "could not connect to the player")
+                    future = null // the next command tries again
                     return@addListener
                 }
             controller = connected
@@ -150,3 +164,9 @@ class PlayerConnection(
         }
     }
 }
+
+/** The real connection: a MediaController bound to [PlaybackService]. */
+private fun buildController(context: Context): ListenableFuture<MediaController> =
+    MediaController
+        .Builder(context, SessionToken(context, ComponentName(context, PlaybackService::class.java)))
+        .buildAsync()

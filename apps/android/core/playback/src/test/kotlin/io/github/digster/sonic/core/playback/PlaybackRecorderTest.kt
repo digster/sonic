@@ -101,6 +101,41 @@ class PlaybackRecorderTest {
         }
 
     @Test
+    fun `a seek made while paused is saved at once`() =
+        runTest {
+            recorder.started(a)
+            recorder.playingChanged(true, 60_000, 1_800_000)
+            now += 20_000
+            recorder.playingChanged(false, 80_000, 1_800_000)
+            // Paused, the listener jumps to the next chapter and leaves: no tick or pause will follow.
+            recorder.seeked(positionMs = 300_000, durationMs = 1_800_000)
+            assertEquals(Progress(a, 300, 1800, played = false), sink.progress.last())
+        }
+
+    @Test
+    fun `a seek while playing is saved too, without ending the stretch`() =
+        runTest {
+            recorder.started(a)
+            recorder.playingChanged(true, 0, 1_800_000)
+            now += 20_000
+            recorder.seeked(positionMs = 600_000, durationMs = 1_800_000)
+            now += 20_000
+            recorder.playingChanged(false, 620_000, 1_800_000)
+            assertEquals(listOf(600L, 620L), sink.progress.map { it.positionSec })
+            assertEquals(40L, sink.stretches.single().listenedSec)
+        }
+
+    @Test
+    fun `a seek after the end leaves the episode played`() =
+        runTest {
+            recorder.started(a)
+            recorder.playingChanged(true, 1_790_000, 1_800_000)
+            recorder.ended(1_800_000)
+            recorder.seeked(positionMs = 0, durationMs = 1_800_000)
+            assertEquals(listOf(Progress(a, 0, 1800, played = true)), sink.progress)
+        }
+
+    @Test
     fun `nothing is written without a current episode, or while paused`() =
         runTest {
             recorder.tick(10_000, null)

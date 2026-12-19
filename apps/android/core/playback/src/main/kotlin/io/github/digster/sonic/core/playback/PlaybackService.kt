@@ -9,6 +9,7 @@ import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
+import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
@@ -87,6 +88,7 @@ class PlaybackService : MediaSessionService() {
                 .setWakeMode(C.WAKE_MODE_NETWORK)
                 .build()
         player.addListener(PlayerEvents())
+        player.addListener(MissingFileRecovery(player, scope) { resolve(it)?.first })
         session =
             MediaSession
                 .Builder(this, SkippingPlayer(player) { skips })
@@ -305,10 +307,18 @@ class PlaybackService : MediaSessionService() {
             newPosition: Player.PositionInfo,
             reason: Int,
         ) {
+            if (reason != Player.DISCONTINUITY_REASON_SEEK) return
+            // Saved at once: a jump made while paused is otherwise lost when Sonic is closed.
+            val duration = player.durationOrNull()
+            scope.launch { recorder.seeked(newPosition.positionMs, duration) }
             // A seek while "end of chapter" is set moves the stop to the chapter it lands in.
-            if (reason == Player.DISCONTINUITY_REASON_SEEK && SleepTimer.setting.value == SleepSetting.EndOfChapter) {
-                scope.launch { updateChapterStop() }
-            }
+            if (SleepTimer.setting.value == SleepSetting.EndOfChapter) scope.launch { updateChapterStop() }
+        }
+
+        override fun onPlayerError(error: PlaybackException) {
+            // Shown nowhere yet; at least the log says what failed (MissingFileRecovery may retry).
+            val episode = player.currentMediaItem?.mediaId
+            log.w(error, "playback of %s failed: %s", episode, error.errorCodeName)
         }
 
         override fun onIsPlayingChanged(isPlaying: Boolean) {

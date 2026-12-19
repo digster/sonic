@@ -25,8 +25,8 @@ interface ListeningSink {
  * Turns what the player does into listening state (plan: "Listening history
  * recorded from the first build").
  *
- * - The position is saved every tick while playing, on pause, and before the
- *   episode is replaced, so the other device can resume within seconds.
+ * - The position is saved every tick while playing, on pause, on a seek, and
+ *   before the episode is replaced, so the other device can resume within seconds.
  * - An episode that plays to its end is marked played, its position reset.
  * - Each stretch from play to pause (or end, or replacement) becomes one
  *   history entry of the real time listened, if it lasted [minimumStretchSec].
@@ -78,6 +78,20 @@ class PlaybackRecorder(
     ) = mutex.withLock {
         val ref = current ?: return@withLock
         if (stretchStartedAt != null) save(ref, positionMs, durationMs, played = false)
+    }
+
+    /**
+     * The listener jumped: a skip, the scrubber, a chapter. Saved at once,
+     * because while paused no tick or pause follows, and a jump made just
+     * before leaving would otherwise be lost (found on the phone's first run).
+     * An episode that ended stays played until it plays again.
+     */
+    suspend fun seeked(
+        positionMs: Long,
+        durationMs: Long?,
+    ) = mutex.withLock {
+        val ref = current ?: return@withLock
+        if (!endedCurrent) save(ref, positionMs, durationMs, played = false)
     }
 
     /** The current episode played to its end. Safe to call twice. */
