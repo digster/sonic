@@ -101,7 +101,7 @@ Compose BOM 2026.12.00, versions in `gradle/libs.versions.toml`.
 
 | Module | Kind | Role |
 | --- | --- | --- |
-| `:app` | application | `SonicApplication` (logging, `AppContainer`, starts the downloads' upkeep), `MainActivity` (single activity), `ui/SonicApp` (Navigation 3 shell: Home, Library and Downloads tabs; Show, Player, Up Next, Playlist and Settings pages; the episode actions sheet), `ui/home`, `ui/library` (Shows and Playlists tabs), `ui/show`, `ui/player`, `ui/upnext`, `ui/playlist`, `ui/downloads`, `ui/settings`, `ui/episode` (actions sheet), `ui/components` (episode rows, the shared reorderable list, artwork, `SonicIcons`), `ui/theme`; `download/` (`DownloadWorker`, `Downloads`), `settings/` (DataStore) |
+| `:app` | application | `SonicApplication` (logging, `AppContainer`, starts the downloads' upkeep and the refresh schedule), `MainActivity` (single activity; opens a show from a notification; refreshes when stale), `ui/SonicApp` (Navigation 3 shell: Home, Library and Downloads tabs; Show, Episode, Player, Up Next, Playlist and Settings pages; the episode actions sheet), `refresh/` (`Refresher`, `RefreshWorker`, `RefreshScheduler`, `NewEpisodeNotifier`), `battery/` (`BackgroundAccess`), `ui/home`, `ui/library` (Shows and Playlists tabs), `ui/show`, `ui/player`, `ui/upnext`, `ui/playlist`, `ui/downloads`, `ui/settings`, `ui/episode` (actions sheet), `ui/components` (episode rows, the shared reorderable list, artwork, `SonicIcons`), `ui/theme`; `download/` (`DownloadWorker`, `Downloads`), `settings/` (DataStore) |
 | `:core:playback` | Android library | `PlaybackService` (Media3 `MediaSessionService` + ExoPlayer), `PlaybackRecorder`, `PlayerConnection` (the app's `MediaController`), `SleepTimer` |
 | `:core:data` | Android library | Room database (`db/`), `FeedFetcher` (OkHttp), `LibraryRepository` (follow, unfollow, refresh, OPML import), `ListeningRepository` (progress, history, playable episodes), `QueueRepository` (Up Next), `PlaylistRepository` (playlists and playlist-file import), `download/` (`DownloadRepository`, `EpisodeDownloader`, `AutoDownload`), `opml/` |
 | `:core:feed` | Android library | `FeedReader`: the Kotlin port of the reference feed reader, on Android's XML pull parser |
@@ -115,7 +115,9 @@ small view models (`ui/*`), so every change shows up without reloading.
 Screens are stateless composables fed by those view models, which is what the
 Robolectric tests render. Wiring is by hand in `AppContainer` (no DI framework).
 
-Playback flow: a tap calls `PlayerConnection.play(EpisodeRef)`, which sends a
+Playback flow: a row's play button, or Play on the episode page, calls
+`PlayerConnection.play(EpisodeRef, startAtMs?)` (a tap on the row itself
+opens the episode page; Up Next and playlists keep tap to play), which sends a
 media item holding only the encoded id (`MediaIds`: the 36-character show id,
 `/`, the episode key). `PlaybackService`'s session callback resolves it through
 `ListeningRepository.playable`: audio URL, metadata for the notification,
@@ -181,6 +183,28 @@ more, tap opens the show through `MainActivity.EXTRA_PODCAST_ID`). A show's
 override the Settings defaults. The notification permission is asked once,
 when the first show is followed (`AskForNotificationsOnce`); after that the
 Settings switch asks again or opens the system page.
+
+Battery step (`battery/BackgroundAccess`): Android's battery optimisation
+exemption is asked with `ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` (the
+permission is declared with `tools:ignore="BatteryLife"`: Sonic is installed
+by hand, outside Play's policy) and read back with
+`PowerManager.isIgnoringBatteryOptimizations`. Samsung's sleeping apps cannot
+be read or changed by an app; Sonic opens the "Never sleeping apps" list with
+Samsung's documented deep link (`com.samsung.android.sm.ACTION_OPEN_CHECKABLE_LISTACTIVITY`,
+package `com.samsung.android.lool`, `activity_type` 2, declared under
+`<queries>`), and counts opening it as done. Home's card asks for both in
+turn (`rememberBackgroundStep`); Settings has both rows.
+
+Episode page (`ui/episode/EpisodeScreen`, `EpisodeViewModel`): combines the
+library's episode and show, progress, saved state, download, and
+`ListeningRepository.playable` (whether audio is known, and the cached details
+of an episode outside the library). `ShowNotes.format` turns the feed's notes
+into an `AnnotatedString`: `fromHtml` (plain text keeps its line breaks), then
+only http, https and mailto links are kept, bare addresses are linked, and
+timestamps (h:mm:ss or m:ss, not clock times like "10:30 am", not past the
+end) become `LinkAnnotation.Clickable`s that play from that second. Saved
+episodes (`SavedRepository`, `saved` table) stamp `savedAt` and `changedAt`,
+cache the episode's details, and leave a removal marker on unsave.
 
 Rules worth knowing before changing `:core:data`:
 

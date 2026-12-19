@@ -38,9 +38,10 @@ Phase 1 (the Android app) has started:
 | Up Next: play next or last, reorder, continuous play | Done |
 | Manual playlists, with playlist-file import (the Spotify import's included) | Done |
 | Downloads: by hand or automatic, Wi-Fi only, removed once played; Downloads tab; Settings | Done |
-| Episode screen, chapters, configurable skips | Not started |
+| Episode screen with show notes (links, tappable timestamps); saved episodes | Done |
+| Chapters, configurable skips | Not started |
 | Background refresh with an interval setting, refresh on opening, new-episode notifications | Done |
-| Samsung battery step | Not started |
+| Battery step: Keep Sonic awake, and Samsung's Never sleeping apps | Done |
 | Drive sync | Not started (needs the Google Cloud setup) |
 
 ## Documents
@@ -144,14 +145,27 @@ listening state, Up Next, playlists and downloads),
 
 `./gradlew spotlessApply` fixes formatting.
 
-Sonic checks every show for new episodes in the background (every 3 hours
-by default), when it is opened (if the last check is over 30 minutes old),
-and when you pull down on Home or Library. Settings (Home, gear icon) sets
-the interval, or turns background checks off, and shows when the last
-check ran. New episodes from background checks are notified, one
+Sonic checks every show for new episodes in the background (every 5 hours
+by default; from every 15 minutes to once a day, or never), when it is
+opened (if the last check is over 30 minutes old), and when you pull down on
+Home or Library. Settings (Home, gear icon) sets the interval, shows when
+the last check ran, and has Check now. New episodes from background checks are notified, one
 notification per show; Sonic asks for the notification permission when you
 follow your first show. An episode counts as new only if it was published
 in the last week.
+
+Android and Samsung both hold back background work to save battery. Once a
+show is followed, Home shows a card that asks for both: "Allow" opens
+Android's dialog to exempt Sonic from battery optimisation, then, on a
+Samsung phone, "Open the list" opens Samsung's Never sleeping apps list,
+where you add Sonic with +. (An app cannot add itself there.) The same two
+are in Settings: "Keep Sonic awake" and "Never sleeping apps (Samsung)".
+
+Tapping an episode anywhere opens its page: Play or Resume, Save, Download,
+Play next, and the show notes, whose links open in the browser and whose
+timestamps (such as 12:34) play the episode from that moment. The round
+button on each row plays it straight away. Saved episodes are in Library,
+under Saved.
 
 Downloaded episodes are kept in the app's own folder,
 `Android/data/io.github.digster.sonic/files/Podcasts`: no storage permission

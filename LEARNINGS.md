@@ -118,6 +118,17 @@ Things that cost time once. Read before working in the area.
   `shadowOf(notificationManager).allNotifications`; grant
   `POST_NOTIFICATIONS` with `shadowOf(app).grantPermissions(...)` first, or
   nothing is posted.
+- `runBlocking` on the test thread deadlocks a `viewModelScope` flow under
+  Robolectric (both want the main thread). Set `Dispatchers.setMain(UnconfinedTestDispatcher())`
+  for the test, or render the view model through Compose.
+- material3 1.5 deprecates `rememberModalBottomSheetState(skipPartiallyExpanded = true)`;
+  use `rememberBottomSheetState(SheetValue.Hidden, setOf(SheetValue.Hidden, SheetValue.Expanded))`.
+  Make sheet content scroll: a short screen cannot fit seven actions.
+- Lint wants a composable's `modifier` as its first optional parameter; add new
+  optional parameters after it.
+- Robolectric 4.18 deprecates `addResolveInfoForIntent`; register a stand-in
+  activity with `addActivityIfNotPresent` and `addIntentFilterForActivity`.
+- Lint's `UseKtx` flags `Uri.parse`; use `String.toUri()` from core-ktx.
 - To test a download cut off midway, MockWebServer 5 has
   `onResponseBody(SocketEffect.ShutdownConnection)`: it sends part of the body
   and drops the connection.
