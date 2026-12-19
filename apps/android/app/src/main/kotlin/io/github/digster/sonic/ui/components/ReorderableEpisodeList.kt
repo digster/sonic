@@ -167,7 +167,7 @@ fun ReorderableEpisodeList(
                                             onDragStopped = { onReorder(items.map { it.ref }) },
                                         ),
                                 ) {
-                                    Icon(PlayerIcons.DragHandle, contentDescription = stringResource(R.string.reorder))
+                                    Icon(SonicIcons.DragHandle, contentDescription = stringResource(R.string.reorder))
                                 }
                             },
                         )

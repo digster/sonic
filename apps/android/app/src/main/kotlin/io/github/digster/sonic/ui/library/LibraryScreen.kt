@@ -62,7 +62,7 @@ import io.github.digster.sonic.R
 import io.github.digster.sonic.core.data.db.PlaylistSummary
 import io.github.digster.sonic.core.data.db.PodcastEntity
 import io.github.digster.sonic.ui.components.Artwork
-import io.github.digster.sonic.ui.components.PlayerIcons
+import io.github.digster.sonic.ui.components.SonicIcons
 import io.github.digster.sonic.ui.playlist.PlaylistNameDialog
 import io.github.digster.sonic.ui.playlist.sourceLabel
 
@@ -234,7 +234,7 @@ private fun PlaylistList(
                             contentAlignment = Alignment.Center,
                         ) {
                             Icon(
-                                PlayerIcons.QueueMusic,
+                                SonicIcons.QueueMusic,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onSecondaryContainer,
                             )

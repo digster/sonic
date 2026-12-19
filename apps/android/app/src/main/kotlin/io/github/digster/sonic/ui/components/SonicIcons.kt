@@ -7,10 +7,10 @@ import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.unit.dp
 
 /**
- * The few player icons the core Material icon set lacks, drawn from the Material
+ * The few icons the core Material icon set lacks, drawn from the Material
  * icon outlines (Apache 2.0). Defining a handful is lighter than the extended set.
  */
-object PlayerIcons {
+object SonicIcons {
     private fun icon(
         name: String,
         path: String,
@@ -24,6 +24,9 @@ object PlayerIcons {
                 viewportHeight = 24f,
             ).addPath(pathData = PathParser().parsePathString(path).toNodes(), fill = SolidColor(Color.Black))
             .build()
+
+    /** An arrow into a tray: Downloads. */
+    val Download: ImageVector by lazy { icon("Download", "M19,9h-4V3H9v6H5l7,7 7,-7zM5,18v2h14v-2H5z") }
 
     /** Two bars: the handle a row is dragged by. */
     val DragHandle: ImageVector by lazy { icon("DragHandle", "M20,9H4v2h16V9zM4,15h16v-2H4v2z") }

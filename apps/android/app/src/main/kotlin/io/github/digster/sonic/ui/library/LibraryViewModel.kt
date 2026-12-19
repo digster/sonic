@@ -6,6 +6,7 @@ import io.github.digster.sonic.core.data.ImportResult
 import io.github.digster.sonic.core.data.LibraryRepository
 import io.github.digster.sonic.core.data.PlaylistImportResult
 import io.github.digster.sonic.core.data.PlaylistRepository
+import io.github.digster.sonic.core.data.RefreshResult
 import io.github.digster.sonic.core.data.SubscribeResult
 import io.github.digster.sonic.core.data.db.PlaylistSummary
 import io.github.digster.sonic.core.data.db.PodcastEntity
@@ -45,6 +46,8 @@ data class AddShowState(
 class LibraryViewModel(
     private val library: LibraryRepository,
     private val playlistRepository: PlaylistRepository,
+    /** What follows a refresh: automatic downloads of what it found. */
+    private val onRefreshed: suspend (List<RefreshResult>) -> Unit = {},
 ) : ViewModel() {
     /** Null until the database has answered, so the screen does not flash "empty". */
     val podcasts: StateFlow<List<PodcastEntity>?> =
@@ -118,6 +121,7 @@ class LibraryViewModel(
             try {
                 val results = library.refreshAll()
                 LogCategory.FEED.log.i("manual refresh: %d new episodes", results.sumOf { it.newEpisodes })
+                onRefreshed(results)
             } finally {
                 _refreshing.value = false
             }

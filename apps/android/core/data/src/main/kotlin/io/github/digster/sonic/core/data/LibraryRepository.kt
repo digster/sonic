@@ -43,10 +43,13 @@ sealed interface SubscribeResult {
 
 data class RefreshResult(
     val podcastId: String,
-    val newEpisodes: Int,
+    /** Episodes this refresh saw for the first time, newest first (what automatic downloads pick from). */
+    val newGuids: List<String> = emptyList(),
     /** Null when the refresh worked; otherwise why not. The library is never emptied by a failure. */
     val error: String? = null,
-)
+) {
+    val newEpisodes: Int get() = newGuids.size
+}
 
 data class ImportResult(
     val subscribed: Int,
@@ -139,7 +142,7 @@ class LibraryRepository(
 
     /** Re-reads one show's feed. Failures are recorded on the show; nothing is removed. */
     suspend fun refresh(podcastId: String): RefreshResult {
-        val podcast = db.podcasts().get(podcastId) ?: return RefreshResult(podcastId, 0, "not followed")
+        val podcast = db.podcasts().get(podcastId) ?: return RefreshResult(podcastId, error = "not followed")
         val now = clock.nowMillis()
         val result =
             try {
@@ -149,7 +152,7 @@ class LibraryRepository(
             }
         if (result !is FetchResult.Fetched) {
             db.podcasts().upsert(podcast.copy(lastRefreshAt = now, refreshError = null))
-            return RefreshResult(podcastId, 0)
+            return RefreshResult(podcastId)
         }
         val feed =
             try {
@@ -160,7 +163,7 @@ class LibraryRepository(
         // A permanent redirect, or the feed's own itunes:new-feed-url, moves the show.
         val movedTo = (if (result.movedPermanently) result.finalUrl else null) ?: feed.newFeedUrl
         val newUrl = movedTo?.takeIf { it != podcast.feedUrl }
-        var added = 0
+        var added = emptyList<String>()
         db.withTransaction {
             val updated =
                 feed.toPodcast(podcastId, newUrl ?: podcast.feedUrl, podcast.subscribedAt, podcast.changedAt).copy(
@@ -184,7 +187,7 @@ class LibraryRepository(
             added = storeEpisodes(podcastId, feed, now)
         }
         if (newUrl != null) log.i("%s moved to %s", podcast.feedUrl, newUrl)
-        log.d("refreshed %s: %d new", podcastId, added)
+        log.d("refreshed %s: %d new", podcastId, added.size)
         return RefreshResult(podcastId, added)
     }
 
@@ -212,19 +215,19 @@ class LibraryRepository(
     ): RefreshResult {
         log.w("refresh of %s failed: %s", podcast.feedUrl, reason)
         db.podcasts().upsert(podcast.copy(lastRefreshAt = now, refreshError = reason))
-        return RefreshResult(podcast.id, 0, reason)
+        return RefreshResult(podcast.id, error = reason)
     }
 
     /**
      * Stores the feed's episodes: new ones get [now] as their first-seen time,
      * known ones keep theirs, and ones no longer in the feed stay but are marked.
-     * Returns how many are new.
+     * Returns the keys of the new ones, newest first (undated ones last, in feed order).
      */
     private suspend fun storeEpisodes(
         podcastId: String,
         feed: Feed,
         now: Long,
-    ): Int {
+    ): List<String> {
         val firstSeen = db.episodes().firstSeen(podcastId).associate { it.guid to it.firstSeenAt }
         db.episodes().markAllOutOfFeed(podcastId)
         db.episodes().upsert(
@@ -251,7 +254,10 @@ class LibraryRepository(
                 )
             },
         )
-        return feed.items.count { it.key !in firstSeen }
+        return feed.items
+            .filter { it.key !in firstSeen }
+            .sortedByDescending { it.publishedAt }
+            .map { it.key }
     }
 
     companion object {

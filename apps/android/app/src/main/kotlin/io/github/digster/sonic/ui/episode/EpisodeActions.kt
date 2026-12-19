@@ -14,6 +14,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.digster.sonic.R
+import io.github.digster.sonic.core.data.db.DownloadEntity
+import io.github.digster.sonic.core.data.db.DownloadState
 import io.github.digster.sonic.core.model.EpisodeRef
 
 /** The episode an actions sheet is open for. */
@@ -38,6 +40,11 @@ interface EpisodeActionHandler {
 
     /** Asks which playlist the episode goes into. */
     fun addToPlaylist(target: EpisodeTarget)
+
+    fun download(ref: EpisodeRef)
+
+    /** Cancels a download on its way, or deletes a finished one. */
+    fun removeDownload(ref: EpisodeRef)
 }
 
 /**
@@ -50,6 +57,8 @@ fun EpisodeActionsSheet(
     target: EpisodeTarget,
     handler: EpisodeActionHandler,
     onDismiss: () -> Unit,
+    /** The episode's download, if it has one: decides between Download, Cancel and Remove. */
+    download: DownloadEntity? = null,
 ) {
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(Modifier.padding(bottom = 24.dp)) {
@@ -74,6 +83,22 @@ fun EpisodeActionsSheet(
             }
             Action(stringResource(R.string.add_to_playlist)) {
                 handler.addToPlaylist(target)
+                onDismiss()
+            }
+            val downloadLabel =
+                when (download?.state) {
+                    null, DownloadState.FAILED -> R.string.download
+                    DownloadState.QUEUED, DownloadState.DOWNLOADING -> R.string.cancel_download
+                    DownloadState.DONE -> R.string.remove_download
+                }
+            Action(stringResource(downloadLabel)) {
+                if (downloadLabel ==
+                    R.string.download
+                ) {
+                    handler.download(target.ref)
+                } else {
+                    handler.removeDownload(target.ref)
+                }
                 onDismiss()
             }
             Action(stringResource(if (target.played) R.string.mark_unplayed else R.string.mark_played)) {

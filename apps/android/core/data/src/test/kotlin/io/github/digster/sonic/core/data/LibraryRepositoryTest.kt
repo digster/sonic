@@ -117,7 +117,7 @@ class LibraryRepositoryTest {
             now += 60_000
             server.enqueue(ok(feed("b", "c"), etag = "\"v2\""))
             val result = repo.refresh(id)
-            assertEquals(RefreshResult(id, newEpisodes = 1), result)
+            assertEquals(RefreshResult(id, newGuids = listOf("c")), result)
             server.takeRequest() // the subscribe
             assertEquals("\"v1\"", server.takeRequest().headers["If-None-Match"])
             val episodes = repo.observeEpisodes(id).first().associateBy { it.guid }
@@ -133,7 +133,7 @@ class LibraryRepositoryTest {
             server.enqueue(ok(feed("a"), etag = "\"v1\""))
             val id = (repo.subscribe(server.url("/feed.xml").toString()) as SubscribeResult.Subscribed).podcastId
             server.enqueue(MockResponse.Builder().code(304).build())
-            assertEquals(RefreshResult(id, 0), repo.refresh(id))
+            assertEquals(RefreshResult(id), repo.refresh(id))
             server.enqueue(ok("<rss><channel><title>cut off"))
             assertEquals("not-xml", repo.refresh(id).error)
             assertEquals("not-xml", db.podcasts().get(id)!!.refreshError)

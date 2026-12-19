@@ -25,6 +25,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -69,7 +71,8 @@ sealed interface EpisodeState {
  *
  * [onMore] adds a "more" button (and the same on a long press) that opens the
  * episode's actions; [trailing] adds something after the marker, such as Up
- * Next's drag handle.
+ * Next's drag handle. [note] is a line of its own under the details, such as
+ * where a download stands, in [noteColor] (the error colour for a failure).
  */
 @Composable
 fun EpisodeListItem(
@@ -82,6 +85,8 @@ fun EpisodeListItem(
     modifier: Modifier = Modifier,
     onMore: (() -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
+    note: String? = null,
+    noteColor: Color = Color.Unspecified,
 ) {
     Row(
         modifier =
@@ -114,6 +119,15 @@ fun EpisodeListItem(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
+                )
+            }
+            if (note != null) {
+                Text(
+                    note,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = noteColor.takeOrElse { MaterialTheme.colorScheme.onSurfaceVariant },
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
             if (state is EpisodeState.InProgress) {

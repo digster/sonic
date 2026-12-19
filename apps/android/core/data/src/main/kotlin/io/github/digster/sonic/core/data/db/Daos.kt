@@ -313,3 +313,86 @@ interface QueueDao {
     @Insert
     suspend fun insert(entries: List<QueueEntity>)
 }
+
+/** A download with what a list shows of it. */
+data class DownloadRow(
+    val podcastId: String,
+    val guid: String,
+    val state: DownloadState,
+    val bytesDone: Long,
+    val bytesTotal: Long?,
+    val error: String?,
+    val title: String?,
+    val podcastTitle: String?,
+    val imageUrl: String?,
+    val durationSec: Long?,
+    val positionSec: Long?,
+    val played: Boolean?,
+)
+
+@Dao
+interface DownloadDao {
+    @Query("SELECT * FROM downloads WHERE podcastId = :podcastId AND episodeGuid = :guid")
+    suspend fun get(
+        podcastId: String,
+        guid: String,
+    ): DownloadEntity?
+
+    @Query("SELECT * FROM downloads WHERE podcastId = :podcastId AND episodeGuid = :guid")
+    fun observe(
+        podcastId: String,
+        guid: String,
+    ): Flow<DownloadEntity?>
+
+    @Upsert
+    suspend fun upsert(download: DownloadEntity)
+
+    @Query("DELETE FROM downloads WHERE podcastId = :podcastId AND episodeGuid = :guid")
+    suspend fun delete(
+        podcastId: String,
+        guid: String,
+    )
+
+    @Query("SELECT * FROM downloads WHERE state IN ('QUEUED', 'DOWNLOADING')")
+    suspend fun unfinished(): List<DownloadEntity>
+
+    @Query("SELECT * FROM downloads WHERE state = 'DONE'")
+    suspend fun done(): List<DownloadEntity>
+
+    /**
+     * Finished downloads of episodes played since they finished: what "remove after
+     * playing" removes. One downloaded after it was played (to hear it again) stays.
+     */
+    @Query(
+        """
+        SELECT d.* FROM downloads d
+        JOIN progress g ON g.podcastId = d.podcastId AND g.episodeGuid = d.episodeGuid
+        WHERE d.state = 'DONE' AND g.played = 1 AND g.changedAt >= d.finishedAt
+        """,
+    )
+    fun observePlayedDone(): Flow<List<DownloadEntity>>
+
+    @Query("SELECT COALESCE(SUM(bytesDone), 0) FROM downloads WHERE state = 'DONE'")
+    fun observeBytesOnDisk(): Flow<Long>
+
+    /** Newest request first; episodes from shows not followed fall back to a playlist's cached details. */
+    @Query(
+        """
+        SELECT d.podcastId, d.episodeGuid AS guid, d.state, d.bytesDone, d.bytesTotal, d.error,
+               COALESCE(e.title, (SELECT i.title FROM playlist_items i
+                   WHERE i.podcastId = d.podcastId AND i.episodeGuid = d.episodeGuid LIMIT 1)) AS title,
+               COALESCE(p.title, (SELECT i.podcastTitle FROM playlist_items i
+                   WHERE i.podcastId = d.podcastId AND i.episodeGuid = d.episodeGuid LIMIT 1)) AS podcastTitle,
+               COALESCE(e.imageUrl, p.imageUrl) AS imageUrl,
+               COALESCE(e.durationSec, (SELECT i.durationSec FROM playlist_items i
+                   WHERE i.podcastId = d.podcastId AND i.episodeGuid = d.episodeGuid LIMIT 1)) AS durationSec,
+               g.positionSec AS positionSec, g.played AS played
+        FROM downloads d
+        LEFT JOIN episodes e ON e.podcastId = d.podcastId AND e.guid = d.episodeGuid
+        LEFT JOIN podcasts p ON p.id = d.podcastId
+        LEFT JOIN progress g ON g.podcastId = d.podcastId AND g.episodeGuid = d.episodeGuid
+        ORDER BY d.requestedAt DESC
+        """,
+    )
+    fun observeRows(): Flow<List<DownloadRow>>
+}

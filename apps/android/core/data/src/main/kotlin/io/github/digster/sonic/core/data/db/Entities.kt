@@ -167,3 +167,37 @@ data class QueueEntity(
     val podcastId: String,
     val episodeGuid: String,
 )
+
+/** Where a download stands. */
+enum class DownloadState {
+    /** Waiting to start: for its turn, or for the network it is allowed to use. */
+    QUEUED,
+    DOWNLOADING,
+    DONE,
+
+    /** Gave up after retrying; [DownloadEntity.error] says why. Downloading again starts over. */
+    FAILED,
+}
+
+/**
+ * An episode's audio on this device, or on its way. Local only: each device
+ * chooses what to keep offline. The file lives in the app's own storage under
+ * [fileName], so the record survives the folder moving (to an SD card, say).
+ */
+@Entity(tableName = "downloads", primaryKeys = ["podcastId", "episodeGuid"], indices = [Index("requestedAt")])
+data class DownloadEntity(
+    val podcastId: String,
+    val episodeGuid: String,
+    /** The audio address it was fetched from. */
+    val url: String,
+    val fileName: String,
+    val state: DownloadState,
+    val bytesDone: Long = 0,
+    /** Null until the server says how big the file is. */
+    val bytesTotal: Long? = null,
+    val requestedAt: Long,
+    val finishedAt: Long? = null,
+    /** True when automatic downloads fetched it rather than a tap. */
+    val automatic: Boolean = false,
+    val error: String? = null,
+)

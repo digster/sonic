@@ -111,6 +111,8 @@ dependencies {
     implementation(libs.coil.network.okhttp)
     implementation(libs.compose.material.icons.core)
     implementation(libs.reorderable)
+    implementation(libs.work.runtime)
+    implementation(libs.datastore.preferences)
     debugImplementation(libs.compose.ui.tooling)
 
     testImplementation(libs.junit)
@@ -118,5 +120,9 @@ dependencies {
     testImplementation(platform(libs.compose.bom))
     testImplementation(libs.compose.ui.test.junit4)
     testImplementation(libs.coroutines.test)
+    testImplementation(libs.work.testing)
+    // The tests build a database through :core:data, whose Room classes are internal to it.
+    testImplementation(libs.room.runtime)
+    testImplementation(libs.okhttp.mockwebserver)
     debugImplementation(libs.compose.ui.test.manifest)
 }

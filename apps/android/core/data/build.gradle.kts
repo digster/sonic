@@ -22,6 +22,11 @@ android {
     testOptions {
         unitTests.isIncludeAndroidResources = true
     }
+    // The exported schemas, for MigrationTestHelper.
+    sourceSets
+        .getByName("test")
+        .assets.directories
+        .add("$projectDir/schemas")
 }
 
 kotlin {
@@ -52,4 +57,5 @@ dependencies {
     testImplementation(libs.robolectric)
     testImplementation(libs.coroutines.test)
     testImplementation(libs.okhttp.mockwebserver)
+    testImplementation(libs.room.testing)
 }

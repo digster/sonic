@@ -180,6 +180,14 @@ class UpNextScreenTest {
                 override fun addToPlaylist(target: EpisodeTarget) {
                     calls += "playlist ${target.ref.guid}"
                 }
+
+                override fun download(ref: EpisodeRef) {
+                    calls += "download ${ref.guid}"
+                }
+
+                override fun removeDownload(ref: EpisodeRef) {
+                    calls += "remove download ${ref.guid}"
+                }
             }
         var target by mutableStateOf<EpisodeTarget?>(EpisodeTarget(EpisodeRef(podcast.id, "a"), "Episode A", false))
         compose.setContent {

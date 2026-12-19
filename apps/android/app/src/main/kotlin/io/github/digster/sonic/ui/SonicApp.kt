@@ -37,15 +37,19 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import io.github.digster.sonic.AppContainer
+import io.github.digster.sonic.BuildConfig
 import io.github.digster.sonic.R
 import io.github.digster.sonic.SonicApplication
 import io.github.digster.sonic.core.data.PlaylistImportResult
+import io.github.digster.sonic.core.data.download.AutoDownload
 import io.github.digster.sonic.core.model.EpisodeRef
 import io.github.digster.sonic.core.playback.PlayerConnection
 import io.github.digster.sonic.core.playback.SleepSetting
 import io.github.digster.sonic.core.playback.SleepTimer
 import io.github.digster.sonic.logging.LogCategory
 import io.github.digster.sonic.ui.components.EpisodeState
+import io.github.digster.sonic.ui.components.SonicIcons
+import io.github.digster.sonic.ui.downloads.DownloadsScreen
 import io.github.digster.sonic.ui.episode.EpisodeActionHandler
 import io.github.digster.sonic.ui.episode.EpisodeActionsSheet
 import io.github.digster.sonic.ui.episode.EpisodeTarget
@@ -61,6 +65,8 @@ import io.github.digster.sonic.ui.playlist.AddToPlaylistDialog
 import io.github.digster.sonic.ui.playlist.PlaylistActions
 import io.github.digster.sonic.ui.playlist.PlaylistNameDialog
 import io.github.digster.sonic.ui.playlist.PlaylistScreen
+import io.github.digster.sonic.ui.settings.SettingsActions
+import io.github.digster.sonic.ui.settings.SettingsScreen
 import io.github.digster.sonic.ui.show.ShowScreen
 import io.github.digster.sonic.ui.show.ShowViewModel
 import io.github.digster.sonic.ui.upnext.UpNextScreen
@@ -83,6 +89,12 @@ data object PlayerKey : NavKey
 data object UpNextKey : NavKey
 
 @Serializable
+data object DownloadsKey : NavKey
+
+@Serializable
+data object SettingsKey : NavKey
+
+@Serializable
 data class PlaylistKey(
     val playlistId: String,
 ) : NavKey
@@ -102,6 +114,7 @@ private val tabs =
     listOf(
         Tab(HomeKey, R.string.nav_home, Icons.Filled.Home),
         Tab(LibraryKey, R.string.nav_library, Icons.AutoMirrored.Filled.List),
+        Tab(DownloadsKey, R.string.nav_downloads, SonicIcons.Download),
     )
 
 /** The app shell: tabs along the bottom (one thumb on the phone), screens above. */
@@ -174,7 +187,15 @@ fun SonicApp(container: AppContainer = (LocalContext.current.applicationContext 
                 ),
             entryProvider =
                 entryProvider {
-                    entry<HomeKey> { HomeRoute(container, onEpisodeMore = { sheetFor = it }) }
+                    entry<HomeKey> {
+                        HomeRoute(
+                            container,
+                            onEpisodeMore = { sheetFor = it },
+                            onOpenSettings = { backStack.add(SettingsKey) },
+                        )
+                    }
+                    entry<DownloadsKey> { DownloadsRoute(container, onEpisodeMore = { sheetFor = it }) }
+                    entry<SettingsKey> { SettingsRoute(container, onBack = { backStack.removeLastOrNull() }) }
                     entry<PlayerKey> {
                         PlayerScreen(
                             playerState,
@@ -207,7 +228,9 @@ fun SonicApp(container: AppContainer = (LocalContext.current.applicationContext 
         )
     }
     sheetFor?.let { target ->
-        EpisodeActionsSheet(target, episodeActions, onDismiss = { sheetFor = null })
+        val download by remember(target.ref) { container.downloadRepository.observe(target.ref) }
+            .collectAsStateWithLifecycle(initialValue = null)
+        EpisodeActionsSheet(target, episodeActions, onDismiss = { sheetFor = null }, download = download)
     }
     pickPlaylistFor?.let { target ->
         val playlists by remember(container) { container.playlists.observeAll() }
@@ -282,9 +305,56 @@ private fun PlaylistRoute(
 }
 
 @Composable
+private fun DownloadsRoute(
+    container: AppContainer,
+    onEpisodeMore: (EpisodeTarget) -> Unit,
+) {
+    val rows by remember(container) { container.downloadRepository.observeRows() }
+        .collectAsStateWithLifecycle(initialValue = null)
+    val bytes by remember(container) { container.downloadRepository.observeBytesOnDisk() }
+        .collectAsStateWithLifecycle(initialValue = 0L)
+    val settings by remember(container) { container.settings.settings }.collectAsStateWithLifecycle(initialValue = null)
+    DownloadsScreen(
+        rows = rows,
+        bytesOnDisk = bytes,
+        wifiOnly = settings?.wifiOnly ?: true,
+        onPlay = { container.player.play(EpisodeRef(it.podcastId, it.guid)) },
+        onMore = { row ->
+            onEpisodeMore(EpisodeTarget(EpisodeRef(row.podcastId, row.guid), row.title ?: row.guid, row.played == true))
+        },
+    )
+}
+
+@Composable
+private fun SettingsRoute(
+    container: AppContainer,
+    onBack: () -> Unit,
+) {
+    val settings by remember(container) { container.settings.settings }.collectAsStateWithLifecycle(initialValue = null)
+    val actions =
+        remember(container) {
+            object : SettingsActions {
+                override fun setWifiOnly(value: Boolean) {
+                    container.scope.launch { container.settings.setWifiOnly(value) }
+                }
+
+                override fun setAutoDownload(value: AutoDownload) {
+                    container.scope.launch { container.settings.setAutoDownload(value) }
+                }
+
+                override fun setRemoveAfterPlaying(value: Boolean) {
+                    container.scope.launch { container.settings.setRemoveAfterPlaying(value) }
+                }
+            }
+        }
+    SettingsScreen(settings, BuildConfig.VERSION_NAME, actions, onBack = onBack)
+}
+
+@Composable
 private fun HomeRoute(
     container: AppContainer,
     onEpisodeMore: (EpisodeTarget) -> Unit,
+    onOpenSettings: () -> Unit,
 ) {
     val viewModel = viewModel { HomeViewModel(container.library) }
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -294,6 +364,7 @@ private fun HomeRoute(
         onEpisodeMore = { row ->
             onEpisodeMore(EpisodeTarget(EpisodeRef(row.podcastId, row.guid), row.title ?: row.guid, row.played == true))
         },
+        onOpenSettings = onOpenSettings,
     )
 }
 
@@ -346,6 +417,19 @@ private class AppEpisodeActions(
 
     override fun addToPlaylist(target: EpisodeTarget) = openPlaylistPicker(target)
 
+    override fun download(ref: EpisodeRef) {
+        container.scope.launch {
+            notify(
+                if (container.downloads.download(ref)) R.string.download_added else R.string.download_unavailable,
+                emptyList(),
+            )
+        }
+    }
+
+    override fun removeDownload(ref: EpisodeRef) {
+        container.scope.launch { container.downloads.remove(ref) }
+    }
+
     fun addTo(
         playlistId: String,
         name: String,
@@ -395,7 +479,14 @@ private fun LibraryRoute(
     onOpenShow: (String) -> Unit,
     onOpenPlaylist: (String) -> Unit,
 ) {
-    val viewModel = viewModel { LibraryViewModel(container.library, container.playlists) }
+    val viewModel =
+        viewModel {
+            LibraryViewModel(
+                container.library,
+                container.playlists,
+                onRefreshed = container.downloads::afterRefresh,
+            )
+        }
     val playlists by viewModel.playlists.collectAsStateWithLifecycle()
     val podcasts by viewModel.podcasts.collectAsStateWithLifecycle()
     val refreshing by viewModel.refreshing.collectAsStateWithLifecycle()

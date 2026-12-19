@@ -53,7 +53,7 @@ import io.github.digster.sonic.R
 import io.github.digster.sonic.core.playback.PlayerState
 import io.github.digster.sonic.core.playback.SleepSetting
 import io.github.digster.sonic.ui.components.Artwork
-import io.github.digster.sonic.ui.components.PlayerIcons
+import io.github.digster.sonic.ui.components.SonicIcons
 import kotlinx.coroutines.delay
 import java.util.Locale
 import kotlin.math.roundToInt
@@ -119,7 +119,7 @@ fun PlayerScreen(
                 },
                 actions = {
                     IconButton(onClick = onOpenUpNext) {
-                        Icon(PlayerIcons.QueueMusic, contentDescription = stringResource(R.string.up_next))
+                        Icon(SonicIcons.QueueMusic, contentDescription = stringResource(R.string.up_next))
                     }
                 },
             )
@@ -150,22 +150,22 @@ fun PlayerScreen(
             }
             Scrubber(state, actions)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-                SkipButton(PlayerIcons.SkipBack, "15", stringResource(R.string.skip_back), actions::seekBack)
+                SkipButton(SonicIcons.SkipBack, "15", stringResource(R.string.skip_back), actions::seekBack)
                 FilledIconButton(onClick = actions::togglePlayPause, modifier = Modifier.size(80.dp)) {
                     Icon(
-                        if (state.isPlaying) PlayerIcons.Pause else Icons.Filled.PlayArrow,
+                        if (state.isPlaying) SonicIcons.Pause else Icons.Filled.PlayArrow,
                         contentDescription = stringResource(if (state.isPlaying) R.string.pause else R.string.play),
                         modifier = Modifier.size(40.dp),
                     )
                 }
-                SkipButton(PlayerIcons.SkipForward, "30", stringResource(R.string.skip_forward), actions::seekForward)
+                SkipButton(SonicIcons.SkipForward, "30", stringResource(R.string.skip_forward), actions::seekForward)
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 TextButton(
                     onClick = { showSpeed = true },
                 ) { Text(stringResource(R.string.speed_button, speedLabel(state.speed))) }
                 TextButton(onClick = { showSleep = true }) {
-                    Icon(PlayerIcons.Timer, contentDescription = null, modifier = Modifier.padding(end = 8.dp))
+                    Icon(SonicIcons.Timer, contentDescription = null, modifier = Modifier.padding(end = 8.dp))
                     Text(sleepLabel(sleep, nowMillis))
                 }
             }
@@ -380,7 +380,7 @@ fun MiniPlayer(
                 }
                 IconButton(onClick = onTogglePlayPause) {
                     Icon(
-                        if (state.isPlaying) PlayerIcons.Pause else Icons.Filled.PlayArrow,
+                        if (state.isPlaying) SonicIcons.Pause else Icons.Filled.PlayArrow,
                         contentDescription = stringResource(if (state.isPlaying) R.string.pause else R.string.play),
                     )
                 }

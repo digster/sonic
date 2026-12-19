@@ -1,6 +1,7 @@
 package io.github.digster.sonic.core.data.db
 
 import android.content.Context
+import androidx.room.AutoMigration
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
@@ -17,9 +18,13 @@ import androidx.room.RoomDatabase
         HistoryEntity::class,
         RemovalEntity::class,
         QueueEntity::class,
+        DownloadEntity::class,
     ],
-    version = 1,
+    // 2: downloads. Each version's schema is in core/data/schemas; AutoMigration
+    // derives the step from the two, and SonicDatabaseMigrationTest runs it.
+    version = 2,
     exportSchema = true,
+    autoMigrations = [AutoMigration(from = 1, to = 2)],
 )
 abstract class SonicDatabase : RoomDatabase() {
     abstract fun podcasts(): PodcastDao
@@ -37,6 +42,8 @@ abstract class SonicDatabase : RoomDatabase() {
     abstract fun removals(): RemovalDao
 
     abstract fun queue(): QueueDao
+
+    abstract fun downloads(): DownloadDao
 
     companion object {
         fun create(context: Context): SonicDatabase =
