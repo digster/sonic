@@ -101,9 +101,9 @@ Compose BOM 2026.12.00, versions in `gradle/libs.versions.toml`.
 
 | Module | Kind | Role |
 | --- | --- | --- |
-| `:app` | application | `SonicApplication` (logging, `AppContainer`), `MainActivity` (single activity), `ui/SonicApp` (Navigation 3 shell: Home and Library tabs, the Show page), `ui/home`, `ui/library`, `ui/show`, `ui/components` (episode rows and state markers, artwork), `ui/theme` |
+| `:app` | application | `SonicApplication` (logging, `AppContainer`, starts the downloads' upkeep), `MainActivity` (single activity), `ui/SonicApp` (Navigation 3 shell: Home, Library and Downloads tabs; Show, Player, Up Next, Playlist and Settings pages; the episode actions sheet), `ui/home`, `ui/library` (Shows and Playlists tabs), `ui/show`, `ui/player`, `ui/upnext`, `ui/playlist`, `ui/downloads`, `ui/settings`, `ui/episode` (actions sheet), `ui/components` (episode rows, the shared reorderable list, artwork, `SonicIcons`), `ui/theme`; `download/` (`DownloadWorker`, `Downloads`), `settings/` (DataStore) |
 | `:core:playback` | Android library | `PlaybackService` (Media3 `MediaSessionService` + ExoPlayer), `PlaybackRecorder`, `PlayerConnection` (the app's `MediaController`), `SleepTimer` |
-| `:core:data` | Android library | Room database (`db/`), `FeedFetcher` (OkHttp), `LibraryRepository` (follow, unfollow, refresh, OPML import), `ListeningRepository` (progress, history, playable episodes), `opml/` |
+| `:core:data` | Android library | Room database (`db/`), `FeedFetcher` (OkHttp), `LibraryRepository` (follow, unfollow, refresh, OPML import), `ListeningRepository` (progress, history, playable episodes), `QueueRepository` (Up Next), `PlaylistRepository` (playlists and playlist-file import), `download/` (`DownloadRepository`, `EpisodeDownloader`, `AutoDownload`), `opml/` |
 | `:core:feed` | Android library | `FeedReader`: the Kotlin port of the reference feed reader, on Android's XML pull parser |
 | `:core:sync` | Kotlin (JVM) | The Drive file rules: strict JSON, canonical writer, validation, merge |
 | `:core:model` | Kotlin (JVM) | `PodcastId` |
@@ -131,6 +131,39 @@ in one process). The service is exported, as Media3 requires, but
 `PlayerConnection` connects in `MainActivity.onStart` and releases in
 `onStop`; playback continues in the service.
 
+Up Next is the `queue` table, local to the device (decision D8); every change
+rewrites it in one transaction, so positions stay dense and an episode is in
+it at most once. When an episode ends, the service takes the first entry that
+can play (`takeNextPlayable`), unless the sleep timer stops at the end of the
+episode; starting an episode takes it out of the queue. Playing a playlist
+plays its first playable episode and puts the rest at the front of Up Next
+(`QueueRepository.playNextAll`), ahead of what was already queued.
+
+Playlists are records of `playlists.json`: every change, to the name or the
+items, stamps the playlist's `changedAt`; deleting leaves a removal marker.
+Items cache the episode's details (the contract's episodeCache), and
+`ListeningRepository.playable` falls back to that cache (then to saved
+episodes), so an imported playlist plays episodes of shows that are not
+followed. A playlist file is checked with `:core:sync`'s `Validator` and
+imported by id: again changes nothing unless the file is newer; imported
+playlists are stamped with the import time; the file's `removed` list is
+ignored.
+
+Download flow: `Downloads.download` (in `:app`) records the request
+(`DownloadRepository.request`) and enqueues one unique WorkManager job per
+episode, constrained to an unmetered network when Wi-Fi only is on.
+`DownloadWorker` runs `EpisodeDownloader`, which streams to `<file>.part`,
+resumes with an HTTP Range request when the job runs again (WorkManager stops
+jobs after about ten minutes or when the network goes), checks the size, then
+renames the file into place. The worker reaches the repository through
+`DownloadEnvironment.Provider` on the `Application`, as the playback service
+does. `Downloads.start`, run from `SonicApplication.onCreate`, reconciles
+records with files, reschedules unfinished downloads (and all of them when
+Wi-Fi only changes), and removes played downloads when that setting is on.
+After a refresh, `Downloads.afterRefresh` fetches new episodes as each show's
+`autoDownload` says, or the default in Settings. `playable` prefers a finished
+file. Settings are a Preferences DataStore in `:app`, local to the device.
+
 Rules worth knowing before changing `:core:data`:
 
 - **A refresh is not a change.** Only following, unfollowing and a feed moving
@@ -146,7 +179,14 @@ Rules worth knowing before changing `:core:data`:
 - **Episodes stay** when they drop out of their feed (`inFeed = false`), so
   progress and saves still point at them; `firstSeenAt` is kept across
   refreshes and drives "new".
+- **Downloads and Up Next are local**: neither table syncs; each device
+  chooses what to keep offline and what to play next.
+- **Refresh results list the new episodes** (`RefreshResult.newGuids`, newest
+  first): automatic downloads pick from them. Following a show stores its
+  whole back catalogue but downloads nothing.
 - The Room schema is exported to `core/data/schemas/`: commit every change.
+  Database version 2 added `downloads` by an `AutoMigration`;
+  `SonicDatabaseMigrationTest` runs each step against the exported schemas.
 
 `:core:feed` runs Android's own `KXmlParser`, which is more permissive than XML
 in five ways the contract forbids; `FeedXml` checks them: references to

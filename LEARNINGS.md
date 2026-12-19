@@ -88,7 +88,31 @@ Things that cost time once. Read before working in the area.
 - Media3 marks media button preferences, `pauseAtEndOfMediaItems` and the
   session callback's media-item overrides "unstable": opt in with
   `@OptIn(UnstableApi::class)` where used (lint fails otherwise).
-- Lint wants `<plurals>` for "%d minutes"; use `pluralStringResource`.
+- Lint wants `<plurals>` for "%d minutes"; use `pluralStringResource`. It also
+  flags "%1$d new" (any word after a number): plural it, or reword so a
+  number is followed by punctuation ("Imported: %1$d.").
+- Reading strings with `LocalContext.current.getString` in a composable fails
+  lint (`LocalContextGetResourceValueCall`); use `LocalResources.current`.
+- material3 1.5 deprecates `ListItem(headlineContent = …)`; with warnings as
+  errors, write a plain clickable `Text` row or use the content-lambda overload.
+- Robolectric's default screen is small (about 320 × 470 dp): a row below the
+  fold "exists but is not displayed". Give such tests
+  `qualifiers = "w411dp-h891dp"`.
+- `hasAnyAncestor(hasAnyDescendant(hasText(x)))` matches every node in the
+  list (the list is everyone's ancestor). Pick rows by index or by a unique
+  merged node instead.
+- JVM test names cannot contain `;` (nor `.`, `:`, `/`, `<`, `>`, `[`, `]`).
+- Robolectric builds a new `Application` for every test and closes the
+  previous one's database. Work started in `Application.onCreate` must not
+  throw into the test (the app scope has a `CoroutineExceptionHandler`) and
+  must not need WorkManager (look it up lazily: it is not initialised there).
+- `:app` tests that build a `SonicDatabase` need `room-runtime` on their own
+  classpath: `:core:data` keeps Room as an `implementation` dependency.
+- A repository that stamps imports with "now" needs a test clock set to a
+  real date: a clock at 1970 makes every 2026 file look newer.
+- To test a download cut off midway, MockWebServer 5 has
+  `onResponseBody(SocketEffect.ShutdownConnection)`: it sends part of the body
+  and drops the connection.
 
 ## Android build (AGP 9)
 

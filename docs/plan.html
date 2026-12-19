@@ -838,7 +838,7 @@ figure svg .dg-quiet { fill: var(--muted); }
             <tr>
               <td>Audio downloads</td>
               <td><code>URLSession</code> background downloads into Application Support</td>
-              <td>Media3 download manager into app-specific storage</td>
+              <td>WorkManager jobs that fetch with OkHttp into app-specific storage, resuming with HTTP Range when a job is stopped. Chosen over Media3’s download manager, which keeps audio in its own cache: plain files are easy to show, size and delete, and the database stays the one record of what is downloaded.</td>
             </tr>
             <tr>
               <td>Playback</td>
@@ -1508,7 +1508,7 @@ figure svg .dg-quiet { fill: var(--muted); }
       <h3 id="phase-1-android-mvp-l">Phase 1: Android MVP (L)</h3>
       <ul class="checklist">
         <li>Onboarding: import the subscription list and the playlist of episodes saved in Spotify, or connect Drive and take them from there.</li>
-        <li>Manual playlists: create, rename, reorder, play through, and import from a file.</li>
+        <li class="done">Manual playlists: create, rename, reorder, play through, and import from a file.</li>
         <li>Drive sync: connect, merge, upload; sync status in Settings.</li>
         <li class="done">Change times and removal markers on every record that syncs.</li>
         <li class="done">Listening history recorded from the first build, and synced with the rest.</li>
@@ -1516,10 +1516,10 @@ figure svg .dg-quiet { fill: var(--muted); }
         <li>Setup step that asks for Sonic to be left out of Samsung’s app sleeping, so background refresh keeps running.</li>
         <li>Screens: Home, Library, Show, Episode, Player, Up Next, Playlists, Downloads, Settings.</li>
         <li>Playback service: background audio, notification and lock-screen controls, headset buttons, audio focus, speed, configurable skips, saved position, basic chapters, sleep timer.</li>
-        <li>Downloads: manual, auto-download newest, Wi-Fi-only, auto-remove played.</li>
+        <li class="done">Downloads: manual, auto-download newest, Wi-Fi-only, auto-remove played.</li>
         <li>Signed release build installed with <code>adb install -r</code>.</li>
       </ul>
-      <p><strong>Progress, 19 December 2026:</strong> the foundations are in. The Drive file rules and the feed reader exist in Kotlin and pass the same shared fixtures as the reference in <code>tools/</code>; the Kotlin reader gives the reference’s output on all 37 surveyed real feeds. The local database stores shows, episodes, progress, saved episodes, playlists, history and removal markers. Following a show by its address, unfollowing, refreshing (pull to refresh), and importing an OPML list work, with the Home, Library and Show screens. Playback works in the background with notification and lock-screen controls, headset buttons, audio focus, resume, speed and a sleep timer, from a mini player and a Player screen; every stretch of listening is recorded. Chapters, Up Next, playlists, downloads, the refresh worker with notifications, Settings and Drive sync are next. Nothing has run on the phone yet. (The history item is ticked because history is recorded; it syncs once Drive sync exists.)</p>
+      <p><strong>Progress, 19 December 2026:</strong> the foundations are in. The Drive file rules and the feed reader exist in Kotlin and pass the same shared fixtures as the reference in <code>tools/</code>; the Kotlin reader gives the reference’s output on all 37 surveyed real feeds. The local database stores shows, episodes, progress, saved episodes, playlists, history and removal markers. Following a show by its address, unfollowing, refreshing (pull to refresh), and importing an OPML list work, with the Home, Library and Show screens. Playback works in the background with notification and lock-screen controls, headset buttons, audio focus, resume, speed and a sleep timer, from a mini player and a Player screen; every stretch of listening is recorded. Up Next works: play next, play last, drag to reorder, swipe to remove, and continuous play. Manual playlists work, including importing a playlist file such as the Spotify import’s; their episodes play even from shows that are not followed. Downloads work by hand and automatically (each show’s choice, or the default in Settings), wait for Wi-Fi when asked, resume after interruptions, and are removed once played; they have their own tab, and Settings has its first screen. Still to come in this phase: the Episode screen, chapters and configurable skips, the refresh worker with its interval setting and notifications, the Samsung battery step, onboarding, and Drive sync. Nothing has run on the phone yet. (The history item is ticked because history is recorded; it syncs once Drive sync exists.)</p>
       <p class="gate"><strong>Done when:</strong> a week of everyday listening on the phone without Spotify.</p>
       <h3 id="phase-2-mac-mvp-l">Phase 2: Mac MVP (L)</h3>
       <ul>

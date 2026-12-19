@@ -35,7 +35,10 @@ Phase 1 (the Android app) has started:
 | Home, Library and Show screens | Done |
 | Playback service, Player screen and mini player | Done: background audio, lock-screen and notification controls, resume, speed, sleep timer |
 | Listening history and progress recorded from the first build | Done |
-| Up Next, playlists, downloads, Episode and Settings screens | Not started |
+| Up Next: play next or last, reorder, continuous play | Done |
+| Manual playlists, with playlist-file import (the Spotify import's included) | Done |
+| Downloads: by hand or automatic, Wi-Fi only, removed once played; Downloads tab; Settings | Done |
+| Episode screen, chapters, configurable skips | Not started |
 | Refresh worker, new-episode notifications, Samsung battery step | Not started |
 | Drive sync | Not started (needs the Google Cloud setup) |
 
@@ -121,14 +124,16 @@ A browser window asks you to sign in. The output folder then holds
 `spotify-playlist.json` (the saved episodes as one new playlist, named like
 "Spotify, 19 Dec 2026") and `report.md` (what matched, and every show or
 episode that did not, such as Spotify-only shows). Either app imports the
-first two. Running it again makes a new playlist and never overwrites an
+first two: on Android, in Library's menu (⋮), choose "Import subscriptions
+(OPML)", then "Import playlists (file)". Running it again makes a new playlist and never overwrites an
 earlier output folder.
 
 ## Android app
 
 Needs JDK 21 and the Android SDK (`ANDROID_HOME`; compile SDK 37.2). Modules:
-`:app` (screens), `:core:playback` (the playback service and recorder),
-`:core:data` (database, feed fetching, the library and listening state),
+`:app` (screens, settings, download jobs), `:core:playback` (the playback
+service and recorder), `:core:data` (database, feed fetching, the library,
+listening state, Up Next, playlists and downloads),
 `:core:feed` (the feed reader), `:core:sync` (the Drive file rules) and
 `:core:model` (show ids). From `apps/android/`:
 
@@ -137,6 +142,13 @@ Needs JDK 21 and the Android SDK (`ANDROID_HOME`; compile SDK 37.2). Modules:
 ```
 
 `./gradlew spotlessApply` fixes formatting.
+
+Downloaded episodes are kept in the app's own folder,
+`Android/data/io.github.digster.sonic/files/Podcasts`: no storage permission
+is needed, and uninstalling the app removes them. Settings (Home, gear icon)
+has Wi-Fi only (on by default), automatic downloads of new episodes (off by
+default; new episodes are found when you refresh, until the background
+refresh arrives) and removal after playing (on by default).
 
 ### Signing and installing on the phone
 
