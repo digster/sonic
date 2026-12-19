@@ -58,3 +58,7 @@
 - Commit and push.
 
 - (App action) Create a pull request for the changes in this session.
+
+## 2026-12-19
+
+- start working on the plan.

@@ -1,0 +1,92 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sonic.invalid/schema/common.schema.json",
+  "title": "Sonic Drive files: shared definitions",
+  "description": "Building blocks shared by every file in the Sonic Drive folder. Objects never forbid extra properties: readers ignore unknown fields and writers keep them (see schema/README.md).",
+  "$defs": {
+    "uuid": {
+      "description": "A lowercase UUID in its 36-character form.",
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "timestamp": {
+      "description": "An RFC 3339 date-time. Readers accept any offset and any number of fractional digits; writers emit UTC with exactly three fractional digits, e.g. 2026-12-18T18:03:00.000Z.",
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$"
+    },
+    "httpUrl": {
+      "description": "An absolute http or https URL.",
+      "type": "string",
+      "pattern": "^https?://[^\\s]+$",
+      "maxLength": 4096
+    },
+    "generatedBy": {
+      "description": "The program that last wrote the file, as name/version, e.g. sonic-android/0.1.0.",
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9.-]*/[0-9A-Za-z.+-]+$"
+    },
+    "nonNegativeSeconds": {
+      "description": "A whole number of seconds, zero or more.",
+      "type": "integer",
+      "minimum": 0
+    },
+    "episodeGuid": {
+      "description": "The episode's <guid> from the feed, trimmed. When the item has no guid, its enclosure URL. Compared exactly, case included.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096
+    },
+    "episodeCache": {
+      "description": "Optional copies of episode details, so a device can show or fetch an episode it has not seen in its own database yet. Never authoritative: the feed wins once the device has it.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "podcastTitle": { "type": "string" },
+        "feedUrl": { "$ref": "#/$defs/httpUrl" },
+        "enclosureUrl": { "$ref": "#/$defs/httpUrl" },
+        "publishedAt": { "$ref": "#/$defs/timestamp" },
+        "durationSec": { "$ref": "#/$defs/nonNegativeSeconds" }
+      }
+    },
+    "episodeKey": {
+      "description": "Identifies one episode on every device: the show's id plus the episode GUID.",
+      "type": "object",
+      "required": ["podcastId", "episodeGuid"],
+      "properties": {
+        "podcastId": { "$ref": "#/$defs/uuid" },
+        "episodeGuid": { "$ref": "#/$defs/episodeGuid" }
+      }
+    },
+    "idRemoval": {
+      "description": "Marks a record keyed by id as removed. Expires 90 days after removedAt.",
+      "type": "object",
+      "required": ["id", "removedAt"],
+      "properties": {
+        "id": { "$ref": "#/$defs/uuid" },
+        "removedAt": { "$ref": "#/$defs/timestamp" }
+      }
+    },
+    "episodeRemoval": {
+      "description": "Marks a record keyed by episode as removed. Expires 90 days after removedAt.",
+      "type": "object",
+      "allOf": [{ "$ref": "#/$defs/episodeKey" }],
+      "required": ["removedAt"],
+      "properties": {
+        "removedAt": { "$ref": "#/$defs/timestamp" }
+      }
+    },
+    "header": {
+      "description": "The fields every file starts with.",
+      "type": "object",
+      "required": ["schemaVersion", "updatedAt", "generatedBy"],
+      "properties": {
+        "schemaVersion": {
+          "description": "Version 1 of the format. A file with a higher number was written by a newer app: it is neither applied nor overwritten.",
+          "const": 1
+        },
+        "updatedAt": { "$ref": "#/$defs/timestamp" },
+        "generatedBy": { "$ref": "#/$defs/generatedBy" }
+      }
+    }
+  }
+}

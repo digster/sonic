@@ -1,0 +1,16 @@
+{
+  "generatedBy": "sonic-android/0.1.0",
+  "podcasts": [
+    {
+      "changedAt": "2026-12-01T07:00:00.000Z",
+      "feedUrl": "https://podnews.net/rss",
+      "id": "9b024349-ccf0-5f69-a609-6b82873eab3c",
+      "ids": {
+        "itunes": 9007199254740993
+      }
+    }
+  ],
+  "removed": [],
+  "schemaVersion": 1,
+  "updatedAt": "2026-12-18T18:03:00.000Z"
+}

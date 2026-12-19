@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "updatedAt": "2026-12-18T19:03:00+01:00",
+  "generatedBy": "sonic-mac/0.1.0",
+  "podcasts": [
+    {"id": "9b024349-ccf0-5f69-a609-6b82873eab3c", "feedUrl": "https://podnews.net/rss", "changedAt": "2026-12-01T07:00:00.123456Z"}
+  ],
+  "removed": []
+}

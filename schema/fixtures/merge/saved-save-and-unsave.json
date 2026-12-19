@@ -1,0 +1,71 @@
+{
+  "description": "Saved episodes merge like shows, keyed by show id and episode GUID: unsaved on the other device after this one saved it, so it goes; each side's other saves are kept.",
+  "expected": {
+    "document": {
+      "episodes": [
+        {
+          "changedAt": "2026-12-12T08:00:00.000Z",
+          "episodeGuid": "e2",
+          "podcastId": "917393e3-1b1e-5cef-ace4-edaa54e1f810"
+        },
+        {
+          "changedAt": "2026-12-13T08:00:00.000Z",
+          "episodeGuid": "e3",
+          "podcastId": "9b024349-ccf0-5f69-a609-6b82873eab3c",
+          "title": "Weekly roundup"
+        }
+      ],
+      "removed": [
+        {
+          "episodeGuid": "e1",
+          "podcastId": "917393e3-1b1e-5cef-ace4-edaa54e1f810",
+          "removedAt": "2026-12-11T08:00:00.000Z"
+        }
+      ],
+      "schemaVersion": 1
+    },
+    "guard": null,
+    "uploadNeeded": true
+  },
+  "kind": "saved",
+  "local": {
+    "episodes": [
+      {
+        "changedAt": "2026-12-10T08:00:00.000Z",
+        "episodeGuid": "e1",
+        "podcastId": "917393e3-1b1e-5cef-ace4-edaa54e1f810"
+      },
+      {
+        "changedAt": "2026-12-12T08:00:00.000Z",
+        "episodeGuid": "e2",
+        "podcastId": "917393e3-1b1e-5cef-ace4-edaa54e1f810"
+      }
+    ],
+    "generatedBy": "sonic-android/0.1.0",
+    "removed": [],
+    "schemaVersion": 1,
+    "updatedAt": "2026-12-19T11:00:00.000Z"
+  },
+  "mode": "sync",
+  "now": "2026-12-19T12:00:00.000Z",
+  "remote": {
+    "episodes": [
+      {
+        "changedAt": "2026-12-13T08:00:00.000Z",
+        "episodeGuid": "e3",
+        "podcastId": "9b024349-ccf0-5f69-a609-6b82873eab3c",
+        "title": "Weekly roundup"
+      }
+    ],
+    "generatedBy": "sonic-mac/0.1.0",
+    "removed": [
+      {
+        "episodeGuid": "e1",
+        "podcastId": "917393e3-1b1e-5cef-ace4-edaa54e1f810",
+        "removedAt": "2026-12-11T08:00:00.000Z"
+      }
+    ],
+    "schemaVersion": 1,
+    "updatedAt": "2026-12-19T10:00:00.000Z"
+  }
+}

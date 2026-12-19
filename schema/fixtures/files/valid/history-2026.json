@@ -1,0 +1,33 @@
+{
+  "entries": [
+    {
+      "device": "android",
+      "episodeGuid": "curious-minds-211",
+      "id": "11111111-2222-4333-8444-555555555555",
+      "listenedSec": 1300,
+      "podcastId": "917393e3-1b1e-5cef-ace4-edaa54e1f810",
+      "startedAt": "2026-12-11T07:10:00.000Z"
+    },
+    {
+      "completed": true,
+      "device": "mac",
+      "episodeGuid": "curious-minds-211",
+      "id": "66666666-7777-4888-9999-aaaaaaaaaaaa",
+      "listenedSec": 1280,
+      "podcastId": "917393e3-1b1e-5cef-ace4-edaa54e1f810",
+      "startedAt": "2026-12-12T07:20:00.000Z"
+    },
+    {
+      "device": "android",
+      "episodeGuid": "curious-minds-212",
+      "id": "bbbbbbbb-cccc-4ddd-8eee-ffffffffffff",
+      "listenedSec": 1187,
+      "podcastId": "917393e3-1b1e-5cef-ace4-edaa54e1f810",
+      "startedAt": "2026-12-18T08:00:00.000Z"
+    }
+  ],
+  "generatedBy": "sonic-android/0.1.0",
+  "schemaVersion": 1,
+  "updatedAt": "2026-12-18T18:03:00.000Z",
+  "year": 2026
+}

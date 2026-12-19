@@ -1,0 +1,30 @@
+{
+  "generatedBy": "sonic-android/0.1.0",
+  "playlists": [
+    {
+      "changedAt": "2026-12-16T07:00:00.000Z",
+      "id": "6f1c2d3e-4a5b-4c6d-8e7f-901a2b3c4d5e",
+      "items": [
+        {
+          "episodeGuid": "z-last-alphabetically-but-first-to-play",
+          "podcastId": "9b024349-ccf0-5f69-a609-6b82873eab3c"
+        },
+        {
+          "episodeGuid": "a",
+          "podcastId": "917393e3-1b1e-5cef-ace4-edaa54e1f810",
+          "publishedAt": "2026-12-04T05:00:00.000Z"
+        }
+      ],
+      "name": "Commute"
+    },
+    {
+      "changedAt": "2026-12-16T07:00:00.000Z",
+      "id": "a0b1c2d3-e4f5-4a6b-8c7d-e8f9a0b1c2d3",
+      "items": [],
+      "name": "Later"
+    }
+  ],
+  "removed": [],
+  "schemaVersion": 1,
+  "updatedAt": "2026-12-18T18:03:00.000Z"
+}

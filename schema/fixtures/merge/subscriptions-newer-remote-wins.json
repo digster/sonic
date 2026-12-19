@@ -1,0 +1,50 @@
+{
+  "description": "The same show changed on both devices: the newer change (Drive's) wins, and Drive already holds the result.",
+  "expected": {
+    "document": {
+      "podcasts": [
+        {
+          "changedAt": "2026-12-12T08:00:00.000Z",
+          "feedUrl": "https://feeds.example.com/curious-minds.xml",
+          "folder": "Learning",
+          "id": "917393e3-1b1e-5cef-ace4-edaa54e1f810"
+        }
+      ],
+      "removed": [],
+      "schemaVersion": 1
+    },
+    "guard": null,
+    "uploadNeeded": false
+  },
+  "kind": "subscriptions",
+  "local": {
+    "generatedBy": "sonic-android/0.1.0",
+    "podcasts": [
+      {
+        "changedAt": "2026-12-10T08:00:00.000Z",
+        "feedUrl": "https://feeds.example.com/curious-minds.xml",
+        "folder": "Science",
+        "id": "917393e3-1b1e-5cef-ace4-edaa54e1f810"
+      }
+    ],
+    "removed": [],
+    "schemaVersion": 1,
+    "updatedAt": "2026-12-19T11:00:00.000Z"
+  },
+  "mode": "sync",
+  "now": "2026-12-19T12:00:00.000Z",
+  "remote": {
+    "generatedBy": "sonic-mac/0.1.0",
+    "podcasts": [
+      {
+        "changedAt": "2026-12-12T08:00:00.000Z",
+        "feedUrl": "https://feeds.example.com/curious-minds.xml",
+        "folder": "Learning",
+        "id": "917393e3-1b1e-5cef-ace4-edaa54e1f810"
+      }
+    ],
+    "removed": [],
+    "schemaVersion": 1,
+    "updatedAt": "2026-12-19T10:00:00.000Z"
+  }
+}

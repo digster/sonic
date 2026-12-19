@@ -1,0 +1,11 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sonic.invalid/schema/envelope.schema.json",
+  "title": "Sonic Drive file envelope",
+  "description": "The least every Sonic Drive file of any version satisfies. Readers check this first: a file that passes with a schemaVersion above the one they support is 'newer' (shown as an update prompt, never applied or overwritten); otherwise it is checked against its own schema.",
+  "type": "object",
+  "required": ["schemaVersion"],
+  "properties": {
+    "schemaVersion": { "type": "integer", "minimum": 1 }
+  }
+}

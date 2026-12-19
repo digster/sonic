@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sonic.invalid/schema/subscriptions.schema.json",
+  "title": "subscriptions.json",
+  "description": "The shows the owner follows, with their folders and per-show default settings.",
+  "type": "object",
+  "allOf": [{ "$ref": "common.schema.json#/$defs/header" }],
+  "required": ["podcasts", "removed"],
+  "properties": {
+    "podcasts": {
+      "description": "Followed shows. Canonical order: by id.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/podcast" }
+    },
+    "removed": {
+      "description": "Shows unfollowed in the last 90 days. Canonical order: by id.",
+      "type": "array",
+      "items": { "$ref": "common.schema.json#/$defs/idRemoval" }
+    }
+  },
+  "$defs": {
+    "podcast": {
+      "type": "object",
+      "required": ["id", "feedUrl", "changedAt"],
+      "properties": {
+        "id": {
+          "description": "The feed's podcast:guid; without one, the UUIDv5 of the feed URL in the podcast namespace.",
+          "$ref": "common.schema.json#/$defs/uuid"
+        },
+        "feedUrl": { "$ref": "common.schema.json#/$defs/httpUrl" },
+        "changedAt": { "$ref": "common.schema.json#/$defs/timestamp" },
+        "subscribedAt": { "$ref": "common.schema.json#/$defs/timestamp" },
+        "title": { "type": "string" },
+        "author": { "type": "string" },
+        "artworkUrl": { "$ref": "common.schema.json#/$defs/httpUrl" },
+        "ids": {
+          "description": "The show's ids in public directories, used to match and to search.",
+          "type": "object",
+          "properties": {
+            "itunes": { "type": "integer", "minimum": 1 },
+            "podcastIndex": { "type": "integer", "minimum": 1 },
+            "spotify": { "type": "string", "pattern": "^[0-9A-Za-z]{22}$" }
+          }
+        },
+        "folder": {
+          "description": "The folder the show sits in. Absent means no folder.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "settings": { "$ref": "#/$defs/settings" }
+      }
+    },
+    "settings": {
+      "description": "Per-show defaults. A device may override any of them locally.",
+      "type": "object",
+      "properties": {
+        "playbackSpeed": { "type": "number", "minimum": 0.5, "maximum": 3.0 },
+        "skipIntroSec": { "type": "integer", "minimum": 0, "maximum": 600 },
+        "skipOutroSec": { "type": "integer", "minimum": 0, "maximum": 600 },
+        "autoDownload": { "enum": ["off", "latest", "all"] },
+        "notifyNewEpisodes": { "type": "boolean" }
+      }
+    }
+  }
+}

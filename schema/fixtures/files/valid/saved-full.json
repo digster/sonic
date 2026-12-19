@@ -1,0 +1,31 @@
+{
+  "episodes": [
+    {
+      "changedAt": "2026-12-17T21:10:00.000Z",
+      "durationSec": 2640,
+      "enclosureUrl": "https://media.example.com/curious-minds/212.mp3",
+      "episodeGuid": "curious-minds-212",
+      "feedUrl": "https://feeds.example.com/curious-minds.xml",
+      "podcastId": "917393e3-1b1e-5cef-ace4-edaa54e1f810",
+      "podcastTitle": "Curious Minds",
+      "publishedAt": "2026-12-04T05:00:00.000Z",
+      "savedAt": "2026-12-17T21:10:00.000Z",
+      "title": "A short history of the paper clip"
+    },
+    {
+      "changedAt": "2026-12-15T12:00:00.000Z",
+      "episodeGuid": "https://podnews.net/audio/2026-12-15.mp3",
+      "podcastId": "9b024349-ccf0-5f69-a609-6b82873eab3c"
+    }
+  ],
+  "generatedBy": "sonic-android/0.1.0",
+  "removed": [
+    {
+      "episodeGuid": "curious-minds-198",
+      "podcastId": "917393e3-1b1e-5cef-ace4-edaa54e1f810",
+      "removedAt": "2026-12-10T10:00:00.000Z"
+    }
+  ],
+  "schemaVersion": 1,
+  "updatedAt": "2026-12-18T18:03:00.000Z"
+}

@@ -1,0 +1,37 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sonic.invalid/schema/progress.schema.json",
+  "title": "progress.json",
+  "description": "Played state and resume position per episode.",
+  "type": "object",
+  "allOf": [{ "$ref": "common.schema.json#/$defs/header" }],
+  "required": ["episodes", "removed"],
+  "properties": {
+    "episodes": {
+      "description": "Canonical order: by podcastId, then episodeGuid.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/episodeProgress" }
+    },
+    "removed": {
+      "description": "Progress records pruned in the last 90 days, for example after a show is unfollowed. Canonical order: by podcastId, then episodeGuid.",
+      "type": "array",
+      "items": { "$ref": "common.schema.json#/$defs/episodeRemoval" }
+    }
+  },
+  "$defs": {
+    "episodeProgress": {
+      "type": "object",
+      "allOf": [{ "$ref": "common.schema.json#/$defs/episodeKey" }],
+      "required": ["changedAt", "positionSec", "played"],
+      "properties": {
+        "changedAt": { "$ref": "common.schema.json#/$defs/timestamp" },
+        "positionSec": {
+          "description": "Where to resume, in whole seconds from the start.",
+          "$ref": "common.schema.json#/$defs/nonNegativeSeconds"
+        },
+        "durationSec": { "$ref": "common.schema.json#/$defs/nonNegativeSeconds" },
+        "played": { "type": "boolean" }
+      }
+    }
+  }
+}

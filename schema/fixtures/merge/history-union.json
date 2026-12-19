@@ -1,0 +1,90 @@
+{
+  "description": "History is add-only: entries from both devices are kept, and the entry both already share appears once.",
+  "expected": {
+    "document": {
+      "entries": [
+        {
+          "device": "android",
+          "episodeGuid": "e211",
+          "id": "11111111-2222-4333-8444-555555555555",
+          "listenedSec": 1300,
+          "podcastId": "917393e3-1b1e-5cef-ace4-edaa54e1f810",
+          "startedAt": "2026-12-11T07:10:00.000Z"
+        },
+        {
+          "completed": true,
+          "device": "mac",
+          "episodeGuid": "e211",
+          "id": "66666666-7777-4888-9999-aaaaaaaaaaaa",
+          "listenedSec": 1280,
+          "podcastId": "917393e3-1b1e-5cef-ace4-edaa54e1f810",
+          "startedAt": "2026-12-12T07:20:00.000Z"
+        },
+        {
+          "device": "android",
+          "episodeGuid": "e212",
+          "id": "bbbbbbbb-cccc-4ddd-8eee-ffffffffffff",
+          "listenedSec": 600,
+          "podcastId": "917393e3-1b1e-5cef-ace4-edaa54e1f810",
+          "startedAt": "2026-12-18T08:00:00.000Z"
+        }
+      ],
+      "schemaVersion": 1,
+      "year": 2026
+    },
+    "guard": null,
+    "uploadNeeded": true
+  },
+  "kind": "history",
+  "local": {
+    "entries": [
+      {
+        "device": "android",
+        "episodeGuid": "e211",
+        "id": "11111111-2222-4333-8444-555555555555",
+        "listenedSec": 1300,
+        "podcastId": "917393e3-1b1e-5cef-ace4-edaa54e1f810",
+        "startedAt": "2026-12-11T07:10:00.000Z"
+      },
+      {
+        "device": "android",
+        "episodeGuid": "e212",
+        "id": "bbbbbbbb-cccc-4ddd-8eee-ffffffffffff",
+        "listenedSec": 600,
+        "podcastId": "917393e3-1b1e-5cef-ace4-edaa54e1f810",
+        "startedAt": "2026-12-18T08:00:00.000Z"
+      }
+    ],
+    "generatedBy": "sonic-android/0.1.0",
+    "schemaVersion": 1,
+    "updatedAt": "2026-12-19T11:00:00.000Z",
+    "year": 2026
+  },
+  "mode": "sync",
+  "now": "2026-12-19T12:00:00.000Z",
+  "remote": {
+    "entries": [
+      {
+        "device": "android",
+        "episodeGuid": "e211",
+        "id": "11111111-2222-4333-8444-555555555555",
+        "listenedSec": 1300,
+        "podcastId": "917393e3-1b1e-5cef-ace4-edaa54e1f810",
+        "startedAt": "2026-12-11T07:10:00.000Z"
+      },
+      {
+        "completed": true,
+        "device": "mac",
+        "episodeGuid": "e211",
+        "id": "66666666-7777-4888-9999-aaaaaaaaaaaa",
+        "listenedSec": 1280,
+        "podcastId": "917393e3-1b1e-5cef-ace4-edaa54e1f810",
+        "startedAt": "2026-12-12T07:20:00.000Z"
+      }
+    ],
+    "generatedBy": "sonic-mac/0.1.0",
+    "schemaVersion": 1,
+    "updatedAt": "2026-12-19T10:00:00.000Z",
+    "year": 2026
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "cases": [
+    {
+      "expected": "subscriptions-scrambled.json",
+      "input": "subscriptions-scrambled.input.json",
+      "kind": "subscriptions",
+      "note": "Keys and records out of order, compact and CRLF whitespace, needless escapes, non-canonical numbers and timestamps."
+    },
+    {
+      "expected": "strings-and-unknown-keys.json",
+      "input": "strings-and-unknown-keys.input.json",
+      "kind": "subscriptions",
+      "note": "String escaping as in RFC 8785, and unknown keys sorted by code point: Z, a, é, U+FF61, then the emoji (a UTF-16 comparison would put the emoji before U+FF61)."
+    },
+    {
+      "expected": "numbers.json",
+      "input": "numbers.input.json",
+      "kind": "subscriptions",
+      "note": "Numbers in an unknown field, written as ECMAScript does: integral values without a fraction, exponents outside 1e-7..1e21, shortest round-trip digits. Integer literals are doubles too: 10^21 is written 1e+21."
+    },
+    {
+      "expected": "episodes-order.json",
+      "input": "episodes-order.input.json",
+      "kind": "progress",
+      "note": "Records sort by podcastId, then episodeGuid by code point: Z, a, e + U+0301, é (precomposed; a different key, though Swift String treats them as equal), U+FF61, then the emoji (UTF-16 order would put it before U+FF61). Removal markers sort the same way."
+    },
+    {
+      "expected": "history-order.json",
+      "input": "history-order.input.json",
+      "kind": "history",
+      "note": "Entries sort by startedAt after it is made canonical (offsets resolved), then by id."
+    },
+    {
+      "expected": "playlist-items-keep-order.json",
+      "input": "playlist-items-keep-order.input.json",
+      "kind": "playlists",
+      "note": "Playlists sort by id, but the items inside each playlist keep their play order."
+    }
+  ],
+  "description": "Canonical-form fixtures. Reading each input and writing it back must give the expected file byte for byte. See schema/README.md, 'Canonical form'."
+}

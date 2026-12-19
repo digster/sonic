@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sonic.invalid/schema/saved.schema.json",
+  "title": "saved.json",
+  "description": "Saved episodes. Bookmarks with notes join this file in phase 3.",
+  "type": "object",
+  "allOf": [{ "$ref": "common.schema.json#/$defs/header" }],
+  "required": ["episodes", "removed"],
+  "properties": {
+    "episodes": {
+      "description": "Canonical order: by podcastId, then episodeGuid.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/savedEpisode" }
+    },
+    "removed": {
+      "description": "Episodes unsaved in the last 90 days. Canonical order: by podcastId, then episodeGuid.",
+      "type": "array",
+      "items": { "$ref": "common.schema.json#/$defs/episodeRemoval" }
+    }
+  },
+  "$defs": {
+    "savedEpisode": {
+      "type": "object",
+      "allOf": [
+        { "$ref": "common.schema.json#/$defs/episodeKey" },
+        { "$ref": "common.schema.json#/$defs/episodeCache" }
+      ],
+      "required": ["changedAt"],
+      "properties": {
+        "changedAt": { "$ref": "common.schema.json#/$defs/timestamp" },
+        "savedAt": { "$ref": "common.schema.json#/$defs/timestamp" }
+      }
+    }
+  }
+}
