@@ -1,0 +1,39 @@
+// Playback: the Media3 service that plays episodes in the background, and the recorder
+// that turns listening into progress and history. The app talks to the service through
+// PlayerConnection, a MediaController wrapper.
+plugins {
+    alias(libs.plugins.android.library)
+}
+
+android {
+    namespace = "io.github.digster.sonic.core.playback"
+    compileSdk {
+        version = release(37) { minorApiLevel = 2 }
+    }
+    defaultConfig {
+        minSdk = 36
+    }
+    lint {
+        abortOnError = true
+        warningsAsErrors = true
+    }
+}
+
+kotlin {
+    jvmToolchain(21)
+    compilerOptions {
+        allWarningsAsErrors = true
+    }
+}
+
+dependencies {
+    api(project(":core:data"))
+    implementation(libs.media3.exoplayer)
+    api(libs.media3.session)
+    implementation(libs.androidx.core.ktx)
+    implementation(libs.coroutines.core)
+    implementation(libs.timber)
+
+    testImplementation(libs.junit)
+    testImplementation(libs.coroutines.test)
+}

@@ -92,6 +92,7 @@ kotlin {
 dependencies {
     implementation(project(":core:model"))
     implementation(project(":core:data"))
+    implementation(project(":core:playback"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)

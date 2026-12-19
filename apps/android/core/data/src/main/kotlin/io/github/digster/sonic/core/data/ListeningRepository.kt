@@ -1,0 +1,126 @@
+package io.github.digster.sonic.core.data
+
+import androidx.room.withTransaction
+import io.github.digster.sonic.core.data.db.HistoryEntity
+import io.github.digster.sonic.core.data.db.ProgressEntity
+import io.github.digster.sonic.core.data.db.SonicDatabase
+import timber.log.Timber
+import java.util.UUID
+
+/** Everything the player needs to start an episode, resolved from the library. */
+data class PlayableEpisode(
+    val podcastId: String,
+    val guid: String,
+    val title: String?,
+    val podcastTitle: String?,
+    val audioUrl: String,
+    val artworkUrl: String?,
+    val durationSec: Long?,
+    /** Where to start: the saved position, or 0 for a new or already played episode. */
+    val resumeAtSec: Long,
+    /** The show's default speed, when it has one. */
+    val playbackSpeed: Double?,
+)
+
+/**
+ * Listening state: where each episode stands (progress.json) and what was
+ * listened to when (history-<year>.json). Every write carries the time it was
+ * made, from [clock], so Drive sync can merge it later.
+ */
+class ListeningRepository(
+    private val db: SonicDatabase,
+    private val clock: Clock = Clock.SYSTEM,
+) {
+    private val log get() = Timber.tag("sonic.player")
+
+    /** The episode with its audio, artwork and resume point; null if it is unknown or has no audio. */
+    suspend fun playable(
+        podcastId: String,
+        guid: String,
+    ): PlayableEpisode? {
+        val episode = db.episodes().get(podcastId, guid) ?: return null
+        val audio = episode.enclosureUrl ?: return null
+        val podcast = db.podcasts().get(podcastId)
+        val progress = db.progress().get(podcastId, guid)
+        val resume = if (progress == null || progress.played) 0 else progress.positionSec
+        return PlayableEpisode(
+            podcastId = podcastId,
+            guid = guid,
+            title = episode.title,
+            podcastTitle = podcast?.title,
+            audioUrl = audio,
+            artworkUrl = episode.imageUrl ?: podcast?.imageUrl,
+            durationSec = progress?.durationSec ?: episode.durationSec,
+            resumeAtSec = resume,
+            playbackSpeed = podcast?.playbackSpeed,
+        )
+    }
+
+    /**
+     * Records where an episode stands. Writing the same state again is skipped,
+     * so a paused player does not keep producing changes for sync to carry.
+     */
+    suspend fun saveProgress(
+        podcastId: String,
+        guid: String,
+        positionSec: Long,
+        durationSec: Long?,
+        played: Boolean,
+    ) {
+        db.withTransaction {
+            val current = db.progress().get(podcastId, guid)
+            val unchanged =
+                current != null &&
+                    current.positionSec == positionSec &&
+                    current.played == played &&
+                    (durationSec == null || current.durationSec == durationSec)
+            if (unchanged) return@withTransaction
+            db.progress().upsert(
+                ProgressEntity(
+                    podcastId = podcastId,
+                    episodeGuid = guid,
+                    positionSec = positionSec,
+                    durationSec = durationSec ?: current?.durationSec,
+                    played = played,
+                    changedAt = clock.nowMillis(),
+                    extrasJson = current?.extrasJson,
+                ),
+            )
+            // A record and a marker never exist for the same key (schema/README.md, rules).
+            db.removals().delete(KIND_PROGRESS, podcastId, guid)
+        }
+    }
+
+    /** Marks an episode played (or not) from a list, without playing it. */
+    suspend fun markPlayed(
+        podcastId: String,
+        guid: String,
+        played: Boolean,
+    ) = saveProgress(podcastId, guid, positionSec = 0, durationSec = null, played = played)
+
+    /** Adds one stretch of listening to the history. Entries are never changed afterwards. */
+    suspend fun recordListening(
+        podcastId: String,
+        guid: String,
+        startedAtMillis: Long,
+        listenedSec: Long,
+        completed: Boolean,
+    ) {
+        db.history().insert(
+            HistoryEntity(
+                id = UUID.randomUUID().toString(),
+                podcastId = podcastId,
+                episodeGuid = guid,
+                startedAt = startedAtMillis,
+                listenedSec = listenedSec,
+                completed = completed,
+                device = "android",
+            ),
+        )
+        log.d("history: %d s of %s", listenedSec, guid)
+    }
+
+    companion object {
+        const val KIND_PROGRESS = "progress"
+    }
+}

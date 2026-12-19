@@ -34,6 +34,15 @@ internal val TideLight: ColorScheme =
         outlineVariant = Color(0xFFC5D0CB),
         tertiary = Color(0xFFB4472A),
         onTertiary = Color(0xFFFFFFFF),
+        // Secondary and the remaining surface tones, so no Material default (purple) shows
+        // through in sliders, chips and tracks: muted teals derived from the Tide accent.
+        secondary = Color(0xFF4A635D),
+        onSecondary = Color(0xFFFFFFFF),
+        secondaryContainer = Color(0xFFCCE8E0),
+        onSecondaryContainer = Color(0xFF06201B),
+        surfaceContainerLowest = Color(0xFFFFFFFF),
+        surfaceContainerLow = Color(0xFFEDF3F0),
+        surfaceContainerHighest = Color(0xFFCCD9D3),
     )
 
 internal val TideDark: ColorScheme =
@@ -53,6 +62,13 @@ internal val TideDark: ColorScheme =
         outlineVariant = Color(0xFF34413C),
         tertiary = Color(0xFFF2987A),
         onTertiary = Color(0xFF3D1206),
+        secondary = Color(0xFFB1CCC4),
+        onSecondary = Color(0xFF1C352F),
+        secondaryContainer = Color(0xFF334B45),
+        onSecondaryContainer = Color(0xFFCCE8E0),
+        surfaceContainerLowest = Color(0xFF080E0C),
+        surfaceContainerLow = Color(0xFF141C19),
+        surfaceContainerHighest = Color(0xFF303D38),
     )
 
 /**

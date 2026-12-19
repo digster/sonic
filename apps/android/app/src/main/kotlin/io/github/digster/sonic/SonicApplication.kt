@@ -1,12 +1,17 @@
 package io.github.digster.sonic
 
 import android.app.Application
+import io.github.digster.sonic.core.playback.PlaybackEnvironment
 import io.github.digster.sonic.logging.LogCategory
 import io.github.digster.sonic.logging.Logging
 
-class SonicApplication : Application() {
+class SonicApplication :
+    Application(),
+    PlaybackEnvironment.Provider {
     /** The app's long-lived objects (see [AppContainer]). */
     val container: AppContainer by lazy { AppContainer(this) }
+
+    override val playbackEnvironment: PlaybackEnvironment get() = container.playbackEnvironment
 
     override fun onCreate() {
         super.onCreate()

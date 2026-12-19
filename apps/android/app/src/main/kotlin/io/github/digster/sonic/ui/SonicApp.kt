@@ -3,6 +3,7 @@ package io.github.digster.sonic.ui
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
@@ -33,12 +34,19 @@ import androidx.navigation3.ui.NavDisplay
 import io.github.digster.sonic.AppContainer
 import io.github.digster.sonic.R
 import io.github.digster.sonic.SonicApplication
+import io.github.digster.sonic.core.playback.EpisodeRef
+import io.github.digster.sonic.core.playback.PlayerConnection
+import io.github.digster.sonic.core.playback.SleepSetting
+import io.github.digster.sonic.core.playback.SleepTimer
 import io.github.digster.sonic.logging.LogCategory
 import io.github.digster.sonic.ui.home.HomeScreen
 import io.github.digster.sonic.ui.home.HomeViewModel
 import io.github.digster.sonic.ui.library.LibraryEvent
 import io.github.digster.sonic.ui.library.LibraryScreen
 import io.github.digster.sonic.ui.library.LibraryViewModel
+import io.github.digster.sonic.ui.player.MiniPlayer
+import io.github.digster.sonic.ui.player.PlayerActions
+import io.github.digster.sonic.ui.player.PlayerScreen
 import io.github.digster.sonic.ui.show.ShowScreen
 import io.github.digster.sonic.ui.show.ShowViewModel
 import kotlinx.coroutines.Dispatchers
@@ -52,6 +60,9 @@ data object HomeKey : NavKey
 
 @Serializable
 data object LibraryKey : NavKey
+
+@Serializable
+data object PlayerKey : NavKey
 
 @Serializable
 data class ShowKey(
@@ -75,20 +86,34 @@ private val tabs =
 fun SonicApp(container: AppContainer = (LocalContext.current.applicationContext as SonicApplication).container) {
     val backStack = rememberNavBackStack(HomeKey)
     val root = backStack.firstOrNull()
+    val playerState by container.player.state.collectAsStateWithLifecycle()
+    val sleep by SleepTimer.setting.collectAsStateWithLifecycle()
+    val actions = remember(container) { ConnectionActions(container.player) }
     Scaffold(
         bottomBar = {
-            NavigationBar {
-                tabs.forEach { tab ->
-                    NavigationBarItem(
-                        selected = root == tab.key,
-                        onClick = {
-                            // A tab starts its own stack; tapping the current tab returns to its top.
-                            backStack.clear()
-                            backStack.add(tab.key)
-                        },
-                        icon = { Icon(tab.icon, contentDescription = null) },
-                        label = { Text(stringResource(tab.label)) },
+            // The full player covers the tabs; elsewhere the mini player sits above them.
+            if (backStack.lastOrNull() == PlayerKey) return@Scaffold
+            Column {
+                if (playerState.episode != null) {
+                    MiniPlayer(
+                        playerState,
+                        onTogglePlayPause = actions::togglePlayPause,
+                        onOpen = { backStack.add(PlayerKey) },
                     )
+                }
+                NavigationBar {
+                    tabs.forEach { tab ->
+                        NavigationBarItem(
+                            selected = root == tab.key,
+                            onClick = {
+                                // A tab starts its own stack; tapping the current tab returns to its top.
+                                backStack.clear()
+                                backStack.add(tab.key)
+                            },
+                            icon = { Icon(tab.icon, contentDescription = null) },
+                            label = { Text(stringResource(tab.label)) },
+                        )
+                    }
                 }
             }
         },
@@ -105,6 +130,9 @@ fun SonicApp(container: AppContainer = (LocalContext.current.applicationContext 
             entryProvider =
                 entryProvider {
                     entry<HomeKey> { HomeRoute(container) }
+                    entry<PlayerKey> {
+                        PlayerScreen(playerState, sleep, actions, onClose = { backStack.removeLastOrNull() })
+                    }
                     entry<LibraryKey> { LibraryRoute(container, onOpenShow = { backStack.add(ShowKey(it)) }) }
                     entry<ShowKey> { key ->
                         ShowRoute(container, key.podcastId, onBack = { backStack.removeLastOrNull() })
@@ -118,14 +146,24 @@ fun SonicApp(container: AppContainer = (LocalContext.current.applicationContext 
 private fun HomeRoute(container: AppContainer) {
     val viewModel = viewModel { HomeViewModel(container.library) }
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val snackbar = remember { SnackbarHostState() }
-    val scope = rememberCoroutineScope()
-    val playerComing = stringResource(R.string.player_coming)
-    HomeScreen(
-        state,
-        onEpisode = { scope.launch { snackbar.showSnackbar(playerComing) } },
-        snackbarHostState = snackbar,
-    )
+    HomeScreen(state, onEpisode = { container.player.play(EpisodeRef(it.podcastId, it.guid)) })
+}
+
+/** The player screen's actions, sent to the playback service. */
+private class ConnectionActions(
+    private val player: PlayerConnection,
+) : PlayerActions {
+    override fun togglePlayPause() = player.togglePlayPause()
+
+    override fun seekBack() = player.seekBack()
+
+    override fun seekForward() = player.seekForward()
+
+    override fun seekTo(positionMs: Long) = player.seekTo(positionMs)
+
+    override fun setSpeed(speed: Float) = player.setSpeed(speed)
+
+    override fun setSleep(setting: SleepSetting) = SleepTimer.set(setting)
 }
 
 @Composable
@@ -205,14 +243,10 @@ private fun ShowRoute(
 ) {
     val viewModel = viewModel(key = podcastId) { ShowViewModel(podcastId, container.library) }
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val snackbar = remember { SnackbarHostState() }
-    val scope = rememberCoroutineScope()
-    val playerComing = stringResource(R.string.player_coming)
     ShowScreen(
         state = state,
         onBack = onBack,
         onUnfollow = { viewModel.unfollow(onDone = onBack) },
-        onEpisode = { scope.launch { snackbar.showSnackbar(playerComing) } },
-        snackbarHostState = snackbar,
+        onEpisode = { container.player.play(EpisodeRef(it.podcastId, it.guid)) },
     )
 }

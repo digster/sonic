@@ -1,0 +1,140 @@
+package io.github.digster.sonic.core.playback
+
+import android.content.ComponentName
+import android.content.Context
+import androidx.core.content.ContextCompat
+import androidx.media3.common.C
+import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
+import androidx.media3.session.MediaController
+import androidx.media3.session.SessionToken
+import com.google.common.util.concurrent.ListenableFuture
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import timber.log.Timber
+
+/** What the screens show of the player. */
+data class PlayerState(
+    /** Null when nothing is loaded. */
+    val episode: EpisodeRef? = null,
+    val title: String? = null,
+    val podcastTitle: String? = null,
+    val artworkUrl: String? = null,
+    val isPlaying: Boolean = false,
+    val isBuffering: Boolean = false,
+    val positionMs: Long = 0,
+    val durationMs: Long? = null,
+    val speed: Float = 1f,
+)
+
+/**
+ * The app's handle on [PlaybackService]: a MediaController, connected while the
+ * UI is visible ([connect] and [release] follow the activity), and a [state]
+ * the screens observe. Commands sent before the connection is ready run once it is.
+ */
+class PlayerConnection(
+    private val context: Context,
+) {
+    private val scope = MainScope()
+    private val current = MutableStateFlow(PlayerState())
+    val state: StateFlow<PlayerState> = current.asStateFlow()
+
+    private var future: ListenableFuture<MediaController>? = null
+    private var controller: MediaController? = null
+    private val pending = mutableListOf<(MediaController) -> Unit>()
+    private var ticker: Job? = null
+
+    private val listener =
+        object : Player.Listener {
+            override fun onEvents(
+                player: Player,
+                events: Player.Events,
+            ) = publish()
+        }
+
+    fun connect() {
+        if (future != null) return
+        val token = SessionToken(context, ComponentName(context, PlaybackService::class.java))
+        val building = MediaController.Builder(context, token).buildAsync()
+        future = building
+        building.addListener({
+            val connected =
+                runCatching { building.get() }.getOrElse {
+                    Timber.tag("sonic.player").e(it, "could not connect to the player")
+                    return@addListener
+                }
+            controller = connected
+            connected.addListener(listener)
+            pending.forEach { it(connected) }
+            pending.clear()
+            publish()
+        }, ContextCompat.getMainExecutor(context))
+    }
+
+    fun release() {
+        ticker?.cancel()
+        controller?.removeListener(listener)
+        future?.let(MediaController::releaseFuture)
+        future = null
+        controller = null
+    }
+
+    /** Plays an episode from where it was left (the service looks up the position). */
+    fun play(ref: EpisodeRef) =
+        command {
+            it.setMediaItem(MediaItem.Builder().setMediaId(MediaIds.encode(ref)).build())
+            it.prepare()
+            it.play()
+        }
+
+    fun togglePlayPause() = command { if (it.isPlaying) it.pause() else it.play() }
+
+    fun seekBack() = command { it.seekBack() }
+
+    fun seekForward() = command { it.seekForward() }
+
+    fun seekTo(positionMs: Long) = command { it.seekTo(positionMs) }
+
+    /** Speeds run from 0.5x to 3x in steps of 0.1 (plan, "Player"). */
+    fun setSpeed(speed: Float) = command { it.setPlaybackSpeed(speed.coerceIn(0.5f, 3f)) }
+
+    private fun command(action: (MediaController) -> Unit) {
+        val ready = controller
+        if (ready != null) action(ready) else pending += action
+        connect()
+    }
+
+    private fun publish() {
+        val player = controller ?: return
+        val item = player.currentMediaItem
+        val metadata = player.mediaMetadata
+        current.value =
+            PlayerState(
+                episode = item?.mediaId?.let(MediaIds::decode),
+                title = metadata.title?.toString(),
+                podcastTitle = metadata.artist?.toString(),
+                artworkUrl = metadata.artworkUri?.toString(),
+                isPlaying = player.isPlaying,
+                isBuffering = player.playbackState == Player.STATE_BUFFERING,
+                positionMs = player.currentPosition.coerceAtLeast(0),
+                durationMs = player.duration.takeIf { it != C.TIME_UNSET && it > 0 },
+                speed = player.playbackParameters.speed,
+            )
+        // While playing, the position moves without events: refresh it for the scrubber.
+        if (player.isPlaying && ticker?.isActive != true) {
+            ticker =
+                scope.launch {
+                    while (isActive && controller?.isPlaying == true) {
+                        delay(500)
+                        publish()
+                    }
+                }
+        }
+    }
+}

@@ -23,5 +23,20 @@
     <string name="unfollow_confirm">Stop following %1$s? Your progress and saved episodes stay.</string>
     <string name="refresh_failed">Last refresh failed: %1$s</string>
     <string name="episodes">Episodes</string>
-    <string name="player_coming">Playback arrives with the player, the next step of phase 1.</string>
+    <string name="close_player">Close player</string>
+    <string name="play">Play</string>
+    <string name="pause">Pause</string>
+    <string name="skip_back">Back 15 seconds</string>
+    <string name="skip_forward">Forward 30 seconds</string>
+    <string name="speed_button">Speed %1$s</string>
+    <string name="speed_title">Playback speed</string>
+    <string name="done">Done</string>
+    <string name="sleep_title">Sleep timer</string>
+    <string name="sleep_off">Off</string>
+    <string name="sleep_off_label">Sleep timer</string>
+    <plurals name="sleep_minutes">
+        <item quantity="one">%1$d minute</item>
+        <item quantity="other">%1$d minutes</item>
+    </plurals>
+    <string name="sleep_end_of_episode">End of episode</string>
 </resources>

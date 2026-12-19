@@ -68,3 +68,5 @@
 - Let's go with your recommendation. (Synthetic feeds in the repository, modelled on the quirks of about 30 real feeds, plus a live check that downloads real feeds without committing them.)
 
 - Start Android Phase 1
+
+- yes (build playback next)

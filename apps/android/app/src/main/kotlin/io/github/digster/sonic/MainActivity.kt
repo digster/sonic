@@ -9,6 +9,19 @@ import io.github.digster.sonic.ui.theme.SonicTheme
 
 /** The single activity; screens are composables inside it. */
 class MainActivity : ComponentActivity() {
+    private val player get() = (application as SonicApplication).container.player
+
+    // The player connection follows the visible UI: playback itself goes on in the service.
+    override fun onStart() {
+        super.onStart()
+        player.connect()
+    }
+
+    override fun onStop() {
+        player.release()
+        super.onStop()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
