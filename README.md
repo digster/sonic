@@ -299,9 +299,10 @@ How sync behaves:
   change something (playback pausing included), and with Sync now. Without a
   network it waits and retries.
 - **First connect:** an empty folder takes this phone's library; a phone with
-  nothing takes the folder's. When both have a library, Sonic shows what each
-  side would gain and merges only if you agree. Nothing is removed on a first
-  connect.
+  nothing takes the folder's. When both have a library and the merge would
+  add to either, Sonic shows what each side would gain and merges only if
+  you agree; when they already match (turning sync off and on again, say), it
+  just connects. Nothing is removed on a first connect.
 - **Merging** is per record: the newest change wins, and an unfollow or
   unsave on one device reaches the other. Listening history only grows.
 - **What it asks you:** if Drive's list would unfollow every show on the

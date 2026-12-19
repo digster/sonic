@@ -307,7 +307,8 @@ Rules worth knowing before changing sync:
 - **The first merge with a folder only runs in the foreground.** Background
   syncs need `SyncState.firstSyncDone`; until then Settings and onboarding
   offer "Finish connecting". Both sides holding data stops at a preview
-  (`DriveSync.preview`) and `FirstMergeDialog`.
+  (`DriveSync.preview`) and `FirstMergeDialog`, unless the preview adds
+  nothing to either side, when it merges without asking.
 - **The clock only moves forward.** Repositories stamp changes with
   `CorrectedClock`, which adds Google's lead over the device (from the Date
   header, 2 s or more) and never returns less than before. A device found

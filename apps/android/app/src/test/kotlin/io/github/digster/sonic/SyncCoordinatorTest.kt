@@ -343,6 +343,20 @@ class SyncCoordinatorTest {
         }
 
     @Test
+    fun `turning sync off and on again does not ask when neither side would gain anything`() =
+        runBlocking<Unit> {
+            follow(show)
+            connectFirst()
+            sync.disconnect()
+            until { it.state.folderId == null }
+
+            assertNull(sync.connect())
+            val status = until { it.state.connected && !it.busy }
+
+            assertNull(status.firstMerge)
+        }
+
+    @Test
     fun `disconnecting forgets the folder, keeps the library and withdraws access`() =
         runBlocking<Unit> {
             follow(show)

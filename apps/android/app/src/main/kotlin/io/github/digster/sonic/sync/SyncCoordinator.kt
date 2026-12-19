@@ -35,8 +35,9 @@ data class SyncStatus(
     val busy: Boolean = false,
     /**
      * Connecting to a folder that already holds a library, from a device that
-     * has one too: what the merge would add, waiting for the owner to agree
-     * (plan, "What a device does when it first connects").
+     * has one too, when the merge would add to either side: what it would add,
+     * waiting for the owner to agree (plan, "What a device does when it first
+     * connects"). When neither side would gain anything there is no question.
      */
     val firstMerge: SyncReport? = null,
     /** Why connecting failed, until the next attempt. */
@@ -256,7 +257,10 @@ class SyncCoordinator(
                     return@withLock
                 }
                 val preview = engine.preview(folder.id)
-                if (preview.deviceHadData && preview.driveHadData) {
+                // Ask only when both sides hold a library and the merge would add to one of
+                // them; reconnecting to a folder that already matches this device has nothing to ask.
+                val gains = preview.addedHere.total + preview.addedToDrive.total
+                if (preview.deviceHadData && preview.driveHadData && gains > 0) {
                     log.i("first connect: both sides have a library; asking the owner")
                     firstMerge.value = preview
                 } else {

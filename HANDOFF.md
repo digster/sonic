@@ -191,9 +191,9 @@ Checks:
       JSON.
 - [ ] Unfollow a show. About 30 seconds later, `subscriptions.json` has it
       under `removed`.
-- [ ] Turn Drive sync off and on again. It finds the same folder, and
-      because both sides now hold a library, it asks before merging; the
-      question should say neither side gains anything new.
+- [ ] Turn Drive sync off and on again. It finds the same folder and
+      reconnects without asking anything, since neither side would gain
+      anything from a merge.
 - [ ] After 7 days: sync still works without signing in again. This is the
       phase 0 sign-in check.
 
