@@ -44,6 +44,7 @@ Phase 1 (the Android app) has started:
 | Battery step: Keep Sonic awake, and Samsung's Never sleeping apps | Done |
 | Onboarding: bring shows in (or connect Drive), then notifications and background activity | Done |
 | Drive sync: connect, merge, upload, sync status in Settings (`:core:drive`, `core/data/sync`, `app/sync`) | Built and tested against an in-memory Drive and a fake Drive server; not yet run against the real Drive (needs the Google Cloud setup) |
+| Signed release build installed with `adb install -r` | Done on the S22 Ultra (19 Dec 2026): the first-run checklist passed; three small faults are open, listed in [HANDOFF.md](HANDOFF.md#results-of-the-first-device-run) |
 
 ## Documents
 

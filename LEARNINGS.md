@@ -166,6 +166,10 @@ Things that cost time once. Read before working in the area.
 - In AGP 9, `./gradlew test` runs debug unit tests only.
 - A pure JVM module is invisible to `:app`'s lint unless it applies
   `com.android.lint`.
+- AGP installs missing SDK packages on its own once the SDK's licence is
+  accepted: on an Android Studio SDK without them, the first build added
+  `platforms;android-37.2` and build tools 36.0.0 (the version AGP 9.5.3
+  uses), with no `sdkmanager`. `build-tools;37.0.0` is not required.
 
 ## Drive sync
 
@@ -193,6 +197,37 @@ Things that cost time once. Read before working in the area.
   must create its coroutine scope in `setUp()`: the first `tearDown()`
   cancelled the old one, and launches into a cancelled scope silently do
   nothing.
+
+## Testing on the phone (adb)
+
+- **No "Allow USB debugging?" prompt on the S22 Ultra** while its USB mode is
+  "Charging phone only": `adb devices` says `unauthorized` forever. Switching
+  "Use USB for" to "Transferring files" brought the prompt up.
+- **Samsung's Secure Folder is Android user 150**, and `adb shell` may not
+  touch it: `pm list packages` fails with "Shell does not have permission to
+  access user 150". Pass `--user 0` to `pm`, `am start` and `adb install`.
+- **Drive the release build with uiautomator.** Compose exposes text and
+  content descriptions to `uiautomator dump`, so a node's bounds give tap
+  points (`input tap`); `input draganddrop` reorders lists; media keys
+  (`KEYCODE_MEDIA_FAST_FORWARD`, `KEYCODE_HEADSETHOOK`) reach the session;
+  `dumpsys media_session` gives state, position, speed, custom actions and
+  errors without any debug build.
+- **Cut the network for Sonic alone** instead of flight mode, which would
+  also drop the owner's other connections:
+  `cmd connectivity set-chain3-enabled true`, then
+  `cmd connectivity set-package-networking-enabled false io.github.digster.sonic`.
+  Check `get-chain3-enabled` first and put both back afterwards.
+- **A periodic WorkManager job cannot be forced early**:
+  `cmd jobscheduler run -f` reaches WorkManager, which delays work run before
+  its schedule. Instead set the interval to 15 minutes in Settings: UPDATE
+  keeps the first enqueue time, so a job first enqueued over 15 minutes ago
+  runs at once (`refresh (SCHEDULED)` in the log).
+- `input text` into a Samsung keyboard may change letter case (an address
+  arrived as `HTTPS://RSS.…`); the app accepted it, but check fields typed
+  this way.
+- `pm clear --user 0 io.github.digster.sonic` returns the app to a fresh first
+  run and revokes its notification permission; the battery exemption stays.
+  Clear test data before Drive is connected: synced history never shrinks.
 
 ## Cloud sessions
 

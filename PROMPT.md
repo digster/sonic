@@ -90,3 +90,15 @@
 - create a handoff node so that I can run this branch from my local computer.
 
 - Skip it when empty
+
+- Go through the handoff note.
+
+- auto blocker is off but this are the options I see for USB. also USB debugging is enabled. (with a screenshot of the phone's USB settings)
+
+- Setting it to transferring files did the trick.
+
+- Why don't you run the commands yourself and create the file as well?
+
+- Key created
+
+- I have unlocked the phone. You can test anything if you want. Also I will be doing the import and everything else from the Mac app and sync later. Once everything is done, commit and push so that I can continue in the online session.
