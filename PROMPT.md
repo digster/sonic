@@ -11,3 +11,50 @@
 - Create a plan for this.
 
 - Create the plan in a format I can comment on.
+
+- I could see the plan in a format I could comment in an online session. Why can't I see the plan artifact here?
+
+- Can we combine the plan and the features documents? Also, can we have the artifact in a format so that it's in Git itself?
+
+- Instead of having a markdown for the plan and a different artifact for receiving comments, why don't we create the plan in HTML so that it can be published as an artifact that can be commented on?
+
+- Delete old doc
+
+- (Comment on the plan artifact, anchored to the Summary sentence "The only shared state is a small JSON file of subscriptions in a public GitHub repository".) Yes, this is the default for a blank slate, but also add google drive integration for sharing state like bookmarked episodes and other things. Also, the subscription list if present in drive should override the one at GitHub(and ultimately synced with github through an option we can invoke).
+
+- (Comment on the plan artifact, on "New-episode alerts are polled, not pushed".) Hope there are options to adjust this frequency. Also a manual refresh by the user should be available, something like pull to refresh.
+
+- (Comment on the plan artifact, on decision D2's recommended "separate public repo".) no need for a separate repo, it can be a folder at the root
+
+- (Comment on the plan artifact, on "Is there a paid Apple developer account?".) No
+
+- (Comment on the plan artifact, on "Which Android phone and OS version is this for?".) samsung galaxy s22 ultra, android 16
+
+- Also show me the intended UI screens and design  in the plan.
+
+- (Reply on the plan artifact, in the phone thread, to the Google Play services question.) Yes, it has google play services.
+
+- * Actually, let's simplify the app. Let's remove the GitHub sync and only have Google Drive for the state sync.
+  * Also, keep this UI theme and design, but also show me more interesting and offbeat design/ui choices.
+
+- Remove the offbeat section, I didn't like it. Show me more themeing and design options around the first design.
+
+- (Comment on the plan artifact, on "hourly by default".) Make the default 5 hours.
+
+- (Comment on the plan artifact, on decision D8's recommended list of what syncs through Drive.) and listening history and playlists as well.
+
+- (Comment on the plan artifact, on the Drive sign-in setup item.) I think we can still use dev mode where the sign-in does not lapse.
+
+- (Reply in the same thread.) [another local project of mine] uses it. (Its path is left out of this public log.)
+
+- (Comment on the plan artifact, on the phase 0 item about tools/spotify-import.) It should also read the saved episodes and import those to bookmarks or a playlist.
+
+- (Reply on the plan artifact, in the Spotify import thread.) I think we should default each new import to a new playlist instead of the saved episodes.
+
+- I could also cast my Spotify episodes to my Google Home speakers. Is that possible?
+
+- Keep in phase 4
+
+- Commit and push.
+
+- (App action) Create a pull request for the changes in this session.
