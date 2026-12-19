@@ -104,3 +104,5 @@
 - I have unlocked the phone. You can test anything if you want. Also I will be doing the import and everything else from the Mac app and sync later. Once everything is done, commit and push so that I can continue in the online session.
 
 - done with the local changes continue with next.
+
+- A pull request was just created for this branch from the Claude Code UI: https://github.com/digster/sonic/pull/2 (reference it going forward; pushing updates it).

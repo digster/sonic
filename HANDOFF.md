@@ -28,8 +28,9 @@ neither. This file is for you and for any session that continues the work.
     phase 0 sign-in check: sign-in still works after 7 days. The owner
     plans to do the imports and Drive from the Mac app, once it exists.
   - New-episode notifications on the phone wait for a real new episode.
-- **The work is on this branch only.** It has not been merged into `main`,
-  and there is no pull request.
+- **The work is on this branch only.** It has not been merged into `main`.
+  Its pull request is https://github.com/digster/sonic/pull/2 (opened from
+  the Claude Code app); every push to the branch updates it.
 
 ## Results of the first device run
 
@@ -322,7 +323,8 @@ Checks:
   - Keep README, ARCHITECTURE and LEARNINGS current.
   - Never add Claude as an author.
 - **Keep working on this branch** (`claude/nifty-mccarthy-8l1pg6`) unless the
-  owner says otherwise. No pull request has been asked for.
+  owner says otherwise. Its pull request, digster/sonic#2, follows the branch;
+  do not open another.
 - **Things only this computer can do:**
   - Install and watch logcat.
   - Run `tools/` (`uv run sonic-tools spotify-import`) against the real
