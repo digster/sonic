@@ -10,6 +10,7 @@ import io.github.digster.sonic.core.data.SubscribeResult
 import io.github.digster.sonic.core.data.db.PlaylistSummary
 import io.github.digster.sonic.core.data.db.PodcastEntity
 import io.github.digster.sonic.core.data.opml.OpmlException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -44,6 +45,13 @@ data class AddShowState(
 class LibraryViewModel(
     private val library: LibraryRepository,
     private val playlistRepository: PlaylistRepository,
+    /**
+     * Where changes the listener asked for run: the app's scope. Switching tabs
+     * clears this view model, and an OPML import of many shows (each fetched
+     * over the network) must not stop half-way when it does. A result that
+     * arrives after the screen has gone is dropped with the channel.
+     */
+    private val work: CoroutineScope,
 ) : ViewModel() {
     /** Null until the database has answered, so the screen does not flash "empty". */
     val podcasts: StateFlow<List<PodcastEntity>?> =
@@ -53,12 +61,12 @@ class LibraryViewModel(
         playlistRepository.observeAll().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     fun createPlaylist(name: String) {
-        viewModelScope.launch { playlistRepository.create(name) }
+        work.launch { playlistRepository.create(name) }
     }
 
     /** Imports a playlists file, such as the one the Spotify import writes next to its OPML. */
     fun importPlaylists(data: ByteArray) {
-        viewModelScope.launch { _events.send(LibraryEvent.PlaylistsImported(playlistRepository.import(data))) }
+        work.launch { _events.send(LibraryEvent.PlaylistsImported(playlistRepository.import(data))) }
     }
 
     private val _addShow = MutableStateFlow(AddShowState())
@@ -71,7 +79,7 @@ class LibraryViewModel(
 
     /** Follows every show in an OPML subscription list, such as the Spotify import's. */
     fun importOpml(data: ByteArray) {
-        viewModelScope.launch {
+        work.launch {
             val event =
                 try {
                     LibraryEvent.Imported(library.importOpml(data))
@@ -87,7 +95,7 @@ class LibraryViewModel(
     /** Follows the address; the dialog closes on success and shows the reason otherwise. */
     fun subscribe(address: String) {
         _addShow.update { it.copy(working = true, error = null) }
-        viewModelScope.launch {
+        work.launch {
             when (val result = library.subscribe(address)) {
                 is SubscribeResult.Subscribed -> {
                     _addShow.update { AddShowState() }

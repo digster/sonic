@@ -139,6 +139,12 @@ Things that cost time once. Read before working in the area.
   hand must call `invalidateState()`.
 - `SliderState` in material3 1.5 has no public value range; with the
   default 0..1, `value` is already the fraction.
+- A view model in a Navigation 3 entry is cleared when its tab is left, and
+  `viewModelScope` with it. Work the listener started and expects to finish
+  (imports, following a show, creating a playlist) runs in `AppContainer.scope`,
+  passed in as the view model's `work`; `viewModelScope` is for observing.
+  `LibraryImportTest` shows the failure: an OPML import followed 0 of 2 shows
+  after the screen went.
 - Spotless turns `null -> Unit` into `null -> { Unit }`, which still fails
   "expression is unused". Write the branch as a block with a comment.
 - To test a download cut off midway, MockWebServer 5 has

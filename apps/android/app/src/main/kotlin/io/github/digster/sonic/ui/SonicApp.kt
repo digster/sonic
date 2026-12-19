@@ -695,7 +695,7 @@ private fun LibraryRoute(
     val saved by remember(container) { container.saved.observeAll() }.collectAsStateWithLifecycle(initialValue = null)
     val viewModel =
         viewModel {
-            LibraryViewModel(container.library, container.playlists)
+            LibraryViewModel(container.library, container.playlists, container.scope)
         }
     val playlists by viewModel.playlists.collectAsStateWithLifecycle()
     val podcasts by viewModel.podcasts.collectAsStateWithLifecycle()
