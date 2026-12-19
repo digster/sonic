@@ -54,6 +54,7 @@ Phase 1 (the Android app) has started:
 | [fixtures/feeds/README.md](fixtures/feeds/README.md) | How both apps must read a feed: the rules, the synthetic cases, the survey of real feeds, the live check |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Architecture of what is built so far, with build and test commands |
 | [LEARNINGS.md](LEARNINGS.md) | Pitfalls met while building, so they are not met twice |
+| [HANDOFF.md](HANDOFF.md) | Running this branch on your own computer: setup, signing key, phone, install, first-run and Drive checklists, troubleshooting |
 
 The plan is a single self-contained HTML page. GitHub shows its source, so
 open the file in a browser to read it. The same file is published as a Claude
