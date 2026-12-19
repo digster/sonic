@@ -2,6 +2,9 @@ package io.github.digster.sonic.core.playback
 
 import io.github.digster.sonic.core.data.ListeningRepository
 import io.github.digster.sonic.core.data.QueueRepository
+import io.github.digster.sonic.core.data.chapters.ChaptersRepository
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 
 /**
  * What the playback service needs from the app. The application object provides
@@ -10,6 +13,9 @@ import io.github.digster.sonic.core.data.QueueRepository
 class PlaybackEnvironment(
     val listening: ListeningRepository,
     val queue: QueueRepository,
+    val chapters: ChaptersRepository,
+    /** The skip lengths in Settings, as they change. */
+    val skipLengths: Flow<SkipLengths> = flowOf(SkipLengths()),
 ) {
     /** Implemented by the Application. */
     interface Provider {

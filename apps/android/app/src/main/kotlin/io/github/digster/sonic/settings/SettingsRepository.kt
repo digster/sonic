@@ -36,8 +36,15 @@ data class Settings(
     val refreshIntervalMinutes: Int = 300,
     /** Notifies about new episodes of shows that have no choice of their own. */
     val notifyNewEpisodes: Boolean = true,
+    /** How far skip back and skip forward jump (plan: "configurable skips"). */
+    val skipBackSec: Int = 15,
+    val skipForwardSec: Int = 30,
 ) {
     companion object {
+        /** The skip lengths Settings offers, in seconds. */
+        val SKIP_BACK_OPTIONS = listOf(5, 10, 15, 30, 45, 60)
+        val SKIP_FORWARD_OPTIONS = listOf(10, 15, 30, 45, 60, 90)
+
         /** The intervals Settings offers, in minutes; 0 is "only when I refresh". WorkManager's floor is 15. */
         val REFRESH_INTERVALS = listOf(15, 30, 60, 120, 300, 720, 1440, 0)
     }
@@ -63,6 +70,9 @@ class SettingsRepository(
                     prefs[REFRESH_INTERVAL]?.takeIf { it in Settings.REFRESH_INTERVALS }
                         ?: Settings().refreshIntervalMinutes,
                 notifyNewEpisodes = prefs[NOTIFY_NEW] ?: Settings().notifyNewEpisodes,
+                skipBackSec = prefs[SKIP_BACK]?.takeIf { it in Settings.SKIP_BACK_OPTIONS } ?: Settings().skipBackSec,
+                skipForwardSec =
+                    prefs[SKIP_FORWARD]?.takeIf { it in Settings.SKIP_FORWARD_OPTIONS } ?: Settings().skipForwardSec,
             )
         }
 
@@ -88,6 +98,16 @@ class SettingsRepository(
 
     suspend fun setRemoveAfterPlaying(value: Boolean) {
         store.edit { it[REMOVE_AFTER_PLAYING] = value }
+    }
+
+    suspend fun setSkipBack(seconds: Int) {
+        require(seconds in Settings.SKIP_BACK_OPTIONS) { "not an offered length: $seconds" }
+        store.edit { it[SKIP_BACK] = seconds }
+    }
+
+    suspend fun setSkipForward(seconds: Int) {
+        require(seconds in Settings.SKIP_FORWARD_OPTIONS) { "not an offered length: $seconds" }
+        store.edit { it[SKIP_FORWARD] = seconds }
     }
 
     suspend fun dismissBackgroundCard() {
@@ -118,6 +138,8 @@ class SettingsRepository(
 
     companion object {
         private val REFRESH_INTERVAL = intPreferencesKey("refresh.intervalMinutes")
+        private val SKIP_BACK = intPreferencesKey("playback.skipBackSec")
+        private val SKIP_FORWARD = intPreferencesKey("playback.skipForwardSec")
         private val CARD_DISMISSED = booleanPreferencesKey("battery.cardDismissed")
         private val SAMSUNG_STEP_DONE = booleanPreferencesKey("battery.samsungStepDone")
         private val LAST_REFRESH = longPreferencesKey("refresh.lastAt")

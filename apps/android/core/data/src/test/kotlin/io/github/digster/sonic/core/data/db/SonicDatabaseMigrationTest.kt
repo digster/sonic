@@ -47,6 +47,27 @@ class SonicDatabaseMigrationTest {
         db.close()
     }
 
+    @Test
+    fun `version 2 becomes version 3 with a chapters table`() {
+        helper.createDatabase(NAME, 2).apply {
+            execSQL(
+                "INSERT INTO podcasts (id, feedUrl, title, subscribedAt, changedAt) " +
+                    "VALUES ('p', 'https://feeds.example.com/p.xml', 'Show', 0, 0)",
+            )
+            close()
+        }
+        val db = helper.runMigrationsAndValidate(NAME, 3, true)
+        db.query("SELECT COUNT(*) FROM podcasts").use {
+            it.moveToFirst()
+            assertEquals(1, it.getInt(0))
+        }
+        db.query("SELECT COUNT(*) FROM chapters").use {
+            it.moveToFirst()
+            assertEquals(0, it.getInt(0))
+        }
+        db.close()
+    }
+
     private companion object {
         const val NAME = "migration-test"
     }

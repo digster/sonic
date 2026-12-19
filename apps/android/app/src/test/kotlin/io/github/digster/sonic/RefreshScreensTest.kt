@@ -56,6 +56,14 @@ class RefreshScreensTest {
             calls += "samsung"
         }
 
+        override fun setSkipBack(seconds: Int) {
+            calls += "back=$seconds"
+        }
+
+        override fun setSkipForward(seconds: Int) {
+            calls += "forward=$seconds"
+        }
+
         override fun setNotifyNewEpisodes(value: Boolean) {
             calls += "notify=$value"
         }

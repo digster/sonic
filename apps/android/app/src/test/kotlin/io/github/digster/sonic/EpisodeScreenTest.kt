@@ -13,6 +13,7 @@ import io.github.digster.sonic.core.data.Clock
 import io.github.digster.sonic.core.data.LibraryRepository
 import io.github.digster.sonic.core.data.ListeningRepository
 import io.github.digster.sonic.core.data.SavedRepository
+import io.github.digster.sonic.core.data.chapters.ChaptersRepository
 import io.github.digster.sonic.core.data.db.EpisodeRow
 import io.github.digster.sonic.core.data.db.PlaylistEntity
 import io.github.digster.sonic.core.data.db.PlaylistItemEntity
@@ -89,8 +90,8 @@ class EpisodeScreenTest {
     private class Recorder : EpisodeActions {
         val calls = mutableListOf<String>()
 
-        override fun play(startAtSec: Long?) {
-            calls += "play ${startAtSec ?: "-"}"
+        override fun play(startAtMs: Long?) {
+            calls += "play ${startAtMs ?: "-"}"
         }
 
         override fun pause() {
@@ -283,6 +284,7 @@ class EpisodeScreenTest {
                     ListeningRepository(db),
                     SavedRepository(db),
                     DownloadRepository(db, folder.newFolder()),
+                    ChaptersRepository(db),
                 )
             val state = viewModel.state.filterNotNull().first()
             assertEquals("Monday's news", state.title)

@@ -10,6 +10,7 @@ import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
+import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.CommandButton
@@ -20,6 +21,8 @@ import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.SettableFuture
 import io.github.digster.sonic.core.data.ListeningRepository
 import io.github.digster.sonic.core.data.QueueRepository
+import io.github.digster.sonic.core.data.chapters.ChaptersRepository
+import io.github.digster.sonic.core.model.Chapters
 import io.github.digster.sonic.core.model.EpisodeRef
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -47,8 +50,15 @@ class PlaybackService : MediaSessionService() {
     private lateinit var recorder: PlaybackRecorder
     private lateinit var listening: ListeningRepository
     private lateinit var queue: QueueRepository
+    private lateinit var chapters: ChaptersRepository
     private var session: MediaSession? = null
     private var sleepJob: Job? = null
+
+    /** The skip lengths in Settings; read by [SkippingPlayer] on each skip. */
+    @Volatile private var skips = SkipLengths()
+
+    /** Where "end of chapter" stops: the next chapter's start; null in the last chapter (it stops at the end). */
+    private var chapterStop: Long? = null
 
     private val log get() = Timber.tag("sonic.player")
 
@@ -60,6 +70,7 @@ class PlaybackService : MediaSessionService() {
         val environment = (application as PlaybackEnvironment.Provider).playbackEnvironment
         listening = environment.listening
         queue = environment.queue
+        chapters = environment.chapters
         recorder = PlaybackRecorder(RepositorySink(listening), System::currentTimeMillis)
         player =
             ExoPlayer
@@ -73,20 +84,24 @@ class PlaybackService : MediaSessionService() {
                     // handleAudioFocus =
                     true,
                 ).setHandleAudioBecomingNoisy(true) // pause when headphones come out
-                .setSeekBackIncrementMs(SEEK_BACK_MS)
-                .setSeekForwardIncrementMs(SEEK_FORWARD_MS)
                 .setWakeMode(C.WAKE_MODE_NETWORK)
                 .build()
         player.addListener(PlayerEvents())
         session =
             MediaSession
-                .Builder(this, player)
+                .Builder(this, SkippingPlayer(player) { skips })
                 .setCallback(SessionCallback())
-                .setMediaButtonPreferences(skipButtons())
+                .setMediaButtonPreferences(skipButtons(skips))
                 .apply { sessionActivity()?.let(::setSessionActivity) }
                 .build()
         scope.launch { tickWhilePlaying() }
         scope.launch { SleepTimer.setting.collect(::applySleep) }
+        scope.launch {
+            environment.skipLengths.collect {
+                skips = it
+                session?.setMediaButtonPreferences(skipButtons(it))
+            }
+        }
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = session
@@ -108,20 +123,24 @@ class PlaybackService : MediaSessionService() {
         super.onDestroy()
     }
 
-    /** Skip back 15 and forward 30 in the notification, the lock screen and the car. */
+    /**
+     * The skips in the notification, the lock screen and the car, with the
+     * lengths in Settings; Media3 has icons with 5, 10, 15 and 30 in them, and
+     * a plain arrow for other lengths.
+     */
     @OptIn(UnstableApi::class)
-    private fun skipButtons(): ImmutableList<CommandButton> =
+    private fun skipButtons(lengths: SkipLengths): ImmutableList<CommandButton> =
         ImmutableList.of(
             CommandButton
-                .Builder(CommandButton.ICON_SKIP_BACK_15)
+                .Builder(SKIP_BACK_ICONS[lengths.backSec] ?: CommandButton.ICON_SKIP_BACK)
                 .setPlayerCommand(Player.COMMAND_SEEK_BACK)
-                .setDisplayName("Back 15 seconds")
+                .setDisplayName("Back ${lengths.backSec} seconds")
                 .setSlots(CommandButton.SLOT_BACK)
                 .build(),
             CommandButton
-                .Builder(CommandButton.ICON_SKIP_FORWARD_30)
+                .Builder(SKIP_FORWARD_ICONS[lengths.forwardSec] ?: CommandButton.ICON_SKIP_FORWARD)
                 .setPlayerCommand(Player.COMMAND_SEEK_FORWARD)
-                .setDisplayName("Forward 30 seconds")
+                .setDisplayName("Forward ${lengths.forwardSec} seconds")
                 .setSlots(CommandButton.SLOT_FORWARD)
                 .build(),
         )
@@ -150,6 +169,10 @@ class PlaybackService : MediaSessionService() {
         sleepJob?.cancel()
         player.volume = 1f
         player.pauseAtEndOfMediaItems = setting == SleepSetting.EndOfEpisode
+        if (setting == SleepSetting.EndOfChapter) {
+            sleepJob = scope.launch { sleepAtChapterEnd() }
+            return
+        }
         if (setting !is SleepSetting.At) return
         sleepJob =
             scope.launch {
@@ -165,6 +188,46 @@ class PlaybackService : MediaSessionService() {
                     delay(250)
                 }
             }
+    }
+
+    /**
+     * "End of chapter": pauses where the chapter playing ends, fading out over
+     * the last seconds as the timed sleep does. In the last chapter that is the
+     * episode's end, which Media3 stops at by itself.
+     */
+    @OptIn(UnstableApi::class)
+    private suspend fun sleepAtChapterEnd() {
+        updateChapterStop()
+        while (scope.isActive) {
+            val stop = chapterStop
+            if (stop != null) {
+                val remaining = stop - player.currentPosition
+                if (remaining <= 0) {
+                    player.pause()
+                    log.i("sleep timer: paused at the end of a chapter")
+                    SleepTimer.set(SleepSetting.Off)
+                    return
+                }
+                // The fade follows listening time, so a faster speed fades sooner in the file.
+                player.volume = SleepTimer.volume((remaining / player.playbackParameters.speed).toLong())
+            }
+            delay(250)
+        }
+    }
+
+    /** Finds where the chapter playing now ends; called when the sleep is set and after a seek. */
+    @OptIn(UnstableApi::class)
+    private suspend fun updateChapterStop() {
+        val ref = player.currentMediaItem?.mediaId?.let(MediaIds::decode)
+        val known = if (ref == null) emptyList() else chapters.get(ref)
+        if (known.isEmpty()) {
+            // Offered only with chapters; without them it means nothing, so it turns itself off.
+            SleepTimer.set(SleepSetting.Off)
+            return
+        }
+        chapterStop = Chapters.nextStart(known, player.currentPosition)
+        player.pauseAtEndOfMediaItems = chapterStop == null
+        player.volume = 1f
     }
 
     private fun Player.durationOrNull(): Long? = duration.takeIf { it != C.TIME_UNSET && it > 0 }
@@ -226,6 +289,26 @@ class PlaybackService : MediaSessionService() {
                 ?.takeIf { it > 0 }
                 ?.let { player.setPlaybackSpeed(it.toFloat()) }
             scope.launch { recorder.started(ref) }
+            // The chapters file, if the feed names one; the screens show it from the database.
+            scope.launch { chapters.ensure(ref) }
+            if (SleepTimer.setting.value == SleepSetting.EndOfChapter) scope.launch { updateChapterStop() }
+        }
+
+        override fun onTracksChanged(tracks: Tracks) {
+            val ref = player.currentMediaItem?.mediaId?.let(MediaIds::decode) ?: return
+            val found = EmbeddedChapters.from(tracks)
+            if (found.isNotEmpty()) scope.launch { chapters.saveEmbedded(ref, found) }
+        }
+
+        override fun onPositionDiscontinuity(
+            oldPosition: Player.PositionInfo,
+            newPosition: Player.PositionInfo,
+            reason: Int,
+        ) {
+            // A seek while "end of chapter" is set moves the stop to the chapter it lands in.
+            if (reason == Player.DISCONTINUITY_REASON_SEEK && SleepTimer.setting.value == SleepSetting.EndOfChapter) {
+                scope.launch { updateChapterStop() }
+            }
         }
 
         override fun onIsPlayingChanged(isPlaying: Boolean) {
@@ -241,7 +324,11 @@ class PlaybackService : MediaSessionService() {
             if (playbackState != Player.STATE_ENDED) return
             val duration = player.durationOrNull()
             // "Sleep at the end of the episode" means stop here, not go on to Up Next.
-            val stopHere = SleepTimer.setting.value == SleepSetting.EndOfEpisode
+            val stopHere =
+                SleepTimer.setting.value.let {
+                    it == SleepSetting.EndOfEpisode ||
+                        it == SleepSetting.EndOfChapter
+                }
             if (stopHere) SleepTimer.set(SleepSetting.Off)
             scope.launch {
                 recorder.ended(duration)
@@ -343,9 +430,26 @@ class PlaybackService : MediaSessionService() {
     }
 
     companion object {
-        const val SEEK_BACK_MS = 15_000L
-        const val SEEK_FORWARD_MS = 30_000L
         private const val TICK_MS = 15_000L
+
+        // Media3's numbered skip icons; other lengths get the plain arrows.
+        @OptIn(UnstableApi::class)
+        private val SKIP_BACK_ICONS =
+            mapOf(
+                5 to CommandButton.ICON_SKIP_BACK_5,
+                10 to CommandButton.ICON_SKIP_BACK_10,
+                15 to CommandButton.ICON_SKIP_BACK_15,
+                30 to CommandButton.ICON_SKIP_BACK_30,
+            )
+
+        @OptIn(UnstableApi::class)
+        private val SKIP_FORWARD_ICONS =
+            mapOf(
+                5 to CommandButton.ICON_SKIP_FORWARD_5,
+                10 to CommandButton.ICON_SKIP_FORWARD_10,
+                15 to CommandButton.ICON_SKIP_FORWARD_15,
+                30 to CommandButton.ICON_SKIP_FORWARD_30,
+            )
         private const val EXTRA_SPEED = "sonic.speed"
     }
 }

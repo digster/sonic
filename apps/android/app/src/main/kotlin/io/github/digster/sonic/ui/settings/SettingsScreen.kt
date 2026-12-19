@@ -61,6 +61,10 @@ interface SettingsActions {
     /** Opens Samsung's "Never sleeping apps" list. */
     fun openSamsungSleepingApps()
 
+    fun setSkipBack(seconds: Int)
+
+    fun setSkipForward(seconds: Int)
+
     fun setNotifyNewEpisodes(value: Boolean)
 
     /** Asks the system for permission to notify, or opens its settings page when it will not ask. */
@@ -102,6 +106,8 @@ fun SettingsScreen(
     nowMillis: () -> Long = System::currentTimeMillis,
 ) {
     var choosingInterval by rememberSaveable { mutableStateOf(false) }
+    var choosingSkipBack by rememberSaveable { mutableStateOf(false) }
+    var choosingSkipForward by rememberSaveable { mutableStateOf(false) }
     Scaffold(
         modifier = modifier,
         contentWindowInsets = WindowInsets(0),
@@ -204,6 +210,14 @@ fun SettingsScreen(
                 }
             }
             HorizontalDivider(Modifier.padding(vertical = 8.dp))
+            SectionTitle(stringResource(R.string.settings_playback))
+            ChoiceRow(stringResource(R.string.skip_back_setting), secondsLabel(settings.skipBackSec)) {
+                choosingSkipBack = true
+            }
+            ChoiceRow(stringResource(R.string.skip_forward_setting), secondsLabel(settings.skipForwardSec)) {
+                choosingSkipForward = true
+            }
+            HorizontalDivider(Modifier.padding(vertical = 8.dp))
             SectionTitle(stringResource(R.string.settings_downloads))
             SwitchRow(
                 title = stringResource(R.string.wifi_only),
@@ -254,13 +268,42 @@ fun SettingsScreen(
     }
 
     if (choosingInterval && settings != null) {
-        IntervalDialog(
+        ChoiceDialog(
+            title = stringResource(R.string.refresh_interval),
+            options = Settings.REFRESH_INTERVALS,
             current = settings.refreshIntervalMinutes,
+            label = { intervalLabel(it) },
             onChoose = {
                 choosingInterval = false
                 actions.setRefreshInterval(it)
             },
             onDismiss = { choosingInterval = false },
+        )
+    }
+    if (choosingSkipBack && settings != null) {
+        ChoiceDialog(
+            title = stringResource(R.string.skip_back_setting),
+            options = Settings.SKIP_BACK_OPTIONS,
+            current = settings.skipBackSec,
+            label = { secondsLabel(it) },
+            onChoose = {
+                choosingSkipBack = false
+                actions.setSkipBack(it)
+            },
+            onDismiss = { choosingSkipBack = false },
+        )
+    }
+    if (choosingSkipForward && settings != null) {
+        ChoiceDialog(
+            title = stringResource(R.string.skip_forward_setting),
+            options = Settings.SKIP_FORWARD_OPTIONS,
+            current = settings.skipForwardSec,
+            label = { secondsLabel(it) },
+            onChoose = {
+                choosingSkipForward = false
+                actions.setSkipForward(it)
+            },
+            onDismiss = { choosingSkipForward = false },
         )
     }
 }
@@ -277,32 +320,55 @@ private fun intervalLabel(minutes: Int): String =
 
 private const val MINUTES_PER_DAY = 24 * 60
 
-/** The intervals Settings offers, one tap to choose. */
+/** "15 seconds". */
 @Composable
-private fun IntervalDialog(
+private fun secondsLabel(seconds: Int): String = pluralStringResource(R.plurals.seconds, seconds, seconds)
+
+/** A setting with a few values: its name, its value, and a dialog to change it. */
+@Composable
+private fun ChoiceRow(
+    title: String,
+    value: String,
+    onClick: () -> Unit,
+) {
+    Column(
+        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        Text(title, style = MaterialTheme.typography.bodyLarge)
+        Text(value, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+/** The values a setting offers, one tap to choose. */
+@Composable
+private fun ChoiceDialog(
+    title: String,
+    options: List<Int>,
     current: Int,
+    label: @Composable (Int) -> String,
     onChoose: (Int) -> Unit,
     onDismiss: () -> Unit,
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.refresh_interval)) },
+        title = { Text(title) },
         text = {
-            Column(Modifier.selectableGroup()) {
-                Settings.REFRESH_INTERVALS.forEach { minutes ->
+            Column(Modifier.selectableGroup().verticalScroll(rememberScrollState())) {
+                options.forEach { option ->
                     Row(
                         Modifier
                             .fillMaxWidth()
                             .selectable(
-                                selected = minutes == current,
+                                selected = option == current,
                                 role = Role.RadioButton,
-                                onClick = { onChoose(minutes) },
+                                onClick = { onChoose(option) },
                             ).padding(vertical = 12.dp),
                         horizontalArrangement = Arrangement.spacedBy(16.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        RadioButton(selected = minutes == current, onClick = null)
-                        Text(intervalLabel(minutes), style = MaterialTheme.typography.bodyLarge)
+                        RadioButton(selected = option == current, onClick = null)
+                        Text(label(option), style = MaterialTheme.typography.bodyLarge)
                     }
                 }
             }

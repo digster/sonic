@@ -50,6 +50,7 @@ import io.github.digster.sonic.core.data.PlaylistImportResult
 import io.github.digster.sonic.core.data.download.AutoDownload
 import io.github.digster.sonic.core.model.EpisodeRef
 import io.github.digster.sonic.core.playback.PlayerConnection
+import io.github.digster.sonic.core.playback.SkipLengths
 import io.github.digster.sonic.core.playback.SleepSetting
 import io.github.digster.sonic.core.playback.SleepTimer
 import io.github.digster.sonic.logging.LogCategory
@@ -86,6 +87,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -168,6 +170,13 @@ fun SonicApp(
     var sheetFor by remember { mutableStateOf<EpisodeTarget?>(null) }
     var pickPlaylistFor by remember { mutableStateOf<EpisodeTarget?>(null) }
     var newPlaylistFor by remember { mutableStateOf<EpisodeTarget?>(null) }
+    // The playing episode's chapters and the skip lengths, for the player screen.
+    val playingChapters by remember(container, playerState.episode) {
+        playerState.episode?.let(container.chapters::observe) ?: flowOf(emptyList())
+    }.collectAsStateWithLifecycle(initialValue = emptyList())
+    val skipLengths by remember(container) {
+        container.settings.settings.map { SkipLengths(it.skipBackSec, it.skipForwardSec) }
+    }.collectAsStateWithLifecycle(initialValue = SkipLengths())
     // Any episode row, the player's title, a saved or downloaded episode: all open its page.
     val openEpisode: (EpisodeRef) -> Unit = { backStack.add(EpisodeKey(it.podcastId, it.guid)) }
     val episodeActions =
@@ -253,6 +262,8 @@ fun SonicApp(
                             onClose = { backStack.removeLastOrNull() },
                             onOpenUpNext = { backStack.add(UpNextKey) },
                             onOpenEpisode = { playerState.episode?.let { openEpisode(it) } },
+                            chapters = playingChapters,
+                            skipLengths = skipLengths,
                         )
                     }
                     entry<UpNextKey> { UpNextRoute(container, onBack = { backStack.removeLastOrNull() }) }
@@ -454,6 +465,14 @@ private fun SettingsRoute(
 
             override fun setKeepAwake(on: Boolean) =
                 access.open(context, if (on) access.askUnrestricted() else access.batterySettings())
+
+            override fun setSkipBack(seconds: Int) {
+                container.scope.launch { container.settings.setSkipBack(seconds) }
+            }
+
+            override fun setSkipForward(seconds: Int) {
+                container.scope.launch { container.settings.setSkipForward(seconds) }
+            }
 
             override fun openSamsungSleepingApps() {
                 container.scope.launch { container.settings.setSamsungStepDone() }
@@ -867,7 +886,14 @@ private fun EpisodeRoute(
 ) {
     val viewModel =
         viewModel(key = "${ref.podcastId}/${ref.guid}") {
-            EpisodeViewModel(ref, container.library, container.listening, container.saved, container.downloadRepository)
+            EpisodeViewModel(
+                ref,
+                container.library,
+                container.listening,
+                container.saved,
+                container.downloadRepository,
+                container.chapters,
+            )
         }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val playing = rememberNowPlaying(container) == ref
@@ -875,7 +901,7 @@ private fun EpisodeRoute(
     val actions =
         remember(container, ref) {
             object : EpisodeActions {
-                override fun play(startAtSec: Long?) = container.player.play(ref, startAtSec?.times(1000))
+                override fun play(startAtMs: Long?) = container.player.play(ref, startAtMs)
 
                 override fun pause() = container.player.togglePlayPause()
 

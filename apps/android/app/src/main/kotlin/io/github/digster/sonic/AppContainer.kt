@@ -9,12 +9,14 @@ import io.github.digster.sonic.core.data.ListeningRepository
 import io.github.digster.sonic.core.data.PlaylistRepository
 import io.github.digster.sonic.core.data.QueueRepository
 import io.github.digster.sonic.core.data.SavedRepository
+import io.github.digster.sonic.core.data.chapters.ChaptersRepository
 import io.github.digster.sonic.core.data.db.SonicDatabase
 import io.github.digster.sonic.core.data.download.DownloadRepository
 import io.github.digster.sonic.core.data.download.EpisodeDownloader
 import io.github.digster.sonic.core.data.network.FeedFetcher
 import io.github.digster.sonic.core.playback.PlaybackEnvironment
 import io.github.digster.sonic.core.playback.PlayerConnection
+import io.github.digster.sonic.core.playback.SkipLengths
 import io.github.digster.sonic.download.DownloadEnvironment
 import io.github.digster.sonic.download.Downloads
 import io.github.digster.sonic.logging.LogCategory
@@ -26,6 +28,8 @@ import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import java.io.File
 
 /**
@@ -54,6 +58,7 @@ class AppContainer(
     val library: LibraryRepository by lazy { LibraryRepository(database, feedFetcher) }
     val listening: ListeningRepository by lazy { ListeningRepository(database, downloads = downloadRepository) }
     val queue: QueueRepository by lazy { QueueRepository(database) }
+    val chapters: ChaptersRepository by lazy { ChaptersRepository(database) }
     val playlists: PlaylistRepository by lazy { PlaylistRepository(database) }
     val saved: SavedRepository by lazy { SavedRepository(database) }
 
@@ -99,7 +104,21 @@ class AppContainer(
     val refreshScheduler: RefreshScheduler by lazy { RefreshScheduler({ WorkManager.getInstance(context) }, settings) }
 
     /** What the playback service needs (it runs in this process and asks the application). */
-    val playbackEnvironment: PlaybackEnvironment by lazy { PlaybackEnvironment(listening, queue) }
+    val playbackEnvironment: PlaybackEnvironment by lazy {
+        PlaybackEnvironment(
+            listening,
+            queue,
+            chapters,
+            skipLengths =
+                settings.settings
+                    .map {
+                        SkipLengths(
+                            it.skipBackSec,
+                            it.skipForwardSec,
+                        )
+                    }.distinctUntilChanged(),
+        )
+    }
 
     /** The screens' handle on the playback service; connected while the activity is started. */
     val player: PlayerConnection by lazy { PlayerConnection(context) }

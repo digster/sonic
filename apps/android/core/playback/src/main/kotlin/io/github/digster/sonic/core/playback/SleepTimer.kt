@@ -15,6 +15,12 @@ sealed interface SleepSetting {
 
     /** Pause when the current episode ends. */
     data object EndOfEpisode : SleepSetting
+
+    /**
+     * Pause when the chapter playing ends (offered only when the episode has
+     * chapters). A seek moves the stop to the end of the chapter it lands in.
+     */
+    data object EndOfChapter : SleepSetting
 }
 
 /**

@@ -440,3 +440,21 @@ interface DownloadDao {
     )
     fun observeRows(): Flow<List<DownloadRow>>
 }
+
+@Dao
+interface ChapterDao {
+    @Query("SELECT * FROM chapters WHERE podcastId = :podcastId AND episodeGuid = :guid")
+    suspend fun get(
+        podcastId: String,
+        guid: String,
+    ): ChapterSetEntity?
+
+    @Query("SELECT * FROM chapters WHERE podcastId = :podcastId AND episodeGuid = :guid")
+    fun observe(
+        podcastId: String,
+        guid: String,
+    ): Flow<ChapterSetEntity?>
+
+    @Upsert
+    suspend fun upsert(set: ChapterSetEntity)
+}

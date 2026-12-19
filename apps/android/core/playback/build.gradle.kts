@@ -29,6 +29,8 @@ kotlin {
 dependencies {
     api(project(":core:data"))
     implementation(libs.media3.exoplayer)
+    // Chapter metadata types (ID3 CHAP frames, QuickTime chapters), used directly.
+    implementation(libs.media3.extractor)
     api(libs.media3.session)
     implementation(libs.androidx.core.ktx)
     implementation(libs.coroutines.core)
@@ -36,4 +38,6 @@ dependencies {
 
     testImplementation(libs.junit)
     testImplementation(libs.coroutines.test)
+    // Media3's metadata and player classes need Android's looper and parcels.
+    testImplementation(libs.robolectric)
 }

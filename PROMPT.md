@@ -76,3 +76,5 @@
 - yes (build the background refresh worker with new-episode notifications next)
 
 - Samsung step and Episode
+
+- Chapters and skips

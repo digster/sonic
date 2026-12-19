@@ -28,6 +28,12 @@ object SonicIcons {
     /** An arrow into a tray: Downloads. */
     val Download: ImageVector by lazy { icon("Download", "M19,9h-4V3H9v6H5l7,7 7,-7zM5,18v2h14v-2H5z") }
 
+    /** To the previous chapter: a bar and a left-pointing triangle. */
+    val SkipPrevious: ImageVector by lazy { icon("SkipPrevious", "M6,6h2v12H6zM9.5,12l8.5,6V6z") }
+
+    /** To the next chapter. */
+    val SkipNext: ImageVector by lazy { icon("SkipNext", "M6,18l8.5,-6L6,6v12zM16,6v12h2V6h-2z") }
+
     /** A downloaded episode: a tick over a tray. */
     val DownloadDone: ImageVector by lazy {
         icon("DownloadDone", "M5,18h14v2H5v-2zM9.6,15.3L5,10.7l2,-1.9 2.6,2.6L17,4l2,2 -9.4,9.3z")

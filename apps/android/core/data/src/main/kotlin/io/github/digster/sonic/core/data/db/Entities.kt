@@ -201,3 +201,30 @@ data class DownloadEntity(
     val automatic: Boolean = false,
     val error: String? = null,
 )
+
+/**
+ * An episode's chapters, as last found: a cache, not synced. [source] says
+ * where they came from ([ChapterSource]); [chaptersJson] is Sonic's own
+ * compact encoding of the list (see ChapterCodec). One row per episode, so an
+ * episode without chapters is remembered as such and not fetched every time.
+ */
+@Entity(tableName = "chapters", primaryKeys = ["podcastId", "episodeGuid"])
+data class ChapterSetEntity(
+    val podcastId: String,
+    val episodeGuid: String,
+    val source: ChapterSource,
+    val chaptersJson: String,
+    val fetchedAt: Long,
+)
+
+/** Where an episode's chapters came from. */
+enum class ChapterSource {
+    /** The podcast:chapters JSON file the feed names: preferred, it is the richer of the two. */
+    JSON,
+
+    /** ID3 CHAP frames inside the audio file, read by the player. */
+    EMBEDDED,
+
+    /** Looked for and none found. */
+    NONE,
+}

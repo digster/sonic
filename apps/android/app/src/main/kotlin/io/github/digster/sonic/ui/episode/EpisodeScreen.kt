@@ -46,21 +46,25 @@ import io.github.digster.sonic.R
 import io.github.digster.sonic.core.data.LibraryRepository
 import io.github.digster.sonic.core.data.ListeningRepository
 import io.github.digster.sonic.core.data.SavedRepository
+import io.github.digster.sonic.core.data.chapters.ChaptersRepository
 import io.github.digster.sonic.core.data.db.DownloadEntity
 import io.github.digster.sonic.core.data.db.DownloadState
 import io.github.digster.sonic.core.data.db.EpisodeEntity
 import io.github.digster.sonic.core.data.download.DownloadRepository
+import io.github.digster.sonic.core.model.Chapter
 import io.github.digster.sonic.core.model.EpisodeRef
 import io.github.digster.sonic.ui.components.Artwork
 import io.github.digster.sonic.ui.components.EpisodeState
 import io.github.digster.sonic.ui.components.Formatting
 import io.github.digster.sonic.ui.components.SonicIcons
 import io.github.digster.sonic.ui.components.StateMarker
+import io.github.digster.sonic.ui.player.ChapterList
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 
 /** One episode as its page shows it. */
 data class EpisodeUiState(
@@ -81,6 +85,8 @@ data class EpisodeUiState(
     val download: DownloadEntity?,
     /** False when no audio address is known (a show not followed, with no cached copy). */
     val playable: Boolean,
+    /** The publisher's chapters, from its chapters file or the audio file; empty when it has none. */
+    val chapters: List<Chapter> = emptyList(),
 )
 
 /**
@@ -95,16 +101,22 @@ class EpisodeViewModel(
     listening: ListeningRepository,
     saved: SavedRepository,
     downloads: DownloadRepository,
+    chapters: ChaptersRepository,
 ) : ViewModel() {
+    init {
+        // The chapters file, if the feed names one; the list fills in when it arrives.
+        viewModelScope.launch { chapters.ensure(ref) }
+    }
+
     val state: StateFlow<EpisodeUiState?> =
         combine(
             combine(library.observeEpisode(ref), library.observePodcast(ref.podcastId), ::Pair),
             listening.observeProgress(ref),
             saved.isSaved(ref),
-            downloads.observe(ref),
+            combine(downloads.observe(ref), chapters.observe(ref), ::Pair),
             // What playback would use: also the fallback for an episode outside the library.
             flow { emit(listening.playable(ref.podcastId, ref.guid)) },
-        ) { (episode, podcast), progress, isSaved, download, playable ->
+        ) { (episode, podcast), progress, isSaved, (download, chapterList), playable ->
             EpisodeUiState(
                 ref = ref,
                 title = episode?.title ?: playable?.title ?: ref.guid,
@@ -120,6 +132,7 @@ class EpisodeViewModel(
                 saved = isSaved,
                 download = download,
                 playable = playable != null,
+                chapters = chapterList,
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
@@ -135,8 +148,8 @@ class EpisodeViewModel(
 
 /** What the episode page can ask for. */
 interface EpisodeActions {
-    /** Plays the episode (or resumes it), from [startAtSec] when given: a timestamp in the notes. */
-    fun play(startAtSec: Long? = null)
+    /** Plays the episode (or resumes it), from [startAtMs] when given: a timestamp in the notes, or a chapter. */
+    fun play(startAtMs: Long? = null)
 
     fun pause()
 
@@ -203,6 +216,16 @@ fun EpisodeScreen(
             Header(state, actions)
             Controls(state, playing, actions)
             HorizontalDivider()
+            if (state.chapters.isNotEmpty()) {
+                Text(
+                    stringResource(R.string.chapters),
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.semantics { heading() },
+                )
+                // A tap plays the episode from that chapter.
+                ChapterList(state.chapters, currentIndex = null, onSelect = { actions.play(it.startMs) })
+                HorizontalDivider()
+            }
             Notes(state, actions)
         }
     }
@@ -365,7 +388,7 @@ private fun Notes(
                 notes,
                 state.durationSec,
                 TextLinkStyles(SpanStyle(color = linkColor, textDecoration = TextDecoration.Underline)),
-                onTimestamp = { actions.play(it) },
+                onTimestamp = { actions.play(it * 1000) },
             )
         }
     Text(formatted, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(bottom = 24.dp))

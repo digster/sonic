@@ -112,6 +112,10 @@ class DownloadScreensTest {
 
                 override fun openSamsungSleepingApps() = Unit
 
+                override fun setSkipBack(seconds: Int) = Unit
+
+                override fun setSkipForward(seconds: Int) = Unit
+
                 override fun setNotifyNewEpisodes(value: Boolean) {
                     calls += "notify=$value"
                 }

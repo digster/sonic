@@ -24,13 +24,17 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -50,7 +54,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.digster.sonic.R
+import io.github.digster.sonic.core.model.Chapter
+import io.github.digster.sonic.core.model.Chapters
 import io.github.digster.sonic.core.playback.PlayerState
+import io.github.digster.sonic.core.playback.SkipLengths
 import io.github.digster.sonic.core.playback.SleepSetting
 import io.github.digster.sonic.ui.components.Artwork
 import io.github.digster.sonic.ui.components.SonicIcons
@@ -102,10 +109,16 @@ fun PlayerScreen(
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
     onOpenUpNext: () -> Unit = {},
-    /** Opens the playing episode's page (its show notes, chapters later). */
+    /** Opens the playing episode's page (its show notes and chapters). */
     onOpenEpisode: () -> Unit = {},
+    /** The playing episode's chapters, sorted; empty when it has none. */
+    chapters: List<Chapter> = emptyList(),
+    /** The skip lengths in Settings, shown in the skip buttons. */
+    skipLengths: SkipLengths = SkipLengths(),
     nowMillis: () -> Long = System::currentTimeMillis,
 ) {
+    var showChapters by rememberSaveable { mutableStateOf(false) }
+    val chapterIndex = Chapters.indexAt(chapters, state.positionMs)
     var showSpeed by rememberSaveable { mutableStateOf(false) }
     var showSleep by rememberSaveable { mutableStateOf(false) }
     Scaffold(
@@ -153,9 +166,37 @@ fun PlayerScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            Scrubber(state, actions)
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-                SkipButton(SonicIcons.SkipBack, "15", stringResource(R.string.skip_back), actions::seekBack)
+            Column(Modifier.fillMaxWidth()) {
+                // "Chapter 3 of 6, The Tacoma film": a tap lists them all.
+                chapterLabel(chapters, chapterIndex)?.let { label ->
+                    Text(
+                        label,
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.fillMaxWidth().clickable { showChapters = true }.padding(vertical = 4.dp),
+                    )
+                }
+                Scrubber(state, actions, chapters)
+            }
+            // With chapters, previous and next chapter flank the skips (plan: "skip to next chapter").
+            val hasChapters = chapters.isNotEmpty()
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(if (hasChapters) 8.dp else 24.dp),
+            ) {
+                if (hasChapters) {
+                    IconButton(onClick = { actions.seekTo(Chapters.previousStart(chapters, state.positionMs)) }) {
+                        Icon(SonicIcons.SkipPrevious, contentDescription = stringResource(R.string.previous_chapter))
+                    }
+                }
+                SkipButton(
+                    SonicIcons.SkipBack,
+                    "${skipLengths.backSec}",
+                    pluralStringResource(R.plurals.skip_back, skipLengths.backSec, skipLengths.backSec),
+                    actions::seekBack,
+                )
                 FilledIconButton(onClick = actions::togglePlayPause, modifier = Modifier.size(80.dp)) {
                     Icon(
                         if (state.isPlaying) SonicIcons.Pause else Icons.Filled.PlayArrow,
@@ -163,7 +204,18 @@ fun PlayerScreen(
                         modifier = Modifier.size(40.dp),
                     )
                 }
-                SkipButton(SonicIcons.SkipForward, "30", stringResource(R.string.skip_forward), actions::seekForward)
+                SkipButton(
+                    SonicIcons.SkipForward,
+                    "${skipLengths.forwardSec}",
+                    pluralStringResource(R.plurals.skip_forward, skipLengths.forwardSec, skipLengths.forwardSec),
+                    actions::seekForward,
+                )
+                if (hasChapters) {
+                    val next = Chapters.nextStart(chapters, state.positionMs)
+                    IconButton(onClick = { next?.let(actions::seekTo) }, enabled = next != null) {
+                        Icon(SonicIcons.SkipNext, contentDescription = stringResource(R.string.next_chapter))
+                    }
+                }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 TextButton(
@@ -183,9 +235,15 @@ fun PlayerScreen(
         }
     }
     if (showSleep) {
-        SleepDialog(sleep, nowMillis, onDismiss = { showSleep = false }) {
+        SleepDialog(sleep, nowMillis, hasChapters = chapters.isNotEmpty(), onDismiss = { showSleep = false }) {
             actions.setSleep(it)
             showSleep = false
+        }
+    }
+    if (showChapters && chapters.isNotEmpty()) {
+        ChaptersSheet(chapters, chapterIndex, onDismiss = { showChapters = false }) {
+            actions.seekTo(it.startMs)
+            showChapters = false
         }
     }
 }
@@ -195,6 +253,7 @@ fun PlayerScreen(
 private fun Scrubber(
     state: PlayerState,
     actions: PlayerActions,
+    chapters: List<Chapter>,
 ) {
     val duration = state.durationMs
     // While dragging, the thumb follows the finger and the times preview the drop point;
@@ -219,6 +278,12 @@ private fun Scrubber(
                     dragging = false
                 },
                 modifier = Modifier.semantics { contentDescription = "Position" },
+                track =
+                    if (chapters.size > 1) {
+                        { sliderState -> ChapterTrack(sliderState, chapters.map { it.startMs.toFloat() / duration }) }
+                    } else {
+                        { sliderState -> SliderDefaults.Track(sliderState = sliderState) }
+                    },
             )
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -255,6 +320,10 @@ private fun sleepLabel(
 
         SleepSetting.EndOfEpisode -> {
             stringResource(R.string.sleep_end_of_episode)
+        }
+
+        SleepSetting.EndOfChapter -> {
+            stringResource(R.string.sleep_end_of_chapter)
         }
 
         is SleepSetting.At -> {
@@ -303,6 +372,7 @@ private fun SpeedDialog(
 private fun SleepDialog(
     current: SleepSetting,
     nowMillis: () -> Long,
+    hasChapters: Boolean,
     onDismiss: () -> Unit,
     onSet: (SleepSetting) -> Unit,
 ) {
@@ -317,6 +387,12 @@ private fun SleepDialog(
                 minutes.forEach { m ->
                     SleepOption(pluralStringResource(R.plurals.sleep_minutes, m, m), selected = false) {
                         onSet(SleepSetting.At(nowMillis() + m * 60_000L))
+                    }
+                }
+                // Only an episode with chapters can stop at the end of one.
+                if (hasChapters) {
+                    SleepOption(stringResource(R.string.sleep_end_of_chapter), current == SleepSetting.EndOfChapter) {
+                        onSet(SleepSetting.EndOfChapter)
                     }
                 }
                 SleepOption(stringResource(R.string.sleep_end_of_episode), current == SleepSetting.EndOfEpisode) {
@@ -391,5 +467,32 @@ fun MiniPlayer(
                 }
             }
         }
+    }
+}
+
+/** Every chapter of the playing episode; a tap goes to it. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ChaptersSheet(
+    chapters: List<Chapter>,
+    currentIndex: Int?,
+    onDismiss: () -> Unit,
+    onSelect: (Chapter) -> Unit,
+) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberBottomSheetState(SheetValue.Hidden, setOf(SheetValue.Hidden, SheetValue.Expanded)),
+    ) {
+        Text(
+            stringResource(R.string.chapters),
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+        )
+        ChapterList(
+            chapters,
+            currentIndex,
+            onSelect,
+            Modifier.verticalScroll(rememberScrollState()).padding(bottom = 24.dp),
+        )
     }
 }
