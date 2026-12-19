@@ -1,0 +1,57 @@
+package io.github.digster.sonic.ui.components
+
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.platform.LocalContext
+import io.github.digster.sonic.logging.LogCategory
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/** The kinds of file Sonic imports, as the system file picker filters them. */
+object ImportFileTypes {
+    /** OPML comes as text/x-opml, XML or plain text, depending on the app that saved it. */
+    val OPML = arrayOf("text/x-opml", "text/xml", "application/xml", "text/plain", "application/octet-stream")
+
+    /** Playlist files are JSON; some apps save them as plain text or untyped. */
+    val PLAYLISTS = arrayOf("application/json", "text/plain", "application/octet-stream")
+}
+
+/**
+ * The system file picker, for importing a file the listener chooses. The chosen
+ * file is read off the main thread and its bytes handed to [onBytes];
+ * [onUnreadable] runs when it cannot be read. Returns the function that opens
+ * the picker for the given types.
+ */
+@Composable
+fun rememberFilePicker(
+    onBytes: (ByteArray) -> Unit,
+    onUnreadable: () -> Unit,
+): (Array<String>) -> Unit {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val currentOnBytes by rememberUpdatedState(onBytes)
+    val currentOnUnreadable by rememberUpdatedState(onUnreadable)
+    val launcher =
+        rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            if (uri == null) return@rememberLauncherForActivityResult // the picker was closed
+            scope.launch {
+                val bytes =
+                    withContext(Dispatchers.IO) {
+                        runCatching { context.contentResolver.openInputStream(uri)?.use { it.readBytes() } }.getOrNull()
+                    }
+                if (bytes == null) {
+                    LogCategory.APP.log.w("could not read the chosen file")
+                    currentOnUnreadable()
+                } else {
+                    currentOnBytes(bytes)
+                }
+            }
+        }
+    return remember(launcher) { { types -> launcher.launch(types) } }
+}

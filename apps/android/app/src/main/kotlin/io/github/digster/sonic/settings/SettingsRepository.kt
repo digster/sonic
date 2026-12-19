@@ -82,6 +82,9 @@ class SettingsRepository(
     /** Whether Sonic has asked for permission to notify, so it asks once and leaves it to Settings after. */
     val notificationPermissionAsked: Flow<Boolean> = store.data.map { it[PERMISSION_ASKED] ?: false }
 
+    /** Whether the first-run steps are finished (or were skipped); until then the app opens on them. */
+    val onboardingDone: Flow<Boolean> = store.data.map { it[ONBOARDING_DONE] ?: false }
+
     /** The Home card about background activity: dismissed, or its Samsung step opened. */
     val backgroundCard: Flow<BackgroundCardState> =
         store.data.map { BackgroundCardState(it[CARD_DISMISSED] ?: false, it[SAMSUNG_STEP_DONE] ?: false) }
@@ -108,6 +111,10 @@ class SettingsRepository(
     suspend fun setSkipForward(seconds: Int) {
         require(seconds in Settings.SKIP_FORWARD_OPTIONS) { "not an offered length: $seconds" }
         store.edit { it[SKIP_FORWARD] = seconds }
+    }
+
+    suspend fun setOnboardingDone() {
+        store.edit { it[ONBOARDING_DONE] = true }
     }
 
     suspend fun dismissBackgroundCard() {
@@ -141,6 +148,7 @@ class SettingsRepository(
         private val SKIP_BACK = intPreferencesKey("playback.skipBackSec")
         private val SKIP_FORWARD = intPreferencesKey("playback.skipForwardSec")
         private val CARD_DISMISSED = booleanPreferencesKey("battery.cardDismissed")
+        private val ONBOARDING_DONE = booleanPreferencesKey("onboarding.done")
         private val SAMSUNG_STEP_DONE = booleanPreferencesKey("battery.samsungStepDone")
         private val LAST_REFRESH = longPreferencesKey("refresh.lastAt")
         private val NOTIFY_NEW = booleanPreferencesKey("notifications.newEpisodes")

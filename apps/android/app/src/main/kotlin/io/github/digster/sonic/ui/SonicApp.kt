@@ -56,7 +56,9 @@ import io.github.digster.sonic.core.playback.SleepTimer
 import io.github.digster.sonic.logging.LogCategory
 import io.github.digster.sonic.refresh.Refresher
 import io.github.digster.sonic.ui.components.EpisodeState
+import io.github.digster.sonic.ui.components.ImportFileTypes
 import io.github.digster.sonic.ui.components.SonicIcons
+import io.github.digster.sonic.ui.components.rememberFilePicker
 import io.github.digster.sonic.ui.downloads.DownloadsScreen
 import io.github.digster.sonic.ui.episode.EpisodeActionHandler
 import io.github.digster.sonic.ui.episode.EpisodeActions
@@ -70,6 +72,10 @@ import io.github.digster.sonic.ui.home.HomeViewModel
 import io.github.digster.sonic.ui.library.LibraryEvent
 import io.github.digster.sonic.ui.library.LibraryScreen
 import io.github.digster.sonic.ui.library.LibraryViewModel
+import io.github.digster.sonic.ui.onboarding.OnboardingActions
+import io.github.digster.sonic.ui.onboarding.OnboardingScreen
+import io.github.digster.sonic.ui.onboarding.OnboardingViewModel
+import io.github.digster.sonic.ui.onboarding.SetupStatus
 import io.github.digster.sonic.ui.player.MiniPlayer
 import io.github.digster.sonic.ui.player.PlayerActions
 import io.github.digster.sonic.ui.player.PlayerScreen
@@ -141,12 +147,38 @@ private val tabs =
         Tab(DownloadsKey, R.string.nav_downloads, SonicIcons.Download),
     )
 
-/** The app shell: tabs along the bottom (one thumb on the phone), screens above. */
+/**
+ * The app: the first-run steps until they are done (or skipped), then the shell.
+ * Nothing shows for the moment it takes to read which, so neither flashes.
+ */
 @Composable
 fun SonicApp(
     /** Shows to open, from tapped new-episode notifications. */
     openShow: Flow<String> = emptyFlow(),
     container: AppContainer = (LocalContext.current.applicationContext as SonicApplication).container,
+) {
+    val onboardingDone by remember(container) { container.settings.onboardingDone }
+        .collectAsStateWithLifecycle(initialValue = null)
+    when (onboardingDone) {
+        null -> {
+            // still reading the setting: show nothing rather than flash the wrong start
+        }
+
+        false -> {
+            OnboardingRoute(container)
+        }
+
+        true -> {
+            SonicShell(openShow, container)
+        }
+    }
+}
+
+/** The app shell: tabs along the bottom (one thumb on the phone), screens above. */
+@Composable
+private fun SonicShell(
+    openShow: Flow<String>,
+    container: AppContainer,
 ) {
     val backStack = rememberNavBackStack(HomeKey)
     LaunchedEffect(openShow) {
@@ -678,29 +710,9 @@ private fun LibraryRoute(
     val playlistsFailed = stringResource(R.string.import_playlists_failed)
     val playlistsNewer = stringResource(R.string.import_playlists_newer)
 
-    // Both imports read a file the listener picks; only what is done with the bytes differs.
-    fun reader(onBytes: (ByteArray) -> Unit): (Uri?) -> Unit =
-        { uri ->
-            if (uri != null) {
-                scope.launch {
-                    val bytes =
-                        withContext(Dispatchers.IO) {
-                            runCatching { context.contentResolver.openInputStream(uri)?.use { it.readBytes() } }
-                                .getOrNull()
-                        }
-                    if (bytes == null) {
-                        LogCategory.APP.log.w("could not read the chosen file")
-                        snackbar.showSnackbar(importFailed)
-                    } else {
-                        onBytes(bytes)
-                    }
-                }
-            }
-        }
-    val picker =
-        rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument(), reader(viewModel::importOpml))
-    val playlistPicker =
-        rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument(), reader(viewModel::importPlaylists))
+    val unreadable: () -> Unit = { scope.launch { snackbar.showSnackbar(importFailed) } }
+    val pickOpml = rememberFilePicker(viewModel::importOpml, unreadable)
+    val pickPlaylists = rememberFilePicker(viewModel::importPlaylists, unreadable)
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
             val message =
@@ -748,20 +760,11 @@ private fun LibraryRoute(
         onCloseAddShow = viewModel::closeAddShow,
         onSubscribe = viewModel::subscribe,
         // OPML files come as text/x-opml, application/xml or plain text, depending on the app that saved them.
-        onImportOpml = {
-            picker.launch(
-                arrayOf("text/x-opml", "text/xml", "application/xml", "text/plain", "application/octet-stream"),
-            )
-        },
+        onImportOpml = { pickOpml(ImportFileTypes.OPML) },
         playlists = playlists,
         onOpenPlaylist = onOpenPlaylist,
         onCreatePlaylist = viewModel::createPlaylist,
-        // Playlist files are JSON; some apps save them as plain text or untyped.
-        onImportPlaylists = {
-            playlistPicker.launch(
-                arrayOf("application/json", "text/plain", "application/octet-stream"),
-            )
-        },
+        onImportPlaylists = { pickPlaylists(ImportFileTypes.PLAYLISTS) },
         saved = saved,
         onOpenEpisode = { onOpenEpisode(EpisodeRef(it.podcastId, it.guid)) },
         onPlayEpisode = { container.playOrPause(EpisodeRef(it.podcastId, it.guid)) },
@@ -930,4 +933,75 @@ private fun EpisodeRoute(
             }
         }
     EpisodeScreen(state, playing, actions, onBack = onBack)
+}
+
+/**
+ * The first run, wired to the library, the file picker, the notification
+ * permission and the battery screens. What Android allows is read again on
+ * every return to the screen, since the answers come from system dialogs.
+ */
+@Composable
+private fun OnboardingRoute(container: AppContainer) {
+    val viewModel = viewModel { OnboardingViewModel(container.library, container.playlists, container.scope) }
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val access = container.backgroundAccess
+    val samsung = remember(access) { access.hasSamsungSleepingApps() }
+    val card by remember(
+        container,
+    ) { container.settings.backgroundCard }.collectAsStateWithLifecycle(initialValue = null)
+    var notificationsAllowed by remember { mutableStateOf(container.notifier.canNotify()) }
+    var unrestricted by remember { mutableStateOf(access.isUnrestricted()) }
+    LifecycleResumeEffect(container) {
+        notificationsAllowed = container.notifier.canNotify()
+        unrestricted = access.isUnrestricted()
+        onPauseOrDispose {}
+    }
+    val permission =
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+            notificationsAllowed = container.notifier.canNotify()
+        }
+    val pickSubscriptions =
+        rememberFilePicker(viewModel::importSubscriptions) { viewModel.unreadable(subscriptions = true) }
+    val pickPlaylists = rememberFilePicker(viewModel::importPlaylists) { viewModel.unreadable(subscriptions = false) }
+    val actions =
+        object : OnboardingActions {
+            override fun importSubscriptions() = pickSubscriptions(ImportFileTypes.OPML)
+
+            override fun importSavedEpisodes() = pickPlaylists(ImportFileTypes.PLAYLISTS)
+
+            override fun follow(address: String) = viewModel.follow(address)
+
+            override fun next() = viewModel.next()
+
+            override fun back() = viewModel.back()
+
+            override fun allowNotifications() {
+                // Asked here, so the shell does not ask again when the first show arrives.
+                container.scope.launch { container.settings.setNotificationPermissionAsked() }
+                permission.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+
+            override fun allowBackground() = access.open(context, access.askUnrestricted())
+
+            override fun openSamsungSleepingApps() {
+                container.scope.launch { container.settings.setSamsungStepDone() }
+                access.open(context, access.samsungNeverSleeping())
+            }
+
+            override fun finish() {
+                container.scope.launch { container.settings.setOnboardingDone() }
+            }
+        }
+    OnboardingScreen(
+        state = state,
+        setup =
+            SetupStatus(
+                notificationsAllowed = notificationsAllowed,
+                backgroundUnrestricted = unrestricted,
+                samsungSleepingApps = samsung,
+                samsungStepDone = card?.samsungStepDone == true,
+            ),
+        actions = actions,
+    )
 }
