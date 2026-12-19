@@ -189,7 +189,8 @@ First run (`ui/onboarding`): `SonicApp` reads `Settings.onboardingDone`
 (`SonicShell`); nothing shows while the flag loads, so neither flashes. Step
 1 imports OPML and playlist files through the shared `rememberFilePicker`
 (`ui/components/FilePicker`) and follows by address; `OnboardingViewModel`
-runs them in the app's scope, so finishing mid-import does not cancel it.
+runs them in the app's scope, so finishing mid-import does not cancel it. `LibraryViewModel` does the same for its imports, following
+and new playlists: view models use `viewModelScope` only to observe.
 Step 2 asks for the notification permission (and marks it asked, so
 `AskForNotificationsOnce` stays quiet), the battery exemption and Samsung's
 list, reading each state again on resume.
