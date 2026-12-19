@@ -2,49 +2,134 @@ package io.github.digster.sonic.ui.home
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import io.github.digster.sonic.R
+import io.github.digster.sonic.core.data.LibraryRepository
+import io.github.digster.sonic.core.data.db.EpisodeRow
+import io.github.digster.sonic.ui.components.EpisodeListItem
+import io.github.digster.sonic.ui.components.EpisodeState
 import io.github.digster.sonic.ui.theme.SonicTheme
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+
+data class HomeUiState(
+    val hasShows: Boolean,
+    val continueListening: List<EpisodeRow>,
+    val latest: List<EpisodeRow>,
+)
+
+class HomeViewModel(
+    library: LibraryRepository,
+) : ViewModel() {
+    val state: StateFlow<HomeUiState?> =
+        combine(
+            library.observePodcasts(),
+            library.observeInProgress(),
+            library.observeLatest(),
+        ) { podcasts, inProgress, latest ->
+            HomeUiState(hasShows = podcasts.isNotEmpty(), continueListening = inProgress, latest = latest)
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+}
 
 /**
- * Home: "Continue listening" and "New from your shows" in phase 1. Until the library
- * exists it shows the empty state that onboarding (import, or connect Drive) replaces.
+ * Home: "Continue listening" and "New from your shows" in one place. Until a
+ * show is followed it shows how to add one.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun HomeScreen(modifier: Modifier = Modifier) {
+fun HomeScreen(
+    state: HomeUiState?,
+    onEpisode: (EpisodeRow) -> Unit,
+    modifier: Modifier = Modifier,
+    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
+) {
     Scaffold(
         modifier = modifier.fillMaxSize(),
+        contentWindowInsets = WindowInsets(0),
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = { LargeTopAppBar(title = { Text(stringResource(R.string.home_title)) }) },
     ) { padding ->
-        EmptyLibrary(Modifier.padding(padding))
+        when {
+            state == null -> {
+                // still loading: show nothing rather than a flash of the empty state
+            }
+
+            !state.hasShows -> {
+                EmptyHome(Modifier.padding(padding))
+            }
+
+            else -> {
+                LazyColumn(Modifier.padding(padding).fillMaxSize()) {
+                    if (state.continueListening.isNotEmpty()) {
+                        item { SectionTitle(stringResource(R.string.continue_listening)) }
+                        items(
+                            state.continueListening,
+                            key = { "c-${it.podcastId}-${it.guid}" },
+                        ) { row -> Row(row, onEpisode) }
+                    }
+                    item { SectionTitle(stringResource(R.string.new_from_your_shows)) }
+                    items(state.latest, key = { "n-${it.podcastId}-${it.guid}" }) { row -> Row(row, onEpisode) }
+                }
+            }
+        }
     }
 }
 
 @Composable
-private fun EmptyLibrary(modifier: Modifier = Modifier) {
+private fun Row(
+    row: EpisodeRow,
+    onEpisode: (EpisodeRow) -> Unit,
+) {
+    EpisodeListItem(
+        title = row.title ?: row.guid,
+        supporting = row.podcastTitle,
+        state = EpisodeState.of(row.positionSec, row.durationSec, row.played),
+        durationSec = row.durationSec,
+        imageUrl = row.imageUrl ?: row.podcastImageUrl,
+        onClick = { onEpisode(row) },
+    )
+}
+
+@Composable
+private fun SectionTitle(text: String) {
+    Text(
+        text,
+        style = MaterialTheme.typography.titleMedium,
+        modifier = Modifier.padding(start = 16.dp, top = 16.dp, bottom = 4.dp),
+    )
+}
+
+@Composable
+private fun EmptyHome(modifier: Modifier = Modifier) {
     Column(
         modifier = modifier.fillMaxSize().padding(horizontal = 32.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text(
-            text = stringResource(R.string.home_empty_title),
-            style = MaterialTheme.typography.titleLarge,
-        )
+        Text(text = stringResource(R.string.home_empty_title), style = MaterialTheme.typography.titleLarge)
         Text(
             text = stringResource(R.string.home_empty_body),
             style = MaterialTheme.typography.bodyMedium,
@@ -57,5 +142,5 @@ private fun EmptyLibrary(modifier: Modifier = Modifier) {
 @Preview(showBackground = true)
 @Composable
 private fun HomeScreenPreview() {
-    SonicTheme(dynamicColor = false) { HomeScreen() }
+    SonicTheme(dynamicColor = false) { HomeScreen(HomeUiState(false, emptyList(), emptyList()), onEpisode = {}) }
 }

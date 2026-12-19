@@ -1,7 +1,27 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Sonic</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_library">Library</string>
     <string name="home_title">Home</string>
     <string name="home_empty_title">No shows yet</string>
-    <string name="home_empty_body">Import your subscriptions or connect Google Drive to bring them over from another device.</string>
+    <string name="home_empty_body">Add a show in Library by its feed address, or import a subscription list.</string>
+    <string name="continue_listening">Continue listening</string>
+    <string name="new_from_your_shows">New from your shows</string>
+    <string name="library_title">Library</string>
+    <string name="library_empty_body">Tap + and paste a show\'s feed address, or import an OPML subscription list from the menu.</string>
+    <string name="add_show">Add a show</string>
+    <string name="feed_address">Feed address</string>
+    <string name="follow">Follow</string>
+    <string name="cancel">Cancel</string>
+    <string name="more">More</string>
+    <string name="back">Back</string>
+    <string name="import_opml">Import subscriptions (OPML)</string>
+    <string name="import_done">Followed %1$d, already following %2$d, failed %3$d.</string>
+    <string name="import_failed">That file could not be read as an OPML subscription list.</string>
+    <string name="unfollow">Unfollow</string>
+    <string name="unfollow_confirm">Stop following %1$s? Your progress and saved episodes stay.</string>
+    <string name="refresh_failed">Last refresh failed: %1$s</string>
+    <string name="episodes">Episodes</string>
+    <string name="player_coming">Playback arrives with the player, the next step of phase 1.</string>
 </resources>

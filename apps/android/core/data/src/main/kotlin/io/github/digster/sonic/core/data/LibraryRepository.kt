@@ -4,6 +4,7 @@ import androidx.room.withTransaction
 import io.github.digster.sonic.core.data.db.EpisodeEntity
 import io.github.digster.sonic.core.data.db.EpisodeRow
 import io.github.digster.sonic.core.data.db.PodcastEntity
+import io.github.digster.sonic.core.data.db.ProgressEntity
 import io.github.digster.sonic.core.data.db.RemovalEntity
 import io.github.digster.sonic.core.data.db.SonicDatabase
 import io.github.digster.sonic.core.data.network.FeedFetchException
@@ -73,6 +74,8 @@ class LibraryRepository(
     fun observePodcast(id: String): Flow<PodcastEntity?> = db.podcasts().observe(id)
 
     fun observeEpisodes(podcastId: String): Flow<List<EpisodeEntity>> = db.episodes().observeForPodcast(podcastId)
+
+    fun observeProgress(podcastId: String): Flow<List<ProgressEntity>> = db.progress().observeForPodcast(podcastId)
 
     fun observeLatest(limit: Int = 50): Flow<List<EpisodeRow>> = db.episodes().observeLatest(limit)
 

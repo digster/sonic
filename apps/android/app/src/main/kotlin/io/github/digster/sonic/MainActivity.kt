@@ -4,7 +4,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import io.github.digster.sonic.ui.home.HomeScreen
+import io.github.digster.sonic.ui.SonicApp
 import io.github.digster.sonic.ui.theme.SonicTheme
 
 /** The single activity; screens are composables inside it. */
@@ -14,7 +14,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             SonicTheme {
-                HomeScreen()
+                SonicApp()
             }
         }
     }

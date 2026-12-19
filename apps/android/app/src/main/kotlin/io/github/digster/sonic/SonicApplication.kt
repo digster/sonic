@@ -5,6 +5,9 @@ import io.github.digster.sonic.logging.LogCategory
 import io.github.digster.sonic.logging.Logging
 
 class SonicApplication : Application() {
+    /** The app's long-lived objects (see [AppContainer]). */
+    val container: AppContainer by lazy { AppContainer(this) }
+
     override fun onCreate() {
         super.onCreate()
         Logging.install(debug = BuildConfig.DEBUG)
