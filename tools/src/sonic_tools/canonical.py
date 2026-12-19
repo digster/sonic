@@ -63,11 +63,17 @@ class DuplicateKeyError(ValueError):
     """A JSON object names the same member twice."""
 
 
+def _has_lone_surrogate(text: str) -> bool:
+    return any(0xD800 <= ord(char) <= 0xDFFF for char in text)
+
+
 def _reject_duplicates(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
     result: dict[str, Any] = {}
     for key, value in pairs:
         if key in result:
             raise DuplicateKeyError(f"duplicate object key {key!r}")
+        if _has_lone_surrogate(key):
+            raise ValueError("an object key holds a lone surrogate")
         result[key] = value
     return result
 
@@ -76,17 +82,46 @@ def _reject_constant(name: str) -> Any:
     raise ValueError(f"{name} is not valid JSON")
 
 
-def loads(data: bytes | str) -> Any:
-    """Parse JSON strictly: no BOM, no duplicate keys, no NaN or Infinity.
+def _finite_float(literal: str) -> float:
+    value = float(literal)
+    if not math.isfinite(value):  # 1E400 would otherwise read as infinity
+        raise ValueError(f"number {literal} is out of range for a double")
+    return value
 
-    Platform JSON libraries disagree on duplicate keys (first wins, last wins
-    or error), so the contract rejects them outright.
+
+def _check_strings(value: Any) -> None:
+    """Refuse strings with lone surrogates (``"\\ud800"``): they cannot be UTF-8."""
+    if isinstance(value, str):
+        if _has_lone_surrogate(value):
+            raise ValueError("a string holds a lone surrogate")
+    elif isinstance(value, list):
+        for item in value:
+            _check_strings(item)
+    elif isinstance(value, dict):
+        for item in value.values():
+            _check_strings(item)
+
+
+def loads(data: bytes | str) -> Any:
+    """Parse JSON strictly.
+
+    Refused: a byte-order mark, invalid UTF-8, duplicate keys, ``NaN`` and
+    ``Infinity``, numbers too large for a double, and lone surrogates.
+    Platform JSON libraries disagree on these (which duplicate wins, whether
+    ``1E400`` is infinity), so the contract rejects them outright.
     """
     if isinstance(data, bytes):
         if data.startswith(b"\xef\xbb\xbf"):
             raise ValueError("file starts with a byte-order mark")
         data = data.decode("utf-8")
-    return json.loads(data, object_pairs_hook=_reject_duplicates, parse_constant=_reject_constant)
+    value = json.loads(
+        data,
+        object_pairs_hook=_reject_duplicates,
+        parse_constant=_reject_constant,
+        parse_float=_finite_float,
+    )
+    _check_strings(value)
+    return value
 
 
 def format_number(value: int | float) -> str:

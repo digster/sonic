@@ -27,7 +27,7 @@ from sonic_tools.timeutil import format_timestamp
 from sonic_tools.validate import Outcome, validate_bytes
 
 #: Same rule as ``httpUrl`` in schema/common.schema.json.
-_HTTP_URL = re.compile(r"^https?://\S+$")
+_HTTP_URL = re.compile(r"^[Hh][Tt][Tt][Pp][Ss]?://[^ \t\r\n]+\Z")
 
 OPML_FILE = "subscriptions.opml"
 PLAYLIST_FILE = "spotify-playlist.json"

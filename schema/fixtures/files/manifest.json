@@ -65,6 +65,13 @@
       "note": "A playlist made in Sonic (items in play order, not sorted), an empty one imported from Spotify, and a deleted one."
     },
     {
+      "canonical": true,
+      "expect": "valid",
+      "file": "valid/playlists-feed-urls.json",
+      "kind": "playlists",
+      "note": "URLs copied from feeds keep the scheme as written, including capitals (HTTPS://), and plain http."
+    },
+    {
       "expect": "invalid",
       "file": "invalid/subscriptions-empty-file.json",
       "kind": "subscriptions",
@@ -231,6 +238,41 @@
       "kind": "playlists",
       "layer": "rules",
       "note": "An episode appears at most once in a playlist."
+    },
+    {
+      "expect": "invalid",
+      "file": "invalid/subscriptions-number-overflow.json",
+      "kind": "subscriptions",
+      "layer": "syntax",
+      "note": "A number too large for a double (1E400) is refused rather than read as infinity."
+    },
+    {
+      "expect": "invalid",
+      "file": "invalid/subscriptions-lone-surrogate.json",
+      "kind": "subscriptions",
+      "layer": "syntax",
+      "note": "A string with a lone surrogate escape cannot be written as UTF-8."
+    },
+    {
+      "expect": "invalid",
+      "file": "invalid/progress-impossible-date.json",
+      "kind": "progress",
+      "layer": "rules",
+      "note": "A timestamp must be a real moment: 30 February matches the pattern but is no date."
+    },
+    {
+      "expect": "invalid",
+      "file": "invalid/saved-timestamp-out-of-range.json",
+      "kind": "saved",
+      "layer": "rules",
+      "note": "Year 1 at +01:00 falls before year 1 in UTC, so it is no moment either."
+    },
+    {
+      "expect": "invalid",
+      "file": "invalid/subscriptions-timestamp-newline.json",
+      "kind": "subscriptions",
+      "layer": "schema",
+      "note": "A pattern matches the whole string: a timestamp followed by a newline does not match (as in ECMA-262; Python's $ would allow it)."
     },
     {
       "expect": "invalid",

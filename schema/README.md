@@ -71,6 +71,11 @@ Vectors: `fixtures/ids/podcast-id.json`.
 
 **Episode key.** `podcastId` plus `episodeGuid`: the item's `<guid>`, trimmed;
 when an item has none, its enclosure URL. Compared exactly, case included.
+These are the feed reader's `key` (`fixtures/feeds/README.md`).
+
+**URLs** are absolute `http` or `https` URLs, scheme in any case (feeds write
+`HTTPS://` too), with no whitespace: the feed reader's URL rule, so any URL a
+feed yields can be stored.
 
 **Timestamps.** Readers accept any RFC 3339 date-time (`Z` or an offset, any
 number of fractional digits). Writers emit UTC, `Z`, exactly three fractional
@@ -86,9 +91,11 @@ record, and the file's unknown top-level fields as well.
 removing a field, changing its meaning or adding a required one raises it.
 
 **Numbers.** As in RFC 8785, every number is an IEEE 754 double, which is how
-Kotlin and Swift read JSON. A number no double holds exactly (such as the
-integer 2⁵³ + 1) makes the file invalid, because platforms would read
-different values.
+Kotlin and Swift read JSON. An integer literal (no fraction, no exponent) that
+no double holds exactly, such as 2⁵³ + 1, makes the file invalid at the rules
+layer, because platforms would read different values. Where the schema says
+"integer", any number with no fractional part qualifies (`1.0` and `1e2` are
+integers, as JSON Schema defines it).
 
 **Required collections.** Every array the schema names is always written, even
 when empty.
@@ -98,15 +105,25 @@ when empty.
 Apply the checks in this order. `fixtures/files/manifest.json` gives each
 fixture's expected outcome and, for invalid ones, the `layer` that rejects it.
 
-1. **Syntax.** Strict UTF-8 JSON: no byte-order mark, no `NaN` or `Infinity`,
-   and no object with the same key twice (platforms disagree on which copy
-   wins, so the contract rejects it). An empty or truncated file fails here.
+1. **Syntax.** Strict UTF-8 JSON (RFC 8259): no byte-order mark, no `NaN` or
+   `Infinity`, no number with a fraction or exponent too large for a double
+   (`1E400`, which some parsers read as infinity), no string or key with a
+   lone surrogate escape (`"\ud800"`, which cannot be written as UTF-8), and
+   no object with the same key twice (platforms disagree on which copy wins,
+   so the contract rejects it). An empty or truncated file fails here.
 2. **Envelope.** `envelope.schema.json`: an object with an integer
    `schemaVersion` of 1 or more. A version above the app's is **newer**: show an
    "update Sonic" banner and neither apply nor overwrite the file.
-3. **Schema.** The file's own schema.
+3. **Schema.** The file's own schema. Patterns match the whole string, as in
+   ECMA-262: `$` is the end of the string, so a value with a trailing newline
+   fails. (Python's `re` lets `$` match before a final newline and Java's
+   before any line terminator; the reference validator and the apps both
+   apply the ECMA rule.) `maxLength` and `minLength` count code points, not
+   UTF-16 units.
 4. **Rules** that a schema cannot express:
    - every number is exactly representable as a double;
+   - every known timestamp is a real moment within years 1 to 9999 in UTC
+     (`2026-02-30T…` matches the pattern but is no date);
    - no key appears twice among the records, or twice among the markers;
    - no key is both a record and a marker;
    - no episode appears twice in one playlist;

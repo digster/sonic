@@ -13,7 +13,7 @@ from datetime import UTC, datetime, timedelta
 
 _RFC3339 = re.compile(
     r"^(?P<date>\d{4}-\d{2}-\d{2})T(?P<time>\d{2}:\d{2}:\d{2})"
-    r"(?:\.(?P<frac>\d+))?(?P<tz>Z|[+-]\d{2}:\d{2})$",
+    r"(?:\.(?P<frac>\d+))?(?P<tz>Z|[+-]\d{2}:\d{2})\Z",  # \Z: no trailing newline
     re.ASCII,  # digits are 0-9 only, as in the JSON Schema pattern
 )
 
@@ -30,8 +30,11 @@ def parse_timestamp(value: str) -> datetime:
     # Keep only milliseconds: the contract compares times at that precision.
     frac = (match["frac"] or "")[:3].ljust(3, "0")
     tz = "+00:00" if match["tz"] == "Z" else match["tz"]
-    parsed = datetime.fromisoformat(f"{match['date']}T{match['time']}.{frac}{tz}")
-    return parsed.astimezone(UTC)
+    try:
+        parsed = datetime.fromisoformat(f"{match['date']}T{match['time']}.{frac}{tz}")
+        return parsed.astimezone(UTC)
+    except OverflowError as error:  # e.g. year 1 at +01:00 is before year 1 in UTC
+        raise ValueError(f"timestamp out of range: {value!r}") from error
 
 
 def format_timestamp(moment: datetime) -> str:

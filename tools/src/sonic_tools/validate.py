@@ -15,20 +15,40 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 from collections import Counter
+from collections.abc import Iterator
 from dataclasses import dataclass, field
 from enum import StrEnum
 from functools import cache
 from pathlib import Path
 from typing import Any
 
-from jsonschema import Draft202012Validator
+from jsonschema import Draft202012Validator, ValidationError, validators
 from referencing import Registry, Resource
 
 from sonic_tools import canonical
 from sonic_tools.kinds import SPECS, Kind
 from sonic_tools.paths import schema_dir
 from sonic_tools.timeutil import parse_timestamp
+
+
+def _whole_string_pattern(
+    validator: Draft202012Validator, pattern: str, instance: object, _schema: dict
+) -> Iterator[ValidationError]:
+    """``pattern`` with ECMA-262's ``$``: the end of the string, not before a final newline.
+
+    Python's ``re`` lets ``$`` match before a trailing newline, so a stock validator
+    accepts a timestamp followed by ``\\n``; JSON Schema (ECMA-262) and the apps do not.
+    """
+    if not validator.is_type(instance, "string"):
+        return
+    match = re.search(pattern, instance)
+    if match is None or (pattern.endswith("$") and match.end() != len(instance)):
+        yield ValidationError(f"{instance!r} does not match {pattern!r}")
+
+
+_Validator = validators.extend(Draft202012Validator, {"pattern": _whole_string_pattern})
 
 log = logging.getLogger(__name__)
 
@@ -77,7 +97,7 @@ def _registry(directory: Path) -> Registry:
 def _validator(directory: Path, schema_file: str) -> Draft202012Validator:
     contents = json.loads((directory / schema_file).read_text(encoding="utf-8"))
     Draft202012Validator.check_schema(contents)
-    return Draft202012Validator(contents, registry=_registry(directory))
+    return _Validator(contents, registry=_registry(directory))
 
 
 def _schema_errors(directory: Path, schema_file: str, document: Any) -> list[str]:
@@ -107,40 +127,92 @@ def _inexact_integers(value: Any, path: str = "") -> list[str]:
     return []
 
 
-def rule_errors(kind: Kind, document: dict[str, Any], *, file_year: int | None = None) -> list[str]:
-    """Check the rules that the JSON Schemas cannot express.
-
-    Assumes the document already passed its schema.
-    """
+def _timestamps(kind: Kind, document: dict[str, Any]) -> Iterator[tuple[str, str]]:
+    """Every known timestamp field in a document, as (path, value)."""
     spec = SPECS[kind]
+    yield "updatedAt", document["updatedAt"]
+    for index, record in enumerate(document[spec.records]):
+        for name in sorted(spec.record_timestamps & record.keys()):
+            yield f"{spec.records}/{index}/{name}", record[name]
+        items = record.get("items", []) if kind is Kind.PLAYLISTS else []
+        for item_index, item in enumerate(items):
+            if "publishedAt" in item:
+                yield f"{spec.records}/{index}/items/{item_index}/publishedAt", item["publishedAt"]
+    for index, marker in enumerate(document.get(spec.removed, []) if spec.removed else []):
+        yield f"{spec.removed}/{index}/removedAt", marker["removedAt"]
+
+
+def _value_errors(kind: Kind, document: dict[str, Any]) -> list[str]:
+    """Numbers every platform reads alike, and timestamps that are real moments."""
     errors = [
         f"{p}: integer not exactly representable as a double" for p in _inexact_integers(document)
     ]
-    record_keys = [spec.key(r) for r in document[spec.records]]
-    for key in _duplicates(record_keys):
-        errors.append(f"{spec.records}: key {list(key)} appears more than once")
+    for path, value in _timestamps(kind, document):
+        try:
+            parse_timestamp(value)
+        except ValueError:
+            errors.append(f"{path}: {value!r} is not a real moment (years 1 to 9999 in UTC)")
+    return errors
 
+
+def _key_errors(kind: Kind, document: dict[str, Any]) -> list[str]:
+    """Unique keys, and no key both live and removed."""
+    spec = SPECS[kind]
+    record_keys = [spec.key(r) for r in document[spec.records]]
+    errors = [
+        f"{spec.records}: key {list(key)} appears more than once"
+        for key in _duplicates(record_keys)
+    ]
     if spec.removed:
         marker_keys = [spec.key(m) for m in document[spec.removed]]
-        for key in _duplicates(marker_keys):
-            errors.append(f"{spec.removed}: key {list(key)} appears more than once")
-        for key in sorted(set(record_keys) & set(marker_keys)):
-            errors.append(f"key {list(key)} is both in {spec.records} and in {spec.removed}")
+        errors += [
+            f"{spec.removed}: key {list(key)} appears more than once"
+            for key in _duplicates(marker_keys)
+        ]
+        errors += [
+            f"key {list(key)} is both in {spec.records} and in {spec.removed}"
+            for key in sorted(set(record_keys) & set(marker_keys))
+        ]
+    return errors
 
+
+def _playlist_errors(document: dict[str, Any]) -> list[str]:
+    errors = []
+    for playlist in document["playlists"]:
+        item_keys = [(i["podcastId"], i["episodeGuid"]) for i in playlist["items"]]
+        errors += [
+            f"playlist {playlist['id']}: episode {list(key)} appears twice"
+            for key in _duplicates(item_keys)
+        ]
+    return errors
+
+
+def _history_errors(document: dict[str, Any], file_year: int | None) -> list[str]:
+    year = document["year"]
+    errors = []
+    if file_year is not None and file_year != year:
+        errors.append(f"year is {year} but the file name says {file_year}")
+    for entry in document["entries"]:
+        started = parse_timestamp(entry["startedAt"])
+        if started.year != year:
+            errors.append(f"entry {entry['id']} started in {started.year}, not {year}")
+    return errors
+
+
+def rule_errors(kind: Kind, document: dict[str, Any], *, file_year: int | None = None) -> list[str]:
+    """Check the rules that the JSON Schemas cannot express.
+
+    Assumes the document already passed its schema. Values are checked first,
+    because the other checks rely on timestamps that parse.
+    """
+    errors = _value_errors(kind, document)
+    if errors:
+        return errors
+    errors = _key_errors(kind, document)
     if kind is Kind.PLAYLISTS:
-        for playlist in document["playlists"]:
-            item_keys = [(i["podcastId"], i["episodeGuid"]) for i in playlist["items"]]
-            for key in _duplicates(item_keys):
-                errors.append(f"playlist {playlist['id']}: episode {list(key)} appears twice")
-
+        errors += _playlist_errors(document)
     if kind is Kind.HISTORY:
-        year = document["year"]
-        if file_year is not None and file_year != year:
-            errors.append(f"year is {year} but the file name says {file_year}")
-        for entry in document["entries"]:
-            started = parse_timestamp(entry["startedAt"])
-            if started.year != year:
-                errors.append(f"entry {entry['id']} started in {started.year}, not {year}")
+        errors += _history_errors(document, file_year)
     return errors
 
 

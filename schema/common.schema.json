@@ -15,9 +15,9 @@
       "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$"
     },
     "httpUrl": {
-      "description": "An absolute http or https URL.",
+      "description": "An absolute http or https URL (scheme in any case, as feeds write it) with no whitespace. The same rule as the feed reader's (fixtures/feeds/README.md).",
       "type": "string",
-      "pattern": "^https?://[^\\s]+$",
+      "pattern": "^[Hh][Tt][Tt][Pp][Ss]?://[^ \\t\\r\\n]+$",
       "maxLength": 4096
     },
     "generatedBy": {
