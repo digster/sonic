@@ -102,7 +102,8 @@ Compose BOM 2026.12.00, versions in `gradle/libs.versions.toml`.
 | Module | Kind | Role |
 | --- | --- | --- |
 | `:app` | application | `SonicApplication` (logging, `AppContainer`), `MainActivity` (single activity), `ui/SonicApp` (Navigation 3 shell: Home and Library tabs, the Show page), `ui/home`, `ui/library`, `ui/show`, `ui/components` (episode rows and state markers, artwork), `ui/theme` |
-| `:core:data` | Android library | Room database (`db/`), `FeedFetcher` (OkHttp), `LibraryRepository` (follow, unfollow, refresh, OPML import), `opml/` |
+| `:core:playback` | Android library | `PlaybackService` (Media3 `MediaSessionService` + ExoPlayer), `PlaybackRecorder`, `PlayerConnection` (the app's `MediaController`), `SleepTimer` |
+| `:core:data` | Android library | Room database (`db/`), `FeedFetcher` (OkHttp), `LibraryRepository` (follow, unfollow, refresh, OPML import), `ListeningRepository` (progress, history, playable episodes), `opml/` |
 | `:core:feed` | Android library | `FeedReader`: the Kotlin port of the reference feed reader, on Android's XML pull parser |
 | `:core:sync` | Kotlin (JVM) | The Drive file rules: strict JSON, canonical writer, validation, merge |
 | `:core:model` | Kotlin (JVM) | `PodcastId` |
@@ -114,6 +115,22 @@ small view models (`ui/*`), so every change shows up without reloading.
 Screens are stateless composables fed by those view models, which is what the
 Robolectric tests render. Wiring is by hand in `AppContainer` (no DI framework).
 
+Playback flow: a tap calls `PlayerConnection.play(EpisodeRef)`, which sends a
+media item holding only the encoded id (`MediaIds`: the 36-character show id,
+`/`, the episode key). `PlaybackService`'s session callback resolves it through
+`ListeningRepository.playable`: audio URL, metadata for the notification,
+resume position (0 once played) and the show's speed. Player events feed
+`PlaybackRecorder` (pure Kotlin, no Media3 types): position every 15 s, on
+pause and before an episode is replaced; played at its end; one history entry
+per stretch of listening of 10 s or more, in wall-clock seconds. The service
+needs the app's repositories but cannot depend on `:app`, so the
+`Application` implements `PlaybackEnvironment.Provider`. The sleep timer is a
+process-wide `StateFlow` the screens set and the service acts on (Sonic runs
+in one process). The service is exported, as Media3 requires, but
+`onConnect` accepts only Sonic and trusted system controllers.
+`PlayerConnection` connects in `MainActivity.onStart` and releases in
+`onStop`; playback continues in the service.
+
 Rules worth knowing before changing `:core:data`:
 
 - **A refresh is not a change.** Only following, unfollowing and a feed moving
@@ -124,6 +141,8 @@ Rules worth knowing before changing `:core:data`:
   removedAt), for every keyed Drive file. Unfollowing writes one; following
   again deletes it.
 - **Unknown Drive fields** are kept per record in `extrasJson`, ready for sync.
+- **Progress writes skip repeats**: saving the same position and played state
+  again writes nothing, so a paused player does not produce changes for sync.
 - **Episodes stay** when they drop out of their feed (`inFeed = false`), so
   progress and saves still point at them; `firstSeenAt` is kept across
   refreshes and drives "new".

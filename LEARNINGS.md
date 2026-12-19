@@ -74,6 +74,21 @@ Things that cost time once. Read before working in the area.
   are separate windows and need `onAllNodes(isRoot())`. Delete the test and
   images afterwards.
 - KSP 2.3.16 with Room 2.8.5 works with AGP 9's built-in Kotlin.
+- Robolectric's default screen is small (about 320 x 470 dp). Tests failed
+  because the player's controls were pushed off screen, which was a real bug
+  for split screen: give large artwork `weight(1f)` and let it shrink, and
+  make long dialogs scroll.
+- Material 3 1.5 deprecates the value-based `Slider`; use `rememberSliderState`
+  with the `Slider(state, onValueChange, onValueChangeFinished)` overload. Its
+  `rememberSliderState` takes the range positionally. To read a library's
+  real signatures, unzip `classes.jar` from the AAR in the Gradle cache and run
+  `javap`.
+- A partial `ColorScheme` lets Material's purple defaults show in sliders and
+  tracks: give the fallback palette its secondary and surface-container tones.
+- Media3 marks media button preferences, `pauseAtEndOfMediaItems` and the
+  session callback's media-item overrides "unstable": opt in with
+  `@OptIn(UnstableApi::class)` where used (lint fails otherwise).
+- Lint wants `<plurals>` for "%d minutes"; use `pluralStringResource`.
 
 ## Android build (AGP 9)
 

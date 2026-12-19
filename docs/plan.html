@@ -1511,7 +1511,7 @@ figure svg .dg-quiet { fill: var(--muted); }
         <li>Manual playlists: create, rename, reorder, play through, and import from a file.</li>
         <li>Drive sync: connect, merge, upload; sync status in Settings.</li>
         <li class="done">Change times and removal markers on every record that syncs.</li>
-        <li>Listening history recorded from the first build, and synced with the rest.</li>
+        <li class="done">Listening history recorded from the first build, and synced with the rest.</li>
         <li>Feed refresh worker with a refresh-interval setting; pull to refresh; new-episode notifications.</li>
         <li>Setup step that asks for Sonic to be left out of Samsung’s app sleeping, so background refresh keeps running.</li>
         <li>Screens: Home, Library, Show, Episode, Player, Up Next, Playlists, Downloads, Settings.</li>
@@ -1519,7 +1519,7 @@ figure svg .dg-quiet { fill: var(--muted); }
         <li>Downloads: manual, auto-download newest, Wi-Fi-only, auto-remove played.</li>
         <li>Signed release build installed with <code>adb install -r</code>.</li>
       </ul>
-      <p><strong>Progress, 19 December 2026:</strong> the foundations are in. The Drive file rules and the feed reader exist in Kotlin and pass the same shared fixtures as the reference in <code>tools/</code>; the Kotlin reader gives the reference’s output on all 37 surveyed real feeds. The local database stores shows, episodes, progress, saved episodes, playlists, history and removal markers. Following a show by its address, unfollowing, refreshing (pull to refresh), and importing an OPML list work, with the Home, Library and Show screens. Next: the playback service and Player screen, then Up Next, playlists, downloads, the refresh worker with notifications, and Drive sync.</p>
+      <p><strong>Progress, 19 December 2026:</strong> the foundations are in. The Drive file rules and the feed reader exist in Kotlin and pass the same shared fixtures as the reference in <code>tools/</code>; the Kotlin reader gives the reference’s output on all 37 surveyed real feeds. The local database stores shows, episodes, progress, saved episodes, playlists, history and removal markers. Following a show by its address, unfollowing, refreshing (pull to refresh), and importing an OPML list work, with the Home, Library and Show screens. Playback works in the background with notification and lock-screen controls, headset buttons, audio focus, resume, speed and a sleep timer, from a mini player and a Player screen; every stretch of listening is recorded. Chapters, Up Next, playlists, downloads, the refresh worker with notifications, Settings and Drive sync are next. Nothing has run on the phone yet. (The history item is ticked because history is recorded; it syncs once Drive sync exists.)</p>
       <p class="gate"><strong>Done when:</strong> a week of everyday listening on the phone without Spotify.</p>
       <h3 id="phase-2-mac-mvp-l">Phase 2: Mac MVP (L)</h3>
       <ul>
