@@ -49,7 +49,7 @@ fixture file is missing from it.
 ## The feed corpus (`fixtures/feeds/`)
 
 The second contract between the apps: what reading a feed produces.
-`fixtures/feeds/README.md` states the rules; `cases/` holds 27 synthetic feeds
+`fixtures/feeds/README.md` states the rules; `cases/` holds 32 synthetic feeds
 with their expected normalised output, listed in `cases/manifest.json`, and
 `normalised.schema.json` gives the output's shape. Points that differ from
 common practice:
@@ -99,17 +99,51 @@ Gradle 9.9.4 (wrapper checksum-pinned), AGP 9.5.3 with **built-in Kotlin**
 (no `kotlin-android` plugin; AGP compiles Kotlin itself), Kotlin 2.5.0,
 Compose BOM 2026.12.00, versions in `gradle/libs.versions.toml`.
 
-| Module | Role |
-| --- | --- |
-| `:app` | The application: `SonicApplication` (logging), `MainActivity` (single activity, Compose), `ui/theme` (Material You, with the plan's Tide palette as fallback), `ui/home`, `logging` |
-| `:core:model` | Pure Kotlin (JVM): domain rules that need no Android, starting with `PodcastId` |
+| Module | Kind | Role |
+| --- | --- | --- |
+| `:app` | application | `SonicApplication` (logging, `AppContainer`), `MainActivity` (single activity), `ui/SonicApp` (Navigation 3 shell: Home and Library tabs, the Show page), `ui/home`, `ui/library`, `ui/show`, `ui/components` (episode rows and state markers, artwork), `ui/theme` |
+| `:core:data` | Android library | Room database (`db/`), `FeedFetcher` (OkHttp), `LibraryRepository` (follow, unfollow, refresh, OPML import), `opml/` |
+| `:core:feed` | Android library | `FeedReader`: the Kotlin port of the reference feed reader, on Android's XML pull parser |
+| `:core:sync` | Kotlin (JVM) | The Drive file rules: strict JSON, canonical writer, validation, merge |
+| `:core:model` | Kotlin (JVM) | `PodcastId` |
+
+Data flow today: a typed or imported address goes to `LibraryRepository`,
+which fetches with `FeedFetcher`, reads with `FeedReader` and stores shows and
+episodes in Room in one transaction; screens observe Room through `Flow`s in
+small view models (`ui/*`), so every change shows up without reloading.
+Screens are stateless composables fed by those view models, which is what the
+Robolectric tests render. Wiring is by hand in `AppContainer` (no DI framework).
+
+Rules worth knowing before changing `:core:data`:
+
+- **A refresh is not a change.** Only following, unfollowing and a feed moving
+  (a permanent redirect or `itunes:new-feed-url`) set `PodcastEntity.changedAt`.
+  Titles, artwork and episodes are caches; if both devices stamped them on
+  every refresh they would keep overwriting each other through Drive.
+- **Removal markers** live in one table, `removals` (kind, key1, key2,
+  removedAt), for every keyed Drive file. Unfollowing writes one; following
+  again deletes it.
+- **Unknown Drive fields** are kept per record in `extrasJson`, ready for sync.
+- **Episodes stay** when they drop out of their feed (`inFeed = false`), so
+  progress and saves still point at them; `firstSeenAt` is kept across
+  refreshes and drives "new".
+- The Room schema is exported to `core/data/schemas/`: commit every change.
+
+`:core:feed` runs Android's own `KXmlParser`, which is more permissive than XML
+in five ways the contract forbids; `FeedXml` checks them: references to
+forbidden characters, duplicate attributes, content after the root, a
+document that ends inside an element, and unnormalised whitespace in
+attribute values. The reader decodes bytes itself before parsing, as the
+contract says.
 
 - **SDK levels:** minSdk 36 (Android 16, the owner's phone, decision D7),
   compileSdk 37.2 (the Compose libraries require 37.1 or later), targetSdk 37.
-- **Contract tests:** JVM test tasks get the system property `sonic.repoRoot`
-  (the repository root) and read fixtures from `schema/fixtures` directly;
-  `PodcastIdTest` runs the shared id vectors. The sync code in phase 1 adds
-  the files, canonical and merge fixtures the same way.
+- **Contract tests:** test tasks get the system property `sonic.repoRoot` (the
+  repository root) and read the shared fixtures directly: `:core:model` the id
+  vectors, `:core:sync` every file, canonical and merge fixture, `:core:feed`
+  every feed case, plus `fixtures/feeds/live/` when the live check has filled
+  it (skipped otherwise, as in CI). Android-library tests run on Robolectric,
+  so `:core:feed` exercises the phone's own XML parser.
 - **Logging:** Timber, with `LogCategory` tags `sonic.app`, `sonic.sync`,
   `sonic.feed`, `sonic.player`, `sonic.downloads` (the same categories the Mac
   app will use). Debug builds log everything; release builds log info and

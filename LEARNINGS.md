@@ -39,6 +39,42 @@ Things that cost time once. Read before working in the area.
   small reader; it now goes through `sonic_tools.feeds.reader`, so the keys it
   writes are the keys the apps will compute.
 
+## Porting the contracts to Kotlin
+
+- **Write the port before trusting the reference.** Porting exposed seven
+  places where the Python reference accepted what another platform would not
+  (or the reverse): `1E400` read as infinity, lone surrogate escapes,
+  Python's `$` matching before a trailing newline, impossible dates passing a
+  pattern, year 1 at +01:00 crashing a merge, lowercase-only URL schemes, and
+  XML decoding left to the parser. Each became a contract rule and a fixture.
+- **Android's `KXmlParser` is lenient.** It accepts `&#1;`, duplicate
+  attributes, junk after the root element and a cut-off document, keeps raw
+  tabs in attribute values, and replaces bad bytes with U+FFFD. Robolectric
+  runs the real parser (`com.android.org.kxml2.io.KXmlParser`), so a probe
+  test shows exactly what it does; `FeedXml` enforces the rest.
+- **Decode feed bytes yourself.** expat cannot read Shift_JIS and KXmlParser
+  hides encoding errors, so both readers decode (byte-order mark, declared
+  encoding, UTF-8) before parsing, and hand the parser text.
+- **JSON Schema "integer" is any whole number**: `1.0` and `1e2` qualify.
+  `maxLength` counts code points, not Kotlin's UTF-16 `length`.
+- **Use `matchEntire` in Kotlin** for whole-string patterns; Java's `$` also
+  matches before any final line terminator.
+- **Platform `Double.toString` is not ECMAScript's.** `:core:sync` finds the
+  shortest round-trip digits with `BigDecimal` instead; a test checks 20,000
+  random doubles round-trip.
+
+## Android UI and tests
+
+- With Kotlin warnings as errors, `-> Unit` branches in a `when` statement fail
+  the build ("expression is unused"); use an empty block with a comment.
+- Lazy lists only compose what is on screen: in a Robolectric test, scroll with
+  `performScrollToNode` before asserting a row further down.
+- To look at a screen without a device, render it in a throwaway Robolectric
+  test with `@GraphicsMode(NATIVE)` and `onRoot().captureToImage()`. Dialogs
+  are separate windows and need `onAllNodes(isRoot())`. Delete the test and
+  images afterwards.
+- KSP 2.3.16 with Room 2.8.5 works with AGP 9's built-in Kotlin.
+
 ## Android build (AGP 9)
 
 - AGP 9 has **built-in Kotlin**: do not apply `org.jetbrains.kotlin.android`.

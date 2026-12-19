@@ -1503,14 +1503,14 @@ figure svg .dg-quiet { fill: var(--muted); }
         <li>Drive sign-in check. Create the Google Cloud project as the Personal type, with an OAuth client for each app. Prove on the Mac and on the real phone that sign-in lasts beyond 7 days and that both apps see the same folder.</li>
         <li>Set up CI: schema and tools on Linux, Android build and unit tests on Linux, Swift package tests on a macOS runner.</li>
       </ul>
-      <p><strong>Progress, 19 December 2026:</strong> the Android project is scaffolded, and CI covers the contract, the tools and the Android app on Linux. The feed corpus is done: 27 synthetic cases with their expected output, and a live check that read all 37 surveyed feeds (29,161 items) without a failure. The Mac project and its macOS CI wait for a session on the Mac with Xcode. The Drive sign-in check and running the import on the real Spotify library are still to do.</p>
+      <p><strong>Progress, 19 December 2026:</strong> the Android project is scaffolded, and CI covers the contract, the tools and the Android app on Linux. The feed corpus is done: 32 synthetic cases with their expected output, and a live check that reads all 37 surveyed feeds without a failure. The Mac project and its macOS CI wait for a session on the Mac with Xcode. The Drive sign-in check and running the import on the real Spotify library are still to do.</p>
       <p class="gate"><strong>Done when:</strong> CI is green, the Spotify import has produced the real subscription list and saved episodes, and Drive sign-in is proven on both devices.</p>
       <h3 id="phase-1-android-mvp-l">Phase 1: Android MVP (L)</h3>
-      <ul>
+      <ul class="checklist">
         <li>Onboarding: import the subscription list and the playlist of episodes saved in Spotify, or connect Drive and take them from there.</li>
         <li>Manual playlists: create, rename, reorder, play through, and import from a file.</li>
         <li>Drive sync: connect, merge, upload; sync status in Settings.</li>
-        <li>Change times and removal markers on every record that syncs.</li>
+        <li class="done">Change times and removal markers on every record that syncs.</li>
         <li>Listening history recorded from the first build, and synced with the rest.</li>
         <li>Feed refresh worker with a refresh-interval setting; pull to refresh; new-episode notifications.</li>
         <li>Setup step that asks for Sonic to be left out of Samsung’s app sleeping, so background refresh keeps running.</li>
@@ -1519,6 +1519,7 @@ figure svg .dg-quiet { fill: var(--muted); }
         <li>Downloads: manual, auto-download newest, Wi-Fi-only, auto-remove played.</li>
         <li>Signed release build installed with <code>adb install -r</code>.</li>
       </ul>
+      <p><strong>Progress, 19 December 2026:</strong> the foundations are in. The Drive file rules and the feed reader exist in Kotlin and pass the same shared fixtures as the reference in <code>tools/</code>; the Kotlin reader gives the reference’s output on all 37 surveyed real feeds. The local database stores shows, episodes, progress, saved episodes, playlists, history and removal markers. Following a show by its address, unfollowing, refreshing (pull to refresh), and importing an OPML list work, with the Home, Library and Show screens. Next: the playback service and Player screen, then Up Next, playlists, downloads, the refresh worker with notifications, and Drive sync.</p>
       <p class="gate"><strong>Done when:</strong> a week of everyday listening on the phone without Spotify.</p>
       <h3 id="phase-2-mac-mvp-l">Phase 2: Mac MVP (L)</h3>
       <ul>

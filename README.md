@@ -24,6 +24,20 @@ Phase 0 (foundations) is under way; see the roadmap in the plan.
 | Drive sign-in check on both devices | Not started; needs the owner's Google Cloud project and phone |
 | Confirm the open decisions in the plan | Waiting for the owner |
 
+Phase 1 (the Android app) has started:
+
+| Phase 1 piece | State |
+| --- | --- |
+| Drive file rules in Kotlin (`:core:sync`) | Done: passes every shared fixture |
+| Feed reader in Kotlin (`:core:feed`) | Done: passes the corpus and matches the reference on all 37 real feeds |
+| Local database with change times and removal markers (`:core:data`) | Done |
+| Follow by address, unfollow, refresh, OPML import | Done |
+| Home, Library and Show screens | Done |
+| Playback service and Player screen | Next |
+| Up Next, playlists, downloads, Episode and Settings screens | Not started |
+| Refresh worker, new-episode notifications, Samsung battery step | Not started |
+| Drive sync | Not started (needs the Google Cloud setup) |
+
 ## Documents
 
 | File | Contents |
@@ -111,7 +125,10 @@ earlier output folder.
 
 ## Android app
 
-Needs JDK 21 and the Android SDK (`ANDROID_HOME`). From `apps/android/`:
+Needs JDK 21 and the Android SDK (`ANDROID_HOME`; compile SDK 37.2). Modules:
+`:app` (screens), `:core:data` (database, feed fetching, the library),
+`:core:feed` (the feed reader), `:core:sync` (the Drive file rules) and
+`:core:model` (show ids). From `apps/android/`:
 
 ```bash
 ./gradlew spotlessCheck test lint assembleDebug
