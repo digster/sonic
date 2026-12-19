@@ -54,21 +54,21 @@ class RefreshScheduler(
     fun start(scope: CoroutineScope) {
         scope.launch {
             settings.settings
-                .map { it.refreshIntervalHours }
+                .map { it.refreshIntervalMinutes }
                 .distinctUntilChanged()
                 .collect { apply(it) }
         }
     }
 
-    /** Schedules checks every [hours] hours, or none for 0. */
-    fun apply(hours: Int) {
-        if (hours == 0) {
+    /** Schedules checks every [minutes] minutes, or none for 0. */
+    fun apply(minutes: Int) {
+        if (minutes == 0) {
             workManager.cancelUniqueWork(WORK_NAME)
             LogCategory.FEED.log.i("background refresh off")
             return
         }
         val request =
-            PeriodicWorkRequestBuilder<RefreshWorker>(hours.toLong(), TimeUnit.HOURS)
+            PeriodicWorkRequestBuilder<RefreshWorker>(minutes.toLong(), TimeUnit.MINUTES)
                 .setConstraints(
                     Constraints
                         .Builder()
@@ -77,13 +77,13 @@ class RefreshScheduler(
                         .build(),
                 )
                 // Opening the app checks at once; the first background check can wait a period.
-                .setInitialDelay(hours.toLong(), TimeUnit.HOURS)
+                .setInitialDelay(minutes.toLong(), TimeUnit.MINUTES)
                 .addTag(WORK_NAME)
                 .build()
         // UPDATE keeps an existing job's schedule and changes only its spec, so
         // starting the app every hour does not keep pushing the next check back.
         workManager.enqueueUniquePeriodicWork(WORK_NAME, ExistingPeriodicWorkPolicy.UPDATE, request)
-        LogCategory.FEED.log.i("background refresh every %d h", hours)
+        LogCategory.FEED.log.i("background refresh every %d min", minutes)
     }
 
     companion object {

@@ -28,16 +28,26 @@ data class Settings(
     val autoDownload: AutoDownload = AutoDownload.OFF,
     /** Deletes a download once its episode is played. */
     val removeAfterPlaying: Boolean = true,
-    /** Hours between background checks for new episodes; 0 checks only on demand and on opening the app. */
-    val refreshIntervalHours: Int = 3,
+    /**
+     * Minutes between background checks for new episodes (the plan: every 5 hours
+     * by default, as often as every 15 minutes, or never); 0 checks only on
+     * demand and on opening the app.
+     */
+    val refreshIntervalMinutes: Int = 300,
     /** Notifies about new episodes of shows that have no choice of their own. */
     val notifyNewEpisodes: Boolean = true,
 ) {
     companion object {
-        /** The intervals Settings offers, in hours; 0 is "only when I refresh". */
-        val REFRESH_INTERVALS = listOf(1, 3, 6, 12, 24, 0)
+        /** The intervals Settings offers, in minutes; 0 is "only when I refresh". WorkManager's floor is 15. */
+        val REFRESH_INTERVALS = listOf(15, 30, 60, 120, 300, 720, 1440, 0)
     }
 }
+
+/** Where the Home card about background activity stands. */
+data class BackgroundCardState(
+    val dismissed: Boolean,
+    val samsungStepDone: Boolean,
+)
 
 /** [Settings] in a Preferences DataStore. One instance per process: DataStore requires it. */
 class SettingsRepository(
@@ -49,9 +59,9 @@ class SettingsRepository(
                 wifiOnly = prefs[WIFI_ONLY] ?: Settings().wifiOnly,
                 autoDownload = AutoDownload.of(prefs[AUTO_DOWNLOAD]) ?: Settings().autoDownload,
                 removeAfterPlaying = prefs[REMOVE_AFTER_PLAYING] ?: Settings().removeAfterPlaying,
-                refreshIntervalHours =
+                refreshIntervalMinutes =
                     prefs[REFRESH_INTERVAL]?.takeIf { it in Settings.REFRESH_INTERVALS }
-                        ?: Settings().refreshIntervalHours,
+                        ?: Settings().refreshIntervalMinutes,
                 notifyNewEpisodes = prefs[NOTIFY_NEW] ?: Settings().notifyNewEpisodes,
             )
         }
@@ -61,6 +71,10 @@ class SettingsRepository(
 
     /** Whether Sonic has asked for permission to notify, so it asks once and leaves it to Settings after. */
     val notificationPermissionAsked: Flow<Boolean> = store.data.map { it[PERMISSION_ASKED] ?: false }
+
+    /** The Home card about background activity: dismissed, or its Samsung step opened. */
+    val backgroundCard: Flow<BackgroundCardState> =
+        store.data.map { BackgroundCardState(it[CARD_DISMISSED] ?: false, it[SAMSUNG_STEP_DONE] ?: false) }
 
     suspend fun current(): Settings = settings.first()
 
@@ -76,7 +90,16 @@ class SettingsRepository(
         store.edit { it[REMOVE_AFTER_PLAYING] = value }
     }
 
-    suspend fun setRefreshIntervalHours(value: Int) {
+    suspend fun dismissBackgroundCard() {
+        store.edit { it[CARD_DISMISSED] = true }
+    }
+
+    /** Samsung's list cannot be read back, so opening it from Sonic counts as done. */
+    suspend fun setSamsungStepDone() {
+        store.edit { it[SAMSUNG_STEP_DONE] = true }
+    }
+
+    suspend fun setRefreshIntervalMinutes(value: Int) {
         require(value in Settings.REFRESH_INTERVALS) { "not an offered interval: $value" }
         store.edit { it[REFRESH_INTERVAL] = value }
     }
@@ -94,7 +117,9 @@ class SettingsRepository(
     }
 
     companion object {
-        private val REFRESH_INTERVAL = intPreferencesKey("refresh.intervalHours")
+        private val REFRESH_INTERVAL = intPreferencesKey("refresh.intervalMinutes")
+        private val CARD_DISMISSED = booleanPreferencesKey("battery.cardDismissed")
+        private val SAMSUNG_STEP_DONE = booleanPreferencesKey("battery.samsungStepDone")
         private val LAST_REFRESH = longPreferencesKey("refresh.lastAt")
         private val NOTIFY_NEW = booleanPreferencesKey("notifications.newEpisodes")
         private val PERMISSION_ASKED = booleanPreferencesKey("notifications.permissionAsked")

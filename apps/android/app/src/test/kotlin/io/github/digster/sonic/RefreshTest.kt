@@ -192,11 +192,11 @@ class RefreshTest {
 
         fun work() = workManager.getWorkInfosForUniqueWork(RefreshScheduler.WORK_NAME).get().last()
 
-        scheduler.apply(3)
-        assertEquals(TimeUnit.HOURS.toMillis(3), work().periodicityInfo!!.repeatIntervalMillis)
+        scheduler.apply(300)
+        assertEquals(TimeUnit.HOURS.toMillis(5), work().periodicityInfo!!.repeatIntervalMillis)
         assertEquals(WorkInfo.State.ENQUEUED, work().state)
-        scheduler.apply(12)
-        assertEquals(TimeUnit.HOURS.toMillis(12), work().periodicityInfo!!.repeatIntervalMillis)
+        scheduler.apply(15) // WorkManager's shortest period
+        assertEquals(TimeUnit.MINUTES.toMillis(15), work().periodicityInfo!!.repeatIntervalMillis)
         scheduler.apply(0)
         assertEquals(WorkInfo.State.CANCELLED, work().state)
     }
@@ -204,10 +204,10 @@ class RefreshTest {
     @Test
     fun `settings keep the interval and refuse ones not offered`() =
         runBlocking {
-            assertEquals(3, settings.current().refreshIntervalHours)
-            settings.setRefreshIntervalHours(24)
-            assertEquals(24, settings.current().refreshIntervalHours)
-            val refused = runCatching { settings.setRefreshIntervalHours(5) }
+            assertEquals(300, settings.current().refreshIntervalMinutes) // the plan: every 5 hours
+            settings.setRefreshIntervalMinutes(1440)
+            assertEquals(1440, settings.current().refreshIntervalMinutes)
+            val refused = runCatching { settings.setRefreshIntervalMinutes(5) }
             assertTrue(refused.exceptionOrNull() is IllegalArgumentException)
         }
 }

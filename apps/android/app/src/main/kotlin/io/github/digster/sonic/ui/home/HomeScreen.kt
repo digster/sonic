@@ -2,22 +2,27 @@ package io.github.digster.sonic.ui.home
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -73,6 +78,9 @@ fun HomeScreen(
     onOpenSettings: () -> Unit = {},
     refreshing: Boolean = false,
     onRefresh: () -> Unit = {},
+    backgroundStep: BackgroundStep? = null,
+    onBackgroundStep: () -> Unit = {},
+    onDismissBackgroundStep: () -> Unit = {},
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
 ) {
     Scaffold(
@@ -103,18 +111,23 @@ fun HomeScreen(
                 // Pull down to check every show for new episodes now.
                 PullToRefreshBox(refreshing, onRefresh, Modifier.padding(padding).fillMaxSize()) {
                     LazyColumn(Modifier.fillMaxSize()) {
+                        if (backgroundStep != null) {
+                            item(key = "background") {
+                                BackgroundCard(backgroundStep, onBackgroundStep, onDismissBackgroundStep)
+                            }
+                        }
                         if (state.continueListening.isNotEmpty()) {
                             item { SectionTitle(stringResource(R.string.continue_listening)) }
                             items(
                                 state.continueListening,
                                 key = { "c-${it.podcastId}-${it.guid}" },
-                            ) { row -> Row(row, onEpisode, onEpisodeMore) }
+                            ) { row -> HomeEpisodeRow(row, onEpisode, onEpisodeMore) }
                         }
                         item { SectionTitle(stringResource(R.string.new_from_your_shows)) }
                         items(
                             state.latest,
                             key = { "n-${it.podcastId}-${it.guid}" },
-                        ) { row -> Row(row, onEpisode, onEpisodeMore) }
+                        ) { row -> HomeEpisodeRow(row, onEpisode, onEpisodeMore) }
                     }
                 }
             }
@@ -123,7 +136,7 @@ fun HomeScreen(
 }
 
 @Composable
-private fun Row(
+private fun HomeEpisodeRow(
     row: EpisodeRow,
     onEpisode: (EpisodeRow) -> Unit,
     onMore: (EpisodeRow) -> Unit,
@@ -137,6 +150,46 @@ private fun Row(
         onClick = { onEpisode(row) },
         onMore = { onMore(row) },
     )
+}
+
+/** The steps of the background setup card, in the order they are asked. */
+enum class BackgroundStep { ALLOW_BACKGROUND, SAMSUNG_NEVER_SLEEPING }
+
+/** Asks, without blocking anything, for what keeps background checks on time. */
+@Composable
+private fun BackgroundCard(
+    step: BackgroundStep,
+    onAct: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    OutlinedCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(stringResource(R.string.background_card_title), style = MaterialTheme.typography.titleMedium)
+            Text(
+                stringResource(
+                    when (step) {
+                        BackgroundStep.ALLOW_BACKGROUND -> R.string.background_card_allow_body
+                        BackgroundStep.SAMSUNG_NEVER_SLEEPING -> R.string.background_card_samsung_body
+                    },
+                ),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
+                TextButton(onClick = onDismiss) { Text(stringResource(R.string.not_now)) }
+                FilledTonalButton(onClick = onAct) {
+                    Text(
+                        stringResource(
+                            when (step) {
+                                BackgroundStep.ALLOW_BACKGROUND -> R.string.background_card_allow
+                                BackgroundStep.SAMSUNG_NEVER_SLEEPING -> R.string.background_card_open_list
+                            },
+                        ),
+                    )
+                }
+            }
+        }
+    }
 }
 
 @Composable

@@ -25,6 +25,7 @@ import io.github.digster.sonic.ui.episode.EpisodeActionsSheet
 import io.github.digster.sonic.ui.episode.EpisodeTarget
 import io.github.digster.sonic.ui.settings.SettingsActions
 import io.github.digster.sonic.ui.settings.SettingsScreen
+import io.github.digster.sonic.ui.settings.SettingsStatus
 import io.github.digster.sonic.ui.theme.SonicTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -101,9 +102,15 @@ class DownloadScreensTest {
         val calls = mutableListOf<String>()
         val actions =
             object : SettingsActions {
-                override fun setRefreshInterval(hours: Int) {
-                    calls += "interval=$hours"
+                override fun setRefreshInterval(minutes: Int) {
+                    calls += "interval=$minutes"
                 }
+
+                override fun refreshNow() = Unit
+
+                override fun setKeepAwake(on: Boolean) = Unit
+
+                override fun openSamsungSleepingApps() = Unit
 
                 override fun setNotifyNewEpisodes(value: Boolean) {
                     calls += "notify=$value"
@@ -129,8 +136,7 @@ class DownloadScreensTest {
             SonicTheme(dynamicColor = false) {
                 SettingsScreen(
                     settings = Settings(removeAfterPlaying = false),
-                    lastRefreshAt = null,
-                    notificationsAllowed = true,
+                    status = SettingsStatus(),
                     version = "0.1.0",
                     actions = actions,
                     onBack = {},

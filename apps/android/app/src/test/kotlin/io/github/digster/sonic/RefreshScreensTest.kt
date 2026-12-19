@@ -13,10 +13,12 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import io.github.digster.sonic.core.data.download.AutoDownload
 import io.github.digster.sonic.settings.Settings
 import io.github.digster.sonic.ui.settings.SettingsActions
 import io.github.digster.sonic.ui.settings.SettingsScreen
+import io.github.digster.sonic.ui.settings.SettingsStatus
 import io.github.digster.sonic.ui.show.ShowScreen
 import io.github.digster.sonic.ui.show.ShowUiState
 import io.github.digster.sonic.ui.theme.SonicTheme
@@ -38,8 +40,20 @@ class RefreshScreensTest {
     private class Recorder : SettingsActions {
         val calls = mutableListOf<String>()
 
-        override fun setRefreshInterval(hours: Int) {
-            calls += "interval=$hours"
+        override fun setRefreshInterval(minutes: Int) {
+            calls += "interval=$minutes"
+        }
+
+        override fun refreshNow() {
+            calls += "refresh"
+        }
+
+        override fun setKeepAwake(on: Boolean) {
+            calls += "awake=$on"
+        }
+
+        override fun openSamsungSleepingApps() {
+            calls += "samsung"
         }
 
         override fun setNotifyNewEpisodes(value: Boolean) {
@@ -61,13 +75,12 @@ class RefreshScreensTest {
 
     private fun show(
         settings: Settings = Settings(),
-        lastRefreshAt: Long? = now - TimeUnit.MINUTES.toMillis(5),
-        allowed: Boolean = true,
+        status: SettingsStatus = SettingsStatus(lastRefreshAt = now - TimeUnit.MINUTES.toMillis(5)),
     ): Recorder {
         val actions = Recorder()
         compose.setContent {
             SonicTheme(dynamicColor = false) {
-                SettingsScreen(settings, lastRefreshAt, allowed, "0.1.0", actions, onBack = {}, nowMillis = { now })
+                SettingsScreen(settings, status, "0.1.0", actions, onBack = {}, nowMillis = { now })
             }
         }
         return actions
@@ -76,17 +89,18 @@ class RefreshScreensTest {
     @Test
     fun `the check interval shows with the last check, and a dialog changes it`() {
         val actions = show()
-        compose.onNodeWithText("Every 3 hours").assertIsDisplayed()
+        compose.onNodeWithText("Every 5 hours").assertIsDisplayed()
         compose.onNodeWithText("Last checked 5 minutes ago").assertIsDisplayed()
         compose.onNodeWithText("Check for new episodes").performClick()
-        compose.onNode(hasText("Every 3 hours") and hasAnyAncestor(isDialog())).assertIsDisplayed()
+        compose.onNode(hasText("Every 5 hours") and hasAnyAncestor(isDialog())).assertIsDisplayed()
+        compose.onNode(hasText("Every 15 minutes") and hasAnyAncestor(isDialog())).assertIsDisplayed()
         compose.onNodeWithText("Once a day").performClick()
-        assertEquals(listOf("interval=24"), actions.calls)
+        assertEquals(listOf("interval=1440"), actions.calls)
     }
 
     @Test
     fun `before the first check Settings says so, and off reads as only on demand`() {
-        show(settings = Settings(refreshIntervalHours = 0), lastRefreshAt = null)
+        show(settings = Settings(refreshIntervalMinutes = 0), status = SettingsStatus())
         compose.onNodeWithText("Not checked yet").assertIsDisplayed()
         compose.onNodeWithText("Only when I refresh or open Sonic").assertIsDisplayed()
     }
@@ -102,12 +116,47 @@ class RefreshScreensTest {
 
     @Test
     fun `when Android blocks notifications the row says so and turning it on asks`() {
-        val actions = show(allowed = false)
+        val actions = show(status = SettingsStatus(notificationsAllowed = false))
         compose.onNodeWithText("Notifications are off for Sonic", substring = true).assertIsDisplayed()
         val switch = compose.onNode(isToggleable() and hasText("Notify about new episodes", substring = true))
         switch.assertIsOff()
         switch.performClick()
         assertEquals(listOf("allow"), actions.calls)
+    }
+
+    @Test
+    fun `check now runs a check, and a running one shows instead of the button`() {
+        val actions = show()
+        compose.onNodeWithText("Check now").performClick()
+        assertEquals(listOf("refresh"), actions.calls)
+    }
+
+    @Test
+    fun `while a check runs there is no button to start another`() {
+        show(status = SettingsStatus(refreshing = true))
+        compose.onNodeWithText("Check now").assertDoesNotExist()
+    }
+
+    @Test
+    fun `keep awake shows what Android allows and asks for it`() {
+        val actions = show(status = SettingsStatus(backgroundUnrestricted = false))
+        val switch = compose.onNode(isToggleable() and hasText("Keep Sonic awake", substring = true))
+        switch.performScrollTo().assertIsOff()
+        switch.performClick()
+        assertEquals(listOf("awake=true"), actions.calls)
+    }
+
+    @Test
+    fun `Samsung's list is offered only on a phone that has it`() {
+        show()
+        compose.onNodeWithText("Never sleeping apps (Samsung)").assertDoesNotExist()
+    }
+
+    @Test
+    fun `on a Samsung phone the sleeping-apps list opens from Settings`() {
+        val actions = show(status = SettingsStatus(samsungSleepingApps = true))
+        compose.onNodeWithText("Never sleeping apps (Samsung)").performScrollTo().performClick()
+        assertEquals(listOf("samsung"), actions.calls)
     }
 
     @Test

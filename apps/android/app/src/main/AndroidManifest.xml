@@ -1,9 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- New-episode notifications; asked for when the first show is followed. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- "Keep Sonic awake": the system dialog that exempts Sonic from battery optimisation,
+         so background checks for new episodes run on time. Sonic is installed by hand;
+         Play's policy on this permission does not apply, and refresh is its intended use. -->
+    <uses-permission
+        android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"
+        tools:ignore="BatteryLife" />
+
+    <!-- Samsung's sleeping-apps screen, opened from Settings and the Home card. -->
+    <queries>
+        <intent>
+            <action android:name="com.samsung.android.sm.ACTION_OPEN_CHECKABLE_LISTACTIVITY" />
+        </intent>
+    </queries>
 
     <!-- No backup to Google: synced state lives in the owner's Drive folder, and the
          rest is a local cache that can be rebuilt. -->

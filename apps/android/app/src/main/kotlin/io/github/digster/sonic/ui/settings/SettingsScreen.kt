@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -17,6 +18,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -48,7 +50,16 @@ import io.github.digster.sonic.settings.Settings
 
 /** What the settings screen can change. */
 interface SettingsActions {
-    fun setRefreshInterval(hours: Int)
+    fun setRefreshInterval(minutes: Int)
+
+    /** Checks every show now. */
+    fun refreshNow()
+
+    /** On: Android's dialog to let Sonic run in the background. Off: the system list, where it is taken back. */
+    fun setKeepAwake(on: Boolean)
+
+    /** Opens Samsung's "Never sleeping apps" list. */
+    fun openSamsungSleepingApps()
 
     fun setNotifyNewEpisodes(value: Boolean)
 
@@ -62,17 +73,28 @@ interface SettingsActions {
     fun setRemoveAfterPlaying(value: Boolean)
 }
 
+/** What Settings shows besides the settings themselves: the last check, and what Android allows. */
+data class SettingsStatus(
+    val lastRefreshAt: Long? = null,
+    val refreshing: Boolean = false,
+    /** Whether Android lets Sonic notify at all. */
+    val notificationsAllowed: Boolean = true,
+    /** Whether Android exempts Sonic from battery optimisation. */
+    val backgroundUnrestricted: Boolean = true,
+    /** Whether the phone has Samsung's sleeping-apps lists. */
+    val samsungSleepingApps: Boolean = false,
+)
+
 /**
  * This device's settings: how it looks for new episodes and tells about them,
- * and how downloads behave. [settings] is null while loading.
- * [notificationsAllowed] is whether Android lets Sonic notify at all.
+ * how it stays awake for that, and how downloads behave. [settings] is null
+ * while loading.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
     settings: Settings?,
-    lastRefreshAt: Long?,
-    notificationsAllowed: Boolean,
+    status: SettingsStatus,
     version: String,
     actions: SettingsActions,
     onBack: () -> Unit,
@@ -106,12 +128,19 @@ fun SettingsScreen(
             ) {
                 Text(stringResource(R.string.refresh_interval), style = MaterialTheme.typography.bodyLarge)
                 Text(
-                    intervalLabel(settings.refreshIntervalHours),
+                    intervalLabel(settings.refreshIntervalMinutes),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+            }
+            // When the last check ran, and a way to check now (the plan's mitigation for
+            // background checks that the system delays).
+            Row(
+                Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 Text(
-                    lastRefreshAt?.let {
+                    status.lastRefreshAt?.let {
                         stringResource(
                             R.string.last_checked,
                             DateUtils.getRelativeTimeSpanString(it, nowMillis(), DateUtils.MINUTE_IN_MILLIS).toString(),
@@ -119,7 +148,13 @@ fun SettingsScreen(
                     } ?: stringResource(R.string.never_checked),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f),
                 )
+                if (status.refreshing) {
+                    CircularProgressIndicator(Modifier.padding(horizontal = 16.dp).size(20.dp), strokeWidth = 2.dp)
+                } else {
+                    TextButton(onClick = actions::refreshNow) { Text(stringResource(R.string.check_now)) }
+                }
             }
             // On only when both the setting and Android allow it; while Android does not,
             // the row explains and turning it on asks for permission.
@@ -127,19 +162,47 @@ fun SettingsScreen(
                 title = stringResource(R.string.notify_new),
                 body =
                     stringResource(
-                        if (settings.notifyNewEpisodes &&
-                            !notificationsAllowed
-                        ) {
+                        if (settings.notifyNewEpisodes && !status.notificationsAllowed) {
                             R.string.notify_blocked
                         } else {
                             R.string.notify_new_body
                         },
                     ),
-                checked = settings.notifyNewEpisodes && notificationsAllowed,
+                checked = settings.notifyNewEpisodes && status.notificationsAllowed,
                 onChange = { on ->
-                    if (on && !notificationsAllowed) actions.allowNotifications() else actions.setNotifyNewEpisodes(on)
+                    if (on &&
+                        !status.notificationsAllowed
+                    ) {
+                        actions.allowNotifications()
+                    } else {
+                        actions.setNotifyNewEpisodes(on)
+                    }
                 },
             )
+            // The plan's "Keep Sonic awake": Android's battery exemption, which Sonic can read back.
+            SwitchRow(
+                title = stringResource(R.string.keep_awake),
+                body = stringResource(R.string.keep_awake_body),
+                checked = status.backgroundUnrestricted,
+                onChange = actions::setKeepAwake,
+            )
+            // Samsung's own sleeping apps sit on top of Android's; Sonic can only open the list.
+            if (status.samsungSleepingApps) {
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .clickable(onClick = actions::openSamsungSleepingApps)
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    Text(stringResource(R.string.samsung_sleeping), style = MaterialTheme.typography.bodyLarge)
+                    Text(
+                        stringResource(R.string.samsung_sleeping_body),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
             HorizontalDivider(Modifier.padding(vertical = 8.dp))
             SectionTitle(stringResource(R.string.settings_downloads))
             SwitchRow(
@@ -192,7 +255,7 @@ fun SettingsScreen(
 
     if (choosingInterval && settings != null) {
         IntervalDialog(
-            current = settings.refreshIntervalHours,
+            current = settings.refreshIntervalMinutes,
             onChoose = {
                 choosingInterval = false
                 actions.setRefreshInterval(it)
@@ -202,14 +265,17 @@ fun SettingsScreen(
     }
 }
 
-/** "Every 3 hours", "Once a day", or "Only when I refresh or open Sonic" for 0. */
+/** "Every 15 minutes", "Every 5 hours", "Once a day", or "Only when I refresh or open Sonic" for 0. */
 @Composable
-private fun intervalLabel(hours: Int): String =
-    when (hours) {
-        0 -> stringResource(R.string.interval_off)
-        24 -> stringResource(R.string.interval_daily)
-        else -> pluralStringResource(R.plurals.every_hours, hours, hours)
+private fun intervalLabel(minutes: Int): String =
+    when {
+        minutes == 0 -> stringResource(R.string.interval_off)
+        minutes == MINUTES_PER_DAY -> stringResource(R.string.interval_daily)
+        minutes % 60 == 0 -> pluralStringResource(R.plurals.every_hours, minutes / 60, minutes / 60)
+        else -> pluralStringResource(R.plurals.every_minutes, minutes, minutes)
     }
+
+private const val MINUTES_PER_DAY = 24 * 60
 
 /** The intervals Settings offers, one tap to choose. */
 @Composable
@@ -223,20 +289,20 @@ private fun IntervalDialog(
         title = { Text(stringResource(R.string.refresh_interval)) },
         text = {
             Column(Modifier.selectableGroup()) {
-                Settings.REFRESH_INTERVALS.forEach { hours ->
+                Settings.REFRESH_INTERVALS.forEach { minutes ->
                     Row(
                         Modifier
                             .fillMaxWidth()
                             .selectable(
-                                selected = hours == current,
+                                selected = minutes == current,
                                 role = Role.RadioButton,
-                                onClick = { onChoose(hours) },
+                                onClick = { onChoose(minutes) },
                             ).padding(vertical = 12.dp),
                         horizontalArrangement = Arrangement.spacedBy(16.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        RadioButton(selected = hours == current, onClick = null)
-                        Text(intervalLabel(hours), style = MaterialTheme.typography.bodyLarge)
+                        RadioButton(selected = minutes == current, onClick = null)
+                        Text(intervalLabel(minutes), style = MaterialTheme.typography.bodyLarge)
                     }
                 }
             }

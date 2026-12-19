@@ -60,6 +60,7 @@ import io.github.digster.sonic.ui.downloads.DownloadsScreen
 import io.github.digster.sonic.ui.episode.EpisodeActionHandler
 import io.github.digster.sonic.ui.episode.EpisodeActionsSheet
 import io.github.digster.sonic.ui.episode.EpisodeTarget
+import io.github.digster.sonic.ui.home.BackgroundStep
 import io.github.digster.sonic.ui.home.HomeScreen
 import io.github.digster.sonic.ui.home.HomeViewModel
 import io.github.digster.sonic.ui.library.LibraryEvent
@@ -74,6 +75,7 @@ import io.github.digster.sonic.ui.playlist.PlaylistNameDialog
 import io.github.digster.sonic.ui.playlist.PlaylistScreen
 import io.github.digster.sonic.ui.settings.SettingsActions
 import io.github.digster.sonic.ui.settings.SettingsScreen
+import io.github.digster.sonic.ui.settings.SettingsStatus
 import io.github.digster.sonic.ui.show.ShowScreen
 import io.github.digster.sonic.ui.show.ShowViewModel
 import io.github.digster.sonic.ui.upnext.UpNextScreen
@@ -361,10 +363,15 @@ private fun SettingsRoute(
         .collectAsStateWithLifecycle(initialValue = false)
     val context = LocalContext.current
     val activity = LocalActivity.current
-    // Checked again on every return to the screen: the listener may have changed it in system settings.
+    val refreshing by container.refresher.refreshing.collectAsStateWithLifecycle()
+    val access = container.backgroundAccess
+    val samsung = remember(access) { access.hasSamsungSleepingApps() }
+    // Checked again on every return to the screen: the listener may have changed them in system settings.
     var notificationsAllowed by remember { mutableStateOf(container.notifier.canNotify()) }
+    var unrestricted by remember { mutableStateOf(access.isUnrestricted()) }
     LifecycleResumeEffect(container) {
         notificationsAllowed = container.notifier.canNotify()
+        unrestricted = access.isUnrestricted()
         onPauseOrDispose {}
     }
     val permission =
@@ -403,8 +410,20 @@ private fun SettingsRoute(
                 container.scope.launch { container.settings.setRemoveAfterPlaying(value) }
             }
 
-            override fun setRefreshInterval(hours: Int) {
-                container.scope.launch { container.settings.setRefreshIntervalHours(hours) }
+            override fun setRefreshInterval(minutes: Int) {
+                container.scope.launch { container.settings.setRefreshIntervalMinutes(minutes) }
+            }
+
+            override fun refreshNow() {
+                container.scope.launch { container.refresher.refreshAll(Refresher.Trigger.ON_DEMAND) }
+            }
+
+            override fun setKeepAwake(on: Boolean) =
+                access.open(context, if (on) access.askUnrestricted() else access.batterySettings())
+
+            override fun openSamsungSleepingApps() {
+                container.scope.launch { container.settings.setSamsungStepDone() }
+                access.open(context, access.samsungNeverSleeping())
             }
 
             override fun setNotifyNewEpisodes(value: Boolean) {
@@ -415,8 +434,7 @@ private fun SettingsRoute(
         }
     SettingsScreen(
         settings = settings,
-        lastRefreshAt = lastRefreshAt,
-        notificationsAllowed = notificationsAllowed,
+        status = SettingsStatus(lastRefreshAt, refreshing, notificationsAllowed, unrestricted, samsung),
         version = BuildConfig.VERSION_NAME,
         actions = actions,
         onBack = onBack,
@@ -432,8 +450,29 @@ private fun HomeRoute(
     val viewModel = viewModel { HomeViewModel(container.library) }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val refreshing by container.refresher.refreshing.collectAsStateWithLifecycle()
+    val step = rememberBackgroundStep(container, hasShows = state?.hasShows == true)
+    val context = LocalContext.current
     HomeScreen(
         state,
+        backgroundStep = step,
+        onBackgroundStep = {
+            val access = container.backgroundAccess
+            when (step) {
+                BackgroundStep.ALLOW_BACKGROUND -> {
+                    access.open(context, access.askUnrestricted())
+                }
+
+                BackgroundStep.SAMSUNG_NEVER_SLEEPING -> {
+                    container.scope.launch { container.settings.setSamsungStepDone() }
+                    access.open(context, access.samsungNeverSleeping())
+                }
+
+                null -> {
+                    // no card is showing
+                }
+            }
+        },
+        onDismissBackgroundStep = { container.scope.launch { container.settings.dismissBackgroundCard() } },
         refreshing = refreshing,
         onRefresh = { container.scope.launch { container.refresher.refreshAll(Refresher.Trigger.ON_DEMAND) } },
         onEpisode = { container.player.play(EpisodeRef(it.podcastId, it.guid)) },
@@ -710,5 +749,38 @@ private fun AskForNotificationsOnce(container: AppContainer) {
         if (granted || container.settings.notificationPermissionAsked.first()) return@LaunchedEffect
         container.settings.setNotificationPermissionAsked()
         permission.launch(Manifest.permission.POST_NOTIFICATIONS)
+    }
+}
+
+/**
+ * The setup step the plan asks for, as a card on Home once a show is followed
+ * and background checks are on: first Android's battery exemption, then, on a
+ * Samsung phone, its "Never sleeping apps" list. Null when there is nothing
+ * to ask, or the listener said "Not now".
+ */
+@Composable
+private fun rememberBackgroundStep(
+    container: AppContainer,
+    hasShows: Boolean,
+): BackgroundStep? {
+    val access = container.backgroundAccess
+    val card by remember(
+        container,
+    ) { container.settings.backgroundCard }.collectAsStateWithLifecycle(initialValue = null)
+    val settings by remember(container) { container.settings.settings }.collectAsStateWithLifecycle(initialValue = null)
+    val samsung = remember(access) { access.hasSamsungSleepingApps() }
+    // Read again on every return: the answer comes from a system dialog or screen.
+    var unrestricted by remember { mutableStateOf(access.isUnrestricted()) }
+    LifecycleResumeEffect(access) {
+        unrestricted = access.isUnrestricted()
+        onPauseOrDispose {}
+    }
+    val current = card
+    return when {
+        !hasShows || current == null || current.dismissed -> null
+        settings?.refreshIntervalMinutes == 0 -> null
+        !unrestricted -> BackgroundStep.ALLOW_BACKGROUND
+        samsung && !current.samsungStepDone -> BackgroundStep.SAMSUNG_NEVER_SLEEPING
+        else -> null
     }
 }

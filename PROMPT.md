@@ -74,3 +74,5 @@
 - yes (build Up Next, playlists and downloads next)
 
 - yes (build the background refresh worker with new-episode notifications next)
+
+- Samsung step and Episode

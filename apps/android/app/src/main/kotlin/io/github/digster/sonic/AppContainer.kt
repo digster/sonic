@@ -3,6 +3,7 @@ package io.github.digster.sonic
 import android.content.Context
 import android.os.Environment
 import androidx.work.WorkManager
+import io.github.digster.sonic.battery.BackgroundAccess
 import io.github.digster.sonic.core.data.LibraryRepository
 import io.github.digster.sonic.core.data.ListeningRepository
 import io.github.digster.sonic.core.data.PlaylistRepository
@@ -79,6 +80,9 @@ class AppContainer(
     }
 
     val notifier: NewEpisodeNotifier by lazy { NewEpisodeNotifier(context) }
+
+    /** Android's battery exemption and Samsung's sleeping apps, read and opened from Settings and Home. */
+    val backgroundAccess: BackgroundAccess by lazy { BackgroundAccess(context) }
 
     /** Every check for new episodes goes through here: pulls, opening the app and the background job. */
     val refresher: Refresher by lazy {

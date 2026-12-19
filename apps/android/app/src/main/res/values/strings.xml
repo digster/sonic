@@ -106,6 +106,17 @@
     <string name="notify_new">Notify about new episodes</string>
     <string name="notify_new_body">For shows without their own choice. Only checks in the background notify.</string>
     <string name="notify_blocked">Notifications are off for Sonic. Tap to allow them.</string>
+    <string name="check_now">Check now</string>
+    <string name="keep_awake">Keep Sonic awake</string>
+    <string name="keep_awake_body">Stops Android holding back background checks to save battery.</string>
+    <string name="samsung_sleeping">Never sleeping apps (Samsung)</string>
+    <string name="samsung_sleeping_body">Samsung can still put Sonic to sleep after a few days unused. Open the list and add Sonic with +.</string>
+    <string name="background_card_title">Keep new episodes coming</string>
+    <string name="background_card_allow_body">Android may hold back Sonic\'s checks for new episodes to save battery. Let Sonic run in the background?</string>
+    <string name="background_card_samsung_body">One more step on a Samsung phone: add Sonic to Never sleeping apps (tap + in the list), or Samsung may put it to sleep after a few days unused.</string>
+    <string name="background_card_allow">Allow</string>
+    <string name="background_card_open_list">Open the list</string>
+    <string name="not_now">Not now</string>
     <string name="show_choices">Notifications and downloads</string>
     <string name="show_choices_notify">New-episode notifications</string>
     <string name="show_choices_download">Download new episodes</string>
@@ -131,6 +142,10 @@
     <plurals name="more_episodes">
         <item quantity="one">and %d more</item>
         <item quantity="other">and %d more</item>
+    </plurals>
+    <plurals name="every_minutes">
+        <item quantity="one">Every minute</item>
+        <item quantity="other">Every %d minutes</item>
     </plurals>
     <plurals name="every_hours">
         <item quantity="one">Every hour</item>
