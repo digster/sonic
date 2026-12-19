@@ -44,7 +44,8 @@ room {
 dependencies {
     api(project(":core:model"))
     api(project(":core:feed"))
-    implementation(project(":core:sync"))
+    api(project(":core:drive")) // the sync engine takes a DriveApi
+    api(project(":core:sync")) // its reports name the contract's kinds and merge modes
 
     implementation(libs.room.runtime)
     implementation(libs.room.ktx)
@@ -58,4 +59,5 @@ dependencies {
     testImplementation(libs.coroutines.test)
     testImplementation(libs.okhttp.mockwebserver)
     testImplementation(libs.room.testing)
+    testImplementation(testFixtures(project(":core:drive"))) // InMemoryDrive
 }

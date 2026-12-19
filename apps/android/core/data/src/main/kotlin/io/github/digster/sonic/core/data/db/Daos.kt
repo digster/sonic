@@ -128,6 +128,15 @@ interface ProgressDao {
 
     @Upsert
     suspend fun upsert(progress: ProgressEntity)
+
+    @Query("SELECT * FROM progress")
+    suspend fun all(): List<ProgressEntity>
+
+    @Query("DELETE FROM progress WHERE podcastId = :podcastId AND episodeGuid = :guid")
+    suspend fun delete(
+        podcastId: String,
+        guid: String,
+    )
 }
 
 @Dao
@@ -170,6 +179,9 @@ interface SavedDao {
     @Upsert
     suspend fun upsert(saved: SavedEntity)
 
+    @Query("SELECT * FROM saved")
+    suspend fun all(): List<SavedEntity>
+
     @Query(
         "SELECT * FROM saved WHERE podcastId = :podcastId AND episodeGuid = :guid AND enclosureUrl IS NOT NULL",
     )
@@ -207,6 +219,12 @@ interface PlaylistDao {
 
     @Query("SELECT * FROM playlists WHERE id = :id")
     suspend fun get(id: String): PlaylistEntity?
+
+    @Query("SELECT * FROM playlists")
+    suspend fun allPlaylists(): List<PlaylistEntity>
+
+    @Query("SELECT * FROM playlist_items ORDER BY playlistId, position")
+    suspend fun allItems(): List<PlaylistItemEntity>
 
     @Query("SELECT * FROM playlists WHERE id = :id")
     fun observe(id: String): Flow<PlaylistEntity?>
@@ -291,6 +309,10 @@ interface HistoryDao {
         from: Long,
         until: Long,
     ): List<HistoryEntity>
+
+    /** The UTC years that have entries: one history file each. */
+    @Query("SELECT DISTINCT CAST(strftime('%Y', startedAt / 1000, 'unixepoch') AS INTEGER) FROM history")
+    suspend fun years(): List<Int>
 }
 
 @Dao
@@ -307,6 +329,13 @@ interface RemovalDao {
 
     @Query("SELECT * FROM removals WHERE kind = :kind")
     suspend fun forKind(kind: String): List<RemovalEntity>
+
+    @Query("SELECT * FROM removals WHERE kind = :kind AND key1 = :key1 AND key2 = :key2")
+    suspend fun get(
+        kind: String,
+        key1: String,
+        key2: String = "",
+    ): RemovalEntity?
 }
 
 /** An Up Next entry with what a list shows of it. */

@@ -29,6 +29,11 @@ class Refresher(
     private val afterRefresh: suspend (List<RefreshResult>) -> Unit,
     private val notify: (found: List<NewEpisodes>, notifyByDefault: Boolean) -> Unit,
     private val clock: Clock = Clock.SYSTEM,
+    /**
+     * Runs first, inside the check: Drive sync, so shows followed on another
+     * device are checked too (plan: a refresh "syncs with Drive first").
+     */
+    private val beforeRefresh: suspend (Trigger) -> Unit = {},
 ) {
     /** Why a check runs. */
     enum class Trigger { ON_DEMAND, APP_OPEN, SCHEDULED }
@@ -54,6 +59,7 @@ class Refresher(
         }
         _refreshing.value = true
         try {
+            beforeRefresh(trigger)
             val started = clock.nowMillis()
             val results = library.refreshAll()
             val found = library.newEpisodes(results, publishedSince = started - FRESH_FOR_MILLIS)

@@ -14,6 +14,11 @@ import io.github.digster.sonic.core.data.db.SonicDatabase
 import io.github.digster.sonic.core.data.download.DownloadRepository
 import io.github.digster.sonic.core.data.download.EpisodeDownloader
 import io.github.digster.sonic.core.data.network.FeedFetcher
+import io.github.digster.sonic.core.data.sync.CorrectedClock
+import io.github.digster.sonic.core.data.sync.DriveSync
+import io.github.digster.sonic.core.data.sync.LocalSyncData
+import io.github.digster.sonic.core.data.sync.SyncCache
+import io.github.digster.sonic.core.drive.DriveRestClient
 import io.github.digster.sonic.core.playback.PlaybackEnvironment
 import io.github.digster.sonic.core.playback.PlayerConnection
 import io.github.digster.sonic.core.playback.SkipLengths
@@ -24,6 +29,11 @@ import io.github.digster.sonic.refresh.NewEpisodeNotifier
 import io.github.digster.sonic.refresh.RefreshScheduler
 import io.github.digster.sonic.refresh.Refresher
 import io.github.digster.sonic.settings.SettingsRepository
+import io.github.digster.sonic.sync.DriveAccess
+import io.github.digster.sonic.sync.GoogleDriveAccess
+import io.github.digster.sonic.sync.SyncCoordinator
+import io.github.digster.sonic.sync.SyncStore
+import io.github.digster.sonic.sync.SyncWorker
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -55,12 +65,16 @@ class AppContainer(
 
     val database: SonicDatabase by lazy { SonicDatabase.create(context) }
     val feedFetcher: FeedFetcher by lazy { FeedFetcher() }
-    val library: LibraryRepository by lazy { LibraryRepository(database, feedFetcher) }
-    val listening: ListeningRepository by lazy { ListeningRepository(database, downloads = downloadRepository) }
+
+    /** Stamps every synced change; Drive sync moves it forward if this device's clock runs behind Google's. */
+    val clock: CorrectedClock = CorrectedClock()
+
+    val library: LibraryRepository by lazy { LibraryRepository(database, feedFetcher, clock) }
+    val listening: ListeningRepository by lazy { ListeningRepository(database, clock, downloads = downloadRepository) }
     val queue: QueueRepository by lazy { QueueRepository(database) }
     val chapters: ChaptersRepository by lazy { ChaptersRepository(database) }
-    val playlists: PlaylistRepository by lazy { PlaylistRepository(database) }
-    val saved: SavedRepository by lazy { SavedRepository(database) }
+    val playlists: PlaylistRepository by lazy { PlaylistRepository(database, clock) }
+    val saved: SavedRepository by lazy { SavedRepository(database, clock) }
 
     val settings: SettingsRepository by lazy { SettingsRepository.create(context) }
 
@@ -93,12 +107,42 @@ class AppContainer(
 
     /** Every check for new episodes goes through here: pulls, opening the app and the background job. */
     val refresher: Refresher by lazy {
-        Refresher(library, settings, afterRefresh = downloads::afterRefresh, notify = {
-            found,
-            byDefault,
-            ->
-            notifier.notify(found, byDefault)
-        })
+        Refresher(
+            library,
+            settings,
+            afterRefresh = downloads::afterRefresh,
+            notify = { found, byDefault -> notifier.notify(found, byDefault) },
+            beforeRefresh = { trigger ->
+                // Opening the app syncs on its own (MainActivity), before deciding whether to refresh.
+                if (trigger != Refresher.Trigger.APP_OPEN) sync.sync(SyncCoordinator.Trigger.REFRESH)
+            },
+        )
+    }
+
+    /** Google's permission for Drive, through Play services. */
+    val driveAccess: DriveAccess by lazy { GoogleDriveAccess(context) }
+
+    val syncStore: SyncStore by lazy { SyncStore.create(context) }
+
+    /** Drive sync: the engine, with its cache in storage that is never backed up. */
+    val sync: SyncCoordinator by lazy {
+        val drive = DriveRestClient(driveAccess)
+        val local = LocalSyncData(database)
+        val cache = SyncCache(File(context.noBackupFilesDir, "drive-sync"))
+        SyncCoordinator(
+            engine = DriveSync(local, drive, cache, clock, "sonic-android/${BuildConfig.VERSION_NAME}"),
+            drive = drive,
+            access = driveAccess,
+            local = local,
+            store = syncStore,
+            cache = cache,
+            clock = clock,
+            scope = scope,
+            // Read one at a time: a first connect can bring a whole library, and these are not urgent.
+            refreshShows = { ids -> ids.forEach { library.refresh(it) } },
+            keepAllShows = library::restampSubscriptions,
+            scheduleSync = { SyncWorker.schedule(WorkManager.getInstance(context)) },
+        )
     }
 
     val refreshScheduler: RefreshScheduler by lazy { RefreshScheduler({ WorkManager.getInstance(context) }, settings) }

@@ -25,6 +25,7 @@ rootProject.name = "sonic"
 include(":app")
 include(":core:model")
 include(":core:sync")
+include(":core:drive")
 include(":core:feed")
 include(":core:data")
 include(":core:playback")

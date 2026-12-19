@@ -41,6 +41,7 @@ import io.github.digster.sonic.core.model.EpisodeRef
 import io.github.digster.sonic.ui.components.EpisodeListItem
 import io.github.digster.sonic.ui.components.EpisodeRowItem
 import io.github.digster.sonic.ui.components.EpisodeState
+import io.github.digster.sonic.ui.sync.DriveAttentionCard
 import io.github.digster.sonic.ui.theme.SonicTheme
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -87,6 +88,8 @@ fun HomeScreen(
     backgroundStep: BackgroundStep? = null,
     onBackgroundStep: () -> Unit = {},
     onDismissBackgroundStep: () -> Unit = {},
+    /** What Drive sync needs from the owner, if anything (ui/sync's driveAttention). */
+    driveAttention: String? = null,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
 ) {
     Scaffold(
@@ -117,6 +120,9 @@ fun HomeScreen(
                 // Pull down to check every show for new episodes now.
                 PullToRefreshBox(refreshing, onRefresh, Modifier.padding(padding).fillMaxSize()) {
                     LazyColumn(Modifier.fillMaxSize()) {
+                        if (driveAttention != null) {
+                            item(key = "drive") { DriveAttentionCard(driveAttention, onOpenSettings) }
+                        }
                         if (backgroundStep != null) {
                             item(key = "background") {
                                 BackgroundCard(backgroundStep, onBackgroundStep, onDismissBackgroundStep)

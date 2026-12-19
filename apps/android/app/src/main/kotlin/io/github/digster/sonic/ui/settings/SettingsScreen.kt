@@ -104,6 +104,8 @@ fun SettingsScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     nowMillis: () -> Long = System::currentTimeMillis,
+    /** The Google Drive section (ui/sync), first as in the plan's mockup; empty in previews and tests. */
+    driveSection: (@Composable () -> Unit)? = null,
 ) {
     var choosingInterval by rememberSaveable { mutableStateOf(false) }
     var choosingSkipBack by rememberSaveable { mutableStateOf(false) }
@@ -124,6 +126,11 @@ fun SettingsScreen(
     ) { padding ->
         if (settings == null) return@Scaffold
         Column(Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState())) {
+            if (driveSection != null) {
+                SectionTitle(stringResource(R.string.settings_drive))
+                driveSection()
+                HorizontalDivider(Modifier.padding(vertical = 8.dp))
+            }
             SectionTitle(stringResource(R.string.settings_new_episodes))
             Column(
                 Modifier

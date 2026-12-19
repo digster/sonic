@@ -283,6 +283,17 @@ class LibraryRepository(
         )
     }
 
+    /**
+     * Stamps every followed show as changed now. When Drive's list would unfollow
+     * them all and the owner chooses to keep them, this makes this device's
+     * records the newest, so the next sync keeps them here and puts them back on Drive.
+     */
+    suspend fun restampSubscriptions() =
+        db.withTransaction {
+            val now = clock.nowMillis()
+            db.podcasts().all().forEach { db.podcasts().upsert(it.copy(changedAt = now)) }
+        }
+
     /** Follows every show in an OPML file; one that fails does not stop the others. */
     suspend fun importOpml(data: ByteArray): ImportResult {
         var subscribed = 0

@@ -41,6 +41,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import io.github.digster.sonic.R
 import io.github.digster.sonic.core.data.PlaylistImportResult
+import io.github.digster.sonic.sync.SyncStatus
 
 /** What Android and Samsung allow, for the second step's rows. */
 data class SetupStatus(
@@ -59,6 +60,9 @@ interface OnboardingActions {
     fun importSavedEpisodes()
 
     fun follow(address: String)
+
+    /** Connects Google Drive, to take the library from another device. */
+    fun connectDrive() {}
 
     fun next()
 
@@ -87,6 +91,7 @@ fun OnboardingScreen(
     setup: SetupStatus,
     actions: OnboardingActions,
     modifier: Modifier = Modifier,
+    drive: SyncStatus = SyncStatus(),
 ) {
     Scaffold(
         modifier = modifier,
@@ -124,7 +129,7 @@ fun OnboardingScreen(
                 color = MaterialTheme.colorScheme.primary,
             )
             when (state.step) {
-                OnboardingStep.SHOWS -> ShowsStep(state, actions)
+                OnboardingStep.SHOWS -> ShowsStep(state, drive, actions)
                 OnboardingStep.STAY_UP_TO_DATE -> UpToDateStep(setup, actions)
             }
         }
@@ -134,6 +139,7 @@ fun OnboardingScreen(
 @Composable
 private fun ShowsStep(
     state: OnboardingState,
+    drive: SyncStatus,
     actions: OnboardingActions,
 ) {
     Heading(stringResource(R.string.onboarding_welcome), stringResource(R.string.onboarding_welcome_body))
@@ -190,6 +196,18 @@ private fun ShowsStep(
             is FollowOutcome.Failed -> {
                 Note(follow.reason, error = true)
             }
+        }
+    }
+    // A second device takes its library from Drive (plan: "or connect Drive and take them from there").
+    OptionCard(stringResource(R.string.onboarding_drive), stringResource(R.string.onboarding_drive_body)) {
+        val connected = drive.state.connected
+        FilledTonalButton(onClick = actions::connectDrive, enabled = !drive.busy && !connected) {
+            Text(stringResource(if (drive.unfinished) R.string.drive_finish else R.string.onboarding_connect_drive))
+        }
+        when {
+            drive.busy -> Working(stringResource(R.string.drive_connecting))
+            connected -> Note(stringResource(R.string.onboarding_drive_connected))
+            drive.connectError != null -> Note(drive.connectError, error = true)
         }
     }
 }
@@ -336,10 +354,10 @@ private fun Outcome(
 }
 
 @Composable
-private fun Working() {
+private fun Working(text: String = stringResource(R.string.onboarding_importing)) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
-        Note(stringResource(R.string.onboarding_importing))
+        Note(text)
     }
 }
 

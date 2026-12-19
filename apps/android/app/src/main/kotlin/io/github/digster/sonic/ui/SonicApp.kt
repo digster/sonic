@@ -7,6 +7,7 @@ import android.net.Uri
 import android.provider.Settings
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
@@ -48,6 +49,7 @@ import io.github.digster.sonic.R
 import io.github.digster.sonic.SonicApplication
 import io.github.digster.sonic.core.data.PlaylistImportResult
 import io.github.digster.sonic.core.data.download.AutoDownload
+import io.github.digster.sonic.core.data.sync.SyncIssue
 import io.github.digster.sonic.core.model.EpisodeRef
 import io.github.digster.sonic.core.playback.PlayerConnection
 import io.github.digster.sonic.core.playback.SkipLengths
@@ -55,6 +57,7 @@ import io.github.digster.sonic.core.playback.SleepSetting
 import io.github.digster.sonic.core.playback.SleepTimer
 import io.github.digster.sonic.logging.LogCategory
 import io.github.digster.sonic.refresh.Refresher
+import io.github.digster.sonic.sync.SyncStatus
 import io.github.digster.sonic.ui.components.EpisodeState
 import io.github.digster.sonic.ui.components.ImportFileTypes
 import io.github.digster.sonic.ui.components.SonicIcons
@@ -88,6 +91,10 @@ import io.github.digster.sonic.ui.settings.SettingsScreen
 import io.github.digster.sonic.ui.settings.SettingsStatus
 import io.github.digster.sonic.ui.show.ShowScreen
 import io.github.digster.sonic.ui.show.ShowViewModel
+import io.github.digster.sonic.ui.sync.DriveSyncActions
+import io.github.digster.sonic.ui.sync.DriveSyncSection
+import io.github.digster.sonic.ui.sync.FirstMergeDialog
+import io.github.digster.sonic.ui.sync.driveAttention
 import io.github.digster.sonic.ui.upnext.UpNextScreen
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -159,6 +166,15 @@ fun SonicApp(
 ) {
     val onboardingDone by remember(container) { container.settings.onboardingDone }
         .collectAsStateWithLifecycle(initialValue = null)
+    // The first merge with a Drive that has a library waits for the owner, wherever they connected from.
+    val sync by remember(container) { container.sync.status }.collectAsStateWithLifecycle(initialValue = SyncStatus())
+    sync.firstMerge?.let { report ->
+        FirstMergeDialog(
+            report,
+            onMerge = container.sync::confirmFirstMerge,
+            onCancel = container.sync::cancelFirstMerge,
+        )
+    }
     when (onboardingDone) {
         null -> {
             // still reading the setting: show nothing rather than flash the wrong start
@@ -517,13 +533,55 @@ private fun SettingsRoute(
 
             override fun allowNotifications() = requestNotifications()
         }
+    val syncStatus by remember(
+        container,
+    ) { container.sync.status }.collectAsStateWithLifecycle(initialValue = SyncStatus())
+    val driveActions = rememberDriveSyncActions(container)
     SettingsScreen(
         settings = settings,
         status = SettingsStatus(lastRefreshAt, refreshing, notificationsAllowed, unrestricted, samsung),
         version = BuildConfig.VERSION_NAME,
         actions = actions,
         onBack = onBack,
+        driveSection = { DriveSyncSection(syncStatus, driveActions) },
     )
+}
+
+/**
+ * Drive sync's actions for a screen. Connecting may need Google's own screen
+ * (choosing the account, agreeing to the access); its answer goes back to the
+ * coordinator, which carries on in the app's scope.
+ */
+@Composable
+private fun rememberDriveSyncActions(container: AppContainer): DriveSyncActions {
+    val sync = container.sync
+    val scope = rememberCoroutineScope()
+    val consent =
+        rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
+            sync.consentResult(result.data)
+        }
+    return remember(sync, consent) {
+        object : DriveSyncActions {
+            override fun connect() {
+                scope.launch {
+                    sync.connect()?.let { consent.launch(IntentSenderRequest.Builder(it).build()) }
+                }
+            }
+
+            override fun syncNow() = sync.syncNow()
+
+            override fun disconnect() = sync.disconnect()
+
+            override fun confirmFirstMerge() = sync.confirmFirstMerge()
+
+            override fun cancelFirstMerge() = sync.cancelFirstMerge()
+
+            override fun resolve(
+                issue: SyncIssue,
+                accept: Boolean,
+            ) = sync.resolve(issue, accept)
+        }
+    }
 }
 
 @Composable
@@ -538,8 +596,12 @@ private fun HomeRoute(
     val refreshing by container.refresher.refreshing.collectAsStateWithLifecycle()
     val step = rememberBackgroundStep(container, hasShows = state?.hasShows == true)
     val context = LocalContext.current
+    val syncStatus by remember(
+        container,
+    ) { container.sync.status }.collectAsStateWithLifecycle(initialValue = SyncStatus())
     HomeScreen(
         state,
+        driveAttention = driveAttention(syncStatus),
         backgroundStep = step,
         onBackgroundStep = {
             val access = container.backgroundAccess
@@ -964,8 +1026,14 @@ private fun OnboardingRoute(container: AppContainer) {
     val pickSubscriptions =
         rememberFilePicker(viewModel::importSubscriptions) { viewModel.unreadable(subscriptions = true) }
     val pickPlaylists = rememberFilePicker(viewModel::importPlaylists) { viewModel.unreadable(subscriptions = false) }
+    val syncStatus by remember(
+        container,
+    ) { container.sync.status }.collectAsStateWithLifecycle(initialValue = SyncStatus())
+    val driveActions = rememberDriveSyncActions(container)
     val actions =
         object : OnboardingActions {
+            override fun connectDrive() = driveActions.connect()
+
             override fun importSubscriptions() = pickSubscriptions(ImportFileTypes.OPML)
 
             override fun importSavedEpisodes() = pickPlaylists(ImportFileTypes.PLAYLISTS)
@@ -1003,5 +1071,6 @@ private fun OnboardingRoute(container: AppContainer) {
                 samsungStepDone = card?.samsungStepDone == true,
             ),
         actions = actions,
+        drive = syncStatus,
     )
 }

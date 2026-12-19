@@ -113,6 +113,9 @@ dependencies {
     implementation(libs.reorderable)
     implementation(libs.work.runtime)
     implementation(libs.datastore.preferences)
+    // Drive sign-in: Google Play services' authorization client, awaited as coroutines.
+    implementation(libs.play.services.auth)
+    implementation(libs.coroutines.play.services)
     debugImplementation(libs.compose.ui.tooling)
 
     testImplementation(libs.junit)
@@ -124,5 +127,6 @@ dependencies {
     // The tests build a database through :core:data, whose Room classes are internal to it.
     testImplementation(libs.room.runtime)
     testImplementation(libs.okhttp.mockwebserver)
+    testImplementation(testFixtures(project(":core:drive"))) // InMemoryDrive
     debugImplementation(libs.compose.ui.test.manifest)
 }

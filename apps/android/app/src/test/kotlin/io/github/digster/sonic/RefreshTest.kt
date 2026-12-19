@@ -77,6 +77,7 @@ class RefreshTest {
     /** Holds feed replies back while set, to catch a check in the middle. */
     @Volatile private var gate: CountDownLatch? = null
     private val afterRefresh = mutableListOf<List<RefreshResult>>()
+    private val syncedBefore = mutableListOf<Refresher.Trigger>()
     private val notified = mutableListOf<Pair<List<NewEpisodes>, Boolean>>()
 
     private fun feed(vararg items: Pair<String, String>) =
@@ -111,6 +112,7 @@ class RefreshTest {
                     afterRefresh = { synchronized(afterRefresh) { afterRefresh += it } },
                     notify = { found, byDefault -> synchronized(notified) { notified += found to byDefault } },
                     clock = Clock { now },
+                    beforeRefresh = { trigger -> synchronized(syncedBefore) { syncedBefore += trigger } },
                 )
             app.refresher = refresher
             library.subscribe(server.url("/feed.xml").toString()) as SubscribeResult.Subscribed
@@ -138,6 +140,15 @@ class RefreshTest {
             assertEquals(listOf("fresh"), afterRefresh.single().single().newGuids)
             assertEquals(true, notified.single().second) // the Settings default, on
             assertEquals(now, settings.lastRefreshAt.first())
+        }
+
+    @Test
+    fun `every check syncs with Drive first`() =
+        runBlocking {
+            feed = feed("old" to "Mon, 01 Jan 2024 08:00:00 GMT")
+            refresher.refreshAll(Refresher.Trigger.ON_DEMAND)
+            refresher.refreshAll(Refresher.Trigger.SCHEDULED)
+            assertEquals(listOf(Refresher.Trigger.ON_DEMAND, Refresher.Trigger.SCHEDULED), syncedBefore)
         }
 
     @Test

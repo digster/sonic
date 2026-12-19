@@ -5,6 +5,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import io.github.digster.sonic.sync.SyncCoordinator
 import io.github.digster.sonic.ui.SonicApp
 import io.github.digster.sonic.ui.theme.SonicTheme
 import kotlinx.coroutines.channels.Channel
@@ -22,8 +23,11 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         container.player.connect()
-        // Opening the app is a good moment to look for new episodes, unless a check is recent.
-        container.scope.launch { container.refresher.refreshIfStale() }
+        // Opening the app syncs with Drive, then looks for new episodes unless a check is recent.
+        container.scope.launch {
+            container.sync.sync(SyncCoordinator.Trigger.APP_OPEN)
+            container.refresher.refreshIfStale()
+        }
     }
 
     override fun onStop() {
