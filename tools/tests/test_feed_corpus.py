@@ -294,6 +294,21 @@ def test_encodings(name: str, show: str, episode: str) -> None:
     assert result["items"][0]["title"] == episode
 
 
+def test_line_endings() -> None:
+    first, second = expected("crlf-line-endings")["items"]
+    assert first["description"] == "Line one\nLine two\nLine three"
+    assert second["description"] == "Before\rAfter"  # &#13; is a character, not a line ending
+
+
+def test_decoding_is_the_readers_job() -> None:
+    result = expected("shift-jis")
+    assert result["feed"]["title"] == "\u65e5\u672c\u8a9e\u306e\u30c6\u30b9\u30c8\u756a\u7d44"
+    controls = expected("control-characters")
+    assert controls["feed"]["title"] == "Stray Controls"
+    assert controls["items"][0]["title"] == "Backspace and tab"
+    assert controls["items"][0]["description"] == "Pasted from a word processor."
+
+
 def test_large_feed_keeps_document_order() -> None:
     items = expected("large")["items"]
     assert len(items) == 400
@@ -312,6 +327,8 @@ def test_large_feed_keeps_document_order() -> None:
         ("error-xhtml", "not-rss"),
         ("error-atom", "not-rss"),
         ("error-no-channel", "not-rss"),
+        ("error-unknown-encoding", "not-xml"),
+        ("error-forbidden-character-reference", "not-xml"),
     ],
 )
 def test_errors(name: str, error: str) -> None:

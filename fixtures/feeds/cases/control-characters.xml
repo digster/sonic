@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Raw characters XML 1.0 forbids (here U+0008, U+000B, U+001F, U+FFFF) are removed before parsing,
+     so one stray control character does not make a whole feed unreadable. Tabs are kept. -->
+<rss version="2.0"><channel><title>Stray Controls</title><item><guid>ctrl-1</guid><title>Backspace and	tab￿</title><description>Pasted from a word processor.</description><enclosure url="https://media.example.com/bytes/ctrl-1.mp3" type="audio/mpeg" length="1000"/></item></channel></rss>

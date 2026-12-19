@@ -3,9 +3,10 @@
 ``fixtures/feeds/README.md`` states the rules in prose; this module is them
 in code. In short:
 
-* Bytes: a UTF-8 byte-order mark and any XML whitespace before the document
-  are dropped. The XML declaration (or a UTF-16 mark) decides the encoding;
-  without one it is UTF-8. A charset sent over HTTP is ignored.
+* Bytes are decoded by the reader itself (``decode_feed``): byte-order mark,
+  else the XML declaration's encoding, else UTF-8, strictly; then leading
+  whitespace is dropped, line endings become LF and characters XML forbids
+  are removed. A charset sent over HTTP is ignored.
 * A document that is not well-formed XML, or that declares an internal DTD
   subset, fails with ``not-xml``. A well-formed one without ``<rss>`` and a
   ``<channel>`` fails with ``not-rss``.
@@ -27,9 +28,10 @@ from collections.abc import Iterator
 from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any
-from xml.etree.ElementTree import Element, ParseError
+from xml.etree.ElementTree import Element, ParseError, TreeBuilder
 
-from defusedxml import DefusedXmlException, ElementTree
+from defusedxml import DefusedXmlException
+from defusedxml.ElementTree import DefusedXMLParser
 
 from sonic_tools.feeds import values as v
 from sonic_tools.ids import podcast_id
@@ -43,8 +45,7 @@ CONTENT = "purl.org/rss/1.0/modules/content"
 
 _FEED_TYPES = frozenset({"episodic", "serial"})
 _EPISODE_TYPES = frozenset({"full", "trailer", "bonus"})
-_INTERNAL_SUBSET = re.compile(rb"<!DOCTYPE[^>\[]*\[")
-_UTF16_BOMS = (b"\xff\xfe", b"\xfe\xff")
+_INTERNAL_SUBSET = re.compile(r"<!DOCTYPE[^>\[]*\[")
 
 
 class FeedReadError(Exception):
@@ -173,18 +174,62 @@ def _first_text(parent: Element, *sources: tuple[tuple[str, ...], str], clean=v.
 # --------------------------------------------------------------------------- parsing
 
 
-def _parse_xml(data: bytes) -> Element:
+_DECLARED_ENCODING = re.compile(
+    rb"""^<\?xml\s[^>]*?encoding\s*=\s*["']([A-Za-z][A-Za-z0-9._:-]*)["']"""
+)
+# Characters XML 1.0 forbids anywhere: C0 controls other than tab, LF and CR, and U+FFFE/U+FFFF.
+_FORBIDDEN = {
+    code: None for code in [*range(0x00, 0x09), 0x0B, 0x0C, *range(0x0E, 0x20), 0xFFFE, 0xFFFF]
+}
+
+
+def decode_feed(data: bytes) -> str:
+    """Bytes to text, the same way on every platform (fixtures/feeds/README.md, "Bytes").
+
+    1. The encoding: a byte-order mark (UTF-8, UTF-16 LE or BE), else the XML
+       declaration's ``encoding``, else UTF-8. The declaration is looked for
+       after any leading XML whitespace.
+    2. Strict decoding: malformed bytes, or an encoding the platform does not
+       know, make the document ``not-xml``.
+    3. Leading XML whitespace is dropped, line endings become LF, and the raw
+       characters XML 1.0 forbids are removed.
+
+    XML parsers disagree on all of these (Android's replaces bad bytes with
+    U+FFFD; expat cannot read Shift_JIS), so the reader does them itself and
+    hands the parser text whose encoding is no longer in question.
+    """
     if data.startswith(b"\xef\xbb\xbf"):
-        data = data[3:]
-    if not data.startswith(_UTF16_BOMS):
-        data = data.lstrip(b" \t\r\n")
-    if not data:
-        raise FeedReadError("not-xml", "the document is empty")
-    if _INTERNAL_SUBSET.search(data[:4096]):
-        raise FeedReadError("not-xml", "a DOCTYPE with an internal subset is refused")
+        encoding, body = "utf-8", data[3:]
+    elif data.startswith(b"\xff\xfe"):
+        encoding, body = "utf-16-le", data[2:]
+    elif data.startswith(b"\xfe\xff"):
+        encoding, body = "utf-16-be", data[2:]
+    else:
+        declared = _DECLARED_ENCODING.match(data.lstrip(b" \t\r\n"))
+        encoding, body = (declared.group(1).decode("ascii") if declared else "utf-8"), data
     try:
-        return ElementTree.fromstring(data, forbid_dtd=False)
-    except (ParseError, DefusedXmlException, ValueError, UnicodeError) as error:
+        text = body.decode(encoding)  # strict: malformed bytes raise
+    except LookupError as error:
+        raise FeedReadError("not-xml", f"unknown encoding {encoding!r}") from error
+    except UnicodeDecodeError as error:
+        raise FeedReadError("not-xml", f"not valid {encoding}: {error}") from error
+    text = text.lstrip(v.XML_SPACE).replace("\r\n", "\n").replace("\r", "\n")
+    return text.translate(_FORBIDDEN)
+
+
+def _parse_xml(data: bytes) -> Element:
+    text = decode_feed(data)
+    if not text:
+        raise FeedReadError("not-xml", "the document is empty")
+    if _INTERNAL_SUBSET.search(text[:4096]):
+        raise FeedReadError("not-xml", "a DOCTYPE with an internal subset is refused")
+    # The text is handed over as UTF-8 with the parser's encoding fixed, so the
+    # document's own declaration no longer matters.
+    parser = DefusedXMLParser(target=TreeBuilder(), encoding="utf-8", forbid_dtd=False)
+    try:
+        parser.feed(text.encode("utf-8"))
+        return parser.close()
+    except (ParseError, DefusedXmlException, ValueError) as error:
         raise FeedReadError("not-xml", str(error)) from error
 
 

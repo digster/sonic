@@ -43,17 +43,35 @@ comparison is enough.
 
 ### Bytes and XML
 
-- A UTF-8 byte-order mark, and then any XML whitespace before the document,
-  are dropped before parsing. (Some tools write blank lines before
-  `<?xml`, which is otherwise an XML error.)
-- The XML declaration, or a UTF-16 byte-order mark, decides the encoding.
-  Without a declaration the document is UTF-8. A charset sent in the HTTP
-  `Content-Type` is ignored, so the same bytes always read the same way.
-- Not well-formed, empty after the steps above, or declaring an internal DTD
-  subset (`<!DOCTYPE rss [ … ]>`, the entity-expansion attack vector):
-  `not-xml`. An external DOCTYPE alone is allowed and is never fetched.
-- Well-formed, but the root is not `rss` or it has no `channel`: `not-rss`.
-  Atom and RSS 1.0 (RDF) feeds are not read.
+The reader decodes the bytes itself, in this order, before any XML parser sees
+them. XML parsers disagree on every step (Android's replaces bad bytes with
+U+FFFD, Python's expat cannot read Shift_JIS, Java's `$`…), so the steps are
+part of the contract:
+
+1. **Encoding.** A byte-order mark decides it (UTF-8, UTF-16 LE, UTF-16 BE)
+   and is dropped. Otherwise the `encoding` of the XML declaration, looked for
+   after any leading XML whitespace (`<?xml version="1.0" encoding="…"?>`).
+   Otherwise UTF-8. A charset sent in the HTTP `Content-Type` is ignored, so
+   the same bytes always read the same way.
+2. **Strict decoding.** Bytes that are not valid in that encoding, or an
+   encoding name the platform does not know, give `not-xml`. Use the IANA
+   names (`UTF-8`, `ISO-8859-1`, `windows-1252`, `Shift_JIS`, `UTF-16`…).
+3. **Clean-up of the text.** Leading XML whitespace is dropped (some tools
+   write blank lines before `<?xml`, which XML forbids). Every CR LF and every
+   lone CR becomes LF, as XML's own end-of-line handling does. Raw characters
+   that XML 1.0 forbids (C0 controls other than tab, LF and CR, and U+FFFE,
+   U+FFFF) are removed, so one stray control character pasted into show notes
+   does not make a feed unreadable. A *reference* to a forbidden character
+   (`&#1;`) is still an error.
+4. **Refusals.** Empty after step 3, or declaring an internal DTD subset
+   (`<!DOCTYPE rss [ … ]>`, the entity-expansion attack vector): `not-xml`.
+   An external DOCTYPE alone is allowed and is never fetched.
+5. **Parsing** the text as namespace-aware XML; the declaration's encoding no
+   longer matters. Not well-formed (including undefined entities such as
+   `&nbsp;`, unbound prefixes and forbidden character references): `not-xml`.
+   Attribute values are normalised as XML says: tab, LF and CR become spaces.
+6. Well-formed, but the root is not `rss` or it has no `channel`: `not-rss`.
+   Atom and RSS 1.0 (RDF) feeds are not read.
 
 ### Finding elements
 
@@ -187,9 +205,10 @@ skipped as `duplicate-key`. Keys compare exactly, case included.
 | `enclosures` | First enclosure only; lengths; odd and missing URLs |
 | `channel-fallbacks` | Second sources for show fields; unknown values |
 | `doctype-rss-091` | RSS 0.91 with an external DOCTYPE |
-| `latin-1`, `windows-1252`, `no-declaration`, `bom-and-whitespace`, `utf-16` | Encodings and what comes before the XML |
+| `latin-1`, `windows-1252`, `shift-jis`, `no-declaration`, `bom-and-whitespace`, `utf-16` | Encodings and what comes before the XML |
+| `crlf-line-endings`, `control-characters` | Line endings and stray control characters |
 | `large` | 400 items in order |
-| `error-*` | Nine ways to fail, and which error each gives |
+| `error-*` | Eleven ways to fail, and which error each gives |
 
 ## The survey behind the cases
 

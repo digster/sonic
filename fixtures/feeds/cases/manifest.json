@@ -188,6 +188,41 @@
       "feed": "error-entity-expansion.xml",
       "feedUrl": "https://feeds.example.com/error-entity-expansion.xml",
       "name": "error-entity-expansion"
+    },
+    {
+      "covers": "CRLF and lone CR line endings become LF; a carriage return written as &#13; is kept.",
+      "expected": "crlf-line-endings.json",
+      "feed": "crlf-line-endings.xml",
+      "feedUrl": "https://feeds.example.com/crlf-line-endings.xml",
+      "name": "crlf-line-endings"
+    },
+    {
+      "covers": "Declared Shift_JIS, a multi-byte encoding: the reader decodes it, not the XML parser.",
+      "expected": "shift-jis.json",
+      "feed": "shift-jis.xml",
+      "feedUrl": "https://feeds.example.com/shift-jis.xml",
+      "name": "shift-jis"
+    },
+    {
+      "covers": "Raw characters XML forbids are removed rather than failing the feed.",
+      "expected": "control-characters.json",
+      "feed": "control-characters.xml",
+      "feedUrl": "https://feeds.example.com/control-characters.xml",
+      "name": "control-characters"
+    },
+    {
+      "covers": "An encoding name no platform knows: not-xml.",
+      "expected": "error-unknown-encoding.json",
+      "feed": "error-unknown-encoding.xml",
+      "feedUrl": "https://feeds.example.com/error-unknown-encoding.xml",
+      "name": "error-unknown-encoding"
+    },
+    {
+      "covers": "A reference to a forbidden character (&#1;): not-xml.",
+      "expected": "error-forbidden-character-reference.json",
+      "feed": "error-forbidden-character-reference.xml",
+      "feedUrl": "https://feeds.example.com/error-forbidden-character-reference.xml",
+      "name": "error-forbidden-character-reference"
     }
   ],
   "description": "Feed reader cases. Reading each feed (with feedUrl as the address the owner follows) must give the expected JSON exactly: compare in canonical form. See fixtures/feeds/README.md."

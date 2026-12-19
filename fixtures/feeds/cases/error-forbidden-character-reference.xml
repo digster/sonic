@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- A character reference to a character XML forbids (&#1;) is a well-formedness error: not-xml.
+     Only raw forbidden characters are removed; references are the publisher saying the character is meant. -->
+<rss version="2.0"><channel><title>Bad &#1; reference</title></channel></rss>

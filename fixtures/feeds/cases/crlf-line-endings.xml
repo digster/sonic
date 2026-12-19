@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- CRLF line endings, as written on Windows: every CRLF and lone CR becomes LF before parsing; a
+     carriage return written as &#13; is a character, not a line ending, and is kept. -->
+<rss version="2.0">
+<channel>
+<title>Carriage Returns</title>
+<item><guid>crlf-1</guid><title>Windows notes</title><description><![CDATA[Line one
+Line twoLine three]]></description><enclosure url="https://media.example.com/bytes/crlf-1.mp3" type="audio/mpeg" length="1000"/></item>
+<item><guid>crlf-2</guid><title>Kept carriage return</title><description>Before&#13;After</description><enclosure url="https://media.example.com/bytes/crlf-2.mp3" type="audio/mpeg" length="1000"/></item>
+</channel>
+</rss>
