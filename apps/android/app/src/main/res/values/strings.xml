@@ -75,7 +75,7 @@
     <string name="wifi_only">Download on Wi-Fi only</string>
     <string name="wifi_only_body">Downloads wait for Wi-Fi, or another network that doesn\'t charge by the byte.</string>
     <string name="auto_download">Download new episodes</string>
-    <string name="auto_download_body">For shows without their own choice. New episodes are found when you refresh.</string>
+    <string name="auto_download_body">For shows without their own choice. A show can choose for itself from its page\'s menu.</string>
     <string name="auto_download_off">Off</string>
     <string name="auto_download_latest">Newest</string>
     <string name="auto_download_all">All</string>
@@ -95,12 +95,46 @@
     <string name="download_progress_size">Downloading, %1$s</string>
     <string name="download_failed">Download failed: %1$s</string>
     <string name="downloads_total">On this phone: %1$s</string>
+    <string name="channel_new_episodes">New episodes</string>
+    <string name="channel_new_episodes_body">When a show you follow publishes an episode</string>
+    <string name="settings_new_episodes">New episodes</string>
+    <string name="refresh_interval">Check for new episodes</string>
+    <string name="interval_daily">Once a day</string>
+    <string name="interval_off">Only when I refresh or open Sonic</string>
+    <string name="last_checked">Last checked %1$s</string>
+    <string name="never_checked">Not checked yet</string>
+    <string name="notify_new">Notify about new episodes</string>
+    <string name="notify_new_body">For shows without their own choice. Only checks in the background notify.</string>
+    <string name="notify_blocked">Notifications are off for Sonic. Tap to allow them.</string>
+    <string name="show_choices">Notifications and downloads</string>
+    <string name="show_choices_notify">New-episode notifications</string>
+    <string name="show_choices_download">Download new episodes</string>
+    <string name="choice_default">As in Settings</string>
+    <string name="choice_on">On</string>
+    <string name="choice_off">Off</string>
+    <string name="save">Save</string>
     <string name="sleep_title">Sleep timer</string>
     <string name="sleep_off">Off</string>
     <string name="sleep_off_label">Sleep timer</string>
     <plurals name="episode_count">
         <item quantity="one">%d episode</item>
         <item quantity="other">%d episodes</item>
+    </plurals>
+    <plurals name="new_episodes_count">
+        <item quantity="one">%d new episode</item>
+        <item quantity="other">%d new episodes</item>
+    </plurals>
+    <plurals name="new_episodes_shows">
+        <item quantity="one">New episodes from %d show</item>
+        <item quantity="other">New episodes from %d shows</item>
+    </plurals>
+    <plurals name="more_episodes">
+        <item quantity="one">and %d more</item>
+        <item quantity="other">and %d more</item>
+    </plurals>
+    <plurals name="every_hours">
+        <item quantity="one">Every hour</item>
+        <item quantity="other">Every %d hours</item>
     </plurals>
     <plurals name="clear_queue_body">
         <item quantity="one">Removes %d episode from Up Next.</item>

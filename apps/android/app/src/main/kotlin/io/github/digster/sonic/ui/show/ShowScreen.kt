@@ -106,10 +106,13 @@ fun ShowScreen(
     onEpisode: (EpisodeEntity) -> Unit,
     modifier: Modifier = Modifier,
     onEpisodeMore: (ShowEpisode) -> Unit = {},
+    /** Saves the show's own notification and automatic-download choices (null: as in Settings). */
+    onShowChoices: (notify: Boolean?, autoDownload: String?) -> Unit = { _, _ -> },
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
 ) {
     var menuOpen by remember { mutableStateOf(false) }
     var confirmUnfollow by rememberSaveable { mutableStateOf(false) }
+    var choosing by rememberSaveable { mutableStateOf(false) }
     val podcast = state?.podcast
     Scaffold(
         modifier = modifier,
@@ -129,6 +132,10 @@ fun ShowScreen(
                             Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.more))
                         }
                         DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                            DropdownMenuItem(text = { Text(stringResource(R.string.show_choices)) }, onClick = {
+                                menuOpen = false
+                                choosing = true
+                            })
                             DropdownMenuItem(text = { Text(stringResource(R.string.unfollow)) }, onClick = {
                                 menuOpen = false
                                 confirmUnfollow = true
@@ -163,6 +170,17 @@ fun ShowScreen(
                 HorizontalDivider(Modifier.padding(start = 76.dp))
             }
         }
+    }
+    if (choosing && podcast != null) {
+        ShowChoicesDialog(
+            notify = podcast.notifyNewEpisodes,
+            autoDownload = podcast.autoDownload,
+            onSave = { notify, autoDownload ->
+                choosing = false
+                onShowChoices(notify, autoDownload)
+            },
+            onDismiss = { choosing = false },
+        )
     }
     if (confirmUnfollow && podcast != null) {
         AlertDialog(

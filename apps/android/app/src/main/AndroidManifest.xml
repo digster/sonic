@@ -2,6 +2,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- New-episode notifications; asked for when the first show is followed. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <!-- No backup to Google: synced state lives in the owner's Drive folder, and the
          rest is a local cache that can be rebuilt. -->

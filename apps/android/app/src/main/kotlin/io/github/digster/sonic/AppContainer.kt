@@ -16,6 +16,9 @@ import io.github.digster.sonic.core.playback.PlayerConnection
 import io.github.digster.sonic.download.DownloadEnvironment
 import io.github.digster.sonic.download.Downloads
 import io.github.digster.sonic.logging.LogCategory
+import io.github.digster.sonic.refresh.NewEpisodeNotifier
+import io.github.digster.sonic.refresh.RefreshScheduler
+import io.github.digster.sonic.refresh.Refresher
 import io.github.digster.sonic.settings.SettingsRepository
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
@@ -74,6 +77,20 @@ class AppContainer(
             override val downloader = EpisodeDownloader()
         }
     }
+
+    val notifier: NewEpisodeNotifier by lazy { NewEpisodeNotifier(context) }
+
+    /** Every check for new episodes goes through here: pulls, opening the app and the background job. */
+    val refresher: Refresher by lazy {
+        Refresher(library, settings, afterRefresh = downloads::afterRefresh, notify = {
+            found,
+            byDefault,
+            ->
+            notifier.notify(found, byDefault)
+        })
+    }
+
+    val refreshScheduler: RefreshScheduler by lazy { RefreshScheduler({ WorkManager.getInstance(context) }, settings) }
 
     /** What the playback service needs (it runs in this process and asks the application). */
     val playbackEnvironment: PlaybackEnvironment by lazy { PlaybackEnvironment(listening, queue) }

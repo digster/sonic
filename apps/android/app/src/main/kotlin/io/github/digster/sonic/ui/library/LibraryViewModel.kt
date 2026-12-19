@@ -6,12 +6,10 @@ import io.github.digster.sonic.core.data.ImportResult
 import io.github.digster.sonic.core.data.LibraryRepository
 import io.github.digster.sonic.core.data.PlaylistImportResult
 import io.github.digster.sonic.core.data.PlaylistRepository
-import io.github.digster.sonic.core.data.RefreshResult
 import io.github.digster.sonic.core.data.SubscribeResult
 import io.github.digster.sonic.core.data.db.PlaylistSummary
 import io.github.digster.sonic.core.data.db.PodcastEntity
 import io.github.digster.sonic.core.data.opml.OpmlException
-import io.github.digster.sonic.logging.LogCategory
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -46,8 +44,6 @@ data class AddShowState(
 class LibraryViewModel(
     private val library: LibraryRepository,
     private val playlistRepository: PlaylistRepository,
-    /** What follows a refresh: automatic downloads of what it found. */
-    private val onRefreshed: suspend (List<RefreshResult>) -> Unit = {},
 ) : ViewModel() {
     /** Null until the database has answered, so the screen does not flash "empty". */
     val podcasts: StateFlow<List<PodcastEntity>?> =
@@ -64,9 +60,6 @@ class LibraryViewModel(
     fun importPlaylists(data: ByteArray) {
         viewModelScope.launch { _events.send(LibraryEvent.PlaylistsImported(playlistRepository.import(data))) }
     }
-
-    private val _refreshing = MutableStateFlow(false)
-    val refreshing: StateFlow<Boolean> = _refreshing.asStateFlow()
 
     private val _addShow = MutableStateFlow(AddShowState())
     val addShow: StateFlow<AddShowState> = _addShow.asStateFlow()
@@ -109,21 +102,6 @@ class LibraryViewModel(
                 is SubscribeResult.Failed -> {
                     _addShow.update { it.copy(working = false, error = result.reason) }
                 }
-            }
-        }
-    }
-
-    /** Pull to refresh: checks every feed now. */
-    fun refresh() {
-        if (_refreshing.value) return
-        _refreshing.value = true
-        viewModelScope.launch {
-            try {
-                val results = library.refreshAll()
-                LogCategory.FEED.log.i("manual refresh: %d new episodes", results.sumOf { it.newEpisodes })
-                onRefreshed(results)
-            } finally {
-                _refreshing.value = false
             }
         }
     }

@@ -18,6 +18,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -70,6 +71,8 @@ fun HomeScreen(
     modifier: Modifier = Modifier,
     onEpisodeMore: (EpisodeRow) -> Unit = {},
     onOpenSettings: () -> Unit = {},
+    refreshing: Boolean = false,
+    onRefresh: () -> Unit = {},
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
 ) {
     Scaffold(
@@ -97,19 +100,22 @@ fun HomeScreen(
             }
 
             else -> {
-                LazyColumn(Modifier.padding(padding).fillMaxSize()) {
-                    if (state.continueListening.isNotEmpty()) {
-                        item { SectionTitle(stringResource(R.string.continue_listening)) }
+                // Pull down to check every show for new episodes now.
+                PullToRefreshBox(refreshing, onRefresh, Modifier.padding(padding).fillMaxSize()) {
+                    LazyColumn(Modifier.fillMaxSize()) {
+                        if (state.continueListening.isNotEmpty()) {
+                            item { SectionTitle(stringResource(R.string.continue_listening)) }
+                            items(
+                                state.continueListening,
+                                key = { "c-${it.podcastId}-${it.guid}" },
+                            ) { row -> Row(row, onEpisode, onEpisodeMore) }
+                        }
+                        item { SectionTitle(stringResource(R.string.new_from_your_shows)) }
                         items(
-                            state.continueListening,
-                            key = { "c-${it.podcastId}-${it.guid}" },
+                            state.latest,
+                            key = { "n-${it.podcastId}-${it.guid}" },
                         ) { row -> Row(row, onEpisode, onEpisodeMore) }
                     }
-                    item { SectionTitle(stringResource(R.string.new_from_your_shows)) }
-                    items(
-                        state.latest,
-                        key = { "n-${it.podcastId}-${it.guid}" },
-                    ) { row -> Row(row, onEpisode, onEpisodeMore) }
                 }
             }
         }

@@ -12,6 +12,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import io.github.digster.sonic.core.data.db.DownloadEntity
 import io.github.digster.sonic.core.data.db.DownloadRow
 import io.github.digster.sonic.core.data.db.DownloadState
@@ -100,6 +101,18 @@ class DownloadScreensTest {
         val calls = mutableListOf<String>()
         val actions =
             object : SettingsActions {
+                override fun setRefreshInterval(hours: Int) {
+                    calls += "interval=$hours"
+                }
+
+                override fun setNotifyNewEpisodes(value: Boolean) {
+                    calls += "notify=$value"
+                }
+
+                override fun allowNotifications() {
+                    calls += "allow"
+                }
+
                 override fun setWifiOnly(value: Boolean) {
                     calls += "wifi=$value"
                 }
@@ -114,17 +127,24 @@ class DownloadScreensTest {
             }
         compose.setContent {
             SonicTheme(dynamicColor = false) {
-                SettingsScreen(Settings(removeAfterPlaying = false), "0.1.0", actions, onBack = {})
+                SettingsScreen(
+                    settings = Settings(removeAfterPlaying = false),
+                    lastRefreshAt = null,
+                    notificationsAllowed = true,
+                    version = "0.1.0",
+                    actions = actions,
+                    onBack = {},
+                )
             }
         }
         compose.onNode(isToggleable() and hasText("Download on Wi-Fi only", substring = true)).assertIsOn()
         compose.onNode(isToggleable() and hasText("Remove after playing", substring = true)).assertIsOff()
         compose.onNodeWithText("Off").assertIsSelected()
-        compose.onNodeWithText("Version 0.1.0").assertIsDisplayed()
+        compose.onNodeWithText("Version 0.1.0").performScrollTo().assertIsDisplayed()
 
-        compose.onNodeWithText("Download on Wi-Fi only").performClick()
-        compose.onNodeWithText("Newest").performClick()
-        compose.onNodeWithText("Remove after playing").performClick()
+        compose.onNodeWithText("Download on Wi-Fi only").performScrollTo().performClick()
+        compose.onNodeWithText("Newest").performScrollTo().performClick()
+        compose.onNodeWithText("Remove after playing").performScrollTo().performClick()
         assertEquals(listOf("wifi=false", "auto=latest", "remove=true"), calls)
     }
 

@@ -1,5 +1,7 @@
 package io.github.digster.sonic.ui.settings
 
+import android.text.format.DateUtils
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -8,25 +10,35 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
@@ -36,6 +48,13 @@ import io.github.digster.sonic.settings.Settings
 
 /** What the settings screen can change. */
 interface SettingsActions {
+    fun setRefreshInterval(hours: Int)
+
+    fun setNotifyNewEpisodes(value: Boolean)
+
+    /** Asks the system for permission to notify, or opens its settings page when it will not ask. */
+    fun allowNotifications()
+
     fun setWifiOnly(value: Boolean)
 
     fun setAutoDownload(value: AutoDownload)
@@ -43,16 +62,24 @@ interface SettingsActions {
     fun setRemoveAfterPlaying(value: Boolean)
 }
 
-/** This device's settings: for now, how downloads behave. [settings] is null while loading. */
+/**
+ * This device's settings: how it looks for new episodes and tells about them,
+ * and how downloads behave. [settings] is null while loading.
+ * [notificationsAllowed] is whether Android lets Sonic notify at all.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
     settings: Settings?,
+    lastRefreshAt: Long?,
+    notificationsAllowed: Boolean,
     version: String,
     actions: SettingsActions,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    nowMillis: () -> Long = System::currentTimeMillis,
 ) {
+    var choosingInterval by rememberSaveable { mutableStateOf(false) }
     Scaffold(
         modifier = modifier,
         contentWindowInsets = WindowInsets(0),
@@ -69,6 +96,51 @@ fun SettingsScreen(
     ) { padding ->
         if (settings == null) return@Scaffold
         Column(Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState())) {
+            SectionTitle(stringResource(R.string.settings_new_episodes))
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .clickable { choosingInterval = true }
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(stringResource(R.string.refresh_interval), style = MaterialTheme.typography.bodyLarge)
+                Text(
+                    intervalLabel(settings.refreshIntervalHours),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    lastRefreshAt?.let {
+                        stringResource(
+                            R.string.last_checked,
+                            DateUtils.getRelativeTimeSpanString(it, nowMillis(), DateUtils.MINUTE_IN_MILLIS).toString(),
+                        )
+                    } ?: stringResource(R.string.never_checked),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            // On only when both the setting and Android allow it; while Android does not,
+            // the row explains and turning it on asks for permission.
+            SwitchRow(
+                title = stringResource(R.string.notify_new),
+                body =
+                    stringResource(
+                        if (settings.notifyNewEpisodes &&
+                            !notificationsAllowed
+                        ) {
+                            R.string.notify_blocked
+                        } else {
+                            R.string.notify_new_body
+                        },
+                    ),
+                checked = settings.notifyNewEpisodes && notificationsAllowed,
+                onChange = { on ->
+                    if (on && !notificationsAllowed) actions.allowNotifications() else actions.setNotifyNewEpisodes(on)
+                },
+            )
+            HorizontalDivider(Modifier.padding(vertical = 8.dp))
             SectionTitle(stringResource(R.string.settings_downloads))
             SwitchRow(
                 title = stringResource(R.string.wifi_only),
@@ -117,6 +189,61 @@ fun SettingsScreen(
             )
         }
     }
+
+    if (choosingInterval && settings != null) {
+        IntervalDialog(
+            current = settings.refreshIntervalHours,
+            onChoose = {
+                choosingInterval = false
+                actions.setRefreshInterval(it)
+            },
+            onDismiss = { choosingInterval = false },
+        )
+    }
+}
+
+/** "Every 3 hours", "Once a day", or "Only when I refresh or open Sonic" for 0. */
+@Composable
+private fun intervalLabel(hours: Int): String =
+    when (hours) {
+        0 -> stringResource(R.string.interval_off)
+        24 -> stringResource(R.string.interval_daily)
+        else -> pluralStringResource(R.plurals.every_hours, hours, hours)
+    }
+
+/** The intervals Settings offers, one tap to choose. */
+@Composable
+private fun IntervalDialog(
+    current: Int,
+    onChoose: (Int) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.refresh_interval)) },
+        text = {
+            Column(Modifier.selectableGroup()) {
+                Settings.REFRESH_INTERVALS.forEach { hours ->
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .selectable(
+                                selected = hours == current,
+                                role = Role.RadioButton,
+                                onClick = { onChoose(hours) },
+                            ).padding(vertical = 12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RadioButton(selected = hours == current, onClick = null)
+                        Text(intervalLabel(hours), style = MaterialTheme.typography.bodyLarge)
+                    }
+                }
+            }
+        },
+        confirmButton = {},
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
 }
 
 @Composable

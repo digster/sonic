@@ -72,3 +72,5 @@
 - yes (build playback next)
 
 - yes (build Up Next, playlists and downloads next)
+
+- yes (build the background refresh worker with new-episode notifications next)

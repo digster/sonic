@@ -14,7 +14,12 @@ import io.github.digster.sonic.core.data.opml.Opml
 import io.github.digster.sonic.core.feed.Feed
 import io.github.digster.sonic.core.feed.FeedReadException
 import io.github.digster.sonic.core.feed.FeedReader
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import timber.log.Timber
 
 /** The time source for change times, injectable so tests control it. */
@@ -50,6 +55,22 @@ data class RefreshResult(
 ) {
     val newEpisodes: Int get() = newGuids.size
 }
+
+/** An episode a refresh found for the first time. */
+data class NewEpisode(
+    val guid: String,
+    val title: String?,
+    val publishedAt: Long?,
+)
+
+/** A show's new episodes from a refresh, with the show's own choices (null: as Settings say). */
+data class NewEpisodes(
+    val podcastId: String,
+    val podcastTitle: String?,
+    val notify: Boolean?,
+    val autoDownload: String?,
+    val episodes: List<NewEpisode>,
+)
 
 data class ImportResult(
     val subscribed: Int,
@@ -191,7 +212,72 @@ class LibraryRepository(
         return RefreshResult(podcastId, added)
     }
 
-    suspend fun refreshAll(): List<RefreshResult> = db.podcasts().all().map { refresh(it.id) }
+    /**
+     * Refreshes every followed show, [parallel] at a time: feeds live on
+     * different servers, so waiting on one need not hold up the rest (the
+     * background refresh has about ten minutes). Room serialises the writes.
+     * Results come in the library's order.
+     */
+    suspend fun refreshAll(parallel: Int = 4): List<RefreshResult> =
+        coroutineScope {
+            val gate = Semaphore(parallel)
+            db
+                .podcasts()
+                .all()
+                .map { podcast -> async { gate.withPermit { refresh(podcast.id) } } }
+                .awaitAll()
+        }
+
+    /**
+     * What a set of refreshes found that is worth telling the listener about:
+     * per show, the new episodes published at or after [publishedSince] (or
+     * undated), newest first. The date rule keeps a publisher that re-keys its
+     * back catalogue from looking like dozens of new episodes.
+     */
+    suspend fun newEpisodes(
+        results: List<RefreshResult>,
+        publishedSince: Long,
+    ): List<NewEpisodes> =
+        results
+            .filter { it.error == null && it.newGuids.isNotEmpty() }
+            .mapNotNull { result ->
+                val podcast = db.podcasts().get(result.podcastId) ?: return@mapNotNull null
+                val episodes =
+                    result.newGuids
+                        .mapNotNull { db.episodes().get(result.podcastId, it) }
+                        .filter { it.publishedAt == null || it.publishedAt >= publishedSince }
+                        .map { NewEpisode(it.guid, it.title, it.publishedAt) }
+                if (episodes.isEmpty()) {
+                    null
+                } else {
+                    NewEpisodes(podcast.id, podcast.title, podcast.notifyNewEpisodes, podcast.autoDownload, episodes)
+                }
+            }
+
+    /**
+     * A show's own choices, which sync with its subscription: notifications for
+     * its new episodes and what of them to download. Null means "as Settings
+     * say". A change stamps the subscription, so it reaches other devices.
+     */
+    suspend fun setShowChoices(
+        podcastId: String,
+        notifyNewEpisodes: Boolean?,
+        autoDownload: String?,
+    ) = db.withTransaction {
+        val podcast = db.podcasts().get(podcastId) ?: return@withTransaction
+        if (podcast.notifyNewEpisodes == notifyNewEpisodes &&
+            podcast.autoDownload == autoDownload
+        ) {
+            return@withTransaction
+        }
+        db.podcasts().upsert(
+            podcast.copy(
+                notifyNewEpisodes = notifyNewEpisodes,
+                autoDownload = autoDownload,
+                changedAt = clock.nowMillis(),
+            ),
+        )
+    }
 
     /** Follows every show in an OPML file; one that fails does not stop the others. */
     suspend fun importOpml(data: ByteArray): ImportResult {

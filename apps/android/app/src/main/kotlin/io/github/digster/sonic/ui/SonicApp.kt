@@ -1,6 +1,11 @@
 package io.github.digster.sonic.ui
 
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
+import android.provider.Settings
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
@@ -28,6 +33,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
@@ -47,6 +53,7 @@ import io.github.digster.sonic.core.playback.PlayerConnection
 import io.github.digster.sonic.core.playback.SleepSetting
 import io.github.digster.sonic.core.playback.SleepTimer
 import io.github.digster.sonic.logging.LogCategory
+import io.github.digster.sonic.refresh.Refresher
 import io.github.digster.sonic.ui.components.EpisodeState
 import io.github.digster.sonic.ui.components.SonicIcons
 import io.github.digster.sonic.ui.downloads.DownloadsScreen
@@ -71,6 +78,10 @@ import io.github.digster.sonic.ui.show.ShowScreen
 import io.github.digster.sonic.ui.show.ShowViewModel
 import io.github.digster.sonic.ui.upnext.UpNextScreen
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
@@ -119,8 +130,21 @@ private val tabs =
 
 /** The app shell: tabs along the bottom (one thumb on the phone), screens above. */
 @Composable
-fun SonicApp(container: AppContainer = (LocalContext.current.applicationContext as SonicApplication).container) {
+fun SonicApp(
+    /** Shows to open, from tapped new-episode notifications. */
+    openShow: Flow<String> = emptyFlow(),
+    container: AppContainer = (LocalContext.current.applicationContext as SonicApplication).container,
+) {
     val backStack = rememberNavBackStack(HomeKey)
+    LaunchedEffect(openShow) {
+        openShow.collect { podcastId ->
+            // A notification's show opens over Home, so Back leads to what is new.
+            backStack.clear()
+            backStack.add(HomeKey)
+            backStack.add(ShowKey(podcastId))
+        }
+    }
+    AskForNotificationsOnce(container)
     val root = backStack.firstOrNull()
     val playerState by container.player.state.collectAsStateWithLifecycle()
     val sleep by SleepTimer.setting.collectAsStateWithLifecycle()
@@ -331,23 +355,72 @@ private fun SettingsRoute(
     onBack: () -> Unit,
 ) {
     val settings by remember(container) { container.settings.settings }.collectAsStateWithLifecycle(initialValue = null)
-    val actions =
-        remember(container) {
-            object : SettingsActions {
-                override fun setWifiOnly(value: Boolean) {
-                    container.scope.launch { container.settings.setWifiOnly(value) }
-                }
-
-                override fun setAutoDownload(value: AutoDownload) {
-                    container.scope.launch { container.settings.setAutoDownload(value) }
-                }
-
-                override fun setRemoveAfterPlaying(value: Boolean) {
-                    container.scope.launch { container.settings.setRemoveAfterPlaying(value) }
-                }
-            }
+    val lastRefreshAt by remember(container) { container.settings.lastRefreshAt }
+        .collectAsStateWithLifecycle(initialValue = null)
+    val asked by remember(container) { container.settings.notificationPermissionAsked }
+        .collectAsStateWithLifecycle(initialValue = false)
+    val context = LocalContext.current
+    val activity = LocalActivity.current
+    // Checked again on every return to the screen: the listener may have changed it in system settings.
+    var notificationsAllowed by remember { mutableStateOf(container.notifier.canNotify()) }
+    LifecycleResumeEffect(container) {
+        notificationsAllowed = container.notifier.canNotify()
+        onPauseOrDispose {}
+    }
+    val permission =
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            notificationsAllowed = container.notifier.canNotify()
+            if (granted) container.scope.launch { container.settings.setNotifyNewEpisodes(true) }
         }
-    SettingsScreen(settings, BuildConfig.VERSION_NAME, actions, onBack = onBack)
+
+    // Android shows its permission dialog until the listener has refused twice; after
+    // that only the system's settings page for Sonic can turn notifications on.
+    fun requestNotifications() {
+        val canAsk =
+            !asked || activity?.shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS) == true
+        if (canAsk) {
+            container.scope.launch { container.settings.setNotificationPermissionAsked() }
+            permission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            context.startActivity(
+                Intent(
+                    Settings.ACTION_APP_NOTIFICATION_SETTINGS,
+                ).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName),
+            )
+        }
+    }
+    val actions =
+        object : SettingsActions {
+            override fun setWifiOnly(value: Boolean) {
+                container.scope.launch { container.settings.setWifiOnly(value) }
+            }
+
+            override fun setAutoDownload(value: AutoDownload) {
+                container.scope.launch { container.settings.setAutoDownload(value) }
+            }
+
+            override fun setRemoveAfterPlaying(value: Boolean) {
+                container.scope.launch { container.settings.setRemoveAfterPlaying(value) }
+            }
+
+            override fun setRefreshInterval(hours: Int) {
+                container.scope.launch { container.settings.setRefreshIntervalHours(hours) }
+            }
+
+            override fun setNotifyNewEpisodes(value: Boolean) {
+                container.scope.launch { container.settings.setNotifyNewEpisodes(value) }
+            }
+
+            override fun allowNotifications() = requestNotifications()
+        }
+    SettingsScreen(
+        settings = settings,
+        lastRefreshAt = lastRefreshAt,
+        notificationsAllowed = notificationsAllowed,
+        version = BuildConfig.VERSION_NAME,
+        actions = actions,
+        onBack = onBack,
+    )
 }
 
 @Composable
@@ -358,8 +431,11 @@ private fun HomeRoute(
 ) {
     val viewModel = viewModel { HomeViewModel(container.library) }
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val refreshing by container.refresher.refreshing.collectAsStateWithLifecycle()
     HomeScreen(
         state,
+        refreshing = refreshing,
+        onRefresh = { container.scope.launch { container.refresher.refreshAll(Refresher.Trigger.ON_DEMAND) } },
         onEpisode = { container.player.play(EpisodeRef(it.podcastId, it.guid)) },
         onEpisodeMore = { row ->
             onEpisodeMore(EpisodeTarget(EpisodeRef(row.podcastId, row.guid), row.title ?: row.guid, row.played == true))
@@ -481,15 +557,11 @@ private fun LibraryRoute(
 ) {
     val viewModel =
         viewModel {
-            LibraryViewModel(
-                container.library,
-                container.playlists,
-                onRefreshed = container.downloads::afterRefresh,
-            )
+            LibraryViewModel(container.library, container.playlists)
         }
     val playlists by viewModel.playlists.collectAsStateWithLifecycle()
     val podcasts by viewModel.podcasts.collectAsStateWithLifecycle()
-    val refreshing by viewModel.refreshing.collectAsStateWithLifecycle()
+    val refreshing by container.refresher.refreshing.collectAsStateWithLifecycle()
     val addShow by viewModel.addShow.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val context = LocalContext.current
@@ -564,7 +636,7 @@ private fun LibraryRoute(
         podcasts = podcasts,
         refreshing = refreshing,
         addShow = addShow,
-        onRefresh = viewModel::refresh,
+        onRefresh = { container.scope.launch { container.refresher.refreshAll(Refresher.Trigger.ON_DEMAND) } },
         onOpenShow = onOpenShow,
         onOpenAddShow = viewModel::openAddShow,
         onCloseAddShow = viewModel::closeAddShow,
@@ -601,6 +673,9 @@ private fun ShowRoute(
         state = state,
         onBack = onBack,
         onUnfollow = { viewModel.unfollow(onDone = onBack) },
+        onShowChoices = { notify, autoDownload ->
+            container.scope.launch { container.library.setShowChoices(podcastId, notify, autoDownload) }
+        },
         onEpisode = { container.player.play(EpisodeRef(it.podcastId, it.guid)) },
         onEpisodeMore = { (episode, state) ->
             onEpisodeMore(
@@ -612,4 +687,28 @@ private fun ShowRoute(
             )
         },
     )
+}
+
+/**
+ * Asks for permission to notify once, when the first show is followed: the
+ * moment new-episode notifications start to mean something. After that the
+ * switch in Settings asks (or opens the system page).
+ */
+@Composable
+private fun AskForNotificationsOnce(container: AppContainer) {
+    val context = LocalContext.current
+    val hasShows by remember(container) { container.library.observePodcasts().map { it.isNotEmpty() } }
+        .collectAsStateWithLifecycle(initialValue = false)
+    val permission =
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            LogCategory.APP.log.i("notification permission %s", if (granted) "granted" else "refused")
+        }
+    LaunchedEffect(hasShows) {
+        if (!hasShows) return@LaunchedEffect
+        val granted =
+            context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+        if (granted || container.settings.notificationPermissionAsked.first()) return@LaunchedEffect
+        container.settings.setNotificationPermissionAsked()
+        permission.launch(Manifest.permission.POST_NOTIFICATIONS)
+    }
 }

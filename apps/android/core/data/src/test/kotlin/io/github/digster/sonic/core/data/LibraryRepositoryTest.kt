@@ -6,8 +6,10 @@ import io.github.digster.sonic.core.data.opml.Opml
 import io.github.digster.sonic.core.data.opml.OpmlException
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import mockwebserver3.Dispatcher
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
+import mockwebserver3.RecordedRequest
 import okhttp3.OkHttpClient
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -20,6 +22,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import java.time.Instant
+import java.util.concurrent.ConcurrentHashMap
 
 /** The library against a real (in-memory) database and a local HTTP server. */
 @RunWith(RobolectricTestRunner::class)
@@ -175,6 +179,84 @@ class LibraryRepositoryTest {
             assertTrue(moved.feedUrl.endsWith("/new.xml"))
             assertEquals(now, moved.changedAt) // a move syncs
             assertEquals(id, moved.id) // the id stays
+        }
+
+    @Test
+    fun `refresh all checks every show at once and reports what each found`() =
+        runTest {
+            val feeds = ConcurrentHashMap(mapOf("/a.xml" to feed("a1"), "/b.xml" to feed("b1")))
+            server.dispatcher =
+                object : Dispatcher() {
+                    override fun dispatch(request: RecordedRequest) = ok(feeds.getValue(request.url.encodedPath))
+                }
+            val a = (repo.subscribe(server.url("/a.xml").toString()) as SubscribeResult.Subscribed).podcastId
+            val b = (repo.subscribe(server.url("/b.xml").toString()) as SubscribeResult.Subscribed).podcastId
+            feeds["/a.xml"] = feed("a1", "a2", "a3")
+            val results = repo.refreshAll(parallel = 2).associateBy { it.podcastId }
+            assertEquals(setOf(a, b), results.keys)
+            assertEquals(setOf("a2", "a3"), results.getValue(a).newGuids.toSet())
+            assertEquals(emptyList<String>(), results.getValue(b).newGuids)
+        }
+
+    @Test
+    fun `new episodes worth telling about are the recent ones, with the show's own choices`() =
+        runTest {
+            val dated = { items: List<Pair<String, String?>> ->
+                """<?xml version="1.0"?><rss version="2.0"><channel><title>Dated Show</title>""" +
+                    items.joinToString("") { (guid, date) ->
+                        "<item><guid>$guid</guid><title>Episode $guid</title>" +
+                            (date?.let { "<pubDate>$it</pubDate>" } ?: "") +
+                            "<enclosure url=\"https://media.example.com/$guid.mp3\" type=\"audio/mpeg\" length=\"1\"/></item>"
+                    } + "</channel></rss>"
+            }
+            server.enqueue(ok(dated(listOf("old" to "Mon, 01 Jan 2024 08:00:00 GMT"))))
+            val id = (repo.subscribe(server.url("/feed.xml").toString()) as SubscribeResult.Subscribed).podcastId
+            server.enqueue(
+                ok(
+                    dated(
+                        listOf(
+                            "old" to "Mon, 01 Jan 2024 08:00:00 GMT",
+                            "fresh" to "Fri, 18 Dec 2026 06:00:00 GMT",
+                            "rekeyed" to "Tue, 02 Jan 2024 08:00:00 GMT", // an old episode under a new key
+                            "undated" to null,
+                        ),
+                    ),
+                ),
+            )
+            val results = listOf(repo.refresh(id))
+            val since = Instant.parse("2026-12-12T00:00:00Z").toEpochMilli()
+            val found = repo.newEpisodes(results, publishedSince = since).single()
+            assertEquals(listOf("fresh", "undated"), found.episodes.map { it.guid })
+            assertEquals("Dated Show", found.podcastTitle)
+            assertNull(found.notify)
+
+            repo.setShowChoices(id, notifyNewEpisodes = false, autoDownload = "latest")
+            val again = repo.newEpisodes(results, publishedSince = since).single()
+            assertEquals(false, again.notify)
+            assertEquals("latest", again.autoDownload)
+            // An undated episode cannot be judged old, so it always counts.
+            assertEquals(
+                listOf("undated"),
+                repo
+                    .newEpisodes(results, publishedSince = Long.MAX_VALUE)
+                    .single()
+                    .episodes
+                    .map { it.guid },
+            )
+        }
+
+    @Test
+    fun `a show's own choices stamp its subscription only when they change`() =
+        runTest {
+            server.enqueue(ok(feed("a")))
+            val id = (repo.subscribe(server.url("/feed.xml").toString()) as SubscribeResult.Subscribed).podcastId
+            now += 1000
+            repo.setShowChoices(id, notifyNewEpisodes = true, autoDownload = null)
+            assertEquals(now, db.podcasts().get(id)!!.changedAt)
+            assertEquals(true, db.podcasts().get(id)!!.notifyNewEpisodes)
+            now += 1000
+            repo.setShowChoices(id, notifyNewEpisodes = true, autoDownload = null)
+            assertEquals(now - 1000, db.podcasts().get(id)!!.changedAt)
         }
 
     @Test
