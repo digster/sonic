@@ -164,6 +164,24 @@ After a refresh, `Downloads.afterRefresh` fetches new episodes as each show's
 `autoDownload` says, or the default in Settings. `playable` prefers a finished
 file. Settings are a Preferences DataStore in `:app`, local to the device.
 
+Refresh flow: every check goes through `refresh/Refresher` (in `:app`),
+whatever starts it: pull to refresh (Home and Library), `MainActivity.onStart`
+when the last check is over 30 minutes old, or `RefreshWorker`, a periodic
+WorkManager job that `RefreshScheduler` keeps in step with the interval
+setting (`ExistingPeriodicWorkPolicy.UPDATE`, so restarts do not push the next
+run back; interval 0 cancels it). A mutex lets one check run at a time; a
+second request is dropped, and `Refresher.refreshing` drives every screen's
+indicator. `LibraryRepository.refreshAll` checks four feeds at a time. After a
+check, `LibraryRepository.newEpisodes` keeps the episodes first seen and
+published in the last week (or undated): they go to automatic downloads and,
+for background checks only, to `NewEpisodeNotifier` (framework
+notifications, one per show tagged by show id, a group summary for two or
+more, tap opens the show through `MainActivity.EXTRA_PODCAST_ID`). A show's
+`notifyNewEpisodes` and `autoDownload` (synced, set from the show page)
+override the Settings defaults. The notification permission is asked once,
+when the first show is followed (`AskForNotificationsOnce`); after that the
+Settings switch asks again or opens the system page.
+
 Rules worth knowing before changing `:core:data`:
 
 - **A refresh is not a change.** Only following, unfollowing and a feed moving
@@ -182,8 +200,11 @@ Rules worth knowing before changing `:core:data`:
 - **Downloads and Up Next are local**: neither table syncs; each device
   chooses what to keep offline and what to play next.
 - **Refresh results list the new episodes** (`RefreshResult.newGuids`, newest
-  first): automatic downloads pick from them. Following a show stores its
-  whole back catalogue but downloads nothing.
+  first): automatic downloads and notifications pick from them, after the
+  one-week rule. Following a show stores its whole back catalogue but
+  downloads and notifies nothing.
+- **A show's choices are a change**: `setShowChoices` stamps the
+  subscription's `changedAt` (they sync), unlike a refresh.
 - The Room schema is exported to `core/data/schemas/`: commit every change.
   Database version 2 added `downloads` by an `AutoMigration`;
   `SonicDatabaseMigrationTest` runs each step against the exported schemas.

@@ -110,6 +110,14 @@ Things that cost time once. Read before working in the area.
   classpath: `:core:data` keeps Room as an `implementation` dependency.
 - A repository that stamps imports with "now" needs a test clock set to a
   real date: a clock at 1970 makes every 2026 file look newer.
+- A `PendingIntent` per show needs something `Intent.filterEquals` sees:
+  extras do not count. `Intent.setIdentifier("show:<id>")` keeps one per show.
+- A local function inside a composable and an interface method of the same
+  name: `override fun x() = x()` calls itself. Name the local one differently.
+- Robolectric reads notifications back with
+  `shadowOf(notificationManager).allNotifications`; grant
+  `POST_NOTIFICATIONS` with `shadowOf(app).grantPermissions(...)` first, or
+  nothing is posted.
 - To test a download cut off midway, MockWebServer 5 has
   `onResponseBody(SocketEffect.ShutdownConnection)`: it sends part of the body
   and drops the connection.

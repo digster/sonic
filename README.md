@@ -39,7 +39,8 @@ Phase 1 (the Android app) has started:
 | Manual playlists, with playlist-file import (the Spotify import's included) | Done |
 | Downloads: by hand or automatic, Wi-Fi only, removed once played; Downloads tab; Settings | Done |
 | Episode screen, chapters, configurable skips | Not started |
-| Refresh worker, new-episode notifications, Samsung battery step | Not started |
+| Background refresh with an interval setting, refresh on opening, new-episode notifications | Done |
+| Samsung battery step | Not started |
 | Drive sync | Not started (needs the Google Cloud setup) |
 
 ## Documents
@@ -143,12 +144,22 @@ listening state, Up Next, playlists and downloads),
 
 `./gradlew spotlessApply` fixes formatting.
 
+Sonic checks every show for new episodes in the background (every 3 hours
+by default), when it is opened (if the last check is over 30 minutes old),
+and when you pull down on Home or Library. Settings (Home, gear icon) sets
+the interval, or turns background checks off, and shows when the last
+check ran. New episodes from background checks are notified, one
+notification per show; Sonic asks for the notification permission when you
+follow your first show. An episode counts as new only if it was published
+in the last week.
+
 Downloaded episodes are kept in the app's own folder,
 `Android/data/io.github.digster.sonic/files/Podcasts`: no storage permission
-is needed, and uninstalling the app removes them. Settings (Home, gear icon)
-has Wi-Fi only (on by default), automatic downloads of new episodes (off by
-default; new episodes are found when you refresh, until the background
-refresh arrives) and removal after playing (on by default).
+is needed, and uninstalling the app removes them. Settings has Wi-Fi only
+(on by default), automatic downloads of new episodes (off by default) and
+removal after playing (on by default). Each show can override notifications
+and automatic downloads from its page's menu ("Notifications and
+downloads"); that choice syncs with the subscription.
 
 ### Signing and installing on the phone
 
