@@ -24,8 +24,9 @@ DerivedData/
 *.xcuserstate
 *.xcscmblueprint
 
-# --- Android (Gradle) ---
+# --- Android (Gradle, Kotlin) ---
 .gradle/
+.kotlin/
 build/
 captures/
 .cxx/

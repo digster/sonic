@@ -1,0 +1,45 @@
+# The Drive file contract (schema/) and the Python tools (tools/), on Linux.
+# The tools' tests run the reference implementation against every fixture in schema/.
+name: Contract and tools
+
+on:
+  push:
+    paths:
+      - "schema/**"
+      - "tools/**"
+      - ".github/workflows/contract.yml"
+  pull_request:
+    paths:
+      - "schema/**"
+      - "tools/**"
+      - ".github/workflows/contract.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tools:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: tools
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+          cache-dependency-glob: tools/uv.lock
+      - name: Install
+        run: uv sync --locked
+      - name: Format
+        run: uv run ruff format --check .
+      - name: Lint
+        run: uv run ruff check .
+      - name: Test (reference implementation against every fixture)
+        run: uv run pytest
+      - name: Valid fixtures are accepted by the CLI
+        run: uv run sonic-tools validate ../schema/fixtures/files/valid/*.json

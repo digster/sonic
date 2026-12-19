@@ -1,0 +1,13 @@
+package io.github.digster.sonic
+
+import android.app.Application
+import io.github.digster.sonic.logging.LogCategory
+import io.github.digster.sonic.logging.Logging
+
+class SonicApplication : Application() {
+    override fun onCreate() {
+        super.onCreate()
+        Logging.install(debug = BuildConfig.DEBUG)
+        LogCategory.APP.log.i("Sonic %s started", BuildConfig.VERSION_NAME)
+    }
+}
