@@ -39,7 +39,7 @@ Phase 1 (the Android app) has started:
 | Manual playlists, with playlist-file import (the Spotify import's included) | Done |
 | Downloads: by hand or automatic, Wi-Fi only, removed once played; Downloads tab; Settings | Done |
 | Episode screen with show notes (links, tappable timestamps); saved episodes | Done |
-| Chapters, configurable skips | Not started |
+| Chapters (from the feed's chapters file or the audio file), configurable skips, sleep to the end of a chapter | Done |
 | Background refresh with an interval setting, refresh on opening, new-episode notifications | Done |
 | Battery step: Keep Sonic awake, and Samsung's Never sleeping apps | Done |
 | Drive sync | Not started (needs the Google Cloud setup) |
@@ -166,6 +166,14 @@ Play next, and the show notes, whose links open in the browser and whose
 timestamps (such as 12:34) play the episode from that moment. The round
 button on each row plays it straight away. Saved episodes are in Library,
 under Saved.
+
+Episodes with chapters show them in the player ("Chapter 3 of 6, …", a
+scrubber cut into chapters, previous and next chapter buttons; tap the
+chapter name for the list) and on the episode page. Sonic reads them from
+the chapters file a feed names (Podcasting 2.0) or from the audio file
+itself (MP3 and M4A). The sleep timer can stop at the end of a chapter.
+Skip lengths are in Settings, under Playback: back 5 to 60 seconds, forward
+10 to 90; the notification and headset buttons follow them.
 
 Downloaded episodes are kept in the app's own folder,
 `Android/data/io.github.digster.sonic/files/Podcasts`: no storage permission

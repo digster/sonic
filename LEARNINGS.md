@@ -129,6 +129,16 @@ Things that cost time once. Read before working in the area.
 - Robolectric 4.18 deprecates `addResolveInfoForIntent`; register a stand-in
   activity with `addActivityIfNotPresent` and `addIntentFilterForActivity`.
 - Lint's `UseKtx` flags `Uri.parse`; use `String.toUri()` from core-ktx.
+- A new Room version's schema JSON is written while the build compiles, after
+  the test assets were gathered: the first migration test run after bumping
+  the version fails to find it. Run again (and commit the schema).
+- Media3 1.11 reports chapters from MP3 (ID3 CHAP) and M4A (QuickTime) alike
+  as `androidx.media3.extractor.metadata.Chapter` entries in the tracks'
+  format metadata; use that interface rather than `ChapterFrame`.
+- `SimpleBasePlayer` caches its state: a test stub that changes position by
+  hand must call `invalidateState()`.
+- `SliderState` in material3 1.5 has no public value range; with the
+  default 0..1, `value` is already the fraction.
 - To test a download cut off midway, MockWebServer 5 has
   `onResponseBody(SocketEffect.ShutdownConnection)`: it sends part of the body
   and drops the connection.

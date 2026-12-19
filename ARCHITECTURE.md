@@ -195,6 +195,30 @@ package `com.samsung.android.lool`, `activity_type` 2, declared under
 `<queries>`), and counts opening it as done. Home's card asks for both in
 turn (`rememberBackgroundStep`); Settings has both rows.
 
+Chapters (`core/data/chapters/ChaptersRepository`, `core/model/Chapter`):
+one cached row per episode in the `chapters` table (database version 3),
+holding Sonic's own compact JSON of the list and where it came from (`JSON`,
+`EMBEDDED` or `NONE`). `ensure` fetches the podcast:chapters file the feed
+names (`EpisodeEntity.chaptersUrl`; parsed with `org.json`, `toc: false`
+left out, only web links kept), when an episode is played (the service) or
+its page opens; an empty or failed fetch is stored as `NONE` and tried again
+after a day. The playback service reads chapters inside the audio file from
+the tracks' metadata (`EmbeddedChapters`: Media3's `Chapter` entries, ID3
+CHAP in MP3 and QuickTime chapters in M4A) and `saveEmbedded`s them unless
+the JSON file gave some. `Chapters` (in `:core:model`) holds the navigation
+rules: the chapter at a position, previous (restart unless within 3 s of
+its start) and next. The player screen shows the label, a segmented
+scrubber (`ChapterTrack`), previous and next chapter buttons and a sheet;
+the episode page lists them. "End of chapter" sleep: the service polls the
+position against the next chapter's start (recomputed after a seek), fades
+out, and pauses; in the last chapter it is the episode's end.
+
+Skips (`core/playback/SkippingPlayer`): ExoPlayer fixes its skip lengths at
+build time, so the media session wraps it in a `ForwardingPlayer` that reads
+the lengths from Settings (`PlaybackEnvironment.skipLengths`) on each skip;
+the notification's skip buttons are rebuilt with Media3's numbered icons
+(5, 10, 15, 30; a plain arrow otherwise) when the setting changes.
+
 Episode page (`ui/episode/EpisodeScreen`, `EpisodeViewModel`): combines the
 library's episode and show, progress, saved state, download, and
 `ListeningRepository.playable` (whether audio is known, and the cached details
@@ -230,8 +254,9 @@ Rules worth knowing before changing `:core:data`:
 - **A show's choices are a change**: `setShowChoices` stamps the
   subscription's `changedAt` (they sync), unlike a refresh.
 - The Room schema is exported to `core/data/schemas/`: commit every change.
-  Database version 2 added `downloads` by an `AutoMigration`;
-  `SonicDatabaseMigrationTest` runs each step against the exported schemas.
+  Database version 2 added `downloads` and version 3 `chapters`, each by an
+  `AutoMigration`; `SonicDatabaseMigrationTest` runs each step against the
+  exported schemas.
 
 `:core:feed` runs Android's own `KXmlParser`, which is more permissive than XML
 in five ways the contract forbids; `FeedXml` checks them: references to
