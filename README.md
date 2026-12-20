@@ -21,6 +21,7 @@ Phase 0 (foundations) is under way; see the roadmap in the plan.
 | CI for the contract, tools, Android and the Mac | Done: [.github/workflows](.github/workflows); the Mac's runs on GitHub's `xcode-27` image |
 | Feed corpus for the parsers | Done: [fixtures/feeds](fixtures/feeds/README.md), synthetic cases plus a live check of 37 real feeds |
 | Mac project scaffold | Done: [apps/apple](apps/apple): the Xcode project and the SonicKit package, whose Drive file rules and feed reader in Swift pass every shared fixture, the corpus and all 37 real feeds |
+| Build and install scripts | Done: [scripts/](scripts) `android.sh` and `mac.sh` |
 | Drive sign-in check on both devices | Waiting for the owner: the Google Cloud project ([steps below](#connecting-google-drive)), then the phone; the Mac follows with its app |
 | Confirm the open decisions in the plan | Waiting for the owner |
 
@@ -70,6 +71,7 @@ apps/apple/      Swift / SwiftUI app for macOS, later iOS (Xcode project + Sonic
 schema/          The Drive file contract: JSON Schemas, rules, fixtures
 fixtures/feeds/  Feed corpus for both parsers: synthetic cases, live-check list
 tools/           uv-managed Python: contract reference implementation, Spotify import
+scripts/         android.sh and mac.sh: build, install and check each app
 docs/            The build plan
 ```
 
@@ -135,8 +137,45 @@ earlier output folder.
 
 ## Android app
 
+### The short way
+
+`scripts/android.sh` does the steps below and checks what tends to go wrong
+first (no JDK 21, no signing key, no phone or an unauthorised one). From the
+repository's root:
+
+```bash
+scripts/android.sh doctor
+```
+
+```bash
+scripts/android.sh key
+```
+
+```bash
+scripts/android.sh install
+```
+
+`doctor` lists what it found: JDK, SDK, adb, signing key, phone and the Sonic
+version on it. `key` creates the signing key once (it asks for a password and
+refuses if a key exists). `install` builds the signed release and installs it
+on the connected phone; add `--debug` for the debug build. The other
+commands are `check` (formatting, tests, lint and a debug build, as CI runs
+them), `build`, `fingerprint` (the key's SHA-1, for Google Cloud) and `log`
+(Sonic's log from the phone). `--dry-run` prints the commands instead of
+running them, and `--help` lists everything.
+
+### Building by hand
+
 Needs JDK 21 and the Android SDK (`ANDROID_HOME`; compile SDK 37.2: with the
-command-line tools, `sdkmanager "platforms;android-37.2" "build-tools;37.0.0" "platform-tools"`). Modules:
+command-line tools, `sdkmanager "platforms;android-37.2" "build-tools;37.0.0" "platform-tools"`).
+Gradle must run on JDK 21: the build compiles for Java 21 and does not fetch
+a JDK, so a `JAVA_HOME` pointing at another version fails it. On a Mac,
+`/usr/libexec/java_home -v 21` prints the one to use. With Android Studio
+installed, its SDK is enough: put `sdk.dir=/Users/<you>/Library/Android/sdk`
+in `apps/android/local.properties` (git ignores it), and the first build
+installs the platform it needs.
+
+Modules:
 `:app` (screens, settings, download jobs), `:core:playback` (the playback
 service and recorder), `:core:data` (database, feed fetching, the library,
 listening state, Up Next, playlists and downloads),
@@ -149,6 +188,8 @@ listening state, Up Next, playlists and downloads),
 ```
 
 `./gradlew spotlessApply` fixes formatting.
+
+### Using it
 
 On first launch Sonic opens on two steps. The first brings your shows in:
 import the `subscriptions.opml` from the Spotify import (or any podcast
@@ -208,7 +249,8 @@ downloads"); that choice syncs with the subscription.
 Every build that reaches the phone must be signed with the same key: Android
 only updates an app signed with the key it was installed with, and Google
 sign-in for Drive is registered against that key's fingerprint. Create the key
-once and keep it, and a backup, outside the repository:
+once and keep it, and a backup, outside the repository. `scripts/android.sh key`
+does all of this; by hand:
 
 ```bash
 keytool -genkeypair -v -keystore ~/keys/sonic.jks -alias sonic -keyalg RSA -keysize 4096 -validity 36500
@@ -235,17 +277,24 @@ little differently):
    It blocks commands over USB, and with it on `adb` sees no phone or the
    install is refused. Turn it back on afterwards; Sonic keeps working.
 4. Connect the cable and accept the "Allow USB debugging?" prompt on the
-   phone. `adb devices` should then list it as `device`.
+   phone. `adb devices` should then list it as `device`. If the prompt never
+   appears and `adb devices` says `unauthorized`, open the USB notification
+   and set **Use USB for** to **Transferring files**: on the S22 Ultra the
+   prompt only came up after that.
 
 Without a cable, Developer options, **Wireless debugging**, "Pair device with
 pairing code" gives an address and code for `adb pair <address>`, then
 `adb connect <address shown on the Wireless debugging screen>`.
 
-Build and install from `apps/android/`:
+Build and install from `apps/android/` (or `scripts/android.sh install`):
 
 ```bash
-./gradlew assembleRelease && adb install -r app/build/outputs/apk/release/app-release.apk
+./gradlew assembleRelease && adb install -r --user 0 app/build/outputs/apk/release/app-release.apk
 ```
+
+`--user 0` installs for the phone's main user. Without it, a Samsung phone
+with Secure Folder (which is another Android user) refuses with "Shell does
+not have permission to access user 150".
 
 The debug build (`assembleDebug`, `app/build/outputs/apk/debug/app-debug.apk`)
 is signed with the same key, so either can replace the other and the library
@@ -327,17 +376,57 @@ How sync behaves:
 Started in phase 0: the Xcode project and its window, and the SonicKit
 Swift package, which holds the Drive file rules (`SonicSync`), the feed
 reader (`SonicFeed`) and the shared value types and loggers (`SonicModel`).
-The screens, playback, downloads and Drive sync arrive in phase 2.
+For now the window has its sidebar (Home, Up Next, Saved, Downloads, Shows)
+over placeholder pages; the screens, playback, downloads, Drive sync and the
+Spotify import arrive in phase 2.
 
 Needs Xcode 27 on macOS 27 (the app targets the macOS in use). No Apple
-developer account is needed: the app is signed to run locally. From
-`apps/apple/`:
+developer account is needed: the app is signed to run on this Mac only.
+
+### The short way
+
+From the repository's root:
+
+```bash
+scripts/mac.sh run
+```
+
+```bash
+scripts/mac.sh install
+```
+
+`run` builds the Debug app and opens it. `install` builds the Release app and
+copies it to /Applications, after asking a running Sonic to quit; it only
+ever replaces a Sonic there, and `--to ~/Applications` installs elsewhere.
+The other commands are `doctor`, `check` (the checks CI runs), `build`
+(Release, or `--debug`; prints where the app is), `log` and `xcode` (opens the
+project). `--dry-run` prints the commands instead of running them.
+
+### Building by hand
+
+In Xcode: open the project, pick the **Sonic** scheme and **My Mac**, then
+Product, Run (⌘R). From `apps/apple/`:
 
 ```bash
 open Sonic.xcodeproj
 ```
 
-The command-line checks, as CI runs them:
+On the command line, also from `apps/apple/`:
+
+```bash
+xcodebuild build -project Sonic.xcodeproj -scheme Sonic -configuration Release -destination 'platform=macOS' -derivedDataPath build/DerivedData
+```
+
+```bash
+open build/DerivedData/Build/Products/Release/Sonic.app
+```
+
+The built app stays in `build/`, which git ignores; drag it to Applications
+to keep it, or use `scripts/mac.sh install`.
+
+### Checks
+
+The command-line checks, as CI runs them (or `scripts/mac.sh check`):
 
 ```bash
 swift format lint --strict --recursive SonicKit/Package.swift SonicKit/Sources SonicKit/Tests Sonic SonicTests

@@ -20,6 +20,9 @@ neither. This file is for you and for any session that continues the work.
   alias `sonic`, SHA-1
   `65:6F:85:77:11:11:8F:30:57:CE:08:FA:10:68:9B:D2:A0:E8:B6:8A`) and
   `apps/android/keystore.properties` points at it. Both stay off git.
+- **Scripts:** `scripts/android.sh` and `scripts/mac.sh` build, install and
+  check each app, and find the JDK, SDK, signing key and phone themselves.
+  `scripts/android.sh doctor` says what is ready.
 - **Still to do:**
   - Install the build with the three fixes (below) and check them on the
     phone: the faults the device run found are fixed and tested, but only on
@@ -107,6 +110,8 @@ as found, and USB debugging authorised for the Mac.
 
 ## 1. Prepare the computer
 
+`scripts/android.sh doctor` checks all of this and says what is missing.
+
 You need git, JDK 21, the Android SDK and `adb`. Gradle downloads itself
 (wrapper 9.9.4). On a Mac with Homebrew, one way:
 
@@ -175,6 +180,10 @@ it; see LEARNINGS.md, "Cloud sessions", if Gradle reports HTTP 429.
 
 ## 2. Create the signing key (once, and keep it)
 
+`scripts/android.sh key` does this step: it asks for a password, creates the
+key at `~/keys/sonic.jks`, writes `keystore.properties` and prints the SHA-1.
+It refuses if a key already exists.
+
 Every build the phone sees must be signed with this one key. Android only
 updates an app signed with the key it was installed with, and Google sign-in
 is registered against the key's fingerprint. Keep the key and a backup outside
@@ -221,7 +230,13 @@ pairing code", then `adb pair <address>` and `adb connect <address>`.
 
 ## 4. Install and try it
 
-From `apps/android/`:
+From the repository's root:
+
+```bash
+scripts/android.sh install
+```
+
+Or by hand, from `apps/android/`:
 
 ```bash
 ./gradlew assembleRelease && adb install -r --user 0 app/build/outputs/apk/release/app-release.apk
@@ -331,7 +346,7 @@ Checks:
   through digster/sonic#2. Start new work from `main` on a branch named for
   the task, as `mac-app-foundations` was for the Mac app.
 - **Things only this computer can do:**
-  - Install and watch logcat.
+  - Install and watch logcat (`scripts/android.sh install`, `log`).
   - Run `tools/` (`uv run sonic-tools spotify-import`) against the real
     Spotify library, the other open phase 0 item.
   - The Mac app, which needs Xcode (27, on this Mac): `apps/apple`, phase 2.

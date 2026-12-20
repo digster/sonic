@@ -375,7 +375,8 @@ contract says.
 
 Commands, from `apps/android/`: `./gradlew spotlessCheck test lint
 assembleDebug assembleRelease`; `./gradlew spotlessApply` to format. In AGP 9
-`test` runs the debug unit tests only.
+`test` runs the debug unit tests only. `scripts/android.sh` wraps these for
+the owner's machine (next section).
 
 ## Mac app (`apps/apple/`)
 
@@ -435,15 +436,37 @@ SonicKit/Package.swift SonicKit/Sources SonicKit/Tests Sonic SonicTests`
 (`swift format format --in-place …` to fix); `cd SonicKit && swift test
 -Xswiftc -warnings-as-errors`; `xcodebuild test -project Sonic.xcodeproj
 -scheme Sonic -destination 'platform=macOS'`. The project sets warnings as
-errors for Swift and C.
+errors for Swift and C. `scripts/mac.sh` wraps these (`check`, `build`, `run`,
+`install`).
+
+## Scripts (`scripts/`)
+
+Bash, kept to the bash 3.2 that macOS ships (no associative arrays, empty
+arrays expanded with `${a[@]+"${a[@]}"}`), checked with shellcheck. Each has
+`--help` (printed from its header comment), `--dry-run` (every command goes
+through `run`, which prints instead) and `doctor`.
+
+- `android.sh`: finds JDK 21 (`JAVA_HOME` if it is 21, else
+  `/usr/libexec/java_home -v 21`, else the usual folders), the SDK
+  (`ANDROID_HOME`, `local.properties`, Android Studio's folder) and adb; checks
+  the signing key before building; needs exactly one authorised phone (or
+  `--serial`), with hints for none, unauthorised and offline; installs with
+  `--user 0`; never uninstalls. `key` creates the key with the password passed
+  to keytool through the environment and writes `keystore.properties` with
+  mode 600; `SONIC_KEYSTORE_PROPERTIES` points it elsewhere, for trying it.
+- `mac.sh`: checks Xcode 27; builds into `apps/apple/build/DerivedData` (as
+  CI does); `install` replaces only an app whose bundle id is Sonic's, asks a
+  running Sonic to quit first, and copies to a temporary name before swapping
+  it in.
 
 ## CI (`.github/workflows/`)
 
 | Workflow | Runs when | Does |
 | --- | --- | --- |
 | `contract.yml` | `schema/`, `fixtures/` or `tools/` change | ruff format and lint, pytest (every fixture and feed case), CLI validation of the valid fixtures |
-| `android.yml` | `apps/android/` or `schema/` change | spotlessCheck, test, lint, debug and unsigned release builds |
-| `apple.yml` | `apps/apple/`, `schema/` or `fixtures/` change | On the `xcode-27` image (macOS 27, arm64): swift-format lint, SonicKit tests with warnings as errors, the app's tests, a Release build |
+| `android.yml` | `apps/android/`, `schema/`, `fixtures/` or `scripts/android.sh` change | `scripts/android.sh --dry-run check` (its JDK and SDK lookups on Linux), spotlessCheck, test, lint, debug and unsigned release builds |
+| `apple.yml` | `apps/apple/`, `schema/`, `fixtures/` or `scripts/mac.sh` change | On the `xcode-27` image (macOS 27, arm64): `scripts/mac.sh doctor` and a dry-run install, swift-format lint, SonicKit tests with warnings as errors, the app's tests, a Release build |
+| `scripts.yml` | `scripts/` change | shellcheck, `bash -n` and `--help` for both scripts |
 
 ## Planning document
 

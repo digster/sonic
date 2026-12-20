@@ -8,12 +8,14 @@ on:
       - "apps/android/**"
       - "schema/**"
       - "fixtures/**"
+      - "scripts/android.sh"
       - ".github/workflows/android.yml"
   pull_request:
     paths:
       - "apps/android/**"
       - "schema/**"
       - "fixtures/**"
+      - "scripts/android.sh"
       - ".github/workflows/android.yml"
 
 permissions:
@@ -37,6 +39,9 @@ jobs:
           java-version: "21"
       # Also validates the wrapper jar against Gradle's published checksums.
       - uses: gradle/actions/setup-gradle@v5
+      # The script finds the JDK and SDK here as it would on a Mac (nothing is built).
+      - name: Script dry run
+        run: ../../scripts/android.sh --dry-run check
       - name: Format
         run: ./gradlew spotlessCheck
       - name: Unit and Robolectric tests

@@ -315,6 +315,18 @@ Things that cost time once. Read before working in the area.
   run and revokes its notification permission; the battery exemption stays.
   Clear test data before Drive is connected: synced history never shrinks.
 
+## Scripts (`scripts/`)
+
+- **macOS's bash is 3.2.** No associative arrays or `${var,,}`; with
+  `set -u`, an empty array must be expanded as `${a[@]+"${a[@]}"}`. Test the
+  scripts with `/bin/bash`, and lint with shellcheck
+  (`uvx --from shellcheck-py shellcheck -x scripts/*.sh` needs no install).
+- A lookup can depend on another: `install` looked for adb before anything had
+  found the SDK, and failed where `doctor` (which finds the SDK first) passed.
+  Run each command on its own, not just `doctor`.
+- `--dry-run` must also keep the messages honest: "installed" is printed only
+  after a real install.
+
 ## The plan's mockups
 
 - The phone mockups are flex columns that clip: a row with `overflow: hidden`
