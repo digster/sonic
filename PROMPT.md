@@ -120,3 +120,5 @@
 - Few more things - (1) I've been using the external app in testing mode for another one of my projects and I'm not sure about the seven day thing, but at the max I have to sign in again, which is fine; we'll be running the app in this mode; (2) maybe add scripts to ease the installation and creation of the Android and the Mac app; (3) the Spotify TUI is fine for now, but also add a requirement for creating the Spotify importer in the Mac app itself in the appropriate plan phase; this will not be a part of Android; (4) just to confirm, the show grouping on the homepage is just for the new episodes, not continue listening.
 
 - Start now
+
+- Are you going to commit all the changes under one commit? Ideally you should have committed for each of the logical unit of work.
