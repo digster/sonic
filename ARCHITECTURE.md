@@ -5,8 +5,9 @@ built yet, lives in the "Architecture" chapter of [docs/plan.html](docs/plan.htm
 
 ## The big picture
 
-- Two native apps with no shared code: `apps/android` (Kotlin/Compose, started)
-  and `apps/apple` (Swift/SwiftUI, not started). No backend: each app fetches
+- Two native apps with no shared code: `apps/android` (Kotlin/Compose, phase 1
+  built) and `apps/apple` (Swift/SwiftUI, scaffolded: the contracts are ported,
+  the screens come in phase 2). No backend: each app fetches
   feeds and audio itself and keeps its data in its own database.
 - One store between devices: a private `Sonic` folder in the owner's Google
   Drive holding five kinds of JSON file (`subscriptions.json`, `saved.json`,
@@ -20,7 +21,7 @@ built yet, lives in the "Architecture" chapter of [docs/plan.html](docs/plan.htm
 ```
              schema/ (JSON Schemas, README rules, fixtures)
             /                    |                       \
-  tools/ (Python reference)  apps/android tests      apps/apple tests (later)
+  tools/ (Python reference)  apps/android tests      apps/apple (SonicKit) tests
    pytest runs every fixture  read fixtures by path   read fixtures by path
 ```
 
@@ -366,15 +367,73 @@ Commands, from `apps/android/`: `./gradlew spotlessCheck test lint
 assembleDebug assembleRelease`; `./gradlew spotlessApply` to format. In AGP 9
 `test` runs the debug unit tests only.
 
+## Mac app (`apps/apple/`)
+
+Xcode 27, Swift 6 language mode, macOS 27 deployment target (decision D7:
+the macOS in use). Two parts:
+
+| Part | Kind | Role |
+| --- | --- | --- |
+| `SonicKit/` | Swift package (tools 6.0, macOS 15 / iOS 18 minimum, so CI and a later iOS target can use it) | Everything that is not UI. `SonicModel`: `PodcastID`, `Instant`, `ExactString`, `SonicLog`. `SonicSync`: the Drive file rules (strict JSON, canonical writer, `Timestamps`, `Kind`, `Normalise`, `Shapes`/`Schemas`, `Validator`, `Merge`), a port of `:core:sync`. `SonicFeed`: the feed reader (`FeedText` decoding, `FeedXML` on Foundation's `XMLParser`, `FeedValues`, `FeedReader`), a port of `:core:feed`. `SonicTestSupport` finds the repository root for the tests |
+| `Sonic.xcodeproj` + `Sonic/` + `SonicTests/` | App target and hosted Swift Testing target | `SonicApp` (entry point, logs the start), `RootView` (`NavigationSplitView`: Home, Up Next, Saved, Downloads, then the Shows section; each detail is a placeholder until phase 2), `AppInfo` (version and the `generatedBy` header, `sonic-mac/<version>`) |
+
+Points that differ from common practice:
+
+- **The project file is written by hand** and uses Xcode 16's synchronized
+  folders (`PBXFileSystemSynchronizedRootGroup`, objectVersion 77): a file
+  added under `Sonic/` or `SonicTests/` is in its target with no project
+  edit. Object ids are readable (`5E00…0030` is the app target). The shared
+  scheme `Sonic` builds the app and runs `SonicTests`; SonicKit's tests run
+  with `swift test`, not through the scheme.
+- **Strings are compared exactly.** Swift's `String` equality and hashing use
+  canonical equivalence, so every key (JSON object keys, record keys, feed
+  item keys) is an `ExactString` (UTF-8 bytes), which also gives the
+  contract's code point order. Text processing runs on `unicodeScalars`, and
+  every `Regex` uses `.matchingSemantics(.unicodeScalar)` (CR LF is one
+  `Character`).
+- **Time is `Instant`**, whole milliseconds since 1970 with hand-written
+  proleptic Gregorian arithmetic: Foundation's Gregorian calendar turns
+  Julian before 1582, and `Date`'s doubles are not exact milliseconds.
+- **Numbers** keep their literal (`JSONNumber`): an integer literal is
+  compared exactly (2⁵³ + 1 is not a double), and doubles are written with
+  Swift's shortest round-trip digits laid out as ECMAScript does
+  (`EcmaNumber`).
+- **The XML parser is fenced in.** `FeedXML` hands libxml2 UTF-8 text with
+  the declaration's encoding rewritten to UTF-8, tracks namespace prefixes
+  (libxml2 accepts an unbound prefix), and removes a well-formed external
+  DOCTYPE before parsing (with one present, libxml2 drops `&nbsp;` silently
+  where the reference fails). windows-1252 and Latin-1 are decoded by hand
+  (Apple maps windows-1252's five unassigned bytes instead of failing).
+- **Concurrency:** the package is in Swift 6 mode with complete checking; the
+  app target uses Xcode 26's defaults (`SWIFT_DEFAULT_ACTOR_ISOLATION =
+  MainActor`, approachable concurrency). Static `Regex` values are
+  `nonisolated(unsafe)` (they are immutable).
+- **Signing:** "Sign to Run Locally" (`CODE_SIGN_IDENTITY = -`), no team, App
+  Sandbox with outgoing connections and read-only user-selected files,
+  hardened runtime. Entitlements come from build settings
+  (`ENABLE_APP_SANDBOX` …), not an `.entitlements` file.
+- **Contract tests** are parameterised Swift Testing tests over the
+  manifests (one test case per fixture), reading `schema/fixtures` and
+  `fixtures/feeds` in place; the live-feed test is enabled only when
+  `fixtures/feeds/live/manifest.json` exists. The app's hosted tests read
+  `schema/` too (Debug builds carry a read-only file exception for that).
+- **Logging:** `SonicLog` holds one `os.Logger` per category, subsystem
+  `io.github.digster.sonic`, the same category names as Android's tags.
+
+Commands, from `apps/apple/`: `swift format lint --strict --recursive
+SonicKit/Package.swift SonicKit/Sources SonicKit/Tests Sonic SonicTests`
+(`swift format format --in-place …` to fix); `cd SonicKit && swift test
+-Xswiftc -warnings-as-errors`; `xcodebuild test -project Sonic.xcodeproj
+-scheme Sonic -destination 'platform=macOS'`. The project sets warnings as
+errors for Swift and C.
+
 ## CI (`.github/workflows/`)
 
 | Workflow | Runs when | Does |
 | --- | --- | --- |
 | `contract.yml` | `schema/`, `fixtures/` or `tools/` change | ruff format and lint, pytest (every fixture and feed case), CLI validation of the valid fixtures |
 | `android.yml` | `apps/android/` or `schema/` change | spotlessCheck, test, lint, debug and unsigned release builds |
-
-The Mac workflow (Swift package tests on a macOS runner) arrives with
-`apps/apple`.
+| `apple.yml` | `apps/apple/`, `schema/` or `fixtures/` change | On the `xcode-27` image (macOS 27, arm64): swift-format lint, SonicKit tests with warnings as errors, the app's tests, a Release build |
 
 ## Planning document
 

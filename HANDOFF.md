@@ -28,9 +28,14 @@ neither. This file is for you and for any session that continues the work.
     phase 0 sign-in check: sign-in still works after 7 days. The owner
     plans to do the imports and Drive from the Mac app, once it exists.
   - New-episode notifications on the phone wait for a real new episode.
-- **The work is on this branch only.** It has not been merged into `main`.
-  Its pull request is https://github.com/digster/sonic/pull/2 (opened from
-  the Claude Code app); every push to the branch updates it.
+- **Merged.** The branch's pull request, https://github.com/digster/sonic/pull/2,
+  was merged into `main` on 19 December 2026; work goes on from `main`.
+- **The Mac app has started** (19 December 2026, on the owner's Mac, branch
+  `mac-app-foundations`): `apps/apple` holds the Xcode project and the
+  SonicKit package, whose Swift ports of the Drive file rules and the feed
+  reader pass every shared fixture and match the reference on all 37 real
+  feeds. README, "Mac app", has the commands; phase 2 builds the screens,
+  sync and playback on it.
 
 ## Results of the first device run
 
@@ -322,14 +327,14 @@ Checks:
   - A bug gets a failing test first.
   - Keep README, ARCHITECTURE and LEARNINGS current.
   - Never add Claude as an author.
-- **Keep working on this branch** (`claude/nifty-mccarthy-8l1pg6`) unless the
-  owner says otherwise. Its pull request, digster/sonic#2, follows the branch;
-  do not open another.
+- **Branches:** the Android branch (`claude/nifty-mccarthy-8l1pg6`) is merged
+  through digster/sonic#2. Start new work from `main` on a branch named for
+  the task, as `mac-app-foundations` was for the Mac app.
 - **Things only this computer can do:**
   - Install and watch logcat.
   - Run `tools/` (`uv run sonic-tools spotify-import`) against the real
     Spotify library, the other open phase 0 item.
-  - The Mac app, which needs Xcode, for phase 2.
+  - The Mac app, which needs Xcode (27, on this Mac): `apps/apple`, phase 2.
 - **Where to look when something breaks:**
   - Start-up wiring: `app/.../AppContainer.kt`.
   - Sync: `app/.../sync/SyncCoordinator.kt`, then

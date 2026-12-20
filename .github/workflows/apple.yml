@@ -1,0 +1,55 @@
+# The Mac app (apps/apple) on GitHub's Xcode 27 image (macOS 27, Apple silicon).
+# Runs again when the contracts change, because SonicKit's tests read the
+# fixtures in schema/ and the corpus in fixtures/feeds/.
+name: Apple
+
+on:
+  push:
+    paths:
+      - "apps/apple/**"
+      - "schema/**"
+      - "fixtures/**"
+      - ".github/workflows/apple.yml"
+  pull_request:
+    paths:
+      - "apps/apple/**"
+      - "schema/**"
+      - "fixtures/**"
+      - ".github/workflows/apple.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    # The image's own label; it carries Xcode 27 and macOS 27, which the app targets.
+    runs-on: xcode-27
+    defaults:
+      run:
+        working-directory: apps/apple
+    steps:
+      - uses: actions/checkout@v5
+      - name: Toolchain
+        run: xcodebuild -version && swift --version
+      - name: Format
+        run: swift format lint --strict --recursive SonicKit/Package.swift SonicKit/Sources SonicKit/Tests Sonic SonicTests
+      # Every contract fixture and feed case; the live feeds are skipped (not committed).
+      - name: SonicKit tests
+        working-directory: apps/apple/SonicKit
+        run: swift test -Xswiftc -warnings-as-errors
+      # Signed to run locally (ad hoc), as on the owner's Mac: no Apple developer account.
+      - name: App tests
+        run: xcodebuild test -project Sonic.xcodeproj -scheme Sonic -destination 'platform=macOS' -derivedDataPath build/DerivedData
+      - name: Release build
+        run: xcodebuild build -project Sonic.xcodeproj -scheme Sonic -configuration Release -destination 'platform=macOS' -derivedDataPath build/DerivedData
+      - name: Keep test results
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: apple-test-results
+          path: apps/apple/build/DerivedData/Logs/Test/
+          retention-days: 7
