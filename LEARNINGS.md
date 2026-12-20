@@ -157,6 +157,8 @@ Things that cost time once. Read before working in the area.
 - material-icons-core holds only about 50 filled icons. List them before
   reaching for one: `unzip -l` on the `material-icons-core-release-api.jar` in
   the Gradle cache (`KeyboardArrowDown` is there, `ExpandMore` is not).
+- `SyncCoordinator.disconnect()` forgets the folder, then revokes Google's
+  access: a test that waits for the first must also wait for the second.
 - To test a download cut off midway, MockWebServer 5 has
   `onResponseBody(SocketEffect.ShutdownConnection)`: it sends part of the body
   and drops the connection.

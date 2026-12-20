@@ -71,7 +71,9 @@ class SyncCoordinatorTest {
     private class FakeAccess : DriveAccess {
         var request: AccessRequest = AccessRequest.Granted
         var consent: AccessRequest = AccessRequest.Granted
-        val revoked = mutableListOf<String?>()
+
+        // Written on the coordinator's IO thread, read on the test's.
+        val revoked = java.util.concurrent.CopyOnWriteArrayList<String?>()
 
         override suspend fun request() = request
 
@@ -363,11 +365,12 @@ class SyncCoordinatorTest {
             connectFirst()
 
             sync.disconnect()
-            until { it.state.folderId == null }
+            // The folder is forgotten first and access withdrawn after it, so wait for both.
+            until { it.state.folderId == null && access.revoked.isNotEmpty() }
 
             assertNotNull(db.podcasts().get(show))
             assertNotNull(drive.read(folderId(), "subscriptions.json"))
-            assertEquals(listOf<String?>("owner@example.com"), access.revoked)
+            assertEquals(listOf<String?>("owner@example.com"), access.revoked.toList())
             assertEquals(Outcome.NOT_CONNECTED, sync.sync(Trigger.MANUAL))
         }
 
