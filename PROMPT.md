@@ -126,3 +126,5 @@
 - what's next? don't start the work yet.
 
 - Start the Mac library
+
+- Create PR (the app's Create PR button, ready for review, against main)
