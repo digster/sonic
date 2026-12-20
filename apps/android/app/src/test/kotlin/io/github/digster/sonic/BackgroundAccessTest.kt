@@ -16,6 +16,7 @@ import io.github.digster.sonic.core.data.db.EpisodeRow
 import io.github.digster.sonic.ui.home.BackgroundStep
 import io.github.digster.sonic.ui.home.HomeScreen
 import io.github.digster.sonic.ui.home.HomeUiState
+import io.github.digster.sonic.ui.home.groupByShow
 import io.github.digster.sonic.ui.theme.SonicTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -80,7 +81,7 @@ class BackgroundAccessTest {
         compose.setContent {
             SonicTheme(dynamicColor = false) {
                 HomeScreen(
-                    HomeUiState(true, emptyList(), listOf(row)),
+                    HomeUiState(true, emptyList(), groupByShow(listOf(row))),
                     onEpisode = {},
                     backgroundStep = step,
                     onBackgroundStep = { calls += "act" },

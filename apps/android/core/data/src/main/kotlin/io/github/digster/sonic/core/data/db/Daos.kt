@@ -62,7 +62,15 @@ interface EpisodeDao {
     @Query("SELECT guid, firstSeenAt FROM episodes WHERE podcastId = :podcastId")
     suspend fun firstSeen(podcastId: String): List<FirstSeen>
 
-    /** The newest episodes of followed shows, with listening state, for Home. */
+    /**
+     * Episodes of followed shows that are still in their feeds and were
+     * published at or after [since], newest first, with listening state: Home's
+     * "New from your shows", which groups them by show.
+     *
+     * An undated episode is judged by when Sonic first saw it, so it shows up
+     * once and then ages out like the rest. There is no row limit: a cap would
+     * cut a show's group short at random, or hide a weekly show behind a daily one.
+     */
     @Query(
         """
         SELECT e.podcastId, e.guid, e.title, e.publishedAt, e.durationSec, e.imageUrl,
@@ -71,12 +79,11 @@ interface EpisodeDao {
         FROM episodes e
         JOIN podcasts p ON p.id = e.podcastId
         LEFT JOIN progress g ON g.podcastId = e.podcastId AND g.episodeGuid = e.guid
-        WHERE e.inFeed = 1
-        ORDER BY e.publishedAt DESC
-        LIMIT :limit
+        WHERE e.inFeed = 1 AND COALESCE(e.publishedAt, e.firstSeenAt) >= :since
+        ORDER BY COALESCE(e.publishedAt, e.firstSeenAt) DESC, e.guid
         """,
     )
-    fun observeLatest(limit: Int): Flow<List<EpisodeRow>>
+    fun observePublishedSince(since: Long): Flow<List<EpisodeRow>>
 
     /** Started but not finished, most recently touched first, for "Continue listening". */
     @Query(

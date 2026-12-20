@@ -16,11 +16,12 @@ Phase 0 (foundations) is under way; see the roadmap in the plan.
 | Phase 0 item | State |
 | --- | --- |
 | Drive file contract: schemas, fixtures, merge rules | Done: [schema/](schema/README.md) |
-| Spotify import (followed shows and saved episodes) | Done: `sonic-tools spotify-import` |
+| Spotify import (followed shows and saved episodes) | Done: `sonic-tools spotify-import`, a terminal app that lets you review every match |
 | Android project scaffold | Done: [apps/android](apps/android) |
 | CI for the contract, tools, Android and the Mac | Done: [.github/workflows](.github/workflows); the Mac's runs on GitHub's `xcode-27` image |
 | Feed corpus for the parsers | Done: [fixtures/feeds](fixtures/feeds/README.md), synthetic cases plus a live check of 37 real feeds |
 | Mac project scaffold | Done: [apps/apple](apps/apple): the Xcode project and the SonicKit package, whose Drive file rules and feed reader in Swift pass every shared fixture, the corpus and all 37 real feeds |
+| Build and install scripts | Done: [scripts/](scripts) `android.sh` and `mac.sh` |
 | Drive sign-in check on both devices | Waiting for the owner: the Google Cloud project ([steps below](#connecting-google-drive)), then the phone; the Mac follows with its app |
 | Confirm the open decisions in the plan | Waiting for the owner |
 
@@ -32,7 +33,7 @@ Phase 1 (the Android app) has started:
 | Feed reader in Kotlin (`:core:feed`) | Done: passes the corpus and matches the reference on all 37 real feeds |
 | Local database with change times and removal markers (`:core:data`) | Done |
 | Follow by address, unfollow, refresh, OPML import | Done |
-| Home, Library and Show screens | Done |
+| Home, Library and Show screens | Done. Home groups "New from your shows" (the last 30 days) by show |
 | Playback service, Player screen and mini player | Done: background audio, lock-screen and notification controls, resume, speed, sleep timer |
 | Listening history and progress recorded from the first build | Done |
 | Up Next: play next or last, reorder, continuous play | Done |
@@ -44,7 +45,7 @@ Phase 1 (the Android app) has started:
 | Battery step: Keep Sonic awake, and Samsung's Never sleeping apps | Done |
 | Onboarding: bring shows in (or connect Drive), then notifications and background activity | Done |
 | Drive sync: connect, merge, upload, sync status in Settings (`:core:drive`, `core/data/sync`, `app/sync`) | Built and tested against an in-memory Drive and a fake Drive server; not yet run against the real Drive (needs the Google Cloud setup) |
-| Signed release build installed with `adb install -r` | Done on the S22 Ultra (19 Dec 2026): the first-run checklist passed; the three faults it found are fixed and tested, and wait for a check on the phone ([HANDOFF.md](HANDOFF.md#results-of-the-first-device-run)) |
+| Signed release build installed with `adb install -r` | Done on the S22 Ultra (19 Dec 2026): the first-run checklist passed; the three faults it found are fixed, and version 0.1.1 passed their check on the phone ([HANDOFF.md](HANDOFF.md#results-of-the-device-runs)) |
 
 ## Documents
 
@@ -70,6 +71,7 @@ apps/apple/      Swift / SwiftUI app for macOS, later iOS (Xcode project + Sonic
 schema/          The Drive file contract: JSON Schemas, rules, fixtures
 fixtures/feeds/  Feed corpus for both parsers: synthetic cases, live-check list
 tools/           uv-managed Python: contract reference implementation, Spotify import
+scripts/         android.sh and mac.sh: build, install and check each app
 docs/            The build plan
 ```
 
@@ -121,22 +123,81 @@ Spotify Web API.
 3. Run, from `tools/`:
 
 ```bash
-uv run sonic-tools -v spotify-import --out ~/Downloads/spotify-import
+uv run sonic-tools spotify-import --out ~/Downloads/spotify-import
 ```
 
-A browser window asks you to sign in. The output folder then holds
+In a terminal this opens a review app. **Sign in with Spotify** opens the
+browser (the link is also shown, to copy). Sonic then reads the shows you
+follow and the episodes you saved, looks for each show's feed in Apple's
+podcast directory (about three seconds apart, as Apple asks) and matches the
+saved episodes. Then it lists everything for review:
+
+- **Shows** and **Saved episodes** tabs, each with a filter (matched, not
+  matched, left out), and a **Log** tab.
+- **Space** leaves the selected show or episode out of the files, or puts it
+  back.
+- **Enter** on a show opens its feed choices: every directory result,
+  including ones too far from the name to be taken on their own ("weak
+  match"), a new search with other words, a pasted feed address, or no feed.
+  Its saved episodes are matched again against the new feed.
+- **O** opens the show or episode in Spotify; **W** writes the files, after
+  asking for the folder and the playlist's name; **Q** quits without writing.
+
+With `--plain`, or when the output is not a terminal, it takes the best
+matches and writes the files straight away, as before; `-v` shows its
+progress. Either way the output folder then holds
 `subscriptions.opml` (the followed shows that have a public feed),
 `spotify-playlist.json` (the saved episodes as one new playlist, named like
 "Spotify, 19 Dec 2026") and `report.md` (what matched, and every show or
 episode that did not, such as Spotify-only shows). Either app imports the
 first two: on Android, in Library's menu (⋮), choose "Import subscriptions
 (OPML)", then "Import playlists (file)". Running it again makes a new playlist and never overwrites an
-earlier output folder.
+earlier output folder. The report lists the shows and episodes you left out,
+and says which feeds you picked or pasted. The Mac app will have this import
+built in (phase 2 of the plan); Android keeps the file import, and gets the
+rest through Drive.
 
 ## Android app
 
+### The short way
+
+`scripts/android.sh` does the steps below and checks what tends to go wrong
+first (no JDK 21, no signing key, no phone or an unauthorised one). From the
+repository's root:
+
+```bash
+scripts/android.sh doctor
+```
+
+```bash
+scripts/android.sh key
+```
+
+```bash
+scripts/android.sh install
+```
+
+`doctor` lists what it found: JDK, SDK, adb, signing key, phone and the Sonic
+version on it. `key` creates the signing key once (it asks for a password and
+refuses if a key exists). `install` builds the signed release and installs it
+on the connected phone; add `--debug` for the debug build. The other
+commands are `check` (formatting, tests, lint and a debug build, as CI runs
+them), `build`, `fingerprint` (the key's SHA-1, for Google Cloud) and `log`
+(Sonic's log from the phone). `--dry-run` prints the commands instead of
+running them, and `--help` lists everything.
+
+### Building by hand
+
 Needs JDK 21 and the Android SDK (`ANDROID_HOME`; compile SDK 37.2: with the
-command-line tools, `sdkmanager "platforms;android-37.2" "build-tools;37.0.0" "platform-tools"`). Modules:
+command-line tools, `sdkmanager "platforms;android-37.2" "build-tools;37.0.0" "platform-tools"`).
+Gradle must run on JDK 21: the build compiles for Java 21 and does not fetch
+a JDK, so a `JAVA_HOME` pointing at another version fails it. On a Mac,
+`/usr/libexec/java_home -v 21` prints the one to use. With Android Studio
+installed, its SDK is enough: put `sdk.dir=/Users/<you>/Library/Android/sdk`
+in `apps/android/local.properties` (git ignores it), and the first build
+installs the platform it needs.
+
+Modules:
 `:app` (screens, settings, download jobs), `:core:playback` (the playback
 service and recorder), `:core:data` (database, feed fetching, the library,
 listening state, Up Next, playlists and downloads),
@@ -149,6 +210,8 @@ listening state, Up Next, playlists and downloads),
 ```
 
 `./gradlew spotlessApply` fixes formatting.
+
+### Using it
 
 On first launch Sonic opens on two steps. The first brings your shows in:
 import the `subscriptions.opml` from the Spotify import (or any podcast
@@ -173,6 +236,13 @@ Android's dialog to exempt Sonic from battery optimisation, then, on a
 Samsung phone, "Open the list" opens Samsung's Never sleeping apps list,
 where you add Sonic with +. (An app cannot add itself there.) The same two
 are in Settings: "Keep Sonic awake" and "Never sleeping apps (Samsung)".
+
+Home has "Continue listening" (episodes started and not finished) and "New
+from your shows": one row per show with an episode from the last 30 days,
+saying how many are unplayed and when the newest came out. Tap a show's row
+to open it and see its newest episodes (up to 10, then "All episodes", which
+opens the show); tap again to close it. Open shows stay open while Sonic
+runs, across tabs.
 
 Tapping an episode anywhere opens its page: Play or Resume, Save, Download,
 Play next, and the show notes, whose links open in the browser and whose
@@ -201,7 +271,8 @@ downloads"); that choice syncs with the subscription.
 Every build that reaches the phone must be signed with the same key: Android
 only updates an app signed with the key it was installed with, and Google
 sign-in for Drive is registered against that key's fingerprint. Create the key
-once and keep it, and a backup, outside the repository:
+once and keep it, and a backup, outside the repository. `scripts/android.sh key`
+does all of this; by hand:
 
 ```bash
 keytool -genkeypair -v -keystore ~/keys/sonic.jks -alias sonic -keyalg RSA -keysize 4096 -validity 36500
@@ -228,17 +299,24 @@ little differently):
    It blocks commands over USB, and with it on `adb` sees no phone or the
    install is refused. Turn it back on afterwards; Sonic keeps working.
 4. Connect the cable and accept the "Allow USB debugging?" prompt on the
-   phone. `adb devices` should then list it as `device`.
+   phone. `adb devices` should then list it as `device`. If the prompt never
+   appears and `adb devices` says `unauthorized`, open the USB notification
+   and set **Use USB for** to **Transferring files**: on the S22 Ultra the
+   prompt only came up after that.
 
 Without a cable, Developer options, **Wireless debugging**, "Pair device with
 pairing code" gives an address and code for `adb pair <address>`, then
 `adb connect <address shown on the Wireless debugging screen>`.
 
-Build and install from `apps/android/`:
+Build and install from `apps/android/` (or `scripts/android.sh install`):
 
 ```bash
-./gradlew assembleRelease && adb install -r app/build/outputs/apk/release/app-release.apk
+./gradlew assembleRelease && adb install -r --user 0 app/build/outputs/apk/release/app-release.apk
 ```
+
+`--user 0` installs for the phone's main user. Without it, a Samsung phone
+with Secure Folder (which is another Android user) refuses with "Shell does
+not have permission to access user 150".
 
 The debug build (`assembleDebug`, `app/build/outputs/apk/debug/app-debug.apk`)
 is signed with the same key, so either can replace the other and the library
@@ -256,42 +334,70 @@ orphan the installed app and its Drive sign-in.
 Drive sync keeps subscriptions, saved episodes, progress, listening history
 and playlists in step between devices, through a `Sonic` folder in your own
 Google Drive. Sonic asks only for the `drive.file` permission: it sees the
-files it creates and nothing else in the Drive. There is no server, and no
-client id or secret in the app.
+files it creates and nothing else in the Drive. There is no server, and the
+Android app holds no client id or secret.
 
 Sonic is not a published app, so it signs in through a free Google Cloud
-project of your own. Set it up once, at console.cloud.google.com, signed in
-with the Google account whose Drive Sonic should use:
+project of your own, whose audience is External and stays in Testing. Set it
+up once, at console.cloud.google.com, signed in with the Google account whose
+Drive Sonic should use:
 
 1. Create a project, for example `Sonic`.
 2. APIs & Services, Library: turn on the **Google Drive API**.
 3. Google Auth Platform: give the app a name (`Sonic`) and your address as
-   the support email. Under **Audience** choose **Personal**: only the account
-   that created the project can sign in, there is no review, and sign-in does
-   not lapse. (The choice is permanent for the project. If Personal is not
-   offered, choose External and then **Publish app**; a project left in
-   Testing loses its sign-in after 7 days.)
-4. Under **Data access**, add the scope
-   `https://www.googleapis.com/auth/drive.file`.
-5. Under **Clients**, create an **Android** client with the package name
-   `io.github.digster.sonic` and the SHA-1 fingerprint of your signing key,
-   which this prints (the `SHA1:` line):
+   the support email, and choose the audience **External**.
+4. Audience: leave the publishing status at **Testing**, and under **Test
+   users** add your own Google address. In Testing, only the listed test
+   users can sign in.
+5. Data access: add the scope `https://www.googleapis.com/auth/drive.file`.
+6. Clients: create one client for each app, both in this project. Drive
+   gives `drive.file` access per project, so this is what lets the phone and
+   the Mac see the same `Sonic` folder.
 
-   ```bash
-   keytool -list -v -keystore ~/keys/sonic.jks -alias sonic
-   ```
+**The Android client.** Create client, type **Android**, with the package
+name `io.github.digster.sonic` and the SHA-1 fingerprint of your signing key,
+which this prints:
+
+```bash
+scripts/android.sh fingerprint
+```
+
+(By hand: `keytool -list -v -keystore ~/keys/sonic.jks -alias sonic`, the
+`SHA1:` line.) Nothing is copied from this client: Google recognises the app
+by its package name and signature.
+
+**The Mac client.** Create client, type **Desktop app**, named for example
+`Sonic for Mac`. Google then shows a client id and a client secret: copy both
+at once, or download the JSON, because the full secret is shown only this
+once (a lost one is replaced by adding a new secret to the client). Keep them
+outside the repository, like the Android key. Nothing else is registered: no
+bundle id, fingerprint or redirect address. The Mac app does not use this
+client yet; its Drive sync arrives in phase 2. Google deletes a client that
+has gone unused for six months, after a warning email, so this one can wait
+until the Mac's sync is built.
 
 Then build and install with that key (see above), open Settings (Home, gear
 icon) and turn on **Drive sync**, or choose **Connect Google Drive** in the
-first run. Google asks which account to use and whether Sonic may use its own
+first run. Google asks which account to use, warns that it has not verified
+the app (it is your own: continue), and asks whether Sonic may use its own
 files in your Drive.
+
+In Testing, Google's documentation says a test user's sign-in expires 7 days
+after consent. If it does, sync stops, Settings shows **Sign in again**, and
+nothing is lost: signing in finds the same folder. If the weekly sign-in gets
+tiresome, Audience, **Publish app** moves the project to In production, which
+keeps the sign-in; `drive.file` is a non-sensitive scope, so Google does not
+need to verify the app for it. (Google also offers a Personal mode, which only
+its creator's account can use and which does not lapse. It is chosen once, on
+its own page, when a project is created; an existing project cannot be
+switched to it.)
 
 If Settings says Google does not recognise this build, the package name or
 the SHA-1 in the Android client does not match the key the app was signed
 with; a debug build without `keystore.properties` is signed with the SDK's
 debug key, which has a different fingerprint. If it says the Drive API is
-turned off, step 2 is missing or still taking effect. The Mac app will need a
-second client (type Desktop) in the same project.
+turned off, step 2 is missing or still taking effect. If Google refuses your
+account, it is missing from the test users (step 4).
 
 How sync behaves:
 
@@ -320,17 +426,57 @@ How sync behaves:
 Started in phase 0: the Xcode project and its window, and the SonicKit
 Swift package, which holds the Drive file rules (`SonicSync`), the feed
 reader (`SonicFeed`) and the shared value types and loggers (`SonicModel`).
-The screens, playback, downloads and Drive sync arrive in phase 2.
+For now the window has its sidebar (Home, Up Next, Saved, Downloads, Shows)
+over placeholder pages; the screens, playback, downloads, Drive sync and the
+Spotify import arrive in phase 2.
 
 Needs Xcode 27 on macOS 27 (the app targets the macOS in use). No Apple
-developer account is needed: the app is signed to run locally. From
-`apps/apple/`:
+developer account is needed: the app is signed to run on this Mac only.
+
+### The short way
+
+From the repository's root:
+
+```bash
+scripts/mac.sh run
+```
+
+```bash
+scripts/mac.sh install
+```
+
+`run` builds the Debug app and opens it. `install` builds the Release app and
+copies it to /Applications, after asking a running Sonic to quit; it only
+ever replaces a Sonic there, and `--to ~/Applications` installs elsewhere.
+The other commands are `doctor`, `check` (the checks CI runs), `build`
+(Release, or `--debug`; prints where the app is), `log` and `xcode` (opens the
+project). `--dry-run` prints the commands instead of running them.
+
+### Building by hand
+
+In Xcode: open the project, pick the **Sonic** scheme and **My Mac**, then
+Product, Run (⌘R). From `apps/apple/`:
 
 ```bash
 open Sonic.xcodeproj
 ```
 
-The command-line checks, as CI runs them:
+On the command line, also from `apps/apple/`:
+
+```bash
+xcodebuild build -project Sonic.xcodeproj -scheme Sonic -configuration Release -destination 'platform=macOS' -derivedDataPath build/DerivedData
+```
+
+```bash
+open build/DerivedData/Build/Products/Release/Sonic.app
+```
+
+The built app stays in `build/`, which git ignores; drag it to Applications
+to keep it, or use `scripts/mac.sh install`.
+
+### Checks
+
+The command-line checks, as CI runs them (or `scripts/mac.sh check`):
 
 ```bash
 swift format lint --strict --recursive SonicKit/Package.swift SonicKit/Sources SonicKit/Tests Sonic SonicTests

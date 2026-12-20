@@ -112,3 +112,13 @@
 - continue
 
 - can you instead render the app to an image file and inspect it?
+
+- Few things. Think and propose a solution, do not start the work yet - (1) the readme does not mention how to build the Mac app; also check if it contains instructions on how to install the Android app; (2) rebuild the Spotify tool as a TUI; (3) don't show all the individual episodes on the homepage: group them under the show name, and clicking the show name (with a dropdown element at the end to show it's a collapsible list) should expand and show the individual episodes; (4) there were a few fixes remaining to test on the phone; test those.
+
+- Few more things - (1) there is no personal setting in Google console; it has to be added under external; update the readme accordingly; (2) there are instructions for creating an Android client in Google Console; what about the Mac client?
+
+- Few more things - (1) I've been using the external app in testing mode for another one of my projects and I'm not sure about the seven day thing, but at the max I have to sign in again, which is fine; we'll be running the app in this mode; (2) maybe add scripts to ease the installation and creation of the Android and the Mac app; (3) the Spotify TUI is fine for now, but also add a requirement for creating the Spotify importer in the Mac app itself in the appropriate plan phase; this will not be a part of Android; (4) just to confirm, the show grouping on the homepage is just for the new episodes, not continue listening.
+
+- Start now
+
+- Are you going to commit all the changes under one commit? Ideally you should have committed for each of the logical unit of work.

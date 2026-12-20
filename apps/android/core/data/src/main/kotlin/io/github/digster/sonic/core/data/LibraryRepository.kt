@@ -102,7 +102,13 @@ class LibraryRepository(
 
     fun observeProgress(podcastId: String): Flow<List<ProgressEntity>> = db.progress().observeForPodcast(podcastId)
 
-    fun observeLatest(limit: Int = 50): Flow<List<EpisodeRow>> = db.episodes().observeLatest(limit)
+    /**
+     * Episodes of followed shows from the last [days] days, newest first, for
+     * Home's "New from your shows". The window starts when this is called; a
+     * screen that asks again later gets a window that has moved on.
+     */
+    fun observeRecent(days: Long = RECENT_DAYS): Flow<List<EpisodeRow>> =
+        db.episodes().observePublishedSince(clock.nowMillis() - days * DAY_MILLIS)
 
     fun observeInProgress(limit: Int = 20): Flow<List<EpisodeRow>> = db.episodes().observeInProgress(limit)
 
@@ -364,6 +370,11 @@ class LibraryRepository(
     companion object {
         /** The Drive file whose removal markers unfollowed shows leave. */
         const val KIND_SUBSCRIPTIONS = "subscriptions"
+
+        /** How far back Home's "New from your shows" looks, in days. */
+        const val RECENT_DAYS = 30L
+
+        private const val DAY_MILLIS = 24L * 60 * 60 * 1000
 
         private val SCHEMES = listOf("feed://", "itpc://", "pcast://", "podcast://")
 

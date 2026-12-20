@@ -148,6 +148,10 @@ def wait_for_redirect(port: int, timeout: float, on_ready: Callable[[], None] | 
         server.server_close()
 
 
+def _print_link(url: str) -> None:
+    print(f"Sign in to Spotify in your browser. If it does not open, visit:\n{url}\n")
+
+
 def sign_in(
     client: httpx.Client,
     client_id: str,
@@ -155,15 +159,20 @@ def sign_in(
     port: int,
     open_browser: bool = True,
     timeout: float = 300.0,
+    show_link: Callable[[str], None] = _print_link,
 ) -> str:
-    """Run the whole browser sign-in and return an access token."""
+    """Run the whole browser sign-in and return an access token.
+
+    [show_link] receives the sign-in address once the reply can be received:
+    printed by default, shown on screen by the TUI (which must not print).
+    """
     redirect_uri = f"http://127.0.0.1:{port}/callback"
     pkce = make_pkce_pair()
     state = secrets.token_urlsafe(16)
     url = authorize_url(client_id, redirect_uri, pkce.challenge, state)
 
     def announce() -> None:
-        print(f"Sign in to Spotify in your browser. If it does not open, visit:\n{url}\n")
+        show_link(url)
         if open_browser:
             webbrowser.open(url)
 

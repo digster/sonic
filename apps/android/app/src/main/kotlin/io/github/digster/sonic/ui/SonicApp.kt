@@ -23,11 +23,14 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -141,6 +144,16 @@ data class ShowKey(
     val podcastId: String,
 ) : NavKey
 
+/**
+ * Saves a set of show ids (Home's open groups) as a list, which a Bundle can
+ * hold; a Set cannot be saved as it is.
+ */
+private val ShowIdSetSaver =
+    Saver<MutableState<Set<String>>, ArrayList<String>>(
+        save = { ArrayList(it.value) },
+        restore = { mutableStateOf(it.toSet()) },
+    )
+
 private data class Tab(
     val key: NavKey,
     val label: Int,
@@ -218,6 +231,9 @@ private fun SonicShell(
     var sheetFor by remember { mutableStateOf<EpisodeTarget?>(null) }
     var pickPlaylistFor by remember { mutableStateOf<EpisodeTarget?>(null) }
     var newPlaylistFor by remember { mutableStateOf<EpisodeTarget?>(null) }
+    // Home's open show groups. Kept here, above the tabs: leaving Home clears its
+    // entry's own state, and the groups should stay as they were left.
+    var homeExpanded by rememberSaveable(saver = ShowIdSetSaver) { mutableStateOf(emptySet<String>()) }
     // The playing episode's chapters and the skip lengths, for the player screen.
     val playingChapters by remember(container, playerState.episode) {
         playerState.episode?.let(container.chapters::observe) ?: flowOf(emptyList())
@@ -287,6 +303,11 @@ private fun SonicShell(
                             onOpenEpisode = openEpisode,
                             onEpisodeMore = { sheetFor = it },
                             onOpenSettings = { backStack.add(SettingsKey) },
+                            expandedShows = homeExpanded,
+                            onToggleShow = { id ->
+                                homeExpanded = if (id in homeExpanded) homeExpanded - id else homeExpanded + id
+                            },
+                            onOpenShow = { backStack.add(ShowKey(it)) },
                         )
                     }
                     entry<DownloadsKey> {
@@ -590,6 +611,9 @@ private fun HomeRoute(
     onOpenEpisode: (EpisodeRef) -> Unit,
     onEpisodeMore: (EpisodeTarget) -> Unit,
     onOpenSettings: () -> Unit,
+    expandedShows: Set<String>,
+    onToggleShow: (String) -> Unit,
+    onOpenShow: (String) -> Unit,
 ) {
     val viewModel = viewModel { HomeViewModel(container.library) }
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -601,6 +625,9 @@ private fun HomeRoute(
     ) { container.sync.status }.collectAsStateWithLifecycle(initialValue = SyncStatus())
     HomeScreen(
         state,
+        expandedShows = expandedShows,
+        onToggleShow = onToggleShow,
+        onOpenShow = onOpenShow,
         driveAttention = driveAttention(syncStatus),
         backgroundStep = step,
         onBackgroundStep = {

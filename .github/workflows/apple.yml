@@ -9,12 +9,14 @@ on:
       - "apps/apple/**"
       - "schema/**"
       - "fixtures/**"
+      - "scripts/mac.sh"
       - ".github/workflows/apple.yml"
   pull_request:
     paths:
       - "apps/apple/**"
       - "schema/**"
       - "fixtures/**"
+      - "scripts/mac.sh"
       - ".github/workflows/apple.yml"
 
 permissions:
@@ -35,6 +37,9 @@ jobs:
       - uses: actions/checkout@v5
       - name: Toolchain
         run: xcodebuild -version && swift --version
+      # The script finds Xcode and swift format here as it would on the owner's Mac.
+      - name: Script doctor and dry run
+        run: ../../scripts/mac.sh doctor && ../../scripts/mac.sh --dry-run install --to "$RUNNER_TEMP"
       - name: Format
         run: swift format lint --strict --recursive SonicKit/Package.swift SonicKit/Sources SonicKit/Tests Sonic SonicTests
       # Every contract fixture and feed case; the live feeds are skipped (not committed).

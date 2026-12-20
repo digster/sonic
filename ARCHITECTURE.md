@@ -82,7 +82,7 @@ A uv-managed package, `sonic-tools` (Python 3.13), one CLI with subcommands.
 | `merge.py` | The reference merge, first-connect mode and the empty-library guard |
 | `ids.py` | Show ids: podcast:guid, or UUIDv5 of the feed URL |
 | `feeds/` | The reference feed reader: `values` (the date, duration, number, flag and URL grammars), `reader` (bytes to the normalised feed), `live` (the live check), `cli` (`feeds read`, `feeds live`) |
-| `spotify_import/` | `auth` (PKCE, loopback), `spotify` (paged API client), `directory` (iTunes Search, throttled), `feeds` (fetching, then the reference reader, so matched episodes get the apps' keys), `matching` (pure matching rules), `run` (orchestration), `output` (OPML, playlist file, report) |
+| `spotify_import/` | `auth` (PKCE, loopback; the sign-in link goes to a callback), `spotify` (paged API client), `directory` (iTunes Search, throttled), `feeds` (fetching, then the reference reader, so matched episodes get the apps' keys), `matching` (pure matching rules, candidate ranking, `FeedSource`), `session` (`ImportSession`: the import's state and every choice a review can make), `run` (the batch run: a session run straight through), `tui` (the Textual review app), `output` (OPML, playlist file, report) |
 | `cli.py` | Argument parsing and logging setup; subcommands may live in their own module and register themselves (`spotify_import/cli.py`) |
 
 Conventions: network access is passed in (an `httpx.Client`, a fetch
@@ -91,8 +91,25 @@ fake clocks. Logs go to stderr through `logging` (`-v` info, `-vv` debug);
 results go to stdout. Every file the tools write for the apps is validated
 against the contract before it is written.
 
+The Spotify import has two front ends over one `ImportSession`. The plain
+run (`run_import`, `--plain`, or whenever stdin or stdout is not a terminal)
+takes each best match. The review app (`tui.py`, Textual) runs the same
+session step by step on four screens: sign in, matching, review (Shows, Saved
+episodes and Log tabs; leave out, pick another candidate, search again, paste
+a feed address, open in Spotify), write. The session keeps every directory
+result, weak ones included, how each feed was chosen, and what was left out;
+changing a show's feed rematches its saved episodes. It knows nothing of
+screens, and takes its library and directory as protocols, so tests drive it
+with fakes (`tests/spotify_fakes.py`). Network calls in the app run in thread
+workers that report back with `call_from_thread`; the session guards its
+state with one lock. While the app runs, `run_tui` sends `logging` to the Log
+tab, since anything printed would scribble over the screen. Textual is only
+imported on that path.
+
 Commands, from `tools/`: `uv run pytest`, `uv run ruff check .`,
-`uv run ruff format .`.
+`uv run ruff format .`. The review app's tests drive it headless with
+Textual's pilot; they wait for what a worker hands back (`until` in
+`tests/test_spotify_tui.py`), never for a fixed time.
 
 ## Android app (`apps/android/`)
 
@@ -116,6 +133,16 @@ episodes in Room in one transaction; screens observe Room through `Flow`s in
 small view models (`ui/*`), so every change shows up without reloading.
 Screens are stateless composables fed by those view models, which is what the
 Robolectric tests render. Wiring is by hand in `AppContainer` (no DI framework).
+
+Home: "Continue listening" is a flat list (`observeInProgress`); "New from
+your shows" is `LibraryRepository.observeRecent` (episodes still in their
+feeds, published in the last `RECENT_DAYS` = 30 days, undated ones by first
+seen; no row limit) grouped by `ui/home/ShowGroups.groupByShow` into one
+`ShowGroup` per show, ordered by each show's newest episode. An open group
+lists up to `SHOW_GROUP_EPISODE_LIMIT` (10) episodes, then "All episodes"
+(the show page). Which groups are open is not the view model's: a tab's view
+model and its saved state go when the tab is left, so `SonicShell` keeps the
+set of open show ids (`rememberSaveable`, saved as a list) and passes it down.
 
 Playback flow: a row's play button, or Play on the episode page, calls
 `PlayerConnection.play(EpisodeRef, startAtMs?)` (a tap on the row itself
@@ -365,7 +392,8 @@ contract says.
 
 Commands, from `apps/android/`: `./gradlew spotlessCheck test lint
 assembleDebug assembleRelease`; `./gradlew spotlessApply` to format. In AGP 9
-`test` runs the debug unit tests only.
+`test` runs the debug unit tests only. `scripts/android.sh` wraps these for
+the owner's machine (next section).
 
 ## Mac app (`apps/apple/`)
 
@@ -425,15 +453,37 @@ SonicKit/Package.swift SonicKit/Sources SonicKit/Tests Sonic SonicTests`
 (`swift format format --in-place …` to fix); `cd SonicKit && swift test
 -Xswiftc -warnings-as-errors`; `xcodebuild test -project Sonic.xcodeproj
 -scheme Sonic -destination 'platform=macOS'`. The project sets warnings as
-errors for Swift and C.
+errors for Swift and C. `scripts/mac.sh` wraps these (`check`, `build`, `run`,
+`install`).
+
+## Scripts (`scripts/`)
+
+Bash, kept to the bash 3.2 that macOS ships (no associative arrays, empty
+arrays expanded with `${a[@]+"${a[@]}"}`), checked with shellcheck. Each has
+`--help` (printed from its header comment), `--dry-run` (every command goes
+through `run`, which prints instead) and `doctor`.
+
+- `android.sh`: finds JDK 21 (`JAVA_HOME` if it is 21, else
+  `/usr/libexec/java_home -v 21`, else the usual folders), the SDK
+  (`ANDROID_HOME`, `local.properties`, Android Studio's folder) and adb; checks
+  the signing key before building; needs exactly one authorised phone (or
+  `--serial`), with hints for none, unauthorised and offline; installs with
+  `--user 0`; never uninstalls. `key` creates the key with the password passed
+  to keytool through the environment and writes `keystore.properties` with
+  mode 600; `SONIC_KEYSTORE_PROPERTIES` points it elsewhere, for trying it.
+- `mac.sh`: checks Xcode 27; builds into `apps/apple/build/DerivedData` (as
+  CI does); `install` replaces only an app whose bundle id is Sonic's, asks a
+  running Sonic to quit first, and copies to a temporary name before swapping
+  it in.
 
 ## CI (`.github/workflows/`)
 
 | Workflow | Runs when | Does |
 | --- | --- | --- |
 | `contract.yml` | `schema/`, `fixtures/` or `tools/` change | ruff format and lint, pytest (every fixture and feed case), CLI validation of the valid fixtures |
-| `android.yml` | `apps/android/` or `schema/` change | spotlessCheck, test, lint, debug and unsigned release builds |
-| `apple.yml` | `apps/apple/`, `schema/` or `fixtures/` change | On the `xcode-27` image (macOS 27, arm64): swift-format lint, SonicKit tests with warnings as errors, the app's tests, a Release build |
+| `android.yml` | `apps/android/`, `schema/`, `fixtures/` or `scripts/android.sh` change | `scripts/android.sh --dry-run check` (its JDK and SDK lookups on Linux), spotlessCheck, test, lint, debug and unsigned release builds |
+| `apple.yml` | `apps/apple/`, `schema/`, `fixtures/` or `scripts/mac.sh` change | On the `xcode-27` image (macOS 27, arm64): `scripts/mac.sh doctor` and a dry-run install, swift-format lint, SonicKit tests with warnings as errors, the app's tests, a Release build |
+| `scripts.yml` | `scripts/` change | shellcheck, `bash -n` and `--help` for both scripts |
 
 ## Planning document
 

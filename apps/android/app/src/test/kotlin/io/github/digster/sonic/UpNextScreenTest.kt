@@ -24,6 +24,7 @@ import io.github.digster.sonic.ui.episode.EpisodeActionsSheet
 import io.github.digster.sonic.ui.episode.EpisodeTarget
 import io.github.digster.sonic.ui.home.HomeScreen
 import io.github.digster.sonic.ui.home.HomeUiState
+import io.github.digster.sonic.ui.home.groupByShow
 import io.github.digster.sonic.ui.theme.SonicTheme
 import io.github.digster.sonic.ui.upnext.UpNextScreen
 import org.junit.Assert.assertEquals
@@ -220,7 +221,12 @@ class UpNextScreenTest {
         var opened: EpisodeRow? = null
         compose.setContent {
             SonicTheme(dynamicColor = false) {
-                HomeScreen(HomeUiState(true, emptyList(), listOf(row)), onEpisode = {}, onEpisodeMore = { opened = it })
+                HomeScreen(
+                    HomeUiState(true, emptyList(), groupByShow(listOf(row))),
+                    onEpisode = {},
+                    expandedShows = setOf(row.podcastId),
+                    onEpisodeMore = { opened = it },
+                )
             }
         }
         compose.onNodeWithContentDescription("Episode actions").performClick()

@@ -147,6 +147,18 @@ Things that cost time once. Read before working in the area.
   after the screen went.
 - Spotless turns `null -> Unit` into `null -> { Unit }`, which still fails
   "expression is unused". Write the branch as a block with a comment.
+- A `LazyColumn`'s content lambda is not composable: read
+  `MaterialTheme.colorScheme` (for a row tint, say) before the `LazyColumn`
+  and pass the value in.
+- A tab's own state goes with it: Navigation 3 drops a popped entry's
+  `rememberSaveable` state and view model, and switching tabs clears the back
+  stack. State that should outlive a tab (Home's open show groups) lives in
+  `SonicShell`. A `Set` cannot go in a Bundle: save it through a `Saver` as a list.
+- material-icons-core holds only about 50 filled icons. List them before
+  reaching for one: `unzip -l` on the `material-icons-core-release-api.jar` in
+  the Gradle cache (`KeyboardArrowDown` is there, `ExpandMore` is not).
+- `SyncCoordinator.disconnect()` forgets the folder, then revokes Google's
+  access: a test that waits for the first must also wait for the second.
 - To test a download cut off midway, MockWebServer 5 has
   `onResponseBody(SocketEffect.ShutdownConnection)`: it sends part of the body
   and drops the connection.
@@ -299,9 +311,75 @@ Things that cost time once. Read before working in the area.
 - `input text` into a Samsung keyboard may change letter case (an address
   arrived as `HTTPS://RSS.…`); the app accepted it, but check fields typed
   this way.
+- **`adb shell input` starts a JVM**, about 0.3 s per command, so a key sent
+  "right after" an `am start` arrives late. To leave an activity faster, start
+  the launcher with `am start -a android.intent.action.MAIN -c android.intent.category.HOME`.
+  Even so, `PlayerConnection` drops a released connection without a log line,
+  so a device run cannot show whether that race was hit; the JVM test covers it.
+- Read the session from `dumpsys media_session`: the first `position=` is the
+  playback position (the second is buffered). The player's scrubber is the
+  node with class `android.widget.SeekBar`; `input swipe` along it seeks.
+- Mute media while testing (`cmd media_session volume --stream 3 --set 0`)
+  and put the owner's level back afterwards.
+- The Large top app bar collapses as Home scrolls and covers the first row's
+  title: tap the row's other text, which is the same button.
+- `scripts/android.sh install` does the install with `--user 0`, and
+  `install --debug` swaps in the debug build (same key, same library) for a
+  pass that needs debug logs.
 - `pm clear --user 0 io.github.digster.sonic` returns the app to a fresh first
   run and revokes its notification permission; the battery exemption stays.
   Clear test data before Drive is connected: synced history never shrinks.
+
+## The review app (Textual, `tools/`)
+
+- **A worker's result is not on screen when the worker finishes.** Thread
+  workers report through `call_from_thread`, a few event-loop turns later.
+  Tests wait for the state they expect (`until` in `test_spotify_tui.py`),
+  with a timeout; waiting for `app.workers` alone was flaky.
+- **`pilot.pause()` lets the screen's queued messages run**; checking a
+  condition does not. After a condition holds, pause once before acting.
+- **`Widget.focus()` is applied later** (`call_later`), and a `TabbedContent`
+  then switches to the pane that holds the focused widget. Setting `active`
+  just after a screen mounts was undone by the screen's own first focus. The
+  review screen sets `loaded` at the end of `on_mount`, and tests also wait
+  for `app.focused`.
+- **A `Button` ignores clicks for 0.2 s after a press** (its `-active` effect).
+  A test that clicks it twice must wait for the class to go; a person never
+  clicks that fast.
+- **A `RichLog` holds what is written until it has a size**, so lines written
+  while its tab is hidden appear once the tab is shown.
+- **Keep the layout still when a message appears**: an empty status line
+  sized `auto` grew the dialog, which is centred, so the buttons moved.
+  `#picker-status` and `#write-status` have a fixed height.
+- **Nothing may print while the app runs.** `run_tui` swaps the root
+  logger's handlers for one that feeds the Log tab, and puts them back after.
+- Pass `markup=False` to `OptionList`, and put table cells and labels in
+  `rich.text.Text`: show and episode names can hold `[` and `]`.
+- Headless screenshots: `app.save_screenshot()` writes an SVG; on macOS
+  `qlmanage -t -s 1400 -o <dir> <file>.svg` turns it into a PNG to look at.
+
+## Scripts (`scripts/`)
+
+- **macOS's bash is 3.2.** No associative arrays or `${var,,}`; with
+  `set -u`, an empty array must be expanded as `${a[@]+"${a[@]}"}`. Test the
+  scripts with `/bin/bash`, and lint with shellcheck
+  (`uvx --from shellcheck-py shellcheck -x scripts/*.sh` needs no install).
+- A lookup can depend on another: `install` looked for adb before anything had
+  found the SDK, and failed where `doctor` (which finds the SDK first) passed.
+  Run each command on its own, not just `doctor`.
+- `--dry-run` must also keep the messages honest: "installed" is printed only
+  after a real install.
+
+## The plan's mockups
+
+- The phone mockups are flex columns that clip: a row with `overflow: hidden`
+  (the Continue listening cards) shrinks to nothing when the content below
+  grows. `.mk-body > .mk-cards { flex: none; }` keeps it whole, and the list
+  runs on under the mini player as a scrolled screen would.
+- The Home list appears seven times (the main mockup and six palettes): change
+  one block and replace all seven, checking the count.
+- The built-in browser's reload can show the earlier copy of a local file;
+  navigate to it again to see a change.
 
 ## Cloud sessions
 

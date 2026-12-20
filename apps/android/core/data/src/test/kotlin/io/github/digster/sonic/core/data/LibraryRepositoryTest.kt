@@ -113,6 +113,41 @@ class LibraryRepositoryTest {
         }
 
     @Test
+    fun `Home's recent episodes are the last 30 days of followed shows, still in their feeds`() =
+        runTest {
+            // A real date: the window is counted back from now.
+            now = Instant.parse("2026-12-19T12:00:00Z").toEpochMilli()
+            val feedOf = { items: List<Pair<String, String?>> ->
+                """<?xml version="1.0"?><rss version="2.0"><channel><title>Dated Show</title>""" +
+                    items.joinToString("") { (guid, date) ->
+                        "<item><guid>$guid</guid><title>Episode $guid</title>" +
+                            (date?.let { "<pubDate>$it</pubDate>" } ?: "") +
+                            "<enclosure url=\"https://media.example.com/$guid.mp3\" type=\"audio/mpeg\" length=\"1\"/></item>"
+                    } + "</channel></rss>"
+            }
+            val items =
+                listOf(
+                    "newest" to "Fri, 18 Dec 2026 06:00:00 GMT",
+                    "edge" to "Thu, 19 Nov 2026 12:00:00 GMT", // exactly 30 days back: still in
+                    "stale" to "Thu, 19 Nov 2026 11:59:59 GMT", // a second older: out
+                    "old" to "Mon, 01 Jan 2024 08:00:00 GMT",
+                    "undated" to null, // judged by when Sonic first saw it (now)
+                )
+            server.enqueue(ok(feedOf(items)))
+            val id = (repo.subscribe(server.url("/feed.xml").toString()) as SubscribeResult.Subscribed).podcastId
+            assertEquals(listOf("undated", "newest", "edge"), repo.observeRecent().first().map { it.guid })
+
+            // An episode the feed dropped leaves Home; the rest stay.
+            server.enqueue(ok(feedOf(items.filterNot { it.first == "newest" })))
+            repo.refresh(id)
+            assertEquals(listOf("undated", "edge"), repo.observeRecent().first().map { it.guid })
+
+            // An unfollowed show leaves nothing behind.
+            repo.unsubscribe(id)
+            assertTrue(repo.observeRecent().first().isEmpty())
+        }
+
+    @Test
     fun `refresh keeps first-seen times, counts new episodes and marks dropped ones`() =
         runTest {
             server.enqueue(ok(feed("a", "b"), etag = "\"v1\""))

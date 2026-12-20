@@ -2,7 +2,8 @@
 
 Written 19 December 2026, at commit `5c0d645` of the branch
 `claude/nifty-mccarthy-8l1pg6`, and updated the same evening after the first
-run on the phone, from a Claude Code session on the owner's Mac. Everything
+run on the phone, and again after the second (version 0.1.1, branch
+`home-groups-scripts-import-tui`), from Claude Code sessions on the owner's Mac. Everything
 below happens on your computer and your phone; cloud sessions can reach
 neither. This file is for you and for any session that continues the work.
 
@@ -12,21 +13,24 @@ neither. This file is for you and for any session that continues the work.
   Up Next, playlists, downloads, background refresh and notifications,
   chapters, onboarding, and Drive sync.
 - **Checked:**
-  - 271 unit and UI tests (1 skipped), lint with warnings as errors, debug
-    and release builds: on GitHub's CI and on the owner's Mac.
+  - 285 unit and UI tests (1 skipped), lint with warnings as errors, debug
+    and release builds: on the owner's Mac (and on GitHub's CI for what is
+    merged).
   - The signed, R8-shrunk release build on the phone (Galaxy S22 Ultra,
-    SM-S908W, Android 16): see "Results of the first device run" below.
+    SM-S908W, Android 16), twice: see "Results of the device runs" below.
+    The second run confirmed the three fixes from the first.
 - **Done on the owner's Mac:** the signing key exists (`~/keys/sonic.jks`,
   alias `sonic`, SHA-1
   `65:6F:85:77:11:11:8F:30:57:CE:08:FA:10:68:9B:D2:A0:E8:B6:8A`) and
   `apps/android/keystore.properties` points at it. Both stay off git.
+- **Scripts:** `scripts/android.sh` and `scripts/mac.sh` build, install and
+  check each app, and find the JDK, SDK, signing key and phone themselves.
+  `scripts/android.sh doctor` says what is ready.
 - **Still to do:**
-  - Install the build with the three fixes (below) and check them on the
-    phone: the faults the device run found are fixed and tested, but only on
-    the JVM so far.
-  - Create the Google Cloud project and connect Drive (step 5), then the
-    phase 0 sign-in check: sign-in still works after 7 days. The owner
-    plans to do the imports and Drive from the Mac app, once it exists.
+  - Create the Google Cloud project (External, left in Testing, with you as
+    a test user) and connect Drive (step 5), then the phase 0 sign-in check.
+    The owner plans to do the imports and Drive from the Mac app, once it
+    exists.
   - New-episode notifications on the phone wait for a real new episode.
 - **Merged.** The branch's pull request, https://github.com/digster/sonic/pull/2,
   was merged into `main` on 19 December 2026; work goes on from `main`.
@@ -37,7 +41,40 @@ neither. This file is for you and for any session that continues the work.
   feeds. README, "Mac app", has the commands; phase 2 builds the screens,
   sync and playback on it.
 
-## Results of the first device run
+## Results of the device runs
+
+### Second run: the fixes and the grouped Home
+
+19 December 2026, release build 0.1.1 (2), installed with
+`scripts/android.sh install`, driven over adb (uiautomator taps, media keys,
+`dumpsys media_session`), media volume muted during the run.
+
+- **Fault 1, a seek while paused: fixed.** Played the Podnews Weekly Review,
+  paused at 10.8 s, next chapter (to 18.0 s) while paused, force-stopped
+  Sonic straight away, reopened and pressed Play: it resumed at 18.05 s.
+- **Fault 2, replaying after the download was removed: fixed.** Downloaded an
+  Up First episode, dragged to its end; Sonic removed the played download.
+  Play again: the log shows the missing file, then "the downloaded file of …
+  is gone; streaming it instead", and the session played from the stream
+  with no error.
+- **Fault 3, a cancelled connection logged as an error: no error seen.** 14
+  cold starts left within 0 to 0.4 s (release and debug builds): no "could not
+  connect to the player". The fix drops a released connection without any log
+  line, so a device cannot show whether the race was hit; the JVM test covers it.
+- **Home grouped by show: works.** One row per show ("31 unplayed · 19 Dec"),
+  closed at first; a tap opens it (chevron turns, episodes on a tint, date and
+  length), again closes it; open groups stay open across a tab switch and
+  back from the show; "All episodes" opens the show; counts drop as episodes
+  start; Continue listening stays a flat list.
+- Observations, not fixed: after following a show in the first run, the
+  address field keeps the address, so the next one has to be cleared first;
+  a recovered missing file still logs a warning with a full stack trace.
+
+State left behind: Sonic 0.1.1 release, data cleared (`pm clear`: a fresh
+first run), no downloads, media volume 3/15 as found, Sonic's network
+unrestricted.
+
+### First run
 
 19 December 2026, release build 0.1.0 (1), installed with
 `adb install -r --user 0`, driven over adb (taps, media keys, `dumpsys`).
@@ -64,8 +101,8 @@ Worked:
 - Saved episodes; the periodic background check (`refresh (SCHEDULED)`).
 - R8 broke nothing that was exercised; no crash all run.
 
-Faults found, each now fixed after a failing test reproduced it (fixed in
-the cloud session of 19 December 2026; not yet checked on the phone):
+Faults found, each fixed after a failing test reproduced it (in the cloud
+session of 19 December 2026), and confirmed on the phone in the second run:
 
 1. **A seek made while paused is not saved.** Pause, jump (next chapter or
    the scrubber), and leave: after the process ends, the episode resumes at
@@ -107,6 +144,8 @@ as found, and USB debugging authorised for the Mac.
 
 ## 1. Prepare the computer
 
+`scripts/android.sh doctor` checks all of this and says what is missing.
+
 You need git, JDK 21, the Android SDK and `adb`. Gradle downloads itself
 (wrapper 9.9.4). On a Mac with Homebrew, one way:
 
@@ -136,14 +175,10 @@ sdkmanager --licenses
 sdkmanager "platforms;android-37.2" "build-tools;37.0.0" "platform-tools"
 ```
 
-Get the branch:
+Get the repository (work goes on from `main`):
 
 ```bash
 git clone https://github.com/digster/sonic.git
-```
-
-```bash
-cd sonic && git checkout claude/nifty-mccarthy-8l1pg6
 ```
 
 Optional, to confirm the computer builds what CI built (a few minutes; the
@@ -174,6 +209,10 @@ because of rate limits on a shared address. A home connection should not need
 it; see LEARNINGS.md, "Cloud sessions", if Gradle reports HTTP 429.
 
 ## 2. Create the signing key (once, and keep it)
+
+`scripts/android.sh key` does this step: it asks for a password, creates the
+key at `~/keys/sonic.jks`, writes `keystore.properties` and prints the SHA-1.
+It refuses if a key already exists.
 
 Every build the phone sees must be signed with this one key. Android only
 updates an app signed with the key it was installed with, and Google sign-in
@@ -221,7 +260,13 @@ pairing code", then `adb pair <address>` and `adb connect <address>`.
 
 ## 4. Install and try it
 
-From `apps/android/`:
+From the repository's root:
+
+```bash
+scripts/android.sh install
+```
+
+Or by hand, from `apps/android/`:
 
 ```bash
 ./gradlew assembleRelease && adb install -r --user 0 app/build/outputs/apk/release/app-release.apk
@@ -274,16 +319,19 @@ Follow README.md, "Connecting Google Drive":
 
 1. Create the Cloud project.
 2. Turn on the Drive API.
-3. Set the audience to **Personal**. This choice is permanent.
-4. Add the `drive.file` scope.
-5. Create an Android client for `io.github.digster.sonic` with the SHA-1 from
-   step 2.
+3. Set the audience to **External** and leave it in **Testing**.
+4. Add your own Google address as a test user.
+5. Add the `drive.file` scope.
+6. Create an Android client for `io.github.digster.sonic` with the SHA-1 from
+   step 2 (`scripts/android.sh fingerprint` prints it). The Mac's Desktop
+   client can wait until the Mac app's Drive sync exists.
 
 Then, in Sonic, Settings, Google Drive, turn on **Drive sync**.
 
 Checks:
 
-- [ ] Google asks for the account and for access to Sonic's own files.
+- [ ] Google asks for the account, warns that it has not verified the app
+      (continue), and asks for access to Sonic's own files.
 - [ ] Settings shows "Signed in as …" and a last sync time.
 - [ ] drive.google.com has a `Sonic` folder with `subscriptions.json`,
       `saved.json`, `progress.json` and `playlists.json`, plus
@@ -294,8 +342,9 @@ Checks:
 - [ ] Turn Drive sync off and on again. It finds the same folder and
       reconnects without asking anything, since neither side would gain
       anything from a merge.
-- [ ] After 7 days: sync still works without signing in again. This is the
-      phase 0 sign-in check.
+- [ ] After 7 days: Sonic either still syncs, or Settings asks to sign in
+      again; after signing in it finds the same folder and nothing is lost.
+      This is the phase 0 sign-in check (Testing may end sign-in weekly).
 
 ## Troubleshooting
 
@@ -307,7 +356,8 @@ Checks:
 | Release build closes at start | R8 shrinking; try the debug build and send the `AndroidRuntime` lines |
 | Settings: "Google does not recognise this build" | The Android client's package name or SHA-1 does not match the signing key. A debug build without `keystore.properties` uses the SDK's debug key |
 | Settings: "The Drive API is turned off" | Step 2 of the Cloud setup is missing, or still taking effect (a few minutes) |
-| Sign-in lapses after 7 days | The project's audience is External in Testing; it should be Personal, or published In production |
+| Settings asks to sign in again after about a week | Expected in Testing: sign-in for test users may expire 7 days after consent. Sign in again; to stop it, Publish app (README, "Connecting Google Drive") |
+| Google says the account cannot use the app | The account is missing from the project's test users (Audience, Test users) |
 | Background checks stop after a few days | Samsung put Sonic to sleep. Check that Sonic's battery use is Unrestricted (App info, Battery) and Keep Sonic awake is on; add it to Never sleeping apps if Samsung offers it |
 
 ## For a Claude Code session on this computer
@@ -328,10 +378,10 @@ Checks:
   - Keep README, ARCHITECTURE and LEARNINGS current.
   - Never add Claude as an author.
 - **Branches:** the Android branch (`claude/nifty-mccarthy-8l1pg6`) is merged
-  through digster/sonic#2. Start new work from `main` on a branch named for
-  the task, as `mac-app-foundations` was for the Mac app.
+  through digster/sonic#2, the Mac foundations through digster/sonic#3. Start
+  new work from `main` on a branch named for the task.
 - **Things only this computer can do:**
-  - Install and watch logcat.
+  - Install and watch logcat (`scripts/android.sh install`, `log`).
   - Run `tools/` (`uv run sonic-tools spotify-import`) against the real
     Spotify library, the other open phase 0 item.
   - The Mac app, which needs Xcode (27, on this Mac): `apps/apple`, phase 2.

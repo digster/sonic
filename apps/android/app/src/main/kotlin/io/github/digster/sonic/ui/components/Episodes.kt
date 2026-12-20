@@ -157,6 +157,7 @@ fun EpisodeListItem(
 /**
  * An episode from a cross-show list (Home, Saved): its show beside its state,
  * a tap opens it, and the round button plays it (or pauses it, while [playing]).
+ * Under a show's own heading (Home's groups) [supporting] gives the date instead.
  */
 @Composable
 fun EpisodeRowItem(
@@ -165,10 +166,13 @@ fun EpisodeRowItem(
     onOpen: (EpisodeRow) -> Unit,
     onPlay: (EpisodeRow) -> Unit,
     onMore: (EpisodeRow) -> Unit,
+    modifier: Modifier = Modifier,
+    supporting: String? = row.podcastTitle,
 ) {
     EpisodeListItem(
+        modifier = modifier,
         title = row.title ?: row.guid,
-        supporting = row.podcastTitle,
+        supporting = supporting,
         state = EpisodeState.of(row.positionSec, row.durationSec, row.played),
         durationSec = row.durationSec,
         imageUrl = row.imageUrl ?: row.podcastImageUrl,
