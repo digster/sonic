@@ -311,6 +311,21 @@ Things that cost time once. Read before working in the area.
 - `input text` into a Samsung keyboard may change letter case (an address
   arrived as `HTTPS://RSS.…`); the app accepted it, but check fields typed
   this way.
+- **`adb shell input` starts a JVM**, about 0.3 s per command, so a key sent
+  "right after" an `am start` arrives late. To leave an activity faster, start
+  the launcher with `am start -a android.intent.action.MAIN -c android.intent.category.HOME`.
+  Even so, `PlayerConnection` drops a released connection without a log line,
+  so a device run cannot show whether that race was hit; the JVM test covers it.
+- Read the session from `dumpsys media_session`: the first `position=` is the
+  playback position (the second is buffered). The player's scrubber is the
+  node with class `android.widget.SeekBar`; `input swipe` along it seeks.
+- Mute media while testing (`cmd media_session volume --stream 3 --set 0`)
+  and put the owner's level back afterwards.
+- The Large top app bar collapses as Home scrolls and covers the first row's
+  title: tap the row's other text, which is the same button.
+- `scripts/android.sh install` does the install with `--user 0`, and
+  `install --debug` swaps in the debug build (same key, same library) for a
+  pass that needs debug logs.
 - `pm clear --user 0 io.github.digster.sonic` returns the app to a fresh first
   run and revokes its notification permission; the battery exemption stays.
   Clear test data before Drive is connected: synced history never shrinks.

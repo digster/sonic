@@ -2,7 +2,8 @@
 
 Written 19 December 2026, at commit `5c0d645` of the branch
 `claude/nifty-mccarthy-8l1pg6`, and updated the same evening after the first
-run on the phone, from a Claude Code session on the owner's Mac. Everything
+run on the phone, and again after the second (version 0.1.1, branch
+`home-groups-scripts-import-tui`), from Claude Code sessions on the owner's Mac. Everything
 below happens on your computer and your phone; cloud sessions can reach
 neither. This file is for you and for any session that continues the work.
 
@@ -12,10 +13,12 @@ neither. This file is for you and for any session that continues the work.
   Up Next, playlists, downloads, background refresh and notifications,
   chapters, onboarding, and Drive sync.
 - **Checked:**
-  - 271 unit and UI tests (1 skipped), lint with warnings as errors, debug
-    and release builds: on GitHub's CI and on the owner's Mac.
+  - 285 unit and UI tests (1 skipped), lint with warnings as errors, debug
+    and release builds: on the owner's Mac (and on GitHub's CI for what is
+    merged).
   - The signed, R8-shrunk release build on the phone (Galaxy S22 Ultra,
-    SM-S908W, Android 16): see "Results of the first device run" below.
+    SM-S908W, Android 16), twice: see "Results of the device runs" below.
+    The second run confirmed the three fixes from the first.
 - **Done on the owner's Mac:** the signing key exists (`~/keys/sonic.jks`,
   alias `sonic`, SHA-1
   `65:6F:85:77:11:11:8F:30:57:CE:08:FA:10:68:9B:D2:A0:E8:B6:8A`) and
@@ -24,9 +27,6 @@ neither. This file is for you and for any session that continues the work.
   check each app, and find the JDK, SDK, signing key and phone themselves.
   `scripts/android.sh doctor` says what is ready.
 - **Still to do:**
-  - Install the build with the three fixes (below) and check them on the
-    phone: the faults the device run found are fixed and tested, but only on
-    the JVM so far.
   - Create the Google Cloud project and connect Drive (step 5), then the
     phase 0 sign-in check: sign-in still works after 7 days. The owner
     plans to do the imports and Drive from the Mac app, once it exists.
@@ -40,7 +40,40 @@ neither. This file is for you and for any session that continues the work.
   feeds. README, "Mac app", has the commands; phase 2 builds the screens,
   sync and playback on it.
 
-## Results of the first device run
+## Results of the device runs
+
+### Second run: the fixes and the grouped Home
+
+19 December 2026, release build 0.1.1 (2), installed with
+`scripts/android.sh install`, driven over adb (uiautomator taps, media keys,
+`dumpsys media_session`), media volume muted during the run.
+
+- **Fault 1, a seek while paused: fixed.** Played the Podnews Weekly Review,
+  paused at 10.8 s, next chapter (to 18.0 s) while paused, force-stopped
+  Sonic straight away, reopened and pressed Play: it resumed at 18.05 s.
+- **Fault 2, replaying after the download was removed: fixed.** Downloaded an
+  Up First episode, dragged to its end; Sonic removed the played download.
+  Play again: the log shows the missing file, then "the downloaded file of …
+  is gone; streaming it instead", and the session played from the stream
+  with no error.
+- **Fault 3, a cancelled connection logged as an error: no error seen.** 14
+  cold starts left within 0 to 0.4 s (release and debug builds): no "could not
+  connect to the player". The fix drops a released connection without any log
+  line, so a device cannot show whether the race was hit; the JVM test covers it.
+- **Home grouped by show: works.** One row per show ("31 unplayed · 19 Dec"),
+  closed at first; a tap opens it (chevron turns, episodes on a tint, date and
+  length), again closes it; open groups stay open across a tab switch and
+  back from the show; "All episodes" opens the show; counts drop as episodes
+  start; Continue listening stays a flat list.
+- Observations, not fixed: after following a show in the first run, the
+  address field keeps the address, so the next one has to be cleared first;
+  a recovered missing file still logs a warning with a full stack trace.
+
+State left behind: Sonic 0.1.1 release, data cleared (`pm clear`: a fresh
+first run), no downloads, media volume 3/15 as found, Sonic's network
+unrestricted.
+
+### First run
 
 19 December 2026, release build 0.1.0 (1), installed with
 `adb install -r --user 0`, driven over adb (taps, media keys, `dumpsys`).
@@ -67,8 +100,8 @@ Worked:
 - Saved episodes; the periodic background check (`refresh (SCHEDULED)`).
 - R8 broke nothing that was exercised; no crash all run.
 
-Faults found, each now fixed after a failing test reproduced it (fixed in
-the cloud session of 19 December 2026; not yet checked on the phone):
+Faults found, each fixed after a failing test reproduced it (in the cloud
+session of 19 December 2026), and confirmed on the phone in the second run:
 
 1. **A seek made while paused is not saved.** Pause, jump (next chapter or
    the scrubber), and leave: after the process ends, the episode resumes at
@@ -141,14 +174,10 @@ sdkmanager --licenses
 sdkmanager "platforms;android-37.2" "build-tools;37.0.0" "platform-tools"
 ```
 
-Get the branch:
+Get the repository (work goes on from `main`):
 
 ```bash
 git clone https://github.com/digster/sonic.git
-```
-
-```bash
-cd sonic && git checkout claude/nifty-mccarthy-8l1pg6
 ```
 
 Optional, to confirm the computer builds what CI built (a few minutes; the
@@ -343,8 +372,8 @@ Checks:
   - Keep README, ARCHITECTURE and LEARNINGS current.
   - Never add Claude as an author.
 - **Branches:** the Android branch (`claude/nifty-mccarthy-8l1pg6`) is merged
-  through digster/sonic#2. Start new work from `main` on a branch named for
-  the task, as `mac-app-foundations` was for the Mac app.
+  through digster/sonic#2, the Mac foundations through digster/sonic#3. Start
+  new work from `main` on a branch named for the task.
 - **Things only this computer can do:**
   - Install and watch logcat (`scripts/android.sh install`, `log`).
   - Run `tools/` (`uv run sonic-tools spotify-import`) against the real
