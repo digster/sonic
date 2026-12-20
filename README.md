@@ -497,7 +497,7 @@ compare the Swift reader with the reference on every real feed.
 
 Sonic logs to the unified log under the subsystem `io.github.digster.sonic`,
 with the Android app's categories (`sonic.app`, `sonic.sync`, `sonic.feed`,
-`sonic.player`, `sonic.downloads`, `sonic.drive`). Watch it in Console or
+`sonic.player`, `sonic.downloads`, `sonic.drive`, `sonic.db`). Watch it in Console or
 with:
 
 ```bash

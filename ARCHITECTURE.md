@@ -402,7 +402,7 @@ the macOS in use). Two parts:
 
 | Part | Kind | Role |
 | --- | --- | --- |
-| `SonicKit/` | Swift package (tools 6.0, macOS 15 / iOS 18 minimum, so CI and a later iOS target can use it) | Everything that is not UI. `SonicModel`: `PodcastID`, `Instant`, `ExactString`, `SonicLog`. `SonicSync`: the Drive file rules (strict JSON, canonical writer, `Timestamps`, `Kind`, `Normalise`, `Shapes`/`Schemas`, `Validator`, `Merge`), a port of `:core:sync`. `SonicFeed`: the feed reader (`FeedText` decoding, `FeedXML` on Foundation's `XMLParser`, `FeedValues`, `FeedReader`), a port of `:core:feed`. `SonicTestSupport` finds the repository root for the tests |
+| `SonicKit/` | Swift package (tools 6.0, macOS 15 / iOS 18 minimum, so CI and a later iOS target can use it) | Everything that is not UI. `SonicModel`: `PodcastID`, `Instant`, `ExactString`, `SonicLog`. `SonicSync`: the Drive file rules (strict JSON, canonical writer, `Timestamps`, `Kind`, `Normalise`, `Shapes`/`Schemas`, `Validator`, `Merge`), a port of `:core:sync`. `SonicFeed`: the feed reader (`FeedText` decoding, `FeedXML` on Foundation's `XMLParser`, `FeedValues`, `FeedReader`), a port of `:core:feed`. `SonicLibrary`: the library in SwiftData (`Schema`, `LibraryStore`, `Library`, `Queries`), `URLSessionFeedFetcher`, `OPML`, `FeedAddress`, `Refresher`, and what lists show (`Presentation/`: `EpisodeState`, `ShowGroups`, `Formatting`, `ShowNotes`). `SonicTestSupport` finds the repository root for the tests |
 | `Sonic.xcodeproj` + `Sonic/` + `SonicTests/` | App target and hosted Swift Testing target | `SonicApp` (entry point, logs the start), `RootView` (`NavigationSplitView`: Home, Up Next, Saved, Downloads, then the Shows section; each detail is a placeholder until phase 2), `AppInfo` (version and the `generatedBy` header, `sonic-mac/<version>`) |
 
 Points that differ from common practice:
@@ -447,6 +447,59 @@ Points that differ from common practice:
   `schema/` too (Debug builds carry a read-only file exception for that).
 - **Logging:** `SonicLog` holds one `os.Logger` per category, subsystem
   `io.github.digster.sonic`, the same category names as Android's tags.
+
+### The library (`SonicLibrary`)
+
+The Mac's counterpart of `:core:data`, with the same records and the same
+rules, so Drive sync can map one database onto the other field by field.
+
+- **SwiftData, versioned from the start.** `LibrarySchemaV1` holds `Show`,
+  `Episode`, `ListeningProgress` and `Removal`; `LibraryMigrationPlan` lists
+  the versions, so each later change is an explicit stage. The store is
+  `Sonic.store` in the app's container (`ModelContainer.library()`); tests use
+  `.inMemory`. Times are `Int64` milliseconds, as on the phone (`Date` cannot
+  promise exact milliseconds); keys are unique by `#Unique` (`showID`;
+  `showID` + `guid`; `kind` + `key1` + `key2`).
+- **Progress is keyed by strings and linked by a relationship.** It outlives
+  the episode (unfollowing deletes episodes, `.cascade` from `Show`) and can
+  arrive before the show is followed, so its key is the show id and episode
+  key; `Episode.progress` (`.nullify`) links it to the row when there is one,
+  and `storeEpisodes` relinks waiting progress on every follow and refresh.
+  Screens read `episode.progress` with no join.
+- **`Episode.listedAt`** is `publishedAt ?? firstSeenAt`, stored and indexed,
+  because Home's window and order need it in the database (`Episode.recent`).
+- **One writer.** `Library` (a `Sendable` class) fetches with a
+  `FeedTransport` and parses with `FeedReader` off any actor, four feeds at a
+  time (`inParallel`), then hands plain values to `LibraryStore`, a
+  `@ModelActor` that owns every write. Each store method reads, changes and
+  saves (or rolls back) with no `await` inside, so calls never interleave.
+  Screens read the same container through `@Query` on the main context,
+  which SwiftData updates after each save. The fetch descriptors screens use
+  live in `Queries.swift`, so the tests check the very predicates on screen.
+- **Writes that change nothing write nothing.** Setting a SwiftData property
+  marks the row changed even when the value is equal, and every changed row
+  is saved and announced; `AssignsChanges.assign` sets only what differs, so
+  refreshing an unchanged feed saves nothing. `setProgress` skips repeats.
+- **The phone's change rules**: following, unfollowing (with a
+  `subscriptions` removal marker; following again deletes it) and a feed
+  moving (permanent redirects only, or `itunes:new-feed-url`) stamp
+  `Show.changedAt`; a refresh does not. Episodes that leave their feed stay
+  with `inFeed = false`; `firstSeenAt` is kept across refreshes.
+- **Fetching** (`URLSessionFeedFetcher`): an ephemeral session with no URL
+  cache (so a 304 reaches the library instead of a cached body), no cookies,
+  the user agent `Sonic/0.1 (podcast app; macOS)`, conditional requests, a
+  64 MB cap while streaming, and a task delegate that records each redirect's
+  status to tell a move from a detour.
+- **Refreshing** (`Refresher`, `@MainActor @Observable`): one check at a
+  time (a second request is dropped), the interval and the last check in
+  `UserDefaults` (the Mac's own), a periodic check through
+  `NSBackgroundActivityScheduler` while Sonic runs, and a check at launch when
+  the last one is over 30 minutes old.
+- **Show notes** (`ShowNotes`) are read by a small forgiving HTML reader into
+  an `AttributedString` (paragraphs, breaks, lists, bold and italics as
+  `inlinePresentationIntent`, links), not by WebKit's HTML import, which is
+  main-thread only and may fetch what the notes point at. Only http, https and
+  mailto links are kept; bare addresses are linked.
 
 Commands, from `apps/apple/`: `swift format lint --strict --recursive
 SonicKit/Package.swift SonicKit/Sources SonicKit/Tests Sonic SonicTests`

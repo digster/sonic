@@ -1,9 +1,9 @@
 // swift-tools-version: 6.0
 //
-// SonicKit: everything in the Apple apps that is not UI. Today it holds the
-// two contracts the apps share with Android (the Drive files in schema/ and
-// the feed corpus in fixtures/feeds/); the library, sync, playback and
-// downloads join it in phase 2.
+// SonicKit: everything in the Apple apps that is not UI. It holds the two
+// contracts the apps share with Android (the Drive files in schema/ and the
+// feed corpus in fixtures/feeds/) and the library (SwiftData); sync, playback
+// and downloads join it later in phase 2.
 //
 // The tools version stays at 6.0 so the package builds on any Xcode 16 or
 // later, including CI's. Warnings are errors through the command line
@@ -21,6 +21,7 @@ let package = Package(
         .library(name: "SonicModel", targets: ["SonicModel"]),
         .library(name: "SonicSync", targets: ["SonicSync"]),
         .library(name: "SonicFeed", targets: ["SonicFeed"]),
+        .library(name: "SonicLibrary", targets: ["SonicLibrary"]),
     ],
     targets: [
         // Shared value types: show ids, instants, exact strings, logging.
@@ -29,12 +30,16 @@ let package = Package(
         .target(name: "SonicSync", dependencies: ["SonicModel"]),
         // The feed reader of fixtures/feeds/README.md.
         .target(name: "SonicFeed", dependencies: ["SonicModel"]),
+        // The library: shows, episodes, progress and removal markers in SwiftData,
+        // following and refreshing feeds, OPML import, and how lists present them.
+        .target(name: "SonicLibrary", dependencies: ["SonicModel", "SonicFeed"]),
 
         // Finds the repository root, so tests read the shared fixtures in place.
         .target(name: "SonicTestSupport", path: "Tests/SonicTestSupport"),
         .testTarget(name: "SonicModelTests", dependencies: ["SonicModel", "SonicTestSupport", "SonicSync"]),
         .testTarget(name: "SonicSyncTests", dependencies: ["SonicSync", "SonicTestSupport"]),
         .testTarget(name: "SonicFeedTests", dependencies: ["SonicFeed", "SonicSync", "SonicTestSupport"]),
+        .testTarget(name: "SonicLibraryTests", dependencies: ["SonicLibrary", "SonicFeed", "SonicTestSupport"]),
     ],
     swiftLanguageModes: [.v6]
 )

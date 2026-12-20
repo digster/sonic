@@ -244,6 +244,34 @@ Things that cost time once. Read before working in the area.
   `String <`, skip the encoding rewrite) and confirm a fixture fails, then put
   it back. Both checks did fail as they should when this port was written.
 
+## SwiftData (the Mac library)
+
+- **Setting a property marks the row changed, even to the same value**, and
+  every changed row is written and announced on save. Compare first
+  (`AssignsChanges.assign` in `LibraryStore.swift`); this is the SwiftData side
+  of Room's `@Upsert` lesson under "Drive sync".
+- **Do not name a model `Progress`**: it collides with `Foundation.Progress`
+  in every file that imports Foundation. The model is `ListeningProgress`.
+- **A `[String: …]` dictionary merges canonically equivalent keys** (see
+  "Porting the contracts to Swift"), while SQLite, `#Unique` and `#Predicate`
+  compare bytes. Index rows by `ExactString` in memory, or two feed items the
+  database keeps apart become one.
+- **`#Unique` and `#Index` need macOS 15**, SonicKit's minimum. SwiftData's
+  macros build under `swift test` with Xcode's toolchain, in Swift 6 mode with
+  warnings as errors, with no extra package dependency.
+- **Read what another context saved with a fresh `ModelContext`** in tests:
+  an object already registered in a long-lived context may not show the save
+  yet. `Fixture.read` in the library tests does this.
+- **A stub `URLProtocol` drives the real `URLSession`**, redirects included:
+  `client?.urlProtocol(self, wasRedirectedTo:redirectResponse:)` reaches the
+  task delegate's `willPerformHTTPRedirection`. Swift Testing runs tests in
+  parallel, so the stub's shared table is keyed by URL and each test uses its
+  own host.
+- `NSBackgroundActivityScheduler`'s completion handler is not `Sendable`;
+  carry it into the `Task` that finishes the work in an `@unchecked Sendable`
+  box (`CompletionBox`). The scheduler is macOS-only: fence it with
+  `#if os(macOS)` so SonicKit still builds for iOS.
+
 ## Mac app and Xcode
 
 - **GitHub's `xcode-27` runner label** (arm64, macOS 27) carries Xcode 27, so

@@ -22,4 +22,6 @@ public enum SonicLog {
     public static let downloads = Logger(subsystem: subsystem, category: "sonic.downloads")
     /// Drive's REST API.
     public static let drive = Logger(subsystem: subsystem, category: "sonic.drive")
+    /// The local database: saves that fail, migrations.
+    public static let db = Logger(subsystem: subsystem, category: "sonic.db")
 }
