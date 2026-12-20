@@ -1,7 +1,11 @@
+import SonicLibrary
+import SonicModel
+import SwiftData
 import SwiftUI
+import UniformTypeIdentifiers
 
-/// The places in the sidebar, as the plan's Mac window draws them: the phone's
-/// tabs become sidebar items, and followed shows are listed below them.
+/// The fixed places in the sidebar, as the plan's Mac window draws them: the
+/// phone's tabs become sidebar items, and followed shows are listed below them.
 enum SidebarItem: String, CaseIterable, Identifiable {
     case home
     case upNext
@@ -27,38 +31,190 @@ enum SidebarItem: String, CaseIterable, Identifiable {
         case .downloads: "arrow.down.circle"
         }
     }
+
+    /// What arrives later in phase 2, for the places that are not built yet.
+    var arrival: LocalizedStringKey? {
+        switch self {
+        case .home: nil
+        case .upNext: "Up Next arrives with playback."
+        case .saved: "Saved episodes arrive with Drive sync."
+        case .downloads: "Downloads arrive after playback."
+        }
+    }
 }
 
-/// One window holding the library, the episodes and (from phase 2) the player bar.
+/// One window holding the library and the episodes (the player bar joins it
+/// with playback): the sidebar, and a detail pane that pages can be pushed onto.
 struct RootView: View {
-    @State private var selection: SidebarItem? = .home
+    @Environment(AppModel.self) private var model
 
     var body: some View {
+        @Bindable var model = model
         NavigationSplitView {
-            List(selection: $selection) {
+            Sidebar()
+                .navigationSplitViewColumnWidth(min: 200, ideal: 230, max: 320)
+        } detail: {
+            NavigationStack(path: $model.path) {
+                detailRoot
+                    .navigationDestination(for: Route.self) { route in
+                        switch route {
+                        case .show(let id): ShowView(showID: id)
+                        case .episode(let showID, let guid): EpisodeView(showID: showID, guid: guid)
+                        }
+                    }
+            }
+        }
+        .toolbar {
+            ToolbarItemGroup(placement: .primaryAction) {
+                Button("Follow a Show", systemImage: "plus") { model.isFollowSheetShown = true }
+                    .help("Follow a show by its feed address (⌘N)")
+                RefreshButton()
+            }
+        }
+        .sheet(isPresented: $model.isFollowSheetShown) {
+            FollowSheet()
+        }
+        .fileImporter(isPresented: $model.isOPMLPickerShown, allowedContentTypes: Self.opmlTypes) { result in
+            if case .success(let url) = result {
+                Task { await model.importOPML(from: url) }
+            }
+        }
+        .alert(model.notice?.title ?? "", isPresented: $model.isNoticeShown, presenting: model.notice) { _ in
+            Button("OK") {}
+        } message: { notice in
+            Text(notice.message)
+        }
+        .confirmationDialog(
+            "Unfollow “\(model.pendingUnfollow?.title ?? "")”?", isPresented: $model.isUnfollowConfirmationShown,
+            presenting: model.pendingUnfollow
+        ) { pending in
+            Button("Unfollow", role: .destructive) {
+                Task { await model.unfollow(pending.showID) }
+            }
+        } message: { _ in
+            Text("Its episodes leave the library. What you have listened to is kept.")
+        }
+        .task { await model.start() }
+    }
+
+    @ViewBuilder private var detailRoot: some View {
+        switch model.selection {
+        case .place(.home), nil:
+            HomeView()
+        case .place(let item):
+            ContentUnavailableView {
+                Label(item.title, systemImage: item.systemImage)
+            } description: {
+                Text(item.arrival ?? "")
+            }
+            .navigationTitle(item.title)
+        case .show(let id):
+            ShowView(showID: id)
+        }
+    }
+
+    /// OPML files: `.opml` (no system type exists for it), or any XML.
+    private static let opmlTypes: [UTType] = [UTType(filenameExtension: "opml", conformingTo: .xml), .xml]
+        .compactMap(\.self)
+}
+
+/// The toolbar's Refresh button: checks every show; a spinner while a check runs.
+struct RefreshButton: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        if model.refresher.isRefreshing {
+            ProgressView()
+                .controlSize(.small)
+                .help("Checking for new episodes…")
+                .accessibilityLabel("Checking for new episodes")
+        } else {
+            Button("Refresh", systemImage: "arrow.clockwise") { model.refreshAll() }
+                .help(helpText)
+        }
+    }
+
+    private var helpText: String {
+        guard let last = model.refresher.lastCheck else { return "Check for new episodes (⌘R)" }
+        return "Check for new episodes (⌘R). Last checked \(last.formatted(.relative(presentation: .named)))."
+    }
+}
+
+/// The sidebar: Home and the other places, then every followed show.
+struct Sidebar: View {
+    @Environment(AppModel.self) private var model
+    @Query private var shows: [Show]
+    @Query private var recent: [Episode]
+
+    init() {
+        _recent = Query(Episode.recent(since: HomeView.windowStart()))
+    }
+
+    var body: some View {
+        @Bindable var model = model
+        List(selection: $model.selection) {
+            Section {
                 ForEach(SidebarItem.allCases) { item in
                     Label(item.title, systemImage: item.systemImage)
-                        .tag(item)
+                        .badge(item == .home ? unplayedCount : 0)
+                        .tag(SidebarSelection.place(item))
                 }
-                Section("Shows") {
-                    Text("Followed shows appear here.")
+            }
+            Section("Shows") {
+                if shows.isEmpty {
+                    Text("Shows you follow appear here.")
                         .foregroundStyle(.secondary)
+                        .selectionDisabled()
+                }
+                ForEach(sortedShows) { show in
+                    Label {
+                        Text(show.title ?? show.feedURL)
+                            .lineLimit(1)
+                    } icon: {
+                        Artwork(address: show.imageURL, title: show.title, size: 18)
+                    }
+                    .tag(SidebarSelection.show(show.showID))
+                    .contextMenu {
+                        ShowActions(show: show)
+                    }
                 }
             }
-            .navigationSplitViewColumnWidth(min: 200, ideal: 220)
-        } detail: {
-            if let selection {
-                ContentUnavailableView(
-                    selection.title, systemImage: selection.systemImage,
-                    description: Text("This screen arrives with the Mac MVP (phase 2)."))
-            } else {
-                ContentUnavailableView("Choose a place in the sidebar", systemImage: "sidebar.left")
-            }
+        }
+    }
+
+    /// Unplayed new episodes: the badge on Home, the only badge Sonic shows.
+    private var unplayedCount: Int {
+        recent.count { $0.state == .unplayed }
+    }
+
+    /// Shows by title as people read them ("the Slow Lathe" between R and T).
+    private var sortedShows: [Show] {
+        shows.sorted { ($0.title ?? $0.feedURL).localizedStandardCompare($1.title ?? $1.feedURL) == .orderedAscending }
+    }
+}
+
+/// A show's actions, for its context menu and its page.
+struct ShowActions: View {
+    @Environment(AppModel.self) private var model
+    let show: Show
+
+    var body: some View {
+        Button("Check for New Episodes", systemImage: "arrow.clockwise") {
+            let id = show.showID
+            Task { await model.refresh(id) }
+        }
+        if let link = show.link.flatMap(URL.init(string:)), ShowNotes.isWebOrMail(show.link ?? "") {
+            Link(destination: link) { Label("Open Website", systemImage: "safari") }
+        }
+        Divider()
+        Button("Unfollow…", systemImage: "minus.circle", role: .destructive) {
+            model.askToUnfollow(show)
         }
     }
 }
 
 #Preview {
     RootView()
-        .frame(width: 900, height: 600)
+        .environment(AppModel.preview())
+        .frame(width: 1000, height: 640)
 }

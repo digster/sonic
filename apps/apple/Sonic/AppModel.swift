@@ -1,0 +1,209 @@
+import Foundation
+import Observation
+import SonicLibrary
+import SonicModel
+import SwiftData
+
+/// A place in the sidebar: one of the fixed places, or a followed show.
+enum SidebarSelection: Hashable {
+    case place(SidebarItem)
+    case show(String)
+}
+
+/// A page pushed onto the detail pane's stack.
+enum Route: Hashable {
+    case show(String)
+    case episode(showID: String, guid: String)
+}
+
+/// Something the window tells the person in an alert: what an import came to,
+/// or why an action failed.
+struct Notice: Equatable {
+    let title: String
+    let message: String
+
+    /// What an OPML import came to.
+    static func imported(_ result: ImportResult) -> Notice {
+        let title =
+            switch (result.followed, result.failed.count) {
+            case (0, 0): "No new shows to follow"
+            case (_, 0): result.followed == 1 ? "Followed 1 show" : "Followed \(result.followed) shows"
+            case (0, _): "No shows could be followed"
+            default: "Followed \(result.followed) of \(result.followed + result.failed.count) shows"
+            }
+        var lines: [String] = []
+        if result.alreadyFollowed > 0 {
+            lines.append(
+                result.alreadyFollowed == 1
+                    ? "1 show was already followed." : "\(result.alreadyFollowed) shows were already followed.")
+        }
+        if !result.failed.isEmpty {
+            lines.append("These could not be followed:")
+            lines.append(contentsOf: result.failed.map { "• \($0.name): \($0.reason)" })
+        }
+        return Notice(title: title, message: lines.joined(separator: "\n"))
+    }
+}
+
+/// A show the person asked to unfollow, waiting for them to confirm.
+struct PendingUnfollow: Equatable {
+    let showID: String
+    let title: String
+}
+
+/// The app's state shared by its window, menus and Settings: the library and
+/// its refresher, where the window is, and the sheets and alerts it shows.
+///
+/// Work a person starts (following, importing, unfollowing) runs here rather
+/// than in a view's task, so closing a sheet or leaving a page does not cancel
+/// it halfway.
+@MainActor
+@Observable
+final class AppModel {
+    let container: ModelContainer
+    let library: Library
+    let refresher: Refresher
+
+    var selection: SidebarSelection? = .place(.home) {
+        didSet { if selection != oldValue { path = [] } }
+    }
+    var path: [Route] = []
+    /// Home's open show groups. Kept here, not in Home, so they survive leaving Home.
+    var openGroups: Set<String> = []
+
+    var isFollowSheetShown = false
+    var isOPMLPickerShown = false
+    /// An OPML import is running.
+    private(set) var isImporting = false
+    /// The alert on screen, if any.
+    var notice: Notice?
+    var isNoticeShown: Bool {
+        get { notice != nil }
+        set { if !newValue { notice = nil } }
+    }
+    /// The unfollow waiting for confirmation, if any.
+    private(set) var pendingUnfollow: PendingUnfollow?
+    var isUnfollowConfirmationShown: Bool {
+        get { pendingUnfollow != nil }
+        set { if !newValue { pendingUnfollow = nil } }
+    }
+    /// Shows being checked on their own (a show page's Refresh), by id.
+    private(set) var refreshingShows: Set<String> = []
+
+    /// Whether this process is the host of the app's tests, which must not
+    /// touch the owner's library or the network.
+    private let isTestHost: Bool
+
+    /// The app's own model: the library on disk, the network, `UserDefaults`.
+    /// When the app hosts its tests, an empty library in memory instead.
+    static func live() throws -> AppModel {
+        let testing = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+        let container = try ModelContainer.library(testing ? .inMemory : .onDisk)
+        let library = Library(container: container)
+        let model = AppModel(container: container, library: library, refresher: Refresher(library: library))
+        if testing { SonicLog.app.info("hosting tests: the library is in memory and nothing is checked") }
+        return model
+    }
+
+    /// An empty library in memory, for previews.
+    static func preview() -> AppModel {
+        let container = try! ModelContainer.library(.inMemory)
+        let library = Library(container: container)
+        let defaults = UserDefaults(suiteName: "sonic-preview") ?? .standard
+        return AppModel(
+            container: container, library: library, refresher: Refresher(library: library, defaults: defaults),
+            isTestHost: true)
+    }
+
+    init(container: ModelContainer, library: Library, refresher: Refresher, isTestHost: Bool? = nil) {
+        self.container = container
+        self.library = library
+        self.refresher = refresher
+        self.isTestHost = isTestHost ?? (ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil)
+    }
+
+    /// Starts the periodic check and checks now when the last check is stale
+    /// (not while hosting tests).
+    func start() async {
+        guard !isTestHost else { return }
+        refresher.start()
+        await refresher.refreshIfStale()
+    }
+
+    // MARK: - Navigation
+
+    /// Opens a show's page in the detail pane, above what is open there.
+    func open(_ route: Route) {
+        path.append(route)
+    }
+
+    // MARK: - Library actions
+
+    /// Follows `address`, then opens the show. Returns the reason when it failed.
+    func follow(_ address: String) async -> String? {
+        switch await library.follow(address) {
+        case .followed(let showID, _), .alreadyFollowed(let showID):
+            selection = .show(showID)
+            return nil
+        case .failed(let reason):
+            return reason
+        }
+    }
+
+    /// Imports an OPML file the person picked, then reports what happened.
+    func importOPML(from url: URL) async {
+        isImporting = true
+        defer { isImporting = false }
+        // The picker hands out a security-scoped URL: the sandbox lets Sonic read it only in this scope.
+        let scoped = url.startAccessingSecurityScopedResource()
+        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+        do {
+            let data = try Data(contentsOf: url)
+            notice = .imported(try await library.importOPML(data))
+        } catch let error as OPMLError {
+            notice = Notice(title: "The file could not be imported", message: error.message)
+        } catch {
+            SonicLog.app.error("could not read \(url.lastPathComponent, privacy: .public): \(error)")
+            notice = Notice(title: "The file could not be imported", message: error.localizedDescription)
+        }
+    }
+
+    /// Asks the person to confirm unfollowing `show`.
+    func askToUnfollow(_ show: Show) {
+        pendingUnfollow = PendingUnfollow(showID: show.showID, title: show.title ?? show.feedURL)
+    }
+
+    /// Unfollows a show, and leaves its page if it is open.
+    func unfollow(_ showID: String) async {
+        pendingUnfollow = nil
+        do {
+            try await library.unfollow(showID)
+        } catch {
+            SonicLog.app.error("could not unfollow \(showID, privacy: .public): \(error)")
+            notice = Notice(title: "The show could not be unfollowed", message: error.localizedDescription)
+            return
+        }
+        openGroups.remove(showID)
+        if selection == .show(showID) {
+            selection = .place(.home)
+        } else {
+            path.removeAll { route in
+                switch route {
+                case .show(let id), .episode(let id, _): id == showID
+                }
+            }
+        }
+    }
+
+    /// Checks one show's feed now.
+    func refresh(_ showID: String) async {
+        guard refreshingShows.insert(showID).inserted else { return }
+        defer { refreshingShows.remove(showID) }
+        _ = await library.refresh(showID)
+    }
+
+    /// Checks every show (the Refresh command).
+    func refreshAll() {
+        Task { await refresher.refreshAll() }
+    }
+}

@@ -6,8 +6,8 @@ built yet, lives in the "Architecture" chapter of [docs/plan.html](docs/plan.htm
 ## The big picture
 
 - Two native apps with no shared code: `apps/android` (Kotlin/Compose, phase 1
-  built) and `apps/apple` (Swift/SwiftUI, scaffolded: the contracts are ported,
-  the screens come in phase 2). No backend: each app fetches
+  built) and `apps/apple` (Swift/SwiftUI, phase 2 under way: the contracts are
+  ported, and the library, following, refreshing and the first screens work). No backend: each app fetches
   feeds and audio itself and keeps its data in its own database.
 - One store between devices: a private `Sonic` folder in the owner's Google
   Drive holding five kinds of JSON file (`subscriptions.json`, `saved.json`,
@@ -403,7 +403,7 @@ the macOS in use). Two parts:
 | Part | Kind | Role |
 | --- | --- | --- |
 | `SonicKit/` | Swift package (tools 6.0, macOS 15 / iOS 18 minimum, so CI and a later iOS target can use it) | Everything that is not UI. `SonicModel`: `PodcastID`, `Instant`, `ExactString`, `SonicLog`. `SonicSync`: the Drive file rules (strict JSON, canonical writer, `Timestamps`, `Kind`, `Normalise`, `Shapes`/`Schemas`, `Validator`, `Merge`), a port of `:core:sync`. `SonicFeed`: the feed reader (`FeedText` decoding, `FeedXML` on Foundation's `XMLParser`, `FeedValues`, `FeedReader`), a port of `:core:feed`. `SonicLibrary`: the library in SwiftData (`Schema`, `LibraryStore`, `Library`, `Queries`), `URLSessionFeedFetcher`, `OPML`, `FeedAddress`, `Refresher`, and what lists show (`Presentation/`: `EpisodeState`, `ShowGroups`, `Formatting`, `ShowNotes`). `SonicTestSupport` finds the repository root for the tests |
-| `Sonic.xcodeproj` + `Sonic/` + `SonicTests/` | App target and hosted Swift Testing target | `SonicApp` (entry point, logs the start), `RootView` (`NavigationSplitView`: Home, Up Next, Saved, Downloads, then the Shows section; each detail is a placeholder until phase 2), `AppInfo` (version and the `generatedBy` header, `sonic-mac/<version>`) |
+| `Sonic.xcodeproj` + `Sonic/` + `SonicTests/` | App target and hosted Swift Testing target | `SonicApp` (scenes and `SonicCommands`), `AppModel` (the shared state), `RootView` (`NavigationSplitView`: `Sidebar`, and a `NavigationStack` in the detail pane), `HomeView` (`HomeRows`, `ShowGroupHeader`), `ShowView`, `EpisodeView`, `FollowSheet`, `SettingsView`, `Components/` (`Artwork` with `ArtworkLoader`, `EpisodeRow`, `EpisodeStateMark`), `AppInfo` (version and the `generatedBy` header, `sonic-mac/<version>`) |
 
 Points that differ from common practice:
 
@@ -500,6 +500,35 @@ rules, so Drive sync can map one database onto the other field by field.
   `inlinePresentationIntent`, links), not by WebKit's HTML import, which is
   main-thread only and may fetch what the notes point at. Only http, https and
   mailto links are kept; bare addresses are linked.
+
+### The app's screens (`Sonic/`)
+
+- **`AppModel`** (`@MainActor @Observable`, in the environment) owns the
+  container, `Library` and `Refresher`, the window's place (`selection` in
+  the sidebar, `path` of pushed `Route`s, which a new selection clears),
+  Home's open groups (kept here so they outlive Home), and the sheets and
+  alerts. Work a person starts (follow, import, unfollow) runs in its methods,
+  not in a view's task, so closing a sheet does not cancel it. Menu commands
+  (`SonicCommands`) and screens call the same methods.
+- **Screens read with `@Query`** built from `Queries.swift`'s descriptors in
+  their `init` (`ShowView(showID:)`, `EpisodeView(showID:guid:)`), and get
+  every save without reloading. Home's window starts on the hour
+  (`HomeView.windowStart`), so the query stays the same while the window is
+  redrawn within the hour.
+- **Home's rows carry their own ids** (`HomeRow.id`: `continue|…`,
+  `group|…`, `episode|…`, `all|…`). `List` tells rows apart by id across
+  sections, and an episode in progress is often new from its show too: with
+  the episode's identity in both places, the list drew one row's content in
+  the other's (`HomeRowsTests`).
+- **Artwork** goes through `ArtworkLoader` (an actor): a URL cache on disk in
+  the container's Caches, ImageIO thumbnails at the drawn pixel size, an
+  `NSCache` of decoded thumbnails and one download per picture at a time. The
+  show's initials stand in until it loads.
+- **The test host stays out of the owner's library.** When
+  `XCTestConfigurationFilePath` is set, `AppModel.live()` opens an in-memory
+  library and `start()` checks nothing.
+- **Single window:** `CommandGroup(replacing: .newItem)` turns ⌘N into
+  Follow a Show, so the `WindowGroup` never opens a second library window.
 
 Commands, from `apps/apple/`: `swift format lint --strict --recursive
 SonicKit/Package.swift SonicKit/Sources SonicKit/Tests Sonic SonicTests`

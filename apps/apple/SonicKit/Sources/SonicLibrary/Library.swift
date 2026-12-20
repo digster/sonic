@@ -45,11 +45,22 @@ public struct ImportResult: Sendable, Equatable {
         /// The outline's title, or its feed address when it has none.
         public let name: String
         public let reason: String
+
+        public init(name: String, reason: String) {
+            self.name = name
+            self.reason = reason
+        }
     }
 
     public let followed: Int
     public let alreadyFollowed: Int
     public let failed: [Failure]
+
+    public init(followed: Int, alreadyFollowed: Int, failed: [Failure]) {
+        self.followed = followed
+        self.alreadyFollowed = alreadyFollowed
+        self.failed = failed
+    }
 }
 
 /// The library: followed shows and their episodes.

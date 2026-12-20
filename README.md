@@ -25,6 +25,18 @@ Phase 0 (foundations) is under way; see the roadmap in the plan.
 | Drive sign-in check on both devices | Waiting for the owner: the Google Cloud project ([steps below](#connecting-google-drive)), then the phone; the Mac follows with its app |
 | Confirm the open decisions in the plan | Waiting for the owner |
 
+Phase 2 (the Mac app) has started:
+
+| Phase 2 piece | State |
+| --- | --- |
+| Library in SwiftData with the phone's change times and removal markers (`SonicLibrary`) | Done |
+| Follow by address, unfollow, refresh, OPML import; refresh interval, Refresh (⌘R) | Done |
+| Home (grouped by show), the shows in the sidebar, Show and Episode pages, Settings | Done |
+| Search (directory, pasted Spotify or Apple links) | To do |
+| Spotify import inside the app | To do |
+| Drive sync | To do |
+| Playback, Up Next, menu-bar mini player, downloads | To do |
+
 Phase 1 (the Android app) has started:
 
 | Phase 1 piece | State |
@@ -423,12 +435,12 @@ How sync behaves:
 
 ## Mac app
 
-Started in phase 0: the Xcode project and its window, and the SonicKit
-Swift package, which holds the Drive file rules (`SonicSync`), the feed
-reader (`SonicFeed`) and the shared value types and loggers (`SonicModel`).
-For now the window has its sidebar (Home, Up Next, Saved, Downloads, Shows)
-over placeholder pages; the screens, playback, downloads, Drive sync and the
-Spotify import arrive in phase 2.
+The Xcode project and the SonicKit Swift package, which holds the Drive file
+rules (`SonicSync`), the feed reader (`SonicFeed`), the library
+(`SonicLibrary`: SwiftData, following, refreshing, OPML) and the shared value
+types and loggers (`SonicModel`). The window follows shows and lists their
+episodes; Up Next, Saved and Downloads wait for playback and sync, and search,
+the Spotify import, Drive sync and playback arrive later in phase 2.
 
 Needs Xcode 27 on macOS 27 (the app targets the macOS in use). No Apple
 developer account is needed: the app is signed to run on this Mac only.
@@ -473,6 +485,25 @@ open build/DerivedData/Build/Products/Release/Sonic.app
 
 The built app stays in `build/`, which git ignores; drag it to Applications
 to keep it, or use `scripts/mac.sh install`.
+
+### Using it
+
+- **Follow a show:** File, Follow a Show (⌘N), or **+** in the toolbar, and
+  paste its feed address (`feed://`, `itpc://` and addresses without
+  `https://` work too). The show's page opens.
+- **Import a subscription list:** File, Import OPML (⌘O), for the file
+  `sonic-tools spotify-import` writes or another podcast app exports.
+- **New episodes:** Sonic checks when it opens (if the last check is over half
+  an hour old), at the interval in Settings (⌘,; every 5 hours unless
+  changed), and with View, Refresh (⌘R). Home lists what is in progress, then
+  each show with new episodes from the last 30 days: click a show to open its
+  group. The Home badge counts unplayed new episodes.
+- **A show:** pick it in the sidebar. Its page has every episode Sonic has
+  seen, Check for New Episodes and Unfollow; right-click it in the sidebar for
+  the same. Go, Back (⌘[) returns from an episode's page.
+
+The library lives in `~/Library/Containers/io.github.digster.sonic/Data/Library/Application Support/Sonic.store`
+(the app is sandboxed); artwork is cached in the container's `Library/Caches/Artwork`.
 
 ### Checks
 

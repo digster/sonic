@@ -1,0 +1,145 @@
+import Foundation
+import SonicLibrary
+import SwiftData
+import Synchronization
+import Testing
+
+@testable import Sonic
+
+/// Serves fixed feed bytes by address; anything else is a 404.
+private final class StaticTransport: FeedTransport {
+    private let feeds: Mutex<[String: [UInt8]]>
+
+    init(_ feeds: [String: String]) {
+        self.feeds = Mutex(feeds.mapValues { Array($0.utf8) })
+    }
+
+    func fetch(_ url: String, etag: String?, lastModified: String?) async throws(FeedFetchError) -> FetchResult {
+        guard let bytes = feeds.withLock({ $0[url] }) else { throw FeedFetchError("the server answered 404") }
+        return .fetched(FetchedFeed(bytes: bytes, finalURL: url))
+    }
+}
+
+private func feed(_ title: String) -> String {
+    """
+    <rss version="2.0"><channel><title>\(title)</title>\
+    <item><guid>1</guid><title>One</title><enclosure url="https://cdn.example.com/1.mp3" type="audio/mpeg"/></item>\
+    </channel></rss>
+    """
+}
+
+@MainActor
+@Suite("App model")
+struct AppModelTests {
+    let model: AppModel
+
+    init() throws {
+        let container = try ModelContainer.library(.inMemory)
+        let library = Library(
+            container: container,
+            transport: StaticTransport([
+                "https://a.example.com/feed": feed("Copper Hour"), "https://b.example.com/feed": feed("Paper Rockets"),
+            ]))
+        let defaults = try #require(UserDefaults(suiteName: "sonic-app-tests-\(UUID().uuidString)"))
+        model = AppModel(
+            container: container, library: library, refresher: Refresher(library: library, defaults: defaults),
+            isTestHost: true)
+    }
+
+    @Test("following a show opens its page; a failure says why and stays put")
+    func follow() async throws {
+        model.open(.episode(showID: "x", guid: "y"))
+        #expect(await model.follow("a.example.com/feed") == nil)
+        let id = try #require(try ModelContext(model.container).fetch(FetchDescriptor<Show>()).first?.showID)
+        #expect(model.selection == .show(id))
+        #expect(model.path.isEmpty)
+
+        #expect(
+            await model.follow("https://missing.example.com/feed")
+                == "Could not download the feed: the server answered 404")
+        #expect(model.selection == .show(id))
+    }
+
+    @Test("unfollowing the open show goes Home; unfollowing another closes its pages")
+    func unfollow() async throws {
+        _ = await model.follow("https://a.example.com/feed")
+        _ = await model.follow("https://b.example.com/feed")
+        let shows = try ModelContext(model.container).fetch(FetchDescriptor<Show>(sortBy: [SortDescriptor(\.title)]))
+        let (a, b) = (shows[0], shows[1])
+        #expect(a.title == "Copper Hour")
+
+        model.selection = .show(a.showID)
+        model.open(.episode(showID: b.showID, guid: "1"))
+        model.openGroups = [a.showID, b.showID]
+        model.askToUnfollow(b)
+        #expect(model.isUnfollowConfirmationShown)
+        #expect(model.pendingUnfollow == PendingUnfollow(showID: b.showID, title: "Paper Rockets"))
+
+        await model.unfollow(b.showID)
+        #expect(!model.isUnfollowConfirmationShown)
+        #expect(model.selection == .show(a.showID))
+        #expect(model.path.isEmpty)
+        #expect(model.openGroups == [a.showID])
+
+        await model.unfollow(a.showID)
+        #expect(model.selection == .place(.home))
+        #expect(try ModelContext(model.container).fetch(FetchDescriptor<Show>()).isEmpty)
+    }
+
+    @Test("changing the sidebar selection clears the pages pushed on the old one")
+    func selectionClearsPath() {
+        model.open(.show("a"))
+        model.selection = .place(.saved)
+        #expect(model.path.isEmpty)
+    }
+
+    @Test("an import's alert says what was followed, what was there already and what failed")
+    func importNotice() {
+        let all = Notice.imported(ImportResult(followed: 3, alreadyFollowed: 0, failed: []))
+        #expect(all.title == "Followed 3 shows")
+        #expect(all.message.isEmpty)
+
+        let mixed = Notice.imported(
+            ImportResult(
+                followed: 1, alreadyFollowed: 2,
+                failed: [.init(name: "Gone", reason: "Could not download the feed: the server answered 404")]))
+        #expect(mixed.title == "Followed 1 of 2 shows")
+        #expect(
+            mixed.message
+                == "2 shows were already followed.\nThese could not be followed:\n• Gone: Could not download the feed: the server answered 404"
+        )
+
+        #expect(
+            Notice.imported(ImportResult(followed: 0, alreadyFollowed: 4, failed: [])).title == "No new shows to follow"
+        )
+    }
+
+    @Test("importing a file that is not OPML shows why")
+    func importBadFile() async throws {
+        let file = FileManager.default.temporaryDirectory.appending(path: "not-opml-\(UUID().uuidString).xml")
+        try Data("<rss/>".utf8).write(to: file)
+        defer { try? FileManager.default.removeItem(at: file) }
+        await model.importOPML(from: file)
+        #expect(
+            model.notice == Notice(title: "The file could not be imported", message: "The file is not an OPML list."))
+        #expect(!model.isImporting)
+        model.isNoticeShown = false
+        #expect(model.notice == nil)
+    }
+
+    @Test("initials stand in for missing artwork")
+    func initials() {
+        #expect(Artwork.initials(of: "Copper Hour") == "CH")
+        #expect(Artwork.initials(of: "the slow lathe") == "TS")
+        #expect(Artwork.initials(of: "99% Invisible") == "9I")
+        #expect(Artwork.initials(of: nil) == "")
+    }
+
+    @Test("Home's window starts on the hour, 30 days back")
+    func windowStart() {
+        let start = HomeView.windowStart(now: .init(millisecondsSinceEpoch: 1_797_710_123_456))
+        #expect(start % 3_600_000 == 0)
+        #expect(1_797_710_123_456 - start >= 30 * 86_400_000)
+        #expect(1_797_710_123_456 - start < 30 * 86_400_000 + 3_600_000)
+    }
+}

@@ -29,8 +29,8 @@ public enum ShowNotes {
     private nonisolated(unsafe) static let htmlMarker =
         #/<[a-zA-Z\/!][^>]*>|&[a-zA-Z#][a-zA-Z0-9]*;/#.matchingSemantics(.unicodeScalar)
 
-    /// Schemes a link may keep.
-    static func isSafe(_ url: String) -> Bool {
+    /// Whether a link from a feed may be followed: only web and mail addresses.
+    public static func isWebOrMail(_ url: String) -> Bool {
         let lower = url.lowercased()
         return lower.hasPrefix("https://") || lower.hasPrefix("http://") || lower.hasPrefix("mailto:")
     }
@@ -295,7 +295,7 @@ struct HTMLReader {
         case ("i", false), ("em", false), ("cite", false): italicDepth += 1
         case ("i", true), ("em", true), ("cite", true): italicDepth = max(0, italicDepth - 1)
         case ("a", false):
-            let url = tag.href.flatMap { ShowNotes.isSafe($0) ? URL(string: $0) : nil }
+            let url = tag.href.flatMap { ShowNotes.isWebOrMail($0) ? URL(string: $0) : nil }
             if !tag.selfClosing { links.append(url) }
         case ("a", true): _ = links.popLast()
         case ("li", false):
