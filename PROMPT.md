@@ -122,3 +122,9 @@
 - Start now
 
 - Are you going to commit all the changes under one commit? Ideally you should have committed for each of the logical unit of work.
+
+- what's next? don't start the work yet.
+
+- Start the Mac library
+
+- Create PR (the app's Create PR button, ready for review, against main)

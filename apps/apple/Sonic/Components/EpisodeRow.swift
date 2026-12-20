@@ -1,0 +1,81 @@
+import SonicLibrary
+import SwiftUI
+
+/// An episode's state as the plan draws it everywhere an episode is listed: a
+/// dot for unplayed, a bar for in progress, a tick for played.
+struct EpisodeStateMark: View {
+    let state: EpisodeState
+
+    var body: some View {
+        Group {
+            switch state {
+            case .unplayed:
+                Circle()
+                    .fill(.tint)
+                    .frame(width: 7, height: 7)
+            case .inProgress:
+                ZStack(alignment: .leading) {
+                    Capsule().fill(.quaternary)
+                    Capsule().fill(.tint).frame(width: max(4, 24 * state.fraction))
+                }
+                .frame(width: 24, height: 4)
+            case .played:
+                Image(systemName: "checkmark")
+                    .font(.caption2.weight(.bold))
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .accessibilityElement()
+        .accessibilityLabel(label)
+    }
+
+    private var label: Text {
+        switch state {
+        case .unplayed: Text("Unplayed")
+        case .inProgress: Text("In progress")
+        case .played: Text("Played")
+        }
+    }
+}
+
+/// One episode in a list: its title, then its state with the date and length
+/// (or the time left, once started). Lists that mix shows add the artwork.
+struct EpisodeRow: View {
+    let episode: Episode
+    var showsArtwork = false
+
+    var body: some View {
+        HStack(alignment: .center, spacing: 12) {
+            if showsArtwork {
+                Artwork(address: episode.imageURL ?? episode.show?.imageURL, title: episode.show?.title, size: 40)
+            }
+            VStack(alignment: .leading, spacing: 3) {
+                Text(episode.title ?? "Untitled episode")
+                    .lineLimit(2)
+                    .foregroundStyle(episode.state == .played ? .secondary : .primary)
+                HStack(spacing: 6) {
+                    EpisodeStateMark(state: episode.state)
+                    Text(details)
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+            }
+        }
+        .padding(.vertical, 3)
+        .accessibilityElement(children: .combine)
+    }
+
+    /// "Copper Hour · 18 Dec · 52 min", the show only where shows are mixed.
+    private var details: String {
+        let state = episode.state
+        let length: String? =
+            if case .inProgress(let position, let duration) = state {
+                Formatting.remaining(positionSec: position, durationSec: duration)
+            } else {
+                Formatting.duration(episode.durationSec)
+            }
+        let show = showsArtwork ? episode.show?.title : nil
+        return [show, Formatting.date(episode.publishedAt), length].compactMap(\.self).joined(separator: " · ")
+    }
+}

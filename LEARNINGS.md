@@ -244,6 +244,54 @@ Things that cost time once. Read before working in the area.
   `String <`, skip the encoding rewrite) and confirm a fixture fails, then put
   it back. Both checks did fail as they should when this port was written.
 
+## SwiftData (the Mac library)
+
+- **Setting a property marks the row changed, even to the same value**, and
+  every changed row is written and announced on save. Compare first
+  (`AssignsChanges.assign` in `LibraryStore.swift`); this is the SwiftData side
+  of Room's `@Upsert` lesson under "Drive sync".
+- **Do not name a model `Progress`**: it collides with `Foundation.Progress`
+  in every file that imports Foundation. The model is `ListeningProgress`.
+- **A `[String: …]` dictionary merges canonically equivalent keys** (see
+  "Porting the contracts to Swift"), while SQLite, `#Unique` and `#Predicate`
+  compare bytes. Index rows by `ExactString` in memory, or two feed items the
+  database keeps apart become one.
+- **`#Unique` and `#Index` need macOS 15**, SonicKit's minimum. SwiftData's
+  macros build under `swift test` with Xcode's toolchain, in Swift 6 mode with
+  warnings as errors, with no extra package dependency.
+- **Read what another context saved with a fresh `ModelContext`** in tests:
+  an object already registered in a long-lived context may not show the save
+  yet. `Fixture.read` in the library tests does this.
+- **A stub `URLProtocol` drives the real `URLSession`**, redirects included:
+  `client?.urlProtocol(self, wasRedirectedTo:redirectResponse:)` reaches the
+  task delegate's `willPerformHTTPRedirection`. Swift Testing runs tests in
+  parallel, so the stub's shared table is keyed by URL and each test uses its
+  own host.
+- `NSBackgroundActivityScheduler`'s completion handler is not `Sendable`;
+  carry it into the `Task` that finishes the work in an `@unchecked Sendable`
+  box (`CompletionBox`). The scheduler is macOS-only: fence it with
+  `#if os(macOS)` so SonicKit still builds for iOS.
+
+## SwiftUI on the Mac
+
+- **`List` rows need ids unique across sections.** The same SwiftData object
+  in two sections (an episode in "Continue listening" and in its show's open
+  group) gave two rows one identity, and the list drew one row's content in
+  the other's place, artwork and all. Give rows string ids that include the
+  section (`HomeRow.id`).
+- **`Text("https://…")` is Markdown**: a `LocalizedStringKey` turns a URL into
+  a link, so a text field's example prompt came out blue. Use
+  `Text(verbatim:)` for literal addresses.
+- **A window built in a test from `NSHostingController` shows "Untitled"**:
+  `sceneBridgingOptions = [.toolbars, .title]` brings the toolbar over but
+  not the navigation title. The app's own `WindowGroup` window does show it;
+  capture that one (the first visible window of `NSApp`) to check titles.
+- **Hosted test results**: Swift Testing's output does not reach
+  `xcodebuild`'s console from a hosted target. Read the counts from the
+  result bundle: `xcrun xcresulttool get test-results summary --path <xcresult>`.
+- `os.Logger` info and debug lines are not persisted, so `log show` after the
+  fact finds nothing from a short run; use `log stream` while it runs.
+
 ## Mac app and Xcode
 
 - **GitHub's `xcode-27` runner label** (arm64, macOS 27) carries Xcode 27, so
@@ -257,6 +305,10 @@ Things that cost time once. Read before working in the area.
   `~/Library/Containers/io.github.digster.sonic/Data/tmp/`, and `print` output
   does not reach `xcodebuild`'s console. Debug builds carry a read-only
   `temporary-exception` entitlement, which is why tests can read `schema/`.
+- **To look at a screen with real data**, the throwaway test can build its
+  own `AppModel` over an in-memory library and follow real feeds with the
+  real fetcher (the sandbox allows outgoing connections), then host
+  `RootView` in its own window. The owner's library is never touched.
 - **To look at a screen without screen access**, add a throwaway hosted test:
   wait for the app's own window in `NSApp.windows` (it is really on screen),
   then `cacheDisplay` the window's frame view to a PNG. `ImageRenderer` draws

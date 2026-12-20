@@ -40,6 +40,12 @@ neither. This file is for you and for any session that continues the work.
   reader pass every shared fixture and match the reference on all 37 real
   feeds. README, "Mac app", has the commands; phase 2 builds the screens,
   sync and playback on it.
+- **The Mac library works** (19 December 2026, branch `mac-library`): the
+  SwiftData library with the phone's rules, following by address, OPML
+  import, refreshing (interval in Settings, on opening, ⌘R), and Home, the
+  sidebar's shows, Show and Episode pages. Checked with six real feeds in an
+  in-memory library inside the app's sandbox. Search, the Spotify import,
+  Drive sync and playback are next.
 
 ## Results of the device runs
 

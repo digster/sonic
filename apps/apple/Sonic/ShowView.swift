@@ -1,0 +1,109 @@
+import SonicLibrary
+import SonicModel
+import SwiftData
+import SwiftUI
+
+/// A show's page: its artwork, name, author and description, its actions, and
+/// every episode Sonic has seen from it, newest first.
+struct ShowView: View {
+    @Environment(AppModel.self) private var model
+    @Query private var matches: [Show]
+    @Query private var episodes: [Episode]
+
+    init(showID: String) {
+        _matches = Query(Show.withID(showID))
+        _episodes = Query(Episode.ofShow(showID))
+    }
+
+    var body: some View {
+        if let show = matches.first {
+            List {
+                Section {
+                    ShowHeader(show: show, episodeCount: episodes.count)
+                        .listRowSeparator(.hidden)
+                }
+                Section("Episodes") {
+                    ForEach(episodes) { episode in
+                        NavigationLink(value: Route.episode(showID: episode.showID, guid: episode.guid)) {
+                            EpisodeRow(episode: episode)
+                        }
+                    }
+                }
+            }
+            .navigationTitle(show.title ?? "Show")
+            .toolbar {
+                ToolbarItem {
+                    Menu("Show Actions", systemImage: "ellipsis.circle") {
+                        ShowActions(show: show)
+                    }
+                    .help("Show actions")
+                }
+            }
+        } else {
+            ContentUnavailableView(
+                "Not followed", systemImage: "dot.radiowaves.left.and.right",
+                description: Text("This show is no longer in your library."))
+        }
+    }
+}
+
+/// The top of a show's page.
+private struct ShowHeader: View {
+    @Environment(AppModel.self) private var model
+    let show: Show
+    let episodeCount: Int
+    @State private var summaryExpanded = false
+    @State private var summary: AttributedString?
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 20) {
+            Artwork(address: show.imageURL, title: show.title, size: 140)
+            VStack(alignment: .leading, spacing: 8) {
+                Text(show.title ?? show.feedURL)
+                    .font(.largeTitle.weight(.bold))
+                    .lineLimit(3)
+                    .textSelection(.enabled)
+                Text(byline)
+                    .foregroundStyle(.secondary)
+                if let error = show.refreshError {
+                    Label("The last check failed: \(error)", systemImage: "exclamationmark.triangle")
+                        .font(.callout)
+                        .foregroundStyle(.orange)
+                }
+                if let summary, !summary.characters.isEmpty {
+                    Text(summary)
+                        .lineLimit(summaryExpanded ? nil : 3)
+                        .textSelection(.enabled)
+                    Button(summaryExpanded ? "Less" : "More") { summaryExpanded.toggle() }
+                        .buttonStyle(.link)
+                }
+                HStack {
+                    Button("Unfollow…", role: .destructive) { model.askToUnfollow(show) }
+                    if model.refreshingShows.contains(show.showID) {
+                        ProgressView().controlSize(.small)
+                    } else {
+                        Button("Check for New Episodes") {
+                            let id = show.showID
+                            Task { await model.refresh(id) }
+                        }
+                    }
+                }
+                .padding(.top, 4)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.vertical, 8)
+        .task(id: show.summary) {
+            summary = show.summary.map(ShowNotes.attributed)
+        }
+    }
+
+    /// "Wren Audio · 42 episodes · checked 2 hours ago".
+    private var byline: String {
+        let count = episodeCount == 1 ? "1 episode" : "\(episodeCount) episodes"
+        let checked = show.lastRefreshAt.map {
+            "checked " + Instant(millisecondsSinceEpoch: $0).date.formatted(.relative(presentation: .named))
+        }
+        return [show.author, count, checked].compactMap(\.self).joined(separator: " · ")
+    }
+}
