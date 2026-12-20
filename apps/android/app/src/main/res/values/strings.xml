@@ -8,6 +8,12 @@
     <string name="home_empty_body">Add a show in Library by its feed address, or import a subscription list.</string>
     <string name="continue_listening">Continue listening</string>
     <string name="new_from_your_shows">New from your shows</string>
+    <!-- Home groups "New from your shows" by show; a show's row opens and closes its episodes. -->
+    <string name="show_group_open">Show episodes</string>
+    <string name="show_group_close">Hide episodes</string>
+    <string name="show_group_expanded">Expanded</string>
+    <string name="show_group_collapsed">Collapsed</string>
+    <string name="show_group_all_episodes">All episodes</string>
     <string name="library_title">Library</string>
     <string name="library_empty_body">Tap + and paste a show\'s feed address, or import an OPML subscription list from the menu.</string>
     <string name="add_show">Add a show</string>
@@ -172,6 +178,14 @@
     <plurals name="episode_count">
         <item quantity="one">%d episode</item>
         <item quantity="other">%d episodes</item>
+    </plurals>
+    <plurals name="show_group_unplayed">
+        <item quantity="one">%d unplayed</item>
+        <item quantity="other">%d unplayed</item>
+    </plurals>
+    <plurals name="home_nothing_new">
+        <item quantity="one">Nothing new from your shows in the last day.</item>
+        <item quantity="other">Nothing new from your shows in the last %d days.</item>
     </plurals>
     <plurals name="new_episodes_count">
         <item quantity="one">%d new episode</item>

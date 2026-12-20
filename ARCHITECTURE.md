@@ -117,6 +117,16 @@ small view models (`ui/*`), so every change shows up without reloading.
 Screens are stateless composables fed by those view models, which is what the
 Robolectric tests render. Wiring is by hand in `AppContainer` (no DI framework).
 
+Home: "Continue listening" is a flat list (`observeInProgress`); "New from
+your shows" is `LibraryRepository.observeRecent` (episodes still in their
+feeds, published in the last `RECENT_DAYS` = 30 days, undated ones by first
+seen; no row limit) grouped by `ui/home/ShowGroups.groupByShow` into one
+`ShowGroup` per show, ordered by each show's newest episode. An open group
+lists up to `SHOW_GROUP_EPISODE_LIMIT` (10) episodes, then "All episodes"
+(the show page). Which groups are open is not the view model's: a tab's view
+model and its saved state go when the tab is left, so `SonicShell` keeps the
+set of open show ids (`rememberSaveable`, saved as a list) and passes it down.
+
 Playback flow: a row's play button, or Play on the episode page, calls
 `PlayerConnection.play(EpisodeRef, startAtMs?)` (a tap on the row itself
 opens the episode page; Up Next and playlists keep tap to play), which sends a

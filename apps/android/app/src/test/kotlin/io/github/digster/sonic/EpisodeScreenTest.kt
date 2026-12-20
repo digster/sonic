@@ -29,6 +29,7 @@ import io.github.digster.sonic.ui.episode.EpisodeViewModel
 import io.github.digster.sonic.ui.episode.ShowNotes
 import io.github.digster.sonic.ui.home.HomeScreen
 import io.github.digster.sonic.ui.home.HomeUiState
+import io.github.digster.sonic.ui.home.groupByShow
 import io.github.digster.sonic.ui.library.AddShowState
 import io.github.digster.sonic.ui.library.LibraryScreen
 import io.github.digster.sonic.ui.theme.SonicTheme
@@ -307,8 +308,9 @@ class EpisodeScreenTest {
         compose.setContent {
             SonicTheme(dynamicColor = false) {
                 HomeScreen(
-                    HomeUiState(true, emptyList(), listOf(row)),
+                    HomeUiState(true, emptyList(), groupByShow(listOf(row))),
                     onEpisode = { calls += "open ${it.guid}" },
+                    expandedShows = setOf(row.podcastId),
                     onPlay = { calls += "play ${it.guid}" },
                 )
             }
@@ -322,7 +324,12 @@ class EpisodeScreenTest {
     fun `the row of the episode playing offers pause`() {
         compose.setContent {
             SonicTheme(dynamicColor = false) {
-                HomeScreen(HomeUiState(true, emptyList(), listOf(row)), onEpisode = {}, nowPlaying = ref)
+                HomeScreen(
+                    HomeUiState(true, emptyList(), groupByShow(listOf(row))),
+                    onEpisode = {},
+                    expandedShows = setOf(row.podcastId),
+                    nowPlaying = ref,
+                )
             }
         }
         compose.onNodeWithContentDescription("Pause").assertIsDisplayed()

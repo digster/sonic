@@ -32,7 +32,7 @@ Phase 1 (the Android app) has started:
 | Feed reader in Kotlin (`:core:feed`) | Done: passes the corpus and matches the reference on all 37 real feeds |
 | Local database with change times and removal markers (`:core:data`) | Done |
 | Follow by address, unfollow, refresh, OPML import | Done |
-| Home, Library and Show screens | Done |
+| Home, Library and Show screens | Done. Home groups "New from your shows" (the last 30 days) by show |
 | Playback service, Player screen and mini player | Done: background audio, lock-screen and notification controls, resume, speed, sleep timer |
 | Listening history and progress recorded from the first build | Done |
 | Up Next: play next or last, reorder, continuous play | Done |
@@ -173,6 +173,13 @@ Android's dialog to exempt Sonic from battery optimisation, then, on a
 Samsung phone, "Open the list" opens Samsung's Never sleeping apps list,
 where you add Sonic with +. (An app cannot add itself there.) The same two
 are in Settings: "Keep Sonic awake" and "Never sleeping apps (Samsung)".
+
+Home has "Continue listening" (episodes started and not finished) and "New
+from your shows": one row per show with an episode from the last 30 days,
+saying how many are unplayed and when the newest came out. Tap a show's row
+to open it and see its newest episodes (up to 10, then "All episodes", which
+opens the show); tap again to close it. Open shows stay open while Sonic
+runs, across tabs.
 
 Tapping an episode anywhere opens its page: Play or Resume, Save, Download,
 Play next, and the show notes, whose links open in the browser and whose

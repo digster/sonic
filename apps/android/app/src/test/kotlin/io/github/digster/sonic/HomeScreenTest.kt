@@ -19,6 +19,7 @@ import io.github.digster.sonic.ui.components.EpisodeState
 import io.github.digster.sonic.ui.components.Formatting
 import io.github.digster.sonic.ui.home.HomeScreen
 import io.github.digster.sonic.ui.home.HomeUiState
+import io.github.digster.sonic.ui.home.groupByShow
 import io.github.digster.sonic.ui.library.AddShowState
 import io.github.digster.sonic.ui.library.LibraryScreen
 import io.github.digster.sonic.ui.show.ShowEpisode
@@ -108,7 +109,10 @@ class HomeScreenTest {
             )
         compose.setContent {
             SonicTheme(dynamicColor = false) {
-                HomeScreen(HomeUiState(true, listOf(row), listOf(row.copy(positionSec = null))), onEpisode = {})
+                HomeScreen(
+                    HomeUiState(true, listOf(row), groupByShow(listOf(row.copy(positionSec = null)))),
+                    onEpisode = {},
+                )
             }
         }
         compose.onNodeWithText("Continue listening").assertIsDisplayed()

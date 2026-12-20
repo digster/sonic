@@ -1,5 +1,6 @@
 package io.github.digster.sonic.ui.home
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -28,6 +29,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -38,9 +40,8 @@ import io.github.digster.sonic.R
 import io.github.digster.sonic.core.data.LibraryRepository
 import io.github.digster.sonic.core.data.db.EpisodeRow
 import io.github.digster.sonic.core.model.EpisodeRef
-import io.github.digster.sonic.ui.components.EpisodeListItem
 import io.github.digster.sonic.ui.components.EpisodeRowItem
-import io.github.digster.sonic.ui.components.EpisodeState
+import io.github.digster.sonic.ui.components.Formatting
 import io.github.digster.sonic.ui.sync.DriveAttentionCard
 import io.github.digster.sonic.ui.theme.SonicTheme
 import kotlinx.coroutines.flow.SharingStarted
@@ -50,8 +51,10 @@ import kotlinx.coroutines.flow.stateIn
 
 data class HomeUiState(
     val hasShows: Boolean,
+    /** Episodes started and not finished: a flat list, the quickest way back in. */
     val continueListening: List<EpisodeRow>,
-    val latest: List<EpisodeRow>,
+    /** "New from your shows": the last [LibraryRepository.RECENT_DAYS] days, one group per show. */
+    val newByShow: List<ShowGroup>,
 )
 
 class HomeViewModel(
@@ -61,9 +64,13 @@ class HomeViewModel(
         combine(
             library.observePodcasts(),
             library.observeInProgress(),
-            library.observeLatest(),
-        ) { podcasts, inProgress, latest ->
-            HomeUiState(hasShows = podcasts.isNotEmpty(), continueListening = inProgress, latest = latest)
+            library.observeRecent(),
+        ) { podcasts, inProgress, recent ->
+            HomeUiState(
+                hasShows = podcasts.isNotEmpty(),
+                continueListening = inProgress,
+                newByShow = groupByShow(recent),
+            )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 }
 
@@ -71,6 +78,10 @@ class HomeViewModel(
  * Home: "Continue listening" and "New from your shows" in one place. A tap on
  * an episode opens it ([onEpisode]); its round button plays it ([onPlay]). Until a
  * show is followed it shows how to add one.
+ *
+ * "New from your shows" lists one row per show; a tap opens or closes its
+ * episodes ([onToggleShow]). Which shows are open ([expandedShows], by show id)
+ * is kept by the caller, above this tab, so switching tabs does not close them.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -78,6 +89,9 @@ fun HomeScreen(
     state: HomeUiState?,
     onEpisode: (EpisodeRow) -> Unit,
     modifier: Modifier = Modifier,
+    expandedShows: Set<String> = emptySet(),
+    onToggleShow: (podcastId: String) -> Unit = {},
+    onOpenShow: (podcastId: String) -> Unit = {},
     onPlay: (EpisodeRow) -> Unit = {},
     /** The episode playing now, for its pause button; null while nothing plays. */
     nowPlaying: EpisodeRef? = null,
@@ -117,6 +131,8 @@ fun HomeScreen(
             }
 
             else -> {
+                // An open group's rows sit on a faint tint, so they read as the show's.
+                val groupTint = Modifier.background(MaterialTheme.colorScheme.surfaceContainerLow)
                 // Pull down to check every show for new episodes now.
                 PullToRefreshBox(refreshing, onRefresh, Modifier.padding(padding).fillMaxSize()) {
                     LazyColumn(Modifier.fillMaxSize()) {
@@ -143,18 +159,43 @@ fun HomeScreen(
                                 )
                             }
                         }
-                        item { SectionTitle(stringResource(R.string.new_from_your_shows)) }
-                        items(
-                            state.latest,
-                            key = { "n-${it.podcastId}-${it.guid}" },
-                        ) { row ->
-                            EpisodeRowItem(
-                                row,
-                                nowPlaying == EpisodeRef(row.podcastId, row.guid),
-                                onEpisode,
-                                onPlay,
-                                onEpisodeMore,
-                            )
+                        item(key = "new") { SectionTitle(stringResource(R.string.new_from_your_shows)) }
+                        if (state.newByShow.isEmpty()) {
+                            item(key = "nothing-new") { NothingNew() }
+                        }
+                        state.newByShow.forEach { group ->
+                            val expanded = group.podcastId in expandedShows
+                            item(key = "show-${group.podcastId}") {
+                                ShowGroupHeader(
+                                    group,
+                                    expanded,
+                                    onToggle = { onToggleShow(group.podcastId) },
+                                    modifier = Modifier.animateItem(),
+                                )
+                            }
+                            if (expanded) {
+                                items(
+                                    group.episodes.take(SHOW_GROUP_EPISODE_LIMIT),
+                                    key = { "n-${it.podcastId}-${it.guid}" },
+                                ) { row ->
+                                    EpisodeRowItem(
+                                        row,
+                                        nowPlaying == EpisodeRef(row.podcastId, row.guid),
+                                        onEpisode,
+                                        onPlay,
+                                        onEpisodeMore,
+                                        modifier = Modifier.animateItem().then(groupTint),
+                                        // The show's name is in the heading; the date says more here.
+                                        supporting = Formatting.date(row.publishedAt),
+                                    )
+                                }
+                                item(key = "all-${group.podcastId}") {
+                                    AllEpisodesRow(
+                                        onClick = { onOpenShow(group.podcastId) },
+                                        modifier = Modifier.animateItem().then(groupTint),
+                                    )
+                                }
+                            }
                         }
                     }
                 }
@@ -209,6 +250,18 @@ private fun SectionTitle(text: String) {
         text,
         style = MaterialTheme.typography.titleMedium,
         modifier = Modifier.padding(start = 16.dp, top = 16.dp, bottom = 4.dp),
+    )
+}
+
+/** Under "New from your shows" when no followed show has published in Home's window. */
+@Composable
+private fun NothingNew() {
+    val days = LibraryRepository.RECENT_DAYS.toInt()
+    Text(
+        pluralStringResource(R.plurals.home_nothing_new, days, days),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
     )
 }
 

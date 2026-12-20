@@ -147,6 +147,16 @@ Things that cost time once. Read before working in the area.
   after the screen went.
 - Spotless turns `null -> Unit` into `null -> { Unit }`, which still fails
   "expression is unused". Write the branch as a block with a comment.
+- A `LazyColumn`'s content lambda is not composable: read
+  `MaterialTheme.colorScheme` (for a row tint, say) before the `LazyColumn`
+  and pass the value in.
+- A tab's own state goes with it: Navigation 3 drops a popped entry's
+  `rememberSaveable` state and view model, and switching tabs clears the back
+  stack. State that should outlive a tab (Home's open show groups) lives in
+  `SonicShell`. A `Set` cannot go in a Bundle: save it through a `Saver` as a list.
+- material-icons-core holds only about 50 filled icons. List them before
+  reaching for one: `unzip -l` on the `material-icons-core-release-api.jar` in
+  the Gradle cache (`KeyboardArrowDown` is there, `ExpandMore` is not).
 - To test a download cut off midway, MockWebServer 5 has
   `onResponseBody(SocketEffect.ShutdownConnection)`: it sends part of the body
   and drops the connection.
@@ -302,6 +312,17 @@ Things that cost time once. Read before working in the area.
 - `pm clear --user 0 io.github.digster.sonic` returns the app to a fresh first
   run and revokes its notification permission; the battery exemption stays.
   Clear test data before Drive is connected: synced history never shrinks.
+
+## The plan's mockups
+
+- The phone mockups are flex columns that clip: a row with `overflow: hidden`
+  (the Continue listening cards) shrinks to nothing when the content below
+  grows. `.mk-body > .mk-cards { flex: none; }` keeps it whole, and the list
+  runs on under the mini player as a scrolled screen would.
+- The Home list appears seven times (the main mockup and six palettes): change
+  one block and replace all seven, checking the count.
+- The built-in browser's reload can show the earlier copy of a local file;
+  navigate to it again to see a change.
 
 ## Cloud sessions
 
