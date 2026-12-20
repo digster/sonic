@@ -18,9 +18,9 @@ Phase 0 (foundations) is under way; see the roadmap in the plan.
 | Drive file contract: schemas, fixtures, merge rules | Done: [schema/](schema/README.md) |
 | Spotify import (followed shows and saved episodes) | Done: `sonic-tools spotify-import` |
 | Android project scaffold | Done: [apps/android](apps/android) |
-| CI for the contract, tools and Android | Done: [.github/workflows](.github/workflows) |
+| CI for the contract, tools, Android and the Mac | Done: [.github/workflows](.github/workflows); the Mac's runs on GitHub's `xcode-27` image |
 | Feed corpus for the parsers | Done: [fixtures/feeds](fixtures/feeds/README.md), synthetic cases plus a live check of 37 real feeds |
-| Mac project scaffold | Not started; needs Xcode on a Mac |
+| Mac project scaffold | Done: [apps/apple](apps/apple): the Xcode project and the SonicKit package, whose Drive file rules and feed reader in Swift pass every shared fixture, the corpus and all 37 real feeds |
 | Drive sign-in check on both devices | Waiting for the owner: the Google Cloud project ([steps below](#connecting-google-drive)), then the phone; the Mac follows with its app |
 | Confirm the open decisions in the plan | Waiting for the owner |
 
@@ -44,7 +44,7 @@ Phase 1 (the Android app) has started:
 | Battery step: Keep Sonic awake, and Samsung's Never sleeping apps | Done |
 | Onboarding: bring shows in (or connect Drive), then notifications and background activity | Done |
 | Drive sync: connect, merge, upload, sync status in Settings (`:core:drive`, `core/data/sync`, `app/sync`) | Built and tested against an in-memory Drive and a fake Drive server; not yet run against the real Drive (needs the Google Cloud setup) |
-| Signed release build installed with `adb install -r` | Done on the S22 Ultra (19 Dec 2026): the first-run checklist passed; three small faults are open, listed in [HANDOFF.md](HANDOFF.md#results-of-the-first-device-run) |
+| Signed release build installed with `adb install -r` | Done on the S22 Ultra (19 Dec 2026): the first-run checklist passed; the three faults it found are fixed and tested, and wait for a check on the phone ([HANDOFF.md](HANDOFF.md#results-of-the-first-device-run)) |
 
 ## Documents
 
@@ -66,7 +66,7 @@ artifact, private to the owner, where it can be commented on:
 
 ```
 apps/android/    Kotlin / Jetpack Compose app (Gradle)
-apps/apple/      Swift / SwiftUI app for macOS, later iOS (not started)
+apps/apple/      Swift / SwiftUI app for macOS, later iOS (Xcode project + SonicKit package)
 schema/          The Drive file contract: JSON Schemas, rules, fixtures
 fixtures/feeds/  Feed corpus for both parsers: synthetic cases, live-check list
 tools/           uv-managed Python: contract reference implementation, Spotify import
@@ -314,6 +314,49 @@ How sync behaves:
 - **Turning it off** stops syncing and withdraws Google's permission. Your
   library stays on the phone and in Drive. Deleting the `Sonic` folder in
   Drive also stops sync; turning it on again starts a new folder.
+
+## Mac app
+
+Started in phase 0: the Xcode project and its window, and the SonicKit
+Swift package, which holds the Drive file rules (`SonicSync`), the feed
+reader (`SonicFeed`) and the shared value types and loggers (`SonicModel`).
+The screens, playback, downloads and Drive sync arrive in phase 2.
+
+Needs Xcode 27 on macOS 27 (the app targets the macOS in use). No Apple
+developer account is needed: the app is signed to run locally. From
+`apps/apple/`:
+
+```bash
+open Sonic.xcodeproj
+```
+
+The command-line checks, as CI runs them:
+
+```bash
+swift format lint --strict --recursive SonicKit/Package.swift SonicKit/Sources SonicKit/Tests Sonic SonicTests
+```
+
+```bash
+cd SonicKit && swift test -Xswiftc -warnings-as-errors
+```
+
+```bash
+xcodebuild test -project Sonic.xcodeproj -scheme Sonic -destination 'platform=macOS'
+```
+
+`swift format format --in-place --recursive …` (same paths) fixes formatting.
+SonicKit's tests read the fixtures in `schema/` and `fixtures/feeds/` in
+place; once the live check has filled `fixtures/feeds/live/`, they also
+compare the Swift reader with the reference on every real feed.
+
+Sonic logs to the unified log under the subsystem `io.github.digster.sonic`,
+with the Android app's categories (`sonic.app`, `sonic.sync`, `sonic.feed`,
+`sonic.player`, `sonic.downloads`, `sonic.drive`). Watch it in Console or
+with:
+
+```bash
+log stream --level debug --predicate 'subsystem == "io.github.digster.sonic"'
+```
 
 ## License
 

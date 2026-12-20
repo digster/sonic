@@ -198,6 +198,65 @@ Things that cost time once. Read before working in the area.
   cancelled the old one, and launches into a cancelled scope silently do
   nothing.
 
+## Porting the contracts to Swift (apps/apple)
+
+- **Swift's `String` equality is canonical equivalence.** `"é" == "e\u{301}"`
+  is true, and so is `Set(["é"]).contains("e\u{301}")`: a dictionary keyed by
+  `String` merges two keys the contract keeps apart. Key and compare with
+  `ExactString` (UTF-8 bytes); its `<` is also the contract's code point order.
+- **CR LF is one `Character`, and `Regex` matches Characters by default.**
+  Run text through `unicodeScalars` and give every `Regex`
+  `.matchingSemantics(.unicodeScalar)`; `\d` matches any Unicode digit, so
+  spell `[0-9]`.
+- **Foundation's Gregorian calendar is not proleptic**: it switches to the
+  Julian calendar before 15 October 1582. The contract allows year 1, so
+  `Instant` does its own date arithmetic (days from civil).
+- **`Double.description` gives the shortest round-trip digits** (SwiftDtoa),
+  only laid out differently from ECMAScript (`1e-07`, `1e+16`). Take the
+  digits apart and lay them out again; do not use `JSONEncoder`.
+- **`XMLParser` (libxml2) differs from expat in three ways that matter**:
+  it decodes by the declared encoding (rewrite the declaration to UTF-8 before
+  handing it UTF-8 text), it accepts an unbound prefix (`<foo:bar/>`), and
+  with any DOCTYPE present it drops an undefined entity (`&nbsp;`) silently.
+  With `shouldProcessNamespaces`, prefixed attributes keep their prefix in the
+  dictionary (`it:b`, `xml:lang`) and `xmlns` declarations are left out.
+- **Apple's windows-1252 converter maps the five unassigned bytes** (0x81,
+  0x8D, 0x8F, 0x90, 0x9D) where Java and Python fail; decode it by hand. The
+  IANA name `Shift_JIS` goes through `CFStringConvertIANACharSetNameToEncoding`
+  (0x0A01); `String.Encoding.shiftJIS` is CP932.
+- **Swift 6 static `Regex` values** need `nonisolated(unsafe)` (they are not
+  `Sendable`); a struct holding one is `@unchecked Sendable`.
+- **Swift Testing names**: backtick function names (raw identifiers) need Swift
+  6.2; use `@Test("…")` display names so older toolchains still build.
+- **Mutation-check a new port**: break one rule on purpose (sort keys by
+  `String <`, skip the encoding rewrite) and confirm a fixture fails, then put
+  it back. Both checks did fail as they should when this port was written.
+
+## Mac app and Xcode
+
+- **GitHub's `xcode-27` runner label** (arm64, macOS 27) carries Xcode 27, so
+  CI can build an app that targets macOS 27. SonicKit asks only for macOS 15
+  so its tests run on any image.
+- **A hand-written `project.pbxproj` works** with objectVersion 77 and
+  synchronized folders; check it with `xcodebuild -list`. Without a shared
+  scheme in `xcshareddata/xcschemes`, `xcodebuild test` has nothing to run on
+  CI.
+- **Hosted tests run inside the app's sandbox**: what a test writes lands in
+  `~/Library/Containers/io.github.digster.sonic/Data/tmp/`, and `print` output
+  does not reach `xcodebuild`'s console. Debug builds carry a read-only
+  `temporary-exception` entitlement, which is why tests can read `schema/`.
+- **To look at a screen without screen access**, add a throwaway hosted test:
+  wait for the app's own window in `NSApp.windows` (it is really on screen),
+  then `cacheDisplay` the window's frame view to a PNG. `ImageRenderer` draws
+  `List` and split views as placeholders, and `cacheDisplay` cannot draw
+  vibrancy (the sidebar's background and selected row come out empty or
+  black): render the sidebar's `NSTableView` alone, and check
+  `numberOfRows`. An appearance change needs a second of run loop before the
+  capture, and still mixes old and new colours. Delete the test and images
+  afterwards.
+- **`swift format`** ships with the toolchain (`swift format lint --strict`);
+  its default indent is 2 spaces, so `apps/apple/.swift-format` sets 4.
+
 ## Testing playback
 
 - **A `SimpleBasePlayer` fake reads its first state lazily**, on the first

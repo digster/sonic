@@ -106,3 +106,9 @@
 - done with the local changes continue with next.
 
 - A pull request was just created for this branch from the Claude Code UI: https://github.com/digster/sonic/pull/2 (reference it going forward; pushing updates it).
+
+- continue (the owner chose "Start the Mac app" over checking the three fixes on the phone first)
+
+- continue
+
+- can you instead render the app to an image file and inspect it?

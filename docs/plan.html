@@ -488,7 +488,7 @@ figure svg .dg-quiet { fill: var(--muted); }
         <li><strong>Sync:</strong> a few small JSON files in the Drive folder, which both apps read and write. Nothing is published, and each app also works on its own.</li>
         <li><strong>Order:</strong> shared file formats first, then Android, then Mac, then the power features on both.</li>
       </ul>
-      <p>Phase 0 is under way: the Drive file contract, the Spotify import tool and the Android project are in the repository. The <a href="#phase-0-foundations-s">roadmap</a> shows what is left.</p>
+      <p>Phase 0 is under way: the Drive file contract, the Spotify import tool and both app projects are in the repository, and the Android app (phase 1) is built. The <a href="#phase-0-foundations-s">roadmap</a> shows what is left.</p>
     </section>
 
     <section id="requirements">
@@ -1497,13 +1497,13 @@ figure svg .dg-quiet { fill: var(--muted); }
         <li class="done">Add <code>schema/</code> for the Drive files, with fixtures: valid, invalid, newer version, unknown fields.</li>
         <li class="done">Add merge fixtures: both sides changed, removal markers, crossed uploads.</li>
         <li class="done">Add <code>fixtures/feeds/</code>: synthetic feeds that copy what a survey of 37 real feeds does, with their expected output, and a live check that reads the real feeds on demand without committing them.</li>
-        <li>Scaffold both app projects with lint, formatting, logging and a first test.</li>
+        <li class="done">Scaffold both app projects with lint, formatting, logging and a first test.</li>
         <li class="done">Build <code>tools/spotify-import</code>. It reads followed shows from the Spotify Web API, matches each to an RSS feed, writes an OPML file that either app imports, and lists what could not be matched. Spotify offers no OPML export, so this is the migration path.</li>
         <li class="done">The same tool reads the episodes saved in Spotify, through its <a href="https://developer.spotify.com/documentation/web-api/reference/get-users-saved-episodes">saved episodes endpoint</a>. It matches each one to an episode in its show’s feed by title and date, and writes them as one new playlist, named with the source and date, for example “Spotify, 19 Dec 2026”. Either app imports that file. Running the import again makes another playlist and leaves the earlier ones alone. Episodes from Spotify-only shows, and old episodes that have dropped out of their feed, cannot be matched and are listed.</li>
         <li>Drive sign-in check. Create the Google Cloud project as the Personal type, with an OAuth client for each app. Prove on the Mac and on the real phone that sign-in lasts beyond 7 days and that both apps see the same folder.</li>
-        <li>Set up CI: schema and tools on Linux, Android build and unit tests on Linux, Swift package tests on a macOS runner.</li>
+        <li class="done">Set up CI: schema and tools on Linux, Android build and unit tests on Linux, Swift package tests on a macOS runner.</li>
       </ul>
-      <p><strong>Progress, 19 December 2026:</strong> the Android project is scaffolded, and CI covers the contract, the tools and the Android app on Linux. The feed corpus is done: 32 synthetic cases with their expected output, and a live check that reads all 37 surveyed feeds without a failure. The Mac project and its macOS CI wait for a session on the Mac with Xcode. The Drive sign-in check (the README lists the Google Cloud steps) and running the import on the real Spotify library are still to do.</p>
+      <p><strong>Progress, 19 December 2026:</strong> the Android project is scaffolded, and CI covers the contract, the tools and the Android app on Linux. The feed corpus is done: 32 synthetic cases with their expected output, and a live check that reads all 37 surveyed feeds without a failure. The same day the Mac project was scaffolded on the owner’s Mac with Xcode 27: an app with its sidebar window, signed to run locally, and the SonicKit Swift package, in which the Drive file rules and the feed reader are ported to Swift. They pass every shared fixture and corpus case, and the Swift reader gives the reference’s output on all 37 real feeds. CI builds and tests it on GitHub’s Xcode 27 image. The Drive sign-in check (the README lists the Google Cloud steps) and running the import on the real Spotify library are still to do.</p>
       <p class="gate"><strong>Done when:</strong> CI is green, the Spotify import has produced the real subscription list and saved episodes, and Drive sign-in is proven on both devices.</p>
       <h3 id="phase-1-android-mvp-l">Phase 1: Android MVP (L)</h3>
       <ul class="checklist">
