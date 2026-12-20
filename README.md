@@ -312,42 +312,70 @@ orphan the installed app and its Drive sign-in.
 Drive sync keeps subscriptions, saved episodes, progress, listening history
 and playlists in step between devices, through a `Sonic` folder in your own
 Google Drive. Sonic asks only for the `drive.file` permission: it sees the
-files it creates and nothing else in the Drive. There is no server, and no
-client id or secret in the app.
+files it creates and nothing else in the Drive. There is no server, and the
+Android app holds no client id or secret.
 
 Sonic is not a published app, so it signs in through a free Google Cloud
-project of your own. Set it up once, at console.cloud.google.com, signed in
-with the Google account whose Drive Sonic should use:
+project of your own, whose audience is External and stays in Testing. Set it
+up once, at console.cloud.google.com, signed in with the Google account whose
+Drive Sonic should use:
 
 1. Create a project, for example `Sonic`.
 2. APIs & Services, Library: turn on the **Google Drive API**.
 3. Google Auth Platform: give the app a name (`Sonic`) and your address as
-   the support email. Under **Audience** choose **Personal**: only the account
-   that created the project can sign in, there is no review, and sign-in does
-   not lapse. (The choice is permanent for the project. If Personal is not
-   offered, choose External and then **Publish app**; a project left in
-   Testing loses its sign-in after 7 days.)
-4. Under **Data access**, add the scope
-   `https://www.googleapis.com/auth/drive.file`.
-5. Under **Clients**, create an **Android** client with the package name
-   `io.github.digster.sonic` and the SHA-1 fingerprint of your signing key,
-   which this prints (the `SHA1:` line):
+   the support email, and choose the audience **External**.
+4. Audience: leave the publishing status at **Testing**, and under **Test
+   users** add your own Google address. In Testing, only the listed test
+   users can sign in.
+5. Data access: add the scope `https://www.googleapis.com/auth/drive.file`.
+6. Clients: create one client for each app, both in this project. Drive
+   gives `drive.file` access per project, so this is what lets the phone and
+   the Mac see the same `Sonic` folder.
 
-   ```bash
-   keytool -list -v -keystore ~/keys/sonic.jks -alias sonic
-   ```
+**The Android client.** Create client, type **Android**, with the package
+name `io.github.digster.sonic` and the SHA-1 fingerprint of your signing key,
+which this prints:
+
+```bash
+scripts/android.sh fingerprint
+```
+
+(By hand: `keytool -list -v -keystore ~/keys/sonic.jks -alias sonic`, the
+`SHA1:` line.) Nothing is copied from this client: Google recognises the app
+by its package name and signature.
+
+**The Mac client.** Create client, type **Desktop app**, named for example
+`Sonic for Mac`. Google then shows a client id and a client secret: copy both
+at once, or download the JSON, because the full secret is shown only this
+once (a lost one is replaced by adding a new secret to the client). Keep them
+outside the repository, like the Android key. Nothing else is registered: no
+bundle id, fingerprint or redirect address. The Mac app does not use this
+client yet; its Drive sync arrives in phase 2. Google deletes a client that
+has gone unused for six months, after a warning email, so this one can wait
+until the Mac's sync is built.
 
 Then build and install with that key (see above), open Settings (Home, gear
 icon) and turn on **Drive sync**, or choose **Connect Google Drive** in the
-first run. Google asks which account to use and whether Sonic may use its own
+first run. Google asks which account to use, warns that it has not verified
+the app (it is your own: continue), and asks whether Sonic may use its own
 files in your Drive.
+
+In Testing, Google's documentation says a test user's sign-in expires 7 days
+after consent. If it does, sync stops, Settings shows **Sign in again**, and
+nothing is lost: signing in finds the same folder. If the weekly sign-in gets
+tiresome, Audience, **Publish app** moves the project to In production, which
+keeps the sign-in; `drive.file` is a non-sensitive scope, so Google does not
+need to verify the app for it. (Google also offers a Personal mode, which only
+its creator's account can use and which does not lapse. It is chosen once, on
+its own page, when a project is created; an existing project cannot be
+switched to it.)
 
 If Settings says Google does not recognise this build, the package name or
 the SHA-1 in the Android client does not match the key the app was signed
 with; a debug build without `keystore.properties` is signed with the SDK's
 debug key, which has a different fingerprint. If it says the Drive API is
-turned off, step 2 is missing or still taking effect. The Mac app will need a
-second client (type Desktop) in the same project.
+turned off, step 2 is missing or still taking effect. If Google refuses your
+account, it is missing from the test users (step 4).
 
 How sync behaves:
 

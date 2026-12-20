@@ -27,9 +27,10 @@ neither. This file is for you and for any session that continues the work.
   check each app, and find the JDK, SDK, signing key and phone themselves.
   `scripts/android.sh doctor` says what is ready.
 - **Still to do:**
-  - Create the Google Cloud project and connect Drive (step 5), then the
-    phase 0 sign-in check: sign-in still works after 7 days. The owner
-    plans to do the imports and Drive from the Mac app, once it exists.
+  - Create the Google Cloud project (External, left in Testing, with you as
+    a test user) and connect Drive (step 5), then the phase 0 sign-in check.
+    The owner plans to do the imports and Drive from the Mac app, once it
+    exists.
   - New-episode notifications on the phone wait for a real new episode.
 - **Merged.** The branch's pull request, https://github.com/digster/sonic/pull/2,
   was merged into `main` on 19 December 2026; work goes on from `main`.
@@ -318,16 +319,19 @@ Follow README.md, "Connecting Google Drive":
 
 1. Create the Cloud project.
 2. Turn on the Drive API.
-3. Set the audience to **Personal**. This choice is permanent.
-4. Add the `drive.file` scope.
-5. Create an Android client for `io.github.digster.sonic` with the SHA-1 from
-   step 2.
+3. Set the audience to **External** and leave it in **Testing**.
+4. Add your own Google address as a test user.
+5. Add the `drive.file` scope.
+6. Create an Android client for `io.github.digster.sonic` with the SHA-1 from
+   step 2 (`scripts/android.sh fingerprint` prints it). The Mac's Desktop
+   client can wait until the Mac app's Drive sync exists.
 
 Then, in Sonic, Settings, Google Drive, turn on **Drive sync**.
 
 Checks:
 
-- [ ] Google asks for the account and for access to Sonic's own files.
+- [ ] Google asks for the account, warns that it has not verified the app
+      (continue), and asks for access to Sonic's own files.
 - [ ] Settings shows "Signed in as …" and a last sync time.
 - [ ] drive.google.com has a `Sonic` folder with `subscriptions.json`,
       `saved.json`, `progress.json` and `playlists.json`, plus
@@ -338,8 +342,9 @@ Checks:
 - [ ] Turn Drive sync off and on again. It finds the same folder and
       reconnects without asking anything, since neither side would gain
       anything from a merge.
-- [ ] After 7 days: sync still works without signing in again. This is the
-      phase 0 sign-in check.
+- [ ] After 7 days: Sonic either still syncs, or Settings asks to sign in
+      again; after signing in it finds the same folder and nothing is lost.
+      This is the phase 0 sign-in check (Testing may end sign-in weekly).
 
 ## Troubleshooting
 
@@ -351,7 +356,8 @@ Checks:
 | Release build closes at start | R8 shrinking; try the debug build and send the `AndroidRuntime` lines |
 | Settings: "Google does not recognise this build" | The Android client's package name or SHA-1 does not match the signing key. A debug build without `keystore.properties` uses the SDK's debug key |
 | Settings: "The Drive API is turned off" | Step 2 of the Cloud setup is missing, or still taking effect (a few minutes) |
-| Sign-in lapses after 7 days | The project's audience is External in Testing; it should be Personal, or published In production |
+| Settings asks to sign in again after about a week | Expected in Testing: sign-in for test users may expire 7 days after consent. Sign in again; to stop it, Publish app (README, "Connecting Google Drive") |
+| Google says the account cannot use the app | The account is missing from the project's test users (Audience, Test users) |
 | Background checks stop after a few days | Samsung put Sonic to sleep. Check that Sonic's battery use is Unrestricted (App info, Battery) and Keep Sonic awake is on; add it to Never sleeping apps if Samsung offers it |
 
 ## For a Claude Code session on this computer
