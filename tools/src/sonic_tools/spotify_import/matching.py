@@ -12,6 +12,7 @@ import unicodedata
 from dataclasses import dataclass
 from datetime import date
 from difflib import SequenceMatcher
+from enum import StrEnum
 
 from sonic_tools.spotify_import.directory import DirectoryShow
 from sonic_tools.spotify_import.feeds import FeedItem
@@ -46,11 +47,48 @@ def similarity(a: str, b: str) -> float:
     return SequenceMatcher(None, left, right).ratio()
 
 
+class FeedSource(StrEnum):
+    """How a show's feed was chosen; the report says so beside each match."""
+
+    #: The best directory result, close enough to take without asking.
+    DIRECTORY = "directory"
+    #: A directory result the owner picked while reviewing.
+    PICKED = "picked"
+    #: A feed address the owner pasted.
+    PASTED = "pasted"
+
+
 @dataclass(frozen=True)
 class ShowMatch:
     show: SpotifyShow
     result: DirectoryShow
+    #: Title similarity, plus up to 0.1 for a matching publisher.
     score: float
+    source: FeedSource = FeedSource.DIRECTORY
+
+
+def _scores(show: SpotifyShow, candidate: DirectoryShow) -> tuple[float, float]:
+    """(title similarity, overall score) of one directory result."""
+    title_score = similarity(show.name, candidate.title)
+    score = title_score
+    if show.publisher and candidate.author:
+        score += 0.1 * similarity(show.publisher, candidate.author)
+    return title_score, round(score, 3)
+
+
+def is_confident(match: ShowMatch) -> bool:
+    """Whether the title alone is close enough to take the match unasked."""
+    return similarity(match.show.name, match.result.title) >= SHOW_THRESHOLD
+
+
+def rank_candidates(show: SpotifyShow, candidates: list[DirectoryShow]) -> list[ShowMatch]:
+    """Every directory result for a show, best first, including weak ones.
+
+    For a review: the owner may know that a result below the threshold is the
+    right show after all. Equal scores keep the directory's order.
+    """
+    ranked = [ShowMatch(show, candidate, _scores(show, candidate)[1]) for candidate in candidates]
+    return sorted(ranked, key=lambda match: -match.score)
 
 
 def match_show(show: SpotifyShow, candidates: list[DirectoryShow]) -> ShowMatch | None:
@@ -61,14 +99,11 @@ def match_show(show: SpotifyShow, candidates: list[DirectoryShow]) -> ShowMatch 
     """
     best: ShowMatch | None = None
     for candidate in candidates:
-        title_score = similarity(show.name, candidate.title)
+        title_score, score = _scores(show, candidate)
         if title_score < SHOW_THRESHOLD:
             continue
-        score = title_score
-        if show.publisher and candidate.author:
-            score += 0.1 * similarity(show.publisher, candidate.author)
         if best is None or score > best.score:
-            best = ShowMatch(show, candidate, round(score, 3))
+            best = ShowMatch(show, candidate, score)
     return best
 
 

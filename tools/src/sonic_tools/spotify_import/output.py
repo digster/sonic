@@ -21,7 +21,7 @@ from sonic_tools import GENERATED_BY, canonical
 from sonic_tools.ids import podcast_id
 from sonic_tools.kinds import Kind
 from sonic_tools.spotify_import.feeds import Feed, FeedItem
-from sonic_tools.spotify_import.matching import ShowMatch
+from sonic_tools.spotify_import.matching import FeedSource, ShowMatch
 from sonic_tools.spotify_import.spotify import SpotifyEpisode, SpotifyShow
 from sonic_tools.timeutil import format_timestamp
 from sonic_tools.validate import Outcome, validate_bytes
@@ -53,6 +53,10 @@ class ImportResult:
     unmatched_shows: list[SpotifyShow] = field(default_factory=list)
     episodes: list[MatchedEpisode] = field(default_factory=list)
     unmatched_episodes: list[UnmatchedEpisode] = field(default_factory=list)
+    #: Followed shows the owner left out of the OPML while reviewing.
+    excluded_shows: list[SpotifyShow] = field(default_factory=list)
+    #: Matched saved episodes the owner left out of the playlist.
+    excluded_episodes: list[SpotifyEpisode] = field(default_factory=list)
 
 
 def playlist_name(day: date) -> str:
@@ -97,12 +101,13 @@ def _item(match: MatchedEpisode) -> dict[str, Any]:
     return item
 
 
-def build_playlist(episodes: list[MatchedEpisode], now: datetime) -> str:
+def build_playlist(episodes: list[MatchedEpisode], now: datetime, name: str | None = None) -> str:
     """A playlists.json-format file holding one new playlist, in canonical form.
 
     The playlist gets a fresh random id, so importing again adds another
     playlist instead of replacing the earlier one. Spotify's order (most
     recently saved first) is kept, and an episode saved twice appears once.
+    [name] defaults to "Spotify, <day>".
     """
     items: list[dict[str, Any]] = []
     seen: set[tuple[str, str]] = set()
@@ -120,7 +125,7 @@ def build_playlist(episodes: list[MatchedEpisode], now: datetime) -> str:
         "playlists": [
             {
                 "id": str(uuid.uuid4()),
-                "name": playlist_name(now.date()),
+                "name": name or playlist_name(now.date()),
                 "source": "spotify",
                 "createdAt": stamp,
                 "changedAt": stamp,
@@ -142,6 +147,15 @@ def _md(text: str) -> str:
     return text.replace("\\", "\\\\").replace("|", "\\|").replace("\n", " ")
 
 
+def _how(match: ShowMatch) -> str:
+    """The report's Score column: the score, and how the feed was chosen if not automatically."""
+    if match.source is FeedSource.PASTED:
+        return "pasted"
+    if match.source is FeedSource.PICKED:
+        return f"{match.score:.2f}, picked"
+    return f"{match.score:.2f}"
+
+
 def build_report(result: ImportResult, now: datetime) -> str:
     lines = [
         "# Spotify import",
@@ -152,6 +166,16 @@ def build_report(result: ImportResult, now: datetime) -> str:
         f"- Followed shows not matched: {len(result.unmatched_shows)}",
         f"- Saved episodes matched: {len(result.episodes)}",
         f"- Saved episodes not matched: {len(result.unmatched_episodes)}",
+        *(
+            [f"- Followed shows you left out: {len(result.excluded_shows)}"]
+            if result.excluded_shows
+            else []
+        ),
+        *(
+            [f"- Saved episodes you left out: {len(result.excluded_episodes)}"]
+            if result.excluded_episodes
+            else []
+        ),
         "",
         f"Import `{OPML_FILE}` for the shows and `{PLAYLIST_FILE}` for the saved episodes.",
         "Check the matches below before importing; a show matched to the wrong feed is easy",
@@ -160,7 +184,7 @@ def build_report(result: ImportResult, now: datetime) -> str:
     if result.shows:
         lines += ["", "## Matched shows", "", "| Spotify | Feed | Score |", "| --- | --- | --- |"]
         for m in sorted(result.shows, key=lambda m: m.show.name.casefold()):
-            lines.append(f"| {_md(m.show.name)} | {_md(m.result.feed_url)} | {m.score:.2f} |")
+            lines.append(f"| {_md(m.show.name)} | {_md(m.result.feed_url)} | {_how(m)} |")
     if result.unmatched_shows:
         lines += [
             "",
@@ -172,6 +196,14 @@ def build_report(result: ImportResult, now: datetime) -> str:
         ]
         for show in sorted(result.unmatched_shows, key=lambda s: s.name.casefold()):
             lines.append(f"- {_md(show.name)}" + (f" ({show.url})" if show.url else ""))
+    if result.excluded_shows:
+        lines += ["", "## Shows you left out", ""]
+        for show in sorted(result.excluded_shows, key=lambda s: s.name.casefold()):
+            lines.append(f"- {_md(show.name)}")
+    if result.excluded_episodes:
+        lines += ["", "## Saved episodes you left out", ""]
+        for episode in result.excluded_episodes:
+            lines.append(f"- {_md(episode.show.name)}: {_md(episode.name)}")
     if result.unmatched_episodes:
         lines += ["", "## Saved episodes not matched", "", "| Show | Episode | Released | Why |"]
         lines.append("| --- | --- | --- | --- |")
@@ -184,12 +216,17 @@ def build_report(result: ImportResult, now: datetime) -> str:
     return "\n".join(lines) + "\n"
 
 
-def write_outputs(result: ImportResult, out_dir: Path, now: datetime) -> list[Path]:
-    """Write the three files; refuses to overwrite an earlier import."""
+def write_outputs(
+    result: ImportResult, out_dir: Path, now: datetime, playlist: str | None = None
+) -> list[Path]:
+    """Write the three files; refuses to overwrite an earlier import.
+
+    [playlist] names the playlist of saved episodes ("Spotify, <day>" by default).
+    """
     out_dir.mkdir(parents=True, exist_ok=True)
     targets = {
         OPML_FILE: build_opml(result.shows, now),
-        PLAYLIST_FILE: build_playlist(result.episodes, now).encode("utf-8"),
+        PLAYLIST_FILE: build_playlist(result.episodes, now, playlist).encode("utf-8"),
         REPORT_FILE: build_report(result, now).encode("utf-8"),
     }
     existing = [name for name in targets if (out_dir / name).exists()]

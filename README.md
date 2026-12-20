@@ -16,7 +16,7 @@ Phase 0 (foundations) is under way; see the roadmap in the plan.
 | Phase 0 item | State |
 | --- | --- |
 | Drive file contract: schemas, fixtures, merge rules | Done: [schema/](schema/README.md) |
-| Spotify import (followed shows and saved episodes) | Done: `sonic-tools spotify-import` |
+| Spotify import (followed shows and saved episodes) | Done: `sonic-tools spotify-import`, a terminal app that lets you review every match |
 | Android project scaffold | Done: [apps/android](apps/android) |
 | CI for the contract, tools, Android and the Mac | Done: [.github/workflows](.github/workflows); the Mac's runs on GitHub's `xcode-27` image |
 | Feed corpus for the parsers | Done: [fixtures/feeds](fixtures/feeds/README.md), synthetic cases plus a live check of 37 real feeds |
@@ -123,17 +123,39 @@ Spotify Web API.
 3. Run, from `tools/`:
 
 ```bash
-uv run sonic-tools -v spotify-import --out ~/Downloads/spotify-import
+uv run sonic-tools spotify-import --out ~/Downloads/spotify-import
 ```
 
-A browser window asks you to sign in. The output folder then holds
+In a terminal this opens a review app. **Sign in with Spotify** opens the
+browser (the link is also shown, to copy). Sonic then reads the shows you
+follow and the episodes you saved, looks for each show's feed in Apple's
+podcast directory (about three seconds apart, as Apple asks) and matches the
+saved episodes. Then it lists everything for review:
+
+- **Shows** and **Saved episodes** tabs, each with a filter (matched, not
+  matched, left out), and a **Log** tab.
+- **Space** leaves the selected show or episode out of the files, or puts it
+  back.
+- **Enter** on a show opens its feed choices: every directory result,
+  including ones too far from the name to be taken on their own ("weak
+  match"), a new search with other words, a pasted feed address, or no feed.
+  Its saved episodes are matched again against the new feed.
+- **O** opens the show or episode in Spotify; **W** writes the files, after
+  asking for the folder and the playlist's name; **Q** quits without writing.
+
+With `--plain`, or when the output is not a terminal, it takes the best
+matches and writes the files straight away, as before; `-v` shows its
+progress. Either way the output folder then holds
 `subscriptions.opml` (the followed shows that have a public feed),
 `spotify-playlist.json` (the saved episodes as one new playlist, named like
 "Spotify, 19 Dec 2026") and `report.md` (what matched, and every show or
 episode that did not, such as Spotify-only shows). Either app imports the
 first two: on Android, in Library's menu (⋮), choose "Import subscriptions
 (OPML)", then "Import playlists (file)". Running it again makes a new playlist and never overwrites an
-earlier output folder.
+earlier output folder. The report lists the shows and episodes you left out,
+and says which feeds you picked or pasted. The Mac app will have this import
+built in (phase 2 of the plan); Android keeps the file import, and gets the
+rest through Drive.
 
 ## Android app
 

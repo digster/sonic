@@ -330,6 +330,34 @@ Things that cost time once. Read before working in the area.
   run and revokes its notification permission; the battery exemption stays.
   Clear test data before Drive is connected: synced history never shrinks.
 
+## The review app (Textual, `tools/`)
+
+- **A worker's result is not on screen when the worker finishes.** Thread
+  workers report through `call_from_thread`, a few event-loop turns later.
+  Tests wait for the state they expect (`until` in `test_spotify_tui.py`),
+  with a timeout; waiting for `app.workers` alone was flaky.
+- **`pilot.pause()` lets the screen's queued messages run**; checking a
+  condition does not. After a condition holds, pause once before acting.
+- **`Widget.focus()` is applied later** (`call_later`), and a `TabbedContent`
+  then switches to the pane that holds the focused widget. Setting `active`
+  just after a screen mounts was undone by the screen's own first focus. The
+  review screen sets `loaded` at the end of `on_mount`, and tests also wait
+  for `app.focused`.
+- **A `Button` ignores clicks for 0.2 s after a press** (its `-active` effect).
+  A test that clicks it twice must wait for the class to go; a person never
+  clicks that fast.
+- **A `RichLog` holds what is written until it has a size**, so lines written
+  while its tab is hidden appear once the tab is shown.
+- **Keep the layout still when a message appears**: an empty status line
+  sized `auto` grew the dialog, which is centred, so the buttons moved.
+  `#picker-status` and `#write-status` have a fixed height.
+- **Nothing may print while the app runs.** `run_tui` swaps the root
+  logger's handlers for one that feeds the Log tab, and puts them back after.
+- Pass `markup=False` to `OptionList`, and put table cells and labels in
+  `rich.text.Text`: show and episode names can hold `[` and `]`.
+- Headless screenshots: `app.save_screenshot()` writes an SVG; on macOS
+  `qlmanage -t -s 1400 -o <dir> <file>.svg` turns it into a PNG to look at.
+
 ## Scripts (`scripts/`)
 
 - **macOS's bash is 3.2.** No associative arrays or `${var,,}`; with

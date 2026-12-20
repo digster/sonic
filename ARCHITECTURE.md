@@ -82,7 +82,7 @@ A uv-managed package, `sonic-tools` (Python 3.13), one CLI with subcommands.
 | `merge.py` | The reference merge, first-connect mode and the empty-library guard |
 | `ids.py` | Show ids: podcast:guid, or UUIDv5 of the feed URL |
 | `feeds/` | The reference feed reader: `values` (the date, duration, number, flag and URL grammars), `reader` (bytes to the normalised feed), `live` (the live check), `cli` (`feeds read`, `feeds live`) |
-| `spotify_import/` | `auth` (PKCE, loopback), `spotify` (paged API client), `directory` (iTunes Search, throttled), `feeds` (fetching, then the reference reader, so matched episodes get the apps' keys), `matching` (pure matching rules), `run` (orchestration), `output` (OPML, playlist file, report) |
+| `spotify_import/` | `auth` (PKCE, loopback; the sign-in link goes to a callback), `spotify` (paged API client), `directory` (iTunes Search, throttled), `feeds` (fetching, then the reference reader, so matched episodes get the apps' keys), `matching` (pure matching rules, candidate ranking, `FeedSource`), `session` (`ImportSession`: the import's state and every choice a review can make), `run` (the batch run: a session run straight through), `tui` (the Textual review app), `output` (OPML, playlist file, report) |
 | `cli.py` | Argument parsing and logging setup; subcommands may live in their own module and register themselves (`spotify_import/cli.py`) |
 
 Conventions: network access is passed in (an `httpx.Client`, a fetch
@@ -91,8 +91,25 @@ fake clocks. Logs go to stderr through `logging` (`-v` info, `-vv` debug);
 results go to stdout. Every file the tools write for the apps is validated
 against the contract before it is written.
 
+The Spotify import has two front ends over one `ImportSession`. The plain
+run (`run_import`, `--plain`, or whenever stdin or stdout is not a terminal)
+takes each best match. The review app (`tui.py`, Textual) runs the same
+session step by step on four screens: sign in, matching, review (Shows, Saved
+episodes and Log tabs; leave out, pick another candidate, search again, paste
+a feed address, open in Spotify), write. The session keeps every directory
+result, weak ones included, how each feed was chosen, and what was left out;
+changing a show's feed rematches its saved episodes. It knows nothing of
+screens, and takes its library and directory as protocols, so tests drive it
+with fakes (`tests/spotify_fakes.py`). Network calls in the app run in thread
+workers that report back with `call_from_thread`; the session guards its
+state with one lock. While the app runs, `run_tui` sends `logging` to the Log
+tab, since anything printed would scribble over the screen. Textual is only
+imported on that path.
+
 Commands, from `tools/`: `uv run pytest`, `uv run ruff check .`,
-`uv run ruff format .`.
+`uv run ruff format .`. The review app's tests drive it headless with
+Textual's pilot; they wait for what a worker hands back (`until` in
+`tests/test_spotify_tui.py`), never for a fixed time.
 
 ## Android app (`apps/android/`)
 
