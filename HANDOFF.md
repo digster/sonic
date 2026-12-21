@@ -58,6 +58,16 @@ neither. This file is for you and for any session that continues the work.
   an Android 16 emulator with live searches (words, Apple and Spotify links,
   a feed address, an unusable link, follow and preview); not yet on the
   phone, which was not connected.
+- **Mac playback works** (21 December 2026, branch `mac-playback`): the
+  player bar, the menu-bar player, Now Playing with media keys and AirPods,
+  the Controls menu and Space, chapters, speed, the sleep timer, Up Next,
+  downloads (by hand and automatic, removed once played), progress and
+  history by the phone's rules. Checked by SonicKit's and the app's tests, by
+  screens rendered from throwaway hosted tests, and by streaming a real
+  episode silently through the player. Not yet tried by hand: the media keys,
+  AirPods and Control Center, which need someone at the Mac. The first launch
+  of this build moves the library on disk to schema version 2 (adds tables;
+  nothing is lost).
 
 ## Results of the device runs
 
