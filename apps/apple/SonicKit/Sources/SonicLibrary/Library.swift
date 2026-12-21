@@ -90,43 +90,79 @@ public final class Library: Sendable {
 
     /// Follows the feed at `input`, which may lack a scheme or use `feed://`.
     public func follow(_ input: String) async -> FollowResult {
-        guard let url = FeedAddress.normalise(input) else { return .failed("That is not a web address.") }
-        let fetched: FetchedFeed
-        do {
-            guard case .fetched(let feed) = try await transport.fetch(url, etag: nil, lastModified: nil) else {
-                return .failed("The server sent nothing to read.")
-            }
-            fetched = feed
-        } catch {
-            SonicLog.feed.warning(
-                "follow: could not fetch \(url, privacy: .public): \(error.message, privacy: .public)")
-            return .failed("Could not download the feed: \(error.message)")
+        let read: ReadFeed
+        switch await readFeed(input, purpose: "follow") {
+        case .success(let feed): read = feed
+        case .failure(let problem): return .failed(problem.reason)
         }
-
-        // A feed that has moved for good is followed at its new address.
-        let feedURL = fetched.movedPermanently ? fetched.finalURL : url
-        let feed: Feed
+        let feed = read.feed
         do {
-            feed = try FeedReader.read(fetched.bytes, feedURL: feedURL)
-        } catch {
-            SonicLog.feed.warning(
-                "follow: \(url, privacy: .public) is not a feed (\(error.kind.rawValue, privacy: .public))")
-            return .failed(error.kind == .notRSS ? "That page is not a podcast feed." : "The feed could not be read.")
-        }
-
-        do {
-            let validators = Validators(etag: fetched.etag, lastModified: fetched.lastModified)
+            let validators = Validators(etag: read.fetched.etag, lastModified: read.fetched.lastModified)
             let now = clock.now().millisecondsSinceEpoch
-            guard try await store.addShow(feed, feedURL: feedURL, validators: validators, now: now) else {
+            guard try await store.addShow(feed, feedURL: read.feedURL, validators: validators, now: now) else {
                 return .alreadyFollowed(showID: feed.id.value)
             }
         } catch {
             return .failed("The show could not be saved.")
         }
         SonicLog.feed.info(
-            "followed \(feed.title ?? feedURL, privacy: .public) (\(feed.id.value, privacy: .public), \(feed.items.count) episodes)"
+            "followed \(feed.title ?? read.feedURL, privacy: .public) (\(feed.id.value, privacy: .public), \(feed.items.count) episodes)"
         )
         return .followed(showID: feed.id.value, title: feed.title)
+    }
+
+    /// Reads the feed at `input` without following it, for a show's page before
+    /// it is followed (a search result). Nothing is stored.
+    public func preview(_ input: String) async -> PreviewResult {
+        switch await readFeed(input, purpose: "preview") {
+        case .success(let read): .preview(FeedPreview(read.feed, feedURL: read.feedURL))
+        case .failure(let problem): .failed(problem.reason)
+        }
+    }
+
+    /// A feed fetched and read, and the address to follow it at.
+    private struct ReadFeed {
+        let feed: Feed
+        let fetched: FetchedFeed
+        /// The address asked for, or the new one when the feed has moved for good.
+        let feedURL: String
+    }
+
+    /// Why a feed could not be read; `reason` is written to be shown.
+    private struct FeedProblem: Error {
+        let reason: String
+    }
+
+    /// Fetches and reads the feed at `input` (normalised as typed addresses are).
+    private func readFeed(_ input: String, purpose: StaticString) async -> Result<ReadFeed, FeedProblem> {
+        guard let url = FeedAddress.normalise(input) else {
+            return .failure(FeedProblem(reason: "That is not a web address."))
+        }
+        let fetched: FetchedFeed
+        do {
+            guard case .fetched(let feed) = try await transport.fetch(url, etag: nil, lastModified: nil) else {
+                return .failure(FeedProblem(reason: "The server sent nothing to read."))
+            }
+            fetched = feed
+        } catch {
+            SonicLog.feed.warning(
+                "\(purpose): could not fetch \(url, privacy: .public): \(error.message, privacy: .public)")
+            return .failure(FeedProblem(reason: "Could not download the feed: \(error.message)"))
+        }
+
+        // A feed that has moved for good is followed at its new address.
+        let feedURL = fetched.movedPermanently ? fetched.finalURL : url
+        do {
+            return .success(
+                ReadFeed(feed: try FeedReader.read(fetched.bytes, feedURL: feedURL), fetched: fetched, feedURL: feedURL)
+            )
+        } catch {
+            SonicLog.feed.warning(
+                "\(purpose): \(url, privacy: .public) is not a feed (\(error.kind.rawValue, privacy: .public))")
+            return .failure(
+                FeedProblem(
+                    reason: error.kind == .notRSS ? "That page is not a podcast feed." : "The feed could not be read."))
+        }
     }
 
     /// Unfollows a show, leaving a removal marker so other devices unfollow it too.

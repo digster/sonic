@@ -1,4 +1,5 @@
 import Foundation
+import SonicModel
 
 /// Show notes as styled text for the episode page (plan: "Show notes with
 /// working links"), by the same rules as the phone's `ShowNotes`:

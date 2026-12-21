@@ -428,7 +428,7 @@ the macOS in use). Two parts:
 
 | Part | Kind | Role |
 | --- | --- | --- |
-| `SonicKit/` | Swift package (tools 6.0, macOS 15 / iOS 18 minimum, so CI and a later iOS target can use it) | Everything that is not UI. `SonicModel`: `PodcastID`, `Instant`, `ExactString`, `SonicLog`. `SonicSync`: the Drive file rules (strict JSON, canonical writer, `Timestamps`, `Kind`, `Normalise`, `Shapes`/`Schemas`, `Validator`, `Merge`), a port of `:core:sync`. `SonicFeed`: the feed reader (`FeedText` decoding, `FeedXML` on Foundation's `XMLParser`, `FeedValues`, `FeedReader`), a port of `:core:feed`. `SonicLibrary`: the library in SwiftData (`Schema`, `LibraryStore`, `Library`, `Queries`), `URLSessionFeedFetcher`, `OPML`, `FeedAddress`, `Refresher`, and what lists show (`Presentation/`: `EpisodeState`, `ShowGroups`, `Formatting`, `ShowNotes`). `SonicTestSupport` finds the repository root for the tests |
+| `SonicKit/` | Swift package (tools 6.0, macOS 15 / iOS 18 minimum, so CI and a later iOS target can use it) | Everything that is not UI. `SonicModel`: `PodcastID`, `Instant`, `ExactString`, `FeedAddress`, `UserAgent`, `SonicLog`, and `package` text helpers (`UnicodeText`: trimming and collapsing by Unicode `White_Space`). `SonicSync`: the Drive file rules (strict JSON, canonical writer, `Timestamps`, `Kind`, `Normalise`, `Shapes`/`Schemas`, `Validator`, `Merge`), a port of `:core:sync`. `SonicFeed`: the feed reader (`FeedText` decoding, `FeedXML` on Foundation's `XMLParser`, `FeedValues`, `FeedReader`), a port of `:core:feed`. `SonicLibrary`: the library in SwiftData (`Schema`, `LibraryStore`, `Library`, `Queries`), `URLSessionFeedFetcher`, `OPML`, `FeedPreview` (a show read without following it), `Refresher`, and what lists show (`Presentation/`: `EpisodeState`, `ShowGroups`, `Formatting`, `ShowNotes`). `SonicDirectory`: search (`DirectoryAnswer`, `SearchInput`, `SpotifyPage`: the readers of `fixtures/directory/`; `ItunesDirectory`, `WebSpotifyPages`, `URLSessionWebClient`, `ShowFinder`). `SonicTestSupport` finds the repository root for the tests |
 | `Sonic.xcodeproj` + `Sonic/` + `SonicTests/` | App target and hosted Swift Testing target | `SonicApp` (scenes and `SonicCommands`), `AppModel` (the shared state), `RootView` (`NavigationSplitView`: `Sidebar`, and a `NavigationStack` in the detail pane), `HomeView` (`HomeRows`, `ShowGroupHeader`), `ShowView`, `EpisodeView`, `FollowSheet`, `SettingsView`, `Components/` (`Artwork` with `ArtworkLoader`, `EpisodeRow`, `EpisodeStateMark`), `AppInfo` (version and the `generatedBy` header, `sonic-mac/<version>`) |
 
 Points that differ from common practice:
@@ -526,6 +526,30 @@ rules, so Drive sync can map one database onto the other field by field.
   `inlinePresentationIntent`, links), not by WebKit's HTML import, which is
   main-thread only and may fetch what the notes point at. Only http, https and
   mailto links are kept; bare addresses are linked.
+
+### Search (`SonicDirectory`)
+
+- **Three readers held to `fixtures/directory/`**: `DirectoryAnswer` (an
+  iTunes Search API answer, read with SonicSync's strict JSON reader),
+  `SearchInput.classify` (what the search field holds) and `SpotifyPage` (a
+  Spotify page's `og:` tags). The tag scanner and the link splitter work on
+  UTF-8 bytes: every delimiter is ASCII, so a combining mark after `/` or `·`
+  cannot hide it as it would inside a `Character`.
+- **`ShowFinder`** turns a `SearchInput` into a `SearchOutcome`: words search
+  the directory (two characters at least), an Apple Podcasts link is looked
+  up by id, a Spotify link's page is read for the show's name and that is
+  searched for (`Origin.spotify` carries the name and publisher so the window
+  can say so), a feed address passes through, and anything else becomes a
+  message. It takes a `PodcastDirectory` and `SpotifyPages`, so tests run it
+  on canned answers (`FakeWeb`).
+- **`ItunesDirectory`** is an actor: answers are kept for the session (48,
+  oldest dropped first), requests are spaced by a `RateWindow` (20 a minute,
+  Apple's guidance; a wait cancelled because the person typed on gives its
+  place back), and the storefront is the Mac's region (`US` when it has
+  none). `+` in a term is sent as `%2B`: `URLComponents` leaves it, and the
+  API reads it as a space.
+- **Errors say what to do** (`DirectoryError.kind`: offline, busy for 403,
+  429 and 503, unreadable, failed); the window shows the message as it is.
 
 ### The app's screens (`Sonic/`)
 

@@ -36,6 +36,15 @@ _WHITE_SPACE_RUN = re.compile("[" + re.escape("".join(sorted(WHITE_SPACE))) + "]
 #: The largest integer every platform reads exactly from JSON (2^53 - 1).
 MAX_ID = 2**53 - 1
 
+#: Lower case for ASCII capitals only: ``str.lower`` also folds the Kelvin sign
+#: and others into ASCII letters, which the apps' rules do not.
+ASCII_LOWER = str.maketrans("ABCDEFGHIJKLMNOPQRSTUVWXYZ", "abcdefghijklmnopqrstuvwxyz")
+
+
+def ascii_lower(text: str) -> str:
+    """``text`` with ASCII capitals made small and nothing else changed."""
+    return text.translate(ASCII_LOWER)
+
 
 def trim(text: str) -> str:
     """``text`` without leading and trailing White_Space characters."""
@@ -54,7 +63,7 @@ def collapse(text: str) -> str:
 
 def _has_web_scheme(text: str) -> bool:
     """Starts with ``http://`` or ``https://`` (ASCII letters in any case) and has more."""
-    lower = text[:8].lower()
+    lower = ascii_lower(text[:8])
     for scheme in ("http://", "https://"):
         if lower.startswith(scheme) and len(text) > len(scheme):
             return True
@@ -160,16 +169,16 @@ def normalise_feed_address(text: str) -> str | None:
     url = trim(text)
     if not url or any(char in WHITE_SPACE for char in url):
         return None
-    lower = url.lower()
+    lower = ascii_lower(url)
     for scheme in _APP_SCHEMES:
         if lower.startswith(scheme):
             url = "https://" + url[len(scheme) :]
             break
-    if url.lower().startswith("feed:"):
+    if ascii_lower(url).startswith("feed:"):
         url = url[5:]
     if "://" not in url:
         return "https://" + url
-    scheme = url.split("://", 1)[0].lower()
+    scheme = ascii_lower(url.split("://", 1)[0])
     return url if scheme in ("http", "https") else None
 
 
@@ -178,7 +187,7 @@ def _host_and_path(url: str) -> tuple[str, list[str]]:
     rest = url.split("://", 1)[1]
     end = min((i for i in (rest.find(c) for c in "/?#") if i >= 0), default=len(rest))
     authority, after = rest[:end], rest[end:]
-    host = authority.rsplit("@", 1)[-1].split(":", 1)[0].lower()
+    host = ascii_lower(authority.rsplit("@", 1)[-1].split(":", 1)[0])
     host = host.removeprefix("www.")
     path_end = min((i for i in (after.find(c) for c in "?#") if i >= 0), default=len(after))
     return host, [segment for segment in after[:path_end].split("/") if segment]
@@ -224,7 +233,7 @@ def _is_address(text: str) -> bool:
     """Whether trimmed text is meant as a web address rather than words."""
     return (
         "://" in text
-        or text[:5].lower() == "feed:"
+        or ascii_lower(text[:5]) == "feed:"
         or (not any(char in WHITE_SPACE for char in text) and "." in text and "/" in text)
     )
 
@@ -247,7 +256,7 @@ def classify(text: str) -> dict[str, Any]:
     trimmed = trim(text)
     if not trimmed:
         return {"kind": "empty"}
-    if trimmed[:8].lower() == "spotify:":
+    if ascii_lower(trimmed[:8]) == "spotify:":
         return _spotify_uri(trimmed)
     if _is_address(trimmed):
         return _address(trimmed)
@@ -279,7 +288,7 @@ def _attributes(html: str, start: int) -> dict[str, str]:
         name_start = i
         while i < n and html[i] not in _HTML_SPACE and html[i] not in "/>=":
             i += 1
-        name = html[name_start:i].lower()
+        name = ascii_lower(html[name_start:i])
         j = i
         while j < n and html[j] in _HTML_SPACE:
             j += 1

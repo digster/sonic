@@ -485,6 +485,38 @@
         "service": "spotify"
       },
       "covers": "show must come first, after embed and intl- segments"
+    },
+    {
+      "input": "https://OPEN.Spotify.COM/show/2mTUnDkuKUkhiueKcVWoP0",
+      "expected": {
+        "kind": "spotify-show",
+        "id": "2mTUnDkuKUkhiueKcVWoP0"
+      },
+      "covers": "The host in any case"
+    },
+    {
+      "input": "https://spotify.app.lin\u212a/AbCdEfGhIjK",
+      "expected": {
+        "kind": "feed",
+        "url": "https://spotify.app.lin\u212a/AbCdEfGhIjK"
+      },
+      "covers": "Only ASCII capitals are made small: the Kelvin sign is not a k"
+    },
+    {
+      "input": "https://podcasts.apple.com/us/podcast/x/id\uff11\uff12\uff13",
+      "expected": {
+        "kind": "unsupported",
+        "service": "apple"
+      },
+      "covers": "Only ASCII digits make an id"
+    },
+    {
+      "input": "https://user@podcasts.apple.com/us/podcast/x/id1500000001",
+      "expected": {
+        "kind": "apple",
+        "id": 1500000001
+      },
+      "covers": "A user before the host"
     }
   ]
 }

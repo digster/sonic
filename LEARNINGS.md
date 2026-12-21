@@ -244,6 +244,38 @@ Things that cost time once. Read before working in the area.
   `String <`, skip the encoding rewrite) and confirm a fixture fails, then put
   it back. Both checks did fail as they should when this port was written.
 
+## Search: the directory, pasted links, Spotify (`fixtures/directory/`)
+
+- **Spotify's oEmbed endpoint gives the latest episode's title for a show**,
+  not the show's name (checked December 2026). The show page's `og:title` is
+  the name and its `og:description` reads `Podcast · <publisher> · …`; an
+  episode page's description reads `<show> · Episode`. Ask for English
+  (`Accept-Language: en`), or "Podcast" comes translated.
+- **The iTunes Search API**: shows only on Apple Podcasts (subscription shows)
+  have no `feedUrl`; a lookup of an id that is not a podcast answers
+  `resultCount: 0`; a client over about 20 requests a minute gets 403. The
+  answers carry `kind: podcast` for shows, so check it: a lookup can answer
+  with an artist or an episode.
+- **`URLComponents` does not encode `+` in a query value**, and the API reads
+  it as a space, so "C++" searches for "C". Replace `+` with `%2B` in
+  `percentEncodedQuery`.
+- **Python's `str.strip` and `str.split` are not Unicode `White_Space`**: they
+  also strip U+001C to U+001F. The reference spells the 25 characters out;
+  Swift's `properties.isWhitespace` is the property. Likewise `str.lower()`
+  folds the Kelvin sign into `k`: lower ASCII only (`ascii_lower`) when a rule
+  says "ASCII".
+- **Python's `bool` is an `int`**: a reader that wants a JSON integer must
+  refuse `True` by name.
+- **`re.finditer` keeps scanning right after each match**, so a `<meta` inside
+  another tag's attribute value is found too; a Swift port that resumes after
+  the end of the tag would differ. Resume where the reference does.
+- **Swift Testing's `#require` cannot nest** (`try #require(X(try
+  #require(y)))` is "recursive expansion of macro"): bind the inner value
+  first.
+- **Mutation-check every rule a fixture is meant to hold**: breaking "the
+  first part is `Podcast`" passed every case until a page in another language
+  was added.
+
 ## SwiftData (the Mac library)
 
 - **Setting a property marks the row changed, even to the same value**, and

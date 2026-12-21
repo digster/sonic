@@ -3,30 +3,8 @@ import Testing
 
 @testable import SonicLibrary
 
-@Suite("Feed addresses and OPML")
+@Suite("OPML")
 struct ParsingTests {
-    @Test(
-        "typed addresses are read as the phone reads them",
-        arguments: [
-            (" example.com/rss ", "https://example.com/rss"),
-            ("feed://example.com/rss", "https://example.com/rss"),
-            ("FEED://example.com/rss", "https://example.com/rss"),
-            ("feed:http://example.com/rss", "http://example.com/rss"),
-            ("itpc://example.com/rss", "https://example.com/rss"),
-            ("pcast://example.com/rss", "https://example.com/rss"),
-            ("podcast://example.com/rss", "https://example.com/rss"),
-            ("HTTPS://RSS.example.com/Feed", "HTTPS://RSS.example.com/Feed"),
-            ("http://example.com/rss", "http://example.com/rss"),
-        ])
-    func normalised(input: String, expected: String) {
-        #expect(FeedAddress.normalise(input) == expected)
-    }
-
-    @Test("what is not a web address is refused", arguments: ["ftp://example.com/rss", "two words", "   ", ""])
-    func refused(input: String) {
-        #expect(FeedAddress.normalise(input) == nil)
-    }
-
     @Test("OPML lists every feed once, folders included, in order")
     func opml() throws {
         let text = """

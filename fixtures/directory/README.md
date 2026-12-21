@@ -109,9 +109,10 @@ The rules, in order:
    remain. An address with white space inside, or another scheme, is
    `unsupported` with service `null`.
 5. **Which site.** The host is what follows `://` up to the first `/`, `?` or
-   `#`, after any `user@` and without any `:port`, in lower case, without a
-   leading `www.`. The path is what follows the host up to the first `?` or
-   `#`, split on `/` with empty segments dropped.
+   `#`, after any `user@` and without any `:port`, with ASCII capitals made
+   small (nothing else) and without a leading `www.`. The path is what follows
+   the host up to the first `?` or `#`, split on `/` with empty segments
+   dropped. Only ASCII digits count as digits.
    - **Apple** (`podcasts.apple.com`, `itunes.apple.com`): when a segment
      `podcast` is followed, at any distance, by a segment `id<digits>`, the
      first such segment gives the id (1 to 2^53 − 1). An episode link has the
