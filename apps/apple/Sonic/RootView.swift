@@ -35,18 +35,17 @@ enum SidebarItem: String, CaseIterable, Identifiable {
     /// What arrives later in phase 2, for the places that are not built yet.
     var arrival: LocalizedStringKey? {
         switch self {
-        case .home: nil
-        case .upNext: "Up Next arrives with playback."
+        case .home, .upNext: nil
         case .saved: "Saved episodes arrive with Drive sync."
         case .downloads: "Downloads arrive after playback."
         }
     }
 }
 
-/// One window holding the library and the episodes (the player bar joins it
-/// with playback): the sidebar, and a detail pane that pages can be pushed onto.
-/// The toolbar's search field (⌘F) puts its results in the detail pane while it
-/// holds anything.
+/// One window holding the library, the episodes and the player: the sidebar,
+/// a detail pane that pages can be pushed onto, and the player bar along the
+/// bottom of both. The toolbar's search field (⌘F) puts its results in the
+/// detail pane while it holds anything.
 struct RootView: View {
     @Environment(AppModel.self) private var model
     @FocusState private var isSearchFocused: Bool
@@ -69,6 +68,7 @@ struct RootView: View {
                     }
             }
         }
+        .safeAreaInset(edge: .bottom, spacing: 0) { PlayerBar() }
         .searchable(text: $search.text, placement: .toolbar, prompt: Text("Shows, or a link"))
         .searchFocused($isSearchFocused)
         .onSubmit(of: .search) { model.search.submit() }
@@ -122,6 +122,8 @@ struct RootView: View {
         switch model.selection {
         case .place(.home), nil:
             HomeView()
+        case .place(.upNext):
+            UpNextView()
         case .place(let item):
             ContentUnavailableView {
                 Label(item.title, systemImage: item.systemImage)
@@ -166,6 +168,7 @@ struct Sidebar: View {
     @Environment(AppModel.self) private var model
     @Query private var shows: [Show]
     @Query private var recent: [Episode]
+    @Query private var queue: [QueueEntry]
 
     init() {
         _recent = Query(Episode.recent(since: HomeView.windowStart()))
@@ -177,7 +180,7 @@ struct Sidebar: View {
             Section {
                 ForEach(SidebarItem.allCases) { item in
                     Label(item.title, systemImage: item.systemImage)
-                        .badge(item == .home ? unplayedCount : 0)
+                        .badge(badge(for: item))
                         .tag(SidebarSelection.place(item))
                 }
             }
@@ -203,9 +206,13 @@ struct Sidebar: View {
         }
     }
 
-    /// Unplayed new episodes: the badge on Home, the only badge Sonic shows.
-    private var unplayedCount: Int {
-        recent.count { $0.state == .unplayed }
+    /// Home counts unplayed new episodes, Up Next its episodes; nothing else has a badge.
+    private func badge(for item: SidebarItem) -> Int {
+        switch item {
+        case .home: recent.count { $0.state == .unplayed }
+        case .upNext: queue.count
+        case .saved, .downloads: 0
+        }
     }
 
     /// Shows by title as people read them ("the Slow Lathe" between R and T).

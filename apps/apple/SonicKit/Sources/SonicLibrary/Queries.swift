@@ -56,3 +56,16 @@ extension Show {
         return descriptor
     }
 }
+
+extension ChapterSet {
+    /// One episode's cached chapters.
+    public static func withKey(showID: String, guid: String) -> FetchDescriptor<ChapterSet> {
+        var descriptor = FetchDescriptor<ChapterSet>(
+            predicate: #Predicate { $0.showID == showID && $0.episodeGuid == guid })
+        descriptor.fetchLimit = 1
+        return descriptor
+    }
+
+    /// The chapters, decoded.
+    public var chapters: [Chapter] { ChapterCodec.decode(chaptersJSON) }
+}

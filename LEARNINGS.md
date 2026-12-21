@@ -357,6 +357,23 @@ Things that cost time once. Read before working in the area.
   `SWIFT_DEFAULT_ACTOR_ISOLATION`): a test helper called from a `@Sendable`
   closure must be `nonisolated`.
 
+- **A `MenuBarExtra` in the test host stops hosted tests from starting**:
+  `xcodebuild test` reported "The test runner hung before establishing
+  connection" until the extra was left out while hosting tests
+  (`isInserted: .constant(false)`). The same tests passed on `main`, which had
+  none.
+- **`MenuBarExtra(isInserted:)` with a computed `Binding` looped**: SwiftUI
+  sets the binding while building the menu bar, the setter wrote
+  `@AppStorage`, and the write redrew the scene, without end (the main thread
+  stayed in `AppDelegate.makeMainMenu`). Bind it to the `@AppStorage`
+  property itself. A `sample` of the hung process found it.
+- **A plain Space shortcut on a menu item would take spaces from text
+  fields**, so play/pause on Space is a local key monitor that lets the key
+  through while an `NSText` (the field editor) is first responder.
+- **Swift's `Regex` has no lookbehind**: the timestamp rule's "not after a
+  digit or colon" is checked on the scalar before the match
+  (`ShowNotes.timestamps`).
+
 ## Mac app and Xcode
 
 - **GitHub's `xcode-27` runner label** (arm64, macOS 27) carries Xcode 27, so

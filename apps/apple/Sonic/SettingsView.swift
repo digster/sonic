@@ -1,12 +1,16 @@
 import SonicLibrary
+import SonicPlayback
 import SwiftUI
 
-/// The Settings window (⌘,). For now, how often Sonic checks for new episodes.
+/// The Settings window (⌘,): how often Sonic checks for new episodes, and
+/// playback (skip lengths, the menu-bar player).
 struct SettingsView: View {
     @Environment(AppModel.self) private var model
+    @AppStorage(SettingsKey.menuBarPlayer) private var showsMenuBarPlayer = true
 
     var body: some View {
         let refresher = model.refresher
+        let playback = model.player.settings
         Form {
             Section {
                 Picker(
@@ -42,6 +46,20 @@ struct SettingsView: View {
                     Button("Check Now") { model.refreshAll() }
                         .disabled(refresher.isRefreshing)
                 }
+            }
+            Section("Playback") {
+                Picker(
+                    "Skip back", selection: Binding(get: { playback.skipBackSec }, set: { playback.setSkipBack($0) })
+                ) {
+                    ForEach(PlaybackSettings.skipBackChoices, id: \.self) { Text("\($0) seconds").tag($0) }
+                }
+                Picker(
+                    "Skip forward",
+                    selection: Binding(get: { playback.skipForwardSec }, set: { playback.setSkipForward($0) })
+                ) {
+                    ForEach(PlaybackSettings.skipForwardChoices, id: \.self) { Text("\($0) seconds").tag($0) }
+                }
+                Toggle("Show the player in the menu bar", isOn: $showsMenuBarPlayer)
             }
         }
         .formStyle(.grouped)

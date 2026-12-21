@@ -1,20 +1,32 @@
+import AppKit
 import SonicModel
+import SonicPlayback
 import SwiftData
 import SwiftUI
 
-/// The Mac app's entry point: one library window, the Settings window, and the
-/// menu commands. The screens are built in phase 2 (docs/plan.html, "Phase 2:
-/// Mac MVP"); this one has the library, following, refreshing, search and the pages.
+/// The Mac app's entry point: one library window, the menu-bar player, the
+/// Settings window, and the menu commands. The screens are built in phase 2
+/// (docs/plan.html, "Phase 2: Mac MVP"): the library, following, refreshing,
+/// search, the pages, and playback.
 @main
 struct SonicApp: App {
+    /// The library window's id, for `openWindow`.
+    static let libraryWindow = "library"
+
+    @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     /// Nil when the library could not be opened; the window then says why.
     @State private var model: AppModel?
     @State private var startupError: String?
+    @AppStorage(SettingsKey.menuBarPlayer) private var showsMenuBarPlayer = true
+    /// The app's tests run inside it; they get no menu-bar player.
+    private let isTestHost = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
 
     init() {
         SonicLog.app.info("Sonic \(AppInfo.version, privacy: .public) started")
         do {
-            _model = State(initialValue: try AppModel.live())
+            let model = try AppModel.live()
+            _model = State(initialValue: model)
+            AppDelegate.player = model.player
         } catch {
             SonicLog.db.fault("the library could not be opened: \(String(describing: error), privacy: .public)")
             _startupError = State(initialValue: error.localizedDescription)
@@ -22,7 +34,9 @@ struct SonicApp: App {
     }
 
     var body: some Scene {
-        WindowGroup {
+        // A `Window`, not a `WindowGroup`: one library window, which "Open
+        // Sonic" in the menu bar brings back after it was closed.
+        Window("Sonic", id: Self.libraryWindow) {
             if let model {
                 RootView()
                     .environment(model)
@@ -37,8 +51,30 @@ struct SonicApp: App {
         .commands {
             if let model {
                 SonicCommands(model: model)
+                PlaybackCommands(player: model.player)
             }
         }
+
+        // Bound straight to the setting: a computed binding here was set by
+        // SwiftUI on every pass, and each write redrew the scene again. The
+        // test host has none: with one, the test runner never connected.
+        MenuBarExtra(isInserted: isTestHost ? .constant(false) : $showsMenuBarPlayer) {
+            if let model {
+                MiniPlayer()
+                    .environment(model)
+                    .modelContainer(model.container)
+            } else {
+                Text("Sonic could not open its library.")
+                    .padding()
+            }
+        } label: {
+            if let model {
+                MenuBarIcon(player: model.player)
+            } else {
+                Image(systemName: "headphones")
+            }
+        }
+        .menuBarExtraStyle(.window)
 
         Settings {
             if let model {
@@ -82,9 +118,101 @@ struct SonicCommands: Commands {
             Button("Downloads") { model.selection = .place(.downloads) }
                 .keyboardShortcut("4")
             Divider()
+            Button("Current Episode") {
+                if let ref = model.player.episode?.ref { model.openEpisodePage(ref) }
+            }
+            .keyboardShortcut("l")
+            .disabled(model.player.episode == nil)
             Button("Back") { _ = model.path.popLast() }
                 .keyboardShortcut("[")
                 .disabled(model.path.isEmpty)
         }
     }
+}
+
+/// The Controls menu: the player's actions with their shortcuts. Play and
+/// pause is the space bar, handled by `AppDelegate` so that a space typed
+/// into a text field stays a space.
+struct PlaybackCommands: Commands {
+    let player: Player
+
+    var body: some Commands {
+        CommandMenu("Controls") {
+            Button(player.isPlaying ? "Pause" : "Play") { player.playOrPause() }
+                .disabled(player.episode == nil)
+            Divider()
+            Button("Skip Back \(player.settings.skipBackSec) Seconds") { player.skipBack() }
+                .keyboardShortcut(.leftArrow)
+                .disabled(player.episode == nil)
+            Button("Skip Forward \(player.settings.skipForwardSec) Seconds") { player.skipForward() }
+                .keyboardShortcut(.rightArrow)
+                .disabled(player.episode == nil)
+            Button("Previous Chapter") { player.previousChapter() }
+                .keyboardShortcut(.leftArrow, modifiers: [.command, .shift])
+                .disabled(player.chapters.isEmpty)
+            Button("Next Chapter") { player.nextChapter() }
+                .keyboardShortcut(.rightArrow, modifiers: [.command, .shift])
+                .disabled(player.chapters.isEmpty)
+            Divider()
+            Button("Faster") { player.setSpeed(player.speed + Speed.step) }
+                .keyboardShortcut(.upArrow, modifiers: [.command, .option])
+                .disabled(player.speed >= Speed.range.upperBound)
+            Button("Slower") { player.setSpeed(player.speed - Speed.step) }
+                .keyboardShortcut(.downArrow, modifiers: [.command, .option])
+                .disabled(player.speed <= Speed.range.lowerBound)
+            Button("Normal Speed") { player.setSpeed(1) }
+                .disabled(player.speed == 1)
+            Divider()
+            Menu("Sleep Timer") {
+                ForEach(SleepSetting.minuteChoices, id: \.self) { minutes in
+                    Button("\(minutes) Minutes") { player.setSleep(.minutes(minutes)) }
+                }
+                Button("End of Episode") { player.setSleep(.endOfEpisode) }
+                Button("End of Chapter") { player.setSleep(.endOfChapter) }
+                    .disabled(player.chapters.isEmpty)
+                Divider()
+                Button("Turn Off") { player.setSleep(nil) }
+                    .disabled(player.sleepTimer == nil)
+            }
+            Divider()
+            Button("Play Next in Up Next") { Task { await player.playNextInUpNext() } }
+                .keyboardShortcut(.rightArrow, modifiers: [.command, .option])
+            Button("Close Player") { player.close() }
+                .disabled(player.episode == nil)
+        }
+    }
+}
+
+/// The application's delegate: the space bar, and saving the place before quitting.
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    /// The app's player, set as the app starts.
+    static var player: Player?
+    private var keyMonitor: Any?
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        // Space plays and pauses anywhere in Sonic except while typing: a
+        // menu shortcut for a plain space would take it from text fields too.
+        keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
+            guard event.keyCode == 49, event.modifierFlags.intersection(.deviceIndependentFlagsMask).isEmpty,
+                !(NSApp.keyWindow?.firstResponder is NSText), let player = Self.player, player.episode != nil
+            else { return event }
+            player.playOrPause()
+            return nil
+        }
+    }
+
+    /// Quitting waits for the player to save where the episode is.
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        guard let player = Self.player, player.episode != nil else { return .terminateNow }
+        Task {
+            await player.prepareToQuit()
+            sender.reply(toApplicationShouldTerminate: true)
+        }
+        return .terminateLater
+    }
+}
+
+/// Keys of the app's own settings in `UserDefaults` (`@AppStorage`).
+enum SettingsKey {
+    static let menuBarPlayer = "app.menuBarPlayer"
 }

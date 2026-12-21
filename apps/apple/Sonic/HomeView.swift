@@ -53,13 +53,13 @@ struct HomeView: View {
         switch row {
         case .continuing(let episode):
             NavigationLink(value: Route.episode(showID: episode.showID, guid: episode.guid)) {
-                EpisodeRow(episode: episode, showsArtwork: true)
+                EpisodeListRow(episode: episode, showsArtwork: true)
             }
         case .group(let group, let expanded):
             ShowGroupHeader(group: group, expanded: expanded) { toggle(group.showID) }
         case .episode(let episode):
             NavigationLink(value: Route.episode(showID: episode.showID, guid: episode.guid)) {
-                EpisodeRow(episode: episode)
+                EpisodeListRow(episode: episode)
                     .padding(.leading, ShowGroupHeader.artworkSize + 12)
             }
         case .allEpisodes(let showID):

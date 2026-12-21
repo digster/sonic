@@ -35,4 +35,14 @@ public enum Formatting {
         guard let durationSec, let left = duration(max(0, durationSec - positionSec)) else { return nil }
         return "\(left) left"
     }
+
+    /// A player's clock: "4:05", "1:02:03"; "0:00" for nothing known.
+    public static func clock(_ seconds: Double) -> String {
+        let total = seconds.isFinite ? max(0, Int64(seconds.rounded(.down))) : 0
+        let hours = total / 3600
+        let minutes = total % 3600 / 60
+        let secs = total % 60
+        let twoDigits = { (value: Int64) in value < 10 ? "0\(value)" : "\(value)" }
+        return hours > 0 ? "\(hours):\(twoDigits(minutes)):\(twoDigits(secs))" : "\(minutes):\(twoDigits(secs))"
+    }
 }

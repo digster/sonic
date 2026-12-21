@@ -3,6 +3,7 @@ import Observation
 import SonicDirectory
 import SonicLibrary
 import SonicModel
+import SonicPlayback
 import SwiftData
 
 /// A place in the sidebar: one of the fixed places, or a followed show.
@@ -61,8 +62,9 @@ struct PendingUnfollow: Equatable {
     let title: String
 }
 
-/// The app's state shared by its window, menus and Settings: the library and
-/// its refresher, where the window is, and the sheets and alerts it shows.
+/// The app's state shared by its window, menus, the menu-bar player and
+/// Settings: the library and its refresher, the player, where the window is,
+/// and the sheets and alerts it shows.
 ///
 /// Work a person starts (following, importing, unfollowing) runs here rather
 /// than in a view's task, so closing a sheet or leaving a page does not cancel
@@ -75,6 +77,10 @@ final class AppModel {
     let refresher: Refresher
     /// The search field and what it found.
     let search: SearchModel
+    /// What is playing, and every control.
+    let player: Player
+    /// The system's media controls; nil while hosting tests.
+    private let nowPlaying: NowPlaying?
 
     var selection: SidebarSelection? = .place(.home) {
         didSet { if selection != oldValue { path = [] } }
@@ -114,10 +120,15 @@ final class AppModel {
     static func live() throws -> AppModel {
         let testing = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
         let container = try ModelContainer.library(testing ? .inMemory : .onDisk)
-        let library = Library(container: container)
+        let library = Library(container: container, downloadFolder: testing ? nil : try? DownloadFolder.standard())
+        // The test host keeps its settings to itself, away from the owner's.
+        let defaults = testing ? (UserDefaults(suiteName: "sonic-test-host") ?? .standard) : .standard
+        let player = Player(
+            library: library, engine: AVPlayerEngine(), settings: PlaybackSettings(defaults: defaults),
+            defaults: defaults)
         let model = AppModel(
             container: container, library: library, refresher: Refresher(library: library),
-            search: testing ? .offline() : SearchModel())
+            search: testing ? .offline() : SearchModel(), player: player)
         if testing { SonicLog.app.info("hosting tests: the library is in memory and nothing is checked") }
         return model
     }
@@ -127,26 +138,41 @@ final class AppModel {
         let container = try! ModelContainer.library(.inMemory)
         let library = Library(container: container)
         let defaults = UserDefaults(suiteName: "sonic-preview") ?? .standard
+        let player = Player(
+            library: library, engine: AVPlayerEngine(), settings: PlaybackSettings(defaults: defaults),
+            defaults: defaults)
         return AppModel(
             container: container, library: library, refresher: Refresher(library: library, defaults: defaults),
-            search: .offline(), isTestHost: true)
+            search: .offline(), player: player, isTestHost: true)
     }
 
     init(
-        container: ModelContainer, library: Library, refresher: Refresher, search: SearchModel,
+        container: ModelContainer, library: Library, refresher: Refresher, search: SearchModel, player: Player,
         isTestHost: Bool? = nil
     ) {
         self.container = container
         self.library = library
         self.refresher = refresher
         self.search = search
-        self.isTestHost = isTestHost ?? (ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil)
+        self.player = player
+        let isTestHost =
+            isTestHost ?? (ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil)
+        self.isTestHost = isTestHost
+        nowPlaying =
+            isTestHost
+            ? nil
+            : NowPlaying(player: player) { address in
+                await ArtworkLoader.shared.image(at: address, pixels: 600)
+            }
     }
 
-    /// Starts the periodic check and checks now when the last check is stale
-    /// (not while hosting tests).
+    /// Connects the system's media controls, puts the episode played last back
+    /// in the player, starts the periodic check and checks now when the last
+    /// check is stale (none of it while hosting tests).
     func start() async {
         guard !isTestHost else { return }
+        nowPlaying?.start()
+        await player.restore()
         refresher.start()
         await refresher.refreshIfStale()
     }
@@ -155,6 +181,15 @@ final class AppModel {
 
     /// Opens a show's page in the detail pane, above what is open there.
     func open(_ route: Route) {
+        path.append(route)
+    }
+
+    /// Opens an episode's page (from the player), leaving search; nothing
+    /// happens when the page is already in front.
+    func openEpisodePage(_ ref: EpisodeRef) {
+        let route = Route.episode(showID: ref.showID, guid: ref.guid)
+        guard path.last != route else { return }
+        search.clear()
         path.append(route)
     }
 
@@ -243,5 +278,64 @@ final class AppModel {
     /// Checks every show (the Refresh command).
     func refreshAll() {
         Task { await refresher.refreshAll() }
+    }
+
+    // MARK: - Listening
+
+    /// Plays an episode, from `seconds` when given (a timestamp in its notes).
+    func play(_ ref: EpisodeRef, from seconds: Double? = nil) {
+        Task { await player.play(ref, startAt: seconds) }
+    }
+
+    /// Plays the episode, or pauses it when it is the one playing.
+    func playOrPause(_ ref: EpisodeRef) {
+        if player.episode?.ref == ref {
+            player.playOrPause()
+        } else {
+            play(ref)
+        }
+    }
+
+    /// Whether `ref` is the episode in the player and playing.
+    func isPlaying(_ ref: EpisodeRef) -> Bool {
+        player.isPlaying && player.episode?.ref == ref
+    }
+
+    func playNext(_ ref: EpisodeRef) {
+        listen("could not queue \(ref)") { try await $0.playNext(ref) }
+    }
+
+    func playLast(_ ref: EpisodeRef) {
+        listen("could not queue \(ref)") { try await $0.playLast(ref) }
+    }
+
+    func removeFromUpNext(_ ref: EpisodeRef) {
+        listen("could not take \(ref) out of Up Next") { try await $0.removeFromUpNext(ref) }
+    }
+
+    func moveInUpNext(fromOffsets offsets: IndexSet, toOffset destination: Int) {
+        listen("could not reorder Up Next") { try await $0.moveInUpNext(fromOffsets: offsets, toOffset: destination) }
+    }
+
+    func clearUpNext() {
+        listen("could not clear Up Next") { try await $0.clearUpNext() }
+    }
+
+    /// Marks an episode played or unplayed.
+    func setPlayed(_ ref: EpisodeRef, _ played: Bool) {
+        listen("could not mark \(ref)") { try await $0.setPlayed(ref, played) }
+    }
+
+    /// Runs a library change; a failure is logged and shown.
+    private func listen(_ failure: String, _ change: @escaping @Sendable (Library) async throws -> Void) {
+        let library = library
+        Task {
+            do {
+                try await change(library)
+            } catch {
+                SonicLog.app.error("\(failure, privacy: .public): \(String(describing: error), privacy: .public)")
+                notice = Notice(title: "That did not work", message: error.localizedDescription)
+            }
+        }
     }
 }

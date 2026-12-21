@@ -22,7 +22,7 @@ Phase 0 (foundations) is under way; see the roadmap in the plan.
 | Feed corpus for the parsers | Done: [fixtures/feeds](fixtures/feeds/README.md), synthetic cases plus a live check of 37 real feeds |
 | Mac project scaffold | Done: [apps/apple](apps/apple): the Xcode project and the SonicKit package, whose Drive file rules and feed reader in Swift pass every shared fixture, the corpus and all 37 real feeds |
 | Build and install scripts | Done: [scripts/](scripts) `android.sh` and `mac.sh` |
-| Drive sign-in check on both devices | Waiting for the owner: the Google Cloud project ([steps below](#connecting-google-drive)), then the phone; the Mac follows with its app |
+| Drive sign-in check on both devices | The Google Cloud project exists (21 December 2026); connecting the phone ([steps below](#connecting-google-drive)) is next, and the Mac follows with its sync |
 | Confirm the open decisions in the plan | Waiting for the owner |
 
 Phase 2 (the Mac app) has started:
@@ -35,7 +35,9 @@ Phase 2 (the Mac app) has started:
 | Search (directory, pasted Spotify or Apple links), with a preview of a show before following it | Done |
 | Spotify import inside the app | To do |
 | Drive sync | To do |
-| Playback, Up Next, menu-bar mini player, downloads | To do |
+| Playback: player bar, Now Playing, media keys and AirPods, chapters, speed, sleep timer, progress and history | Done |
+| Up Next and the menu-bar mini player | Done |
+| Downloads | To do |
 
 Phase 1 (the Android app) has started:
 
@@ -448,12 +450,12 @@ How sync behaves:
 
 The Xcode project and the SonicKit Swift package, which holds the Drive file
 rules (`SonicSync`), the feed reader (`SonicFeed`), the library
-(`SonicLibrary`: SwiftData, following, refreshing, OPML), search
-(`SonicDirectory`: the podcast directory, pasted links, Spotify pages) and the
-shared value types and loggers (`SonicModel`). The window finds and follows
-shows and lists their episodes; Up Next, Saved and Downloads wait for playback
-and sync, and the Spotify import, Drive sync and playback arrive later in
-phase 2.
+(`SonicLibrary`: SwiftData, following, refreshing, OPML, Up Next, history),
+search (`SonicDirectory`: the podcast directory, pasted links, Spotify pages),
+playback (`SonicPlayback`: the player, Now Playing, chapters, the sleep timer)
+and the shared value types and loggers (`SonicModel`). The window finds and
+follows shows, lists their episodes and plays them; Saved waits for sync, and
+the Spotify import and Drive sync arrive later in phase 2.
 
 Needs Xcode 27 on macOS 27 (the app targets the macOS in use). No Apple
 developer account is needed: the app is signed to run on this Mac only.
@@ -524,6 +526,33 @@ to keep it, or use `scripts/mac.sh install`.
 - **A show:** pick it in the sidebar. Its page has every episode Sonic has
   seen, Check for New Episodes and Unfollow; right-click it in the sidebar for
   the same. Go, Back (⌘[) returns from an episode's page.
+- **Play an episode:** the round button at the end of its row, or Play on its
+  page. The player bar along the bottom of the window has skip back and
+  forward (the lengths in Settings), play and pause, the scrubber with the
+  time played, the chapter and the time left, and menus for chapters, speed
+  (0.5× to 3×) and the sleep timer (minutes, the end of the episode or of the
+  chapter). Click the episode in the bar to open its page. An episode resumes
+  where it stopped; a show's own speed wins over the last one chosen.
+- **The keyboard and the system's controls:** Space plays and pauses (except
+  while typing); the Controls menu has skip back and forward (⌘← and ⌘→),
+  previous and next chapter (⇧⌘← and ⇧⌘→), faster and slower (⌥⌘↑ and ⌥⌘↓),
+  the sleep timer and Play Next in Up Next (⌥⌘→). The media keys, AirPods and
+  Control Center's Now Playing work too: next and previous track skip
+  forward and back, as in Apple Podcasts. Go, Current Episode (⌘L) opens the
+  page of what is playing.
+- **Up Next:** right-click any episode for Play Next or Play Last. The Up Next
+  place in the sidebar (⌘2) lists them in order: drag to reorder, Delete or
+  the context menu to remove, Clear to empty it. When an episode ends, the
+  first one in Up Next plays. Up Next stays on this Mac.
+- **Chapters and timestamps:** an episode's page lists its chapters (the
+  publisher's chapters file, else the ones inside the audio); click one to
+  play from there. Timestamps in the show notes (12:34, 1:02:03) play from
+  that moment.
+- **Mark as played or unplayed:** on the episode's page or its context menu.
+- **The menu-bar player:** the headphones in the menu bar (a waveform while
+  playing) open a small player with the same controls, what is up next, and
+  Open Sonic. Settings, Playback turns it off. Quitting Sonic first saves
+  where the episode was; it comes back, paused, the next time Sonic opens.
 
 The library lives in `~/Library/Containers/io.github.digster.sonic/Data/Library/Application Support/Sonic.store`
 (the app is sandboxed); artwork is cached in the container's `Library/Caches/Artwork`.

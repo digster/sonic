@@ -10,12 +10,21 @@ import SonicModel
 ///   text, and `javascript:` or `file:` links have no business in it.
 /// - Bare web addresses in the text become links too.
 ///
+/// - Timestamps such as 12:34 or 1:02:03 become `sonic-timestamp:` links
+///   (`timestampLink`) that play the episode from that moment, unless they lie
+///   past its end, read as a clock time ("10:30 am") or sit inside a longer
+///   run of digits and colons.
+///
 /// The HTML is read here, not by WebKit (`NSAttributedString`'s HTML import),
 /// which runs on the main thread only, is slow, and may fetch the images and
-/// styles a feed points at. Nothing here touches the network. Timestamps that
-/// play from a moment arrive with playback.
+/// styles a feed points at. Nothing here touches the network.
 public enum ShowNotes {
-    public static func attributed(_ notes: String) -> AttributedString {
+    /// The scheme of the links timestamps become; the page plays them.
+    public static let timestampScheme = "sonic-timestamp"
+
+    /// The notes as styled text. With `timestampsUpTo` (the episode's length,
+    /// or `.max` when it is unknown), timestamps become links that play.
+    public static func attributed(_ notes: String, timestampsUpTo limit: Int64? = nil) -> AttributedString {
         var builder: NotesBuilder
         if notes.firstMatch(of: htmlMarker) != nil {
             var reader = HTMLReader(notes.unicodeScalars)
@@ -23,7 +32,72 @@ public enum ShowNotes {
         } else {
             builder = NotesBuilder(plain: notes)
         }
-        return builder.finish()
+        var text = builder.finish()
+        if let limit { linkTimestamps(in: &text, upTo: limit) }
+        return text
+    }
+
+    /// The second a `sonic-timestamp:` link plays from; nil for any other link.
+    public static func timestampSeconds(_ url: URL) -> Int64? {
+        guard url.scheme == timestampScheme else { return nil }
+        return Int64(url.absoluteString.dropFirst(timestampScheme.count + 1))
+    }
+
+    /// The timestamps in `text`: where each is, and the second it names.
+    /// h:mm:ss or m:ss, ASCII digits only, not inside a longer run of digits
+    /// and colons, not followed by am or pm, with seconds (and minutes after
+    /// hours) under 60: the phone's rule.
+    public static func timestamps(in text: String) -> [(range: Range<String.Index>, seconds: Int64)] {
+        var found: [(Range<String.Index>, Int64)] = []
+        let scalars = text.unicodeScalars
+        for match in text.matches(of: timestamp) {
+            let range = match.range
+            if range.lowerBound > scalars.startIndex {
+                let before = scalars[scalars.index(before: range.lowerBound)]
+                if before == ":" || ("0"..."9").contains(before) { continue }
+            }
+            let after = scalars[range.upperBound...]
+            if let next = after.first, next == ":" || ("0"..."9").contains(next) { continue }
+            if after.starts(with: " ".unicodeScalars) ? isMeridiem(after.dropFirst()) : isMeridiem(after) { continue }
+
+            let parts = text[range].split(separator: ":").compactMap { Int64($0) }
+            let (hours, minutes, seconds) =
+                parts.count == 3 ? (parts[0], parts[1], parts[2]) : (0, parts[0], parts[1])
+            if seconds > 59 || (parts.count == 3 && minutes > 59) { continue }
+            found.append((range, hours * 3600 + minutes * 60 + seconds))
+        }
+        return found
+    }
+
+    private nonisolated(unsafe) static let timestamp =
+        #/(?:[0-9]{1,2}:)?[0-9]{1,2}:[0-9]{2}/#.matchingSemantics(.unicodeScalar)
+
+    /// "am", "pm", "a.m." and so on, as a word of its own.
+    private static func isMeridiem(_ text: Substring.UnicodeScalarView) -> Bool {
+        var rest = text[...]
+        guard let first = rest.first, "aApP".unicodeScalars.contains(first) else { return false }
+        rest = rest.dropFirst()
+        if rest.first == "." { rest = rest.dropFirst() }
+        guard let m = rest.first, m == "m" || m == "M" else { return false }
+        rest = rest.dropFirst()
+        guard let next = rest.first else { return true }
+        return !(next.properties.isAlphabetic || ("0"..."9").contains(next) || next == "_")
+    }
+
+    /// Links the timestamps of `text` that are not inside a link already and
+    /// lie within `limit` seconds.
+    static func linkTimestamps(in text: inout AttributedString, upTo limit: Int64) {
+        let plain = String(text.characters)
+        for (range, seconds) in timestamps(in: plain) where seconds <= limit {
+            let offset = plain.distance(from: plain.startIndex, to: range.lowerBound)
+            let length = plain.distance(from: range.lowerBound, to: range.upperBound)
+            let lower = text.characters.index(text.startIndex, offsetBy: offset)
+            let upper = text.characters.index(lower, offsetBy: length)
+            guard text[lower..<upper].runs.allSatisfy({ $0.link == nil }),
+                let url = URL(string: "\(timestampScheme):\(seconds)")
+            else { continue }
+            text[lower..<upper].link = url
+        }
     }
 
     /// Some tag, entity or element: the text is HTML rather than plain.

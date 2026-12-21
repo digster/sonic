@@ -444,7 +444,7 @@ the macOS in use). Two parts:
 | Part | Kind | Role |
 | --- | --- | --- |
 | `SonicKit/` | Swift package (tools 6.0, macOS 15 / iOS 18 minimum, so CI and a later iOS target can use it) | Everything that is not UI. `SonicModel`: `PodcastID`, `Instant`, `ExactString`, `FeedAddress`, `UserAgent`, `SonicLog`, and `package` text helpers (`UnicodeText`: trimming and collapsing by Unicode `White_Space`). `SonicSync`: the Drive file rules (strict JSON, canonical writer, `Timestamps`, `Kind`, `Normalise`, `Shapes`/`Schemas`, `Validator`, `Merge`), a port of `:core:sync`. `SonicFeed`: the feed reader (`FeedText` decoding, `FeedXML` on Foundation's `XMLParser`, `FeedValues`, `FeedReader`), a port of `:core:feed`. `SonicLibrary`: the library in SwiftData (`Schema`, `LibraryStore`, `Library`, `Queries`), `URLSessionFeedFetcher`, `OPML`, `FeedPreview` (a show read without following it), `Refresher`, and what lists show (`Presentation/`: `EpisodeState`, `ShowGroups`, `Formatting`, `ShowNotes`). `SonicDirectory`: search (`DirectoryAnswer`, `SearchInput`, `SpotifyPage`: the readers of `fixtures/directory/`; `ItunesDirectory`, `WebSpotifyPages`, `URLSessionWebClient`, `ShowFinder`). `SonicPlayback`: the player (`Player`, `PlayerEngine` and `AVPlayerEngine`, `ListeningRecorder`, `PlaybackSettings`, `SleepTimer`, `NowPlaying`). `SonicTestSupport` finds the repository root for the tests |
-| `Sonic.xcodeproj` + `Sonic/` + `SonicTests/` | App target and hosted Swift Testing target | `SonicApp` (scenes and `SonicCommands`), `AppModel` (the shared state), `RootView` (`NavigationSplitView`: `Sidebar`, and a `NavigationStack` in the detail pane), `HomeView` (`HomeRows`, `ShowGroupHeader`), `ShowView`, `EpisodeView`, `FollowSheet`, `SettingsView`, `Search/` (`SearchModel`, `FollowedShows`, `SearchView`, `DirectoryShowRow`, `FollowButton`, `ShowPreviewView`), `Components/` (`Artwork` with `ArtworkLoader`, `EpisodeRow`, `EpisodeStateMark`), `AppInfo` (version and the `generatedBy` header, `sonic-mac/<version>`) |
+| `Sonic.xcodeproj` + `Sonic/` + `SonicTests/` | App target and hosted Swift Testing target | `SonicApp` (scenes: the library `Window`, the `MenuBarExtra`, Settings; `SonicCommands`, `PlaybackCommands`, `AppDelegate`), `AppModel` (the shared state), `RootView` (`NavigationSplitView`: `Sidebar`, a `NavigationStack` in the detail pane, the player bar below both), `HomeView` (`HomeRows`, `ShowGroupHeader`), `ShowView`, `EpisodeView`, `UpNextView`, `FollowSheet`, `SettingsView`, `Player/` (`PlayerBar`, `MiniPlayer`, `PlayerControls`: transport, scrubber, chapter, speed and sleep menus), `Search/` (`SearchModel`, `FollowedShows`, `SearchView`, `DirectoryShowRow`, `FollowButton`, `ShowPreviewView`), `Components/` (`Artwork` with `ArtworkLoader`, `EpisodeRow`, `EpisodeListRow`, `EpisodeStateMark`, `EpisodeActions`: `PlayButton`, `EpisodeMenu`), `AppInfo` (version and the `generatedBy` header, `sonic-mac/<version>`) |
 
 Points that differ from common practice:
 
@@ -691,6 +691,30 @@ menu bar and Now Playing talk to.
   `ShowPreviewView` (`Route.preview`), which reads the feed with
   `Library.preview` and stores nothing until Follow. The test host gets
   `SearchModel.offline()`, which never touches the network.
+
+- **Playback on screen**: `AppModel` owns the `Player` and `NowPlaying` and
+  forwards the actions lists offer (play or pause, Play Next, Play Last,
+  mark played; each library change runs in a task and an error becomes an
+  alert). `PlayerBar` sits in the split view's bottom safe-area inset, so it
+  spans the sidebar too, as the plan's window does; `MiniPlayer` (the
+  `MenuBarExtra`, `.window` style) shares its controls (`PlayerControls`).
+  The `Scrubber` keeps a dragged value and seeks once on release. Episode
+  rows get a `PlayButton` and the `EpisodeMenu` context menu
+  (`EpisodeListRow`); the episode page lists cached chapters
+  (`@Query(ChapterSet.withKey)`, fetched on opening with `ensureChapters`)
+  and plays timestamps through an `OpenURLAction` that catches
+  `sonic-timestamp:` links. `UpNextView` reads `QueueEntry` rows by position
+  and each row finds its episode with its own `@Query`.
+- **One library window** (a `Window` scene, so "Open Sonic" in the menu bar
+  brings it back rather than opening a second). The `MenuBarExtra` is bound
+  straight to its `@AppStorage` setting, and is left out of the test host.
+- **Keys**: the Controls menu holds the player's shortcuts; Space is a local
+  `NSEvent` monitor in `AppDelegate` that passes the key on while a text
+  field (an `NSText` field editor) is first responder, since a plain-space
+  menu shortcut would take spaces from the search field.
+- **Quitting** (`AppDelegate.applicationShouldTerminate`) answers
+  `.terminateLater` while an episode is in the player, waits for
+  `Player.prepareToQuit` to save the place, then lets the app go.
 
 Commands, from `apps/apple/`: `swift format lint --strict --recursive
 SonicKit/Package.swift SonicKit/Sources SonicKit/Tests Sonic SonicTests`

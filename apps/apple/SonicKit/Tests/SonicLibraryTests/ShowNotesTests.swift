@@ -98,4 +98,45 @@ struct ShowNotesTests {
         #expect(text("") == "")
         #expect(text("<p></p>") == "")
     }
+
+    // MARK: - Timestamps
+
+    private func stamps(_ text: String) -> [Int64] {
+        ShowNotes.timestamps(in: text).map(\.seconds)
+    }
+
+    @Test("m:ss and h:mm:ss name a second")
+    func timestamps() {
+        #expect(stamps("Intro 0:00, the bridge at 12:34 and letters at 1:02:03.") == [0, 754, 3723])
+        #expect(stamps("(05:07)") == [307])
+    }
+
+    @Test("clock times, longer runs and impossible times are not timestamps")
+    func notTimestamps() {
+        #expect(stamps("Doors open 10:30 am, or 7:15pm, or 9:00 p.m.") == [])
+        #expect(stamps("Call 555:12:34:99 or 2026:12:21") == [])
+        #expect(stamps("12:61 and 1:60:00") == [])
+        #expect(stamps("１２:３４ in wide digits") == [])
+        #expect(stamps("at 10:30 amplifiers hum") == [630])
+    }
+
+    @Test("timestamps become links that play, within the episode and outside other links")
+    func timestampLinks() throws {
+        let notes = #"<p>At 1:30 we talk. <a href="https://e.com/2:00">See 2:00</a>. Then 3:00:00.</p>"#
+        let text = ShowNotes.attributed(notes, timestampsUpTo: 3600)
+        let links = text.runs.compactMap { run in run.link.map { (String(text[run.range].characters), $0) } }
+        #expect(links.map(\.0) == ["1:30", "See 2:00"])
+        let url = try #require(links.first?.1)
+        #expect(ShowNotes.timestampSeconds(url) == 90)
+        #expect(ShowNotes.timestampSeconds(URL(string: "https://e.com")!) == nil)
+        #expect(ShowNotes.attributed("At 1:30.").runs.allSatisfy { $0.link == nil })
+    }
+
+    @Test("a player's clock reads m:ss, or h:mm:ss past the hour")
+    func clock() {
+        #expect(Formatting.clock(0) == "0:00")
+        #expect(Formatting.clock(65.9) == "1:05")
+        #expect(Formatting.clock(3723) == "1:02:03")
+        #expect(Formatting.clock(.nan) == "0:00")
+    }
 }

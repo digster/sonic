@@ -1,6 +1,7 @@
 import Foundation
 import SonicDirectory
 import SonicLibrary
+import SonicPlayback
 import SwiftData
 import Synchronization
 import Testing
@@ -134,7 +135,7 @@ struct FollowFoundTests {
         let defaults = try #require(UserDefaults(suiteName: "sonic-search-tests-\(UUID().uuidString)"))
         model = AppModel(
             container: container, library: library, refresher: Refresher(library: library, defaults: defaults),
-            search: .offline(), isTestHost: true)
+            search: .offline(), player: .forTests(library, defaults: defaults), isTestHost: true)
     }
 
     @Test("following a result stays on the results and records the show")

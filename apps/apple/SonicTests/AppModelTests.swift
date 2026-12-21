@@ -1,5 +1,7 @@
 import Foundation
 import SonicLibrary
+import SonicModel
+import SonicPlayback
 import SwiftData
 import Synchronization
 import Testing
@@ -43,7 +45,7 @@ struct AppModelTests {
         let defaults = try #require(UserDefaults(suiteName: "sonic-app-tests-\(UUID().uuidString)"))
         model = AppModel(
             container: container, library: library, refresher: Refresher(library: library, defaults: defaults),
-            search: .offline(), isTestHost: true)
+            search: .offline(), player: .forTests(library, defaults: defaults), isTestHost: true)
     }
 
     @Test("following a show opens its page; a failure says why and stays put")
@@ -141,5 +143,46 @@ struct AppModelTests {
         #expect(start % 3_600_000 == 0)
         #expect(1_797_710_123_456 - start >= 30 * 86_400_000)
         #expect(1_797_710_123_456 - start < 30 * 86_400_000 + 3_600_000)
+    }
+
+    @Test("the player's episode page opens once, leaving search")
+    func openEpisodePage() {
+        let ref = EpisodeRef(showID: "show", guid: "1")
+        model.search.text = "copper"
+        model.openEpisodePage(ref)
+        model.openEpisodePage(ref)
+        #expect(model.path == [.episode(showID: "show", guid: "1")])
+        #expect(model.search.text.isEmpty)
+    }
+
+    @Test("Play Next and Play Last line episodes up; marking played writes progress")
+    func queueAndMark() async throws {
+        _ = await model.follow("https://a.example.com/feed")
+        _ = await model.follow("https://b.example.com/feed")
+        let shows = try ModelContext(model.container).fetch(FetchDescriptor<Show>(sortBy: [SortDescriptor(\.title)]))
+        let a = EpisodeRef(showID: shows[0].showID, guid: "1")
+        let b = EpisodeRef(showID: shows[1].showID, guid: "1")
+
+        model.playLast(a)
+        try await until { await model.library.upNext() == [a] }
+        model.playNext(b)
+        try await until { await model.library.upNext() == [b, a] }
+        model.removeFromUpNext(b)
+        try await until { await model.library.upNext() == [a] }
+
+        model.setPlayed(a, true)
+        try await until {
+            (try? ModelContext(model.container).fetch(FetchDescriptor<ListeningProgress>()).first?.played) == true
+        }
+        #expect(model.notice == nil)
+    }
+
+    /// Waits up to two seconds for `condition`: the model's actions run in tasks of their own.
+    private func until(_ condition: () async -> Bool) async throws {
+        for _ in 0..<100 {
+            if await condition() { return }
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        Issue.record("the condition never held")
     }
 }
