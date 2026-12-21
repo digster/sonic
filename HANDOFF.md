@@ -68,6 +68,15 @@ neither. This file is for you and for any session that continues the work.
   AirPods and Control Center, which need someone at the Mac. The first launch
   of this build moves the library on disk to schema version 2 (adds tables;
   nothing is lost).
+- **Mac saved episodes and playlists work** (21 December 2026, branch
+  `mac-saved-playlists`): Save and the Saved place; playlists in the sidebar,
+  with their page, Add to Playlist, Play All, reordering, renaming, deleting,
+  and importing a playlist file (File, Import Playlists). An episode of a show
+  that is not followed plays, downloads and is listed from the details kept
+  with it. So both files the terminal Spotify import writes can go into the Mac
+  now. Checked by tests and rendered screens; not yet by hand: dragging a
+  playlist's episodes, its context menu and a double click. The library moves
+  to schema version 3 at the first launch (adds tables; nothing is lost).
 
 ## Results of the device runs
 

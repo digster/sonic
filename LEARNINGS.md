@@ -317,6 +317,21 @@ Things that cost time once. Read before working in the area.
   task delegate's `willPerformHTTPRedirection`. Swift Testing runs tests in
   parallel, so the stub's shared table is keyed by URL and each test uses its
   own host.
+- **Queries in a list's rows add up.** SwiftData runs every live query again
+  after every save. With five queries a row and every row built (see `List` and
+  `if` under "SwiftUI on the Mac"), a 600-episode playlist took 1.75 s to open
+  and held the main thread for 250 ms at each progress save (every 15 s of
+  playback); one set of queries for the list made that 0.28 s and 55 ms (Debug
+  builds). Look a list's rows up together (`EpisodeLookup`), and time a long
+  list before calling a new one done.
+- **`#Predicate { keys.contains($0.guid) }`** with a captured `[String]` works
+  as SQL `IN` and compares bytes, so a decomposed "é" does not match a composed
+  one. It cannot match on pairs: fetch by one key and file the rows by both.
+- **Do not delete and insert the same unique key in one save.** Move the rows
+  that stay and delete only those that go (`editPlaylist`, `writeQueue`).
+- **`Int64(someDouble)` traps when the value does not fit**, where Kotlin's
+  `toLong()` saturates: a valid playlist file can say `"durationSec": 1e300`.
+  Use `Int64(exactly:)` on any number read from a file.
 - `NSBackgroundActivityScheduler`'s completion handler is not `Sendable`;
   carry it into the `Task` that finishes the work in an `@unchecked Sendable`
   box (`CompletionBox`). The scheduler is macOS-only: fence it with
@@ -347,6 +362,18 @@ Things that cost time once. Read before working in the area.
   `.alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }` on the text.
 - **A `NavigationLink` in a `List` row ignores `.buttonStyle(.bordered)`** and
   draws as plain text; use a `Button` that appends to the path.
+- **`.foregroundStyle(.tint)` on a button's label does not dim when the button
+  is disabled**: read `@Environment(\.isEnabled)` and choose the style.
+- **A `List` row whose body starts with an `if` makes the list build every
+  row**: it cannot tell how many rows each element is without building it. Of
+  600 rows, 13 were built with a plain row, all 600 with an `if`/`else` at the
+  top, and 13 again with the `if` inside an `HStack` (macOS 27). Give a row one
+  container.
+- **Several `.sheet`s, `.alert`s, `.confirmationDialog`s and `.fileImporter`s
+  on one view all work** on macOS 27 (checked by reading the window's
+  `attachedSheet`), whatever older advice says about the last one winning.
+- **A sidebar section header reaches further right than its rows**: a button at
+  its end needs trailing padding to line up with the rows' badges.
 - **`.searchable` on a `NavigationSplitView`** puts the field in the toolbar;
   `.searchFocused` (macOS 15) and an Edit-menu command give it ⌘F. SwiftUI's
   Edit menu has no ⌘F of its own to clash with. Its text-editing group ends
