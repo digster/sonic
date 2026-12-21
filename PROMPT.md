@@ -146,3 +146,5 @@
 - What's next? Don't start the work yet.
 
 - Start it
+
+- Do this task here: "Android: keep episode details across playlists"
