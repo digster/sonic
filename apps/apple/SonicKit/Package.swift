@@ -34,8 +34,9 @@ let package = Package(
         // The feed reader of fixtures/feeds/README.md.
         .target(name: "SonicFeed", dependencies: ["SonicModel"]),
         // The library: shows, episodes, progress and removal markers in SwiftData,
-        // following and refreshing feeds, OPML import, and how lists present them.
-        .target(name: "SonicLibrary", dependencies: ["SonicModel", "SonicFeed"]),
+        // saved episodes and playlists, following and refreshing feeds, OPML and
+        // playlist-file import (read with SonicSync's validator), and how lists present them.
+        .target(name: "SonicLibrary", dependencies: ["SonicModel", "SonicFeed", "SonicSync"]),
         // Finding shows: the podcast directory, pasted links and Spotify pages
         // (fixtures/directory/README.md). It reads answers with SonicSync's strict JSON reader.
         .target(name: "SonicDirectory", dependencies: ["SonicModel", "SonicSync"]),

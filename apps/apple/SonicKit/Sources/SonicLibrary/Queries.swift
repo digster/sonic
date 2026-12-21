@@ -85,3 +85,89 @@ extension ChapterSet {
     /// The chapters, decoded.
     public var chapters: [Chapter] { ChapterCodec.decode(chaptersJSON) }
 }
+
+extension SavedEpisode {
+    /// Saved, most recently saved first.
+    public static func all() -> FetchDescriptor<SavedEpisode> {
+        FetchDescriptor(sortBy: [SortDescriptor(\.savedAt, order: .reverse), SortDescriptor(\.episodeGuid)])
+    }
+
+    /// One episode's saved entry, if it is saved.
+    public static func withKey(_ ref: EpisodeRef) -> FetchDescriptor<SavedEpisode> {
+        let (showID, guid) = (ref.showID, ref.guid)
+        var descriptor = FetchDescriptor<SavedEpisode>(
+            predicate: #Predicate { $0.showID == showID && $0.episodeGuid == guid })
+        descriptor.fetchLimit = 1
+        return descriptor
+    }
+}
+
+extension Playlist {
+    /// One playlist by its id.
+    public static func withID(_ playlistID: String) -> FetchDescriptor<Playlist> {
+        var descriptor = FetchDescriptor<Playlist>(predicate: #Predicate { $0.playlistID == playlistID })
+        descriptor.fetchLimit = 1
+        return descriptor
+    }
+
+    /// Playlists by name as people read them ("Mix 2" before "Mix 10").
+    public static func byName(_ playlists: [Playlist]) -> [Playlist] {
+        playlists.sorted {
+            let order = $0.name.localizedStandardCompare($1.name)
+            return order == .orderedSame ? $0.playlistID < $1.playlistID : order == .orderedAscending
+        }
+    }
+}
+
+extension PlaylistItem {
+    /// A playlist's items, in play order.
+    public static func ofPlaylist(_ playlistID: String) -> FetchDescriptor<PlaylistItem> {
+        FetchDescriptor(
+            predicate: #Predicate { $0.playlistID == playlistID }, sortBy: [SortDescriptor(\.position)])
+    }
+
+    /// Every playlist's item for one episode: where it already is, and the
+    /// details cached with it. In one order, so every reader picks the same copy.
+    public static func ofEpisode(_ ref: EpisodeRef) -> FetchDescriptor<PlaylistItem> {
+        let (showID, guid) = (ref.showID, ref.guid)
+        return FetchDescriptor(
+            predicate: #Predicate { $0.showID == showID && $0.episodeGuid == guid },
+            sortBy: [SortDescriptor(\.playlistID)])
+    }
+}
+
+// MARK: - Many episodes at once
+
+// What a list that names episodes by key needs, each kind in one query however
+// long the list is. SwiftData runs every live query again after every save, so
+// a query per row would run hundreds each time playback saves its place.
+//
+// They match on the episode key alone, which SwiftData can look up as a set. A
+// key is unique only within a show, so rows of another show can come along:
+// `EpisodeIndex` files each under its whole key.
+
+extension Episode {
+    public static func withGuids(_ guids: [String]) -> FetchDescriptor<Episode> {
+        FetchDescriptor(predicate: #Predicate { guids.contains($0.guid) })
+    }
+}
+
+extension ListeningProgress {
+    public static func withGuids(_ guids: [String]) -> FetchDescriptor<ListeningProgress> {
+        FetchDescriptor(predicate: #Predicate { guids.contains($0.episodeGuid) })
+    }
+}
+
+extension SavedEpisode {
+    public static func withGuids(_ guids: [String]) -> FetchDescriptor<SavedEpisode> {
+        FetchDescriptor(predicate: #Predicate { guids.contains($0.episodeGuid) })
+    }
+}
+
+extension PlaylistItem {
+    /// In the order of `ofEpisode`, so a list and the player pick the same copy.
+    public static func withGuids(_ guids: [String]) -> FetchDescriptor<PlaylistItem> {
+        FetchDescriptor(
+            predicate: #Predicate { guids.contains($0.episodeGuid) }, sortBy: [SortDescriptor(\.playlistID)])
+    }
+}

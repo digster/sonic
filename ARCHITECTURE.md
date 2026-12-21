@@ -443,8 +443,8 @@ the macOS in use). Two parts:
 
 | Part | Kind | Role |
 | --- | --- | --- |
-| `SonicKit/` | Swift package (tools 6.0, macOS 15 / iOS 18 minimum, so CI and a later iOS target can use it) | Everything that is not UI. `SonicModel`: `PodcastID`, `Instant`, `ExactString`, `FeedAddress`, `UserAgent`, `SonicLog`, and `package` text helpers (`UnicodeText`: trimming and collapsing by Unicode `White_Space`). `SonicSync`: the Drive file rules (strict JSON, canonical writer, `Timestamps`, `Kind`, `Normalise`, `Shapes`/`Schemas`, `Validator`, `Merge`), a port of `:core:sync`. `SonicFeed`: the feed reader (`FeedText` decoding, `FeedXML` on Foundation's `XMLParser`, `FeedValues`, `FeedReader`), a port of `:core:feed`. `SonicLibrary`: the library in SwiftData (`Schema`, `LibraryStore`, `Library`, `Queries`), `URLSessionFeedFetcher`, `OPML`, `FeedPreview` (a show read without following it), `Refresher`, and what lists show (`Presentation/`: `EpisodeState`, `ShowGroups`, `Formatting`, `ShowNotes`). `SonicDirectory`: search (`DirectoryAnswer`, `SearchInput`, `SpotifyPage`: the readers of `fixtures/directory/`; `ItunesDirectory`, `WebSpotifyPages`, `URLSessionWebClient`, `ShowFinder`). `SonicPlayback`: the player (`Player`, `PlayerEngine` and `AVPlayerEngine`, `ListeningRecorder`, `PlaybackSettings`, `SleepTimer`, `NowPlaying`). `SonicTestSupport` finds the repository root for the tests |
-| `Sonic.xcodeproj` + `Sonic/` + `SonicTests/` | App target and hosted Swift Testing target | `SonicApp` (scenes: the library `Window`, the `MenuBarExtra`, Settings; `SonicCommands`, `PlaybackCommands`, `AppDelegate`), `AppModel` (the shared state), `RootView` (`NavigationSplitView`: `Sidebar`, a `NavigationStack` in the detail pane, the player bar below both), `HomeView` (`HomeRows`, `ShowGroupHeader`), `ShowView`, `EpisodeView`, `UpNextView`, `FollowSheet`, `SettingsView`, `Player/` (`PlayerBar`, `MiniPlayer`, `PlayerControls`: transport, scrubber, chapter, speed and sleep menus), `Search/` (`SearchModel`, `FollowedShows`, `SearchView`, `DirectoryShowRow`, `FollowButton`, `ShowPreviewView`), `Components/` (`Artwork` with `ArtworkLoader`, `EpisodeRow`, `EpisodeListRow`, `EpisodeStateMark`, `EpisodeActions`: `PlayButton`, `EpisodeMenu`), `AppInfo` (version and the `generatedBy` header, `sonic-mac/<version>`) |
+| `SonicKit/` | Swift package (tools 6.0, macOS 15 / iOS 18 minimum, so CI and a later iOS target can use it) | Everything that is not UI. `SonicModel`: `PodcastID`, `Instant`, `ExactString`, `FeedAddress`, `UserAgent`, `SonicLog`, and `package` text helpers (`UnicodeText`: trimming and collapsing by Unicode `White_Space`). `SonicSync`: the Drive file rules (strict JSON, canonical writer, `Timestamps`, `Kind`, `Normalise`, `Shapes`/`Schemas`, `Validator`, `Merge`), a port of `:core:sync`. `SonicFeed`: the feed reader (`FeedText` decoding, `FeedXML` on Foundation's `XMLParser`, `FeedValues`, `FeedReader`), a port of `:core:feed`. `SonicLibrary`: the library in SwiftData (`Schema`, `LibraryStore`, `Library`, `Queries`), `URLSessionFeedFetcher`, `OPML`, `FeedPreview` (a show read without following it), `Refresher`, and what lists show (`Presentation/`: `EpisodeState`, `EpisodeSummary` and `EpisodeIndex`, `ShowGroups`, `Formatting`, `ShowNotes`). `SonicDirectory`: search (`DirectoryAnswer`, `SearchInput`, `SpotifyPage`: the readers of `fixtures/directory/`; `ItunesDirectory`, `WebSpotifyPages`, `URLSessionWebClient`, `ShowFinder`). `SonicPlayback`: the player (`Player`, `PlayerEngine` and `AVPlayerEngine`, `ListeningRecorder`, `PlaybackSettings`, `SleepTimer`, `NowPlaying`). `SonicTestSupport` finds the repository root for the tests |
+| `Sonic.xcodeproj` + `Sonic/` + `SonicTests/` | App target and hosted Swift Testing target | `SonicApp` (scenes: the library `Window`, the `MenuBarExtra`, Settings; `SonicCommands`, `PlaybackCommands`, `AppDelegate`), `AppModel` (the shared state), `RootView` (`NavigationSplitView`: `Sidebar`, a `NavigationStack` in the detail pane, the player bar below both), `HomeView` (`HomeRows`, `ShowGroupHeader`), `ShowView`, `EpisodeView`, `UpNextView`, `SavedView`, `DownloadsView`, `Playlists/` (`PlaylistView`, `PlaylistsSection`, `AddToPlaylistMenu`, `PlaylistNameSheet`), `FollowSheet`, `SettingsView`, `Player/` (`PlayerBar`, `MiniPlayer`, `PlayerControls`: transport, scrubber, chapter, speed and sleep menus), `Search/` (`SearchModel`, `FollowedShows`, `SearchView`, `DirectoryShowRow`, `FollowButton`, `ShowPreviewView`), `Components/` (`Artwork` with `ArtworkLoader`, `EpisodeRow`, `EpisodeListRow`, `EpisodeStateMark`, `EpisodeLookup`, `EpisodeActions`: `PlayButton`, `EpisodeMenu`), `AppInfo` (version and the `generatedBy` header, `sonic-mac/<version>`) |
 
 Points that differ from common practice:
 
@@ -496,19 +496,47 @@ rules, so Drive sync can map one database onto the other field by field.
 
 - **SwiftData, versioned from the start.** `LibrarySchemaV1` holds `Show`,
   `Episode`, `ListeningProgress` and `Removal`; `LibrarySchemaV2` adds what
-  playback keeps (`HistoryEntry`, `QueueEntry`, `Download`, `ChapterSet`) and
-  reuses version 1's classes unchanged; `LibraryMigrationPlan` lists the
-  versions with a lightweight stage between them, so each change is an
-  explicit stage (`ListeningTests` moves a real version 1 file). The store is
+  playback keeps (`HistoryEntry`, `QueueEntry`, `Download`, `ChapterSet`), and
+  `LibrarySchemaV3` saved episodes and playlists (`SavedEpisode`, `Playlist`,
+  `PlaylistItem`); each reuses the earlier versions' classes unchanged.
+  `LibraryMigrationPlan` lists the versions with a lightweight stage between
+  them, so each change is an explicit stage (`ListeningTests` and `SavedTests`
+  move real version 1 and 2 files). The store is
   `Sonic.store` in the app's container (`ModelContainer.library()`); tests use
   `.inMemory` or `.file(url)`. Times are `Int64` milliseconds, as on the phone
   (`Date` cannot promise exact milliseconds); keys are unique by `#Unique`
-  (`showID`; `showID` + `guid`; `kind` + `key1` + `key2`; `entryID`).
-- **Playback's rows have no relationships.** History, Up Next, downloads and
-  chapters are keyed by show id and episode key (`EpisodeRef`, compared by
-  UTF-8 bytes) and outlive the episode row; a relationship to `Episode`
-  would also change version 1's `Episode`. Screens look the episode up by key
-  (`Episode.withKey`), one `@Query` per row.
+  (`showID`; `showID` + `guid`; `kind` + `key1` + `key2`; `entryID`;
+  `playlistID`; `playlistID` + `showID` + `episodeGuid`).
+- **Rows that name an episode have no relationship to it.** History, Up Next,
+  downloads, chapters, saved episodes and playlist items are keyed by show id
+  and episode key (`EpisodeRef`, compared by UTF-8 bytes) and outlive the
+  episode row; a relationship to `Episode` would also change version 1's
+  `Episode`. Lists find their episodes by key, all at once (see
+  `EpisodeLookup` under "The app's screens").
+- **Episodes of shows not followed** (`EpisodeCache.swift`): a playlist item
+  and a saved entry keep a copy of the episode's details (the contract's
+  episodeCache, `CachesEpisode`). The library's copy comes first, then
+  `cachedDetails`: any playlist's copy, then the saved one, the first that
+  knows the audio address winning (`EpisodeCache.best`). `playable`,
+  `requestDownload`, `setPlayed` and every list go through it, so an imported
+  playlist plays, downloads and shows without following anything.
+  `detailsToCache` fills a new copy from the library, else from an earlier
+  copy, so the feed address goes along and the show can be followed later.
+- **Saved episodes** (`Saved.swift`, the phone's `SavedRepository`) stamp
+  `savedAt` and `changedAt`; unsaving leaves a `saved` removal marker.
+- **Playlists** (`Playlists.swift`, the phone's `PlaylistRepository`): one
+  playlist is one record for sync, so any change to its name or items stamps
+  its `changedAt`, and an edit that changes nothing does not; deleting leaves a
+  `playlists` marker. Positions are dense, and an edit moves the rows it has
+  rather than deleting and inserting them (the same unique key twice in one
+  save). A reorder is given as the whole order, not row numbers, so a change
+  that lands meanwhile cannot move the wrong episode (`PlaylistOrder`). A
+  playlist file is checked with SonicSync's `Validator` and imported by id:
+  again changes nothing unless the file's copy is newer; imported playlists are
+  stamped with the import time; the file's `removed` list is ignored; fields
+  this version does not know are kept in `extrasJSON`.
+- **Removal markers** are written with `markRemoved` and dropped with
+  `clearRemoval` (`LibraryStore`), inside the same save as the change.
 - **Listening** (`Listening.swift`, the phone's `ListeningRepository` and
   `QueueRepository`): `Library.playable` gives the player a
   `PlayableEpisode` (the downloaded file if it is still on disk, else the
@@ -618,6 +646,9 @@ menu bar and Now Playing talk to.
   Starting an episode takes it out of Up Next; at the end, the first
   playable Up Next entry starts unless the sleep timer waited for that end.
   A start lookup that loses to a newer one is dropped (a generation count).
+  `play(through:)` plays a list: its first episode now, the rest at the front
+  of Up Next, queued behind the player's other writes so the first episode's
+  end always finds them.
 - **`PlayerEngine`** is the audio under it: load (paused, at a start
   position), play at a rate, pause, seek, volume, unload, and `EngineEvent`s
   back (status, duration, time twice a second, ended, failed).
@@ -720,8 +751,27 @@ menu bar and Now Playing talk to.
   (`EpisodeListRow`); the episode page lists cached chapters
   (`@Query(ChapterSet.withKey)`, fetched on opening with `ensureChapters`)
   and plays timestamps through an `OpenURLAction` that catches
-  `sonic-timestamp:` links. `UpNextView` reads `QueueEntry` rows by position
-  and each row finds its episode with its own `@Query`.
+  `sonic-timestamp:` links.
+- **Lists that name episodes by key** (Up Next, Downloads, Saved, playlists)
+  look them all up at once: `WithEpisodes` holds one `EpisodeLookup` (five
+  queries, whatever the list's length) and hands each `KeyedEpisodeRow` an
+  `EpisodeSummary` from its `EpisodeIndex`. Not a query per row: SwiftData runs
+  every live query again after every save, and playback saves every 15 seconds.
+  The queries match on the episode key alone (a set lookup), and the index
+  files rows by the whole key, since two shows can use the same one. A row is
+  one container whatever it holds, so `List` builds only those on screen. Rows,
+  menus (`EpisodeMenu`) and the episode page all take an `EpisodeSummary`, so
+  an episode of a show not followed looks like any other, minus the show notes
+  and with an offer to follow.
+- **Playlists on screen** (`Playlists/`, `AppModel+Playlists.swift`): the
+  sidebar's `PlaylistsSection`, `PlaylistView` (its name and Play All are the
+  section header, so they stay put; the context menu and double click come from
+  `contextMenu(forSelectionType:)`), `PlaylistNameSheet` for both creating and
+  renaming (`PlaylistNameRequest`), and `AddToPlaylistMenu`. A playlist that
+  was just made empty, or the only one an import added, opens.
+- **One file picker** (`AppModel.chooseFile(for:)`, `FileImport`) serves OPML
+  and playlist files; what was asked for decides the types it offers and who
+  reads the file.
 - **One library window** (a `Window` scene, so "Open Sonic" in the menu bar
   brings it back rather than opening a second). The `MenuBarExtra` is bound
   straight to its `@AppStorage` setting, and is left out of the test host.

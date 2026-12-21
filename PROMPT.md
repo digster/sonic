@@ -142,3 +142,7 @@
 - The Google Cloud project is already created. Start Mac playback.
 
 - Create PR (the app's Create PR button, ready for review, against main)
+
+- What's next? Don't start the work yet.
+
+- Start it

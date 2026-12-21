@@ -1,6 +1,7 @@
 import Foundation
 import SonicFeed
 import SonicModel
+import SonicSync
 import SwiftData
 
 /// What a refresh needs to know about a followed show, without SwiftData types,
@@ -29,9 +30,6 @@ struct Validators: Sendable {
 /// what this context saves into it.
 @ModelActor
 actor LibraryStore {
-    /// The Drive file whose removal markers unfollowed shows leave.
-    static let subscriptionsKind = "subscriptions"
-
     // MARK: - Reading
 
     func fetchState(of showID: String) throws -> ShowFetchState? {
@@ -60,7 +58,7 @@ actor LibraryStore {
             show.lastRefreshAt = now
             modelContext.insert(show)
             // Following again outdates an earlier unfollow.
-            if let marker = try removal(Self.subscriptionsKind, showID) { modelContext.delete(marker) }
+            try clearRemoval(.subscriptions, showID)
             _ = try storeEpisodes(of: show, from: feed, now: now)
         }
         return true
@@ -71,11 +69,7 @@ actor LibraryStore {
     func unfollow(_ showID: String, now: Int64) throws {
         try saving {
             if let show = try show(showID) { modelContext.delete(show) }
-            if let marker = try removal(Self.subscriptionsKind, showID) {
-                marker.removedAt = now
-            } else {
-                modelContext.insert(Removal(kind: Self.subscriptionsKind, key1: showID, removedAt: now))
-            }
+            try markRemoved(.subscriptions, showID, now: now)
         }
     }
 
@@ -235,6 +229,24 @@ actor LibraryStore {
             predicate: #Predicate { $0.kind == kind && $0.key1 == key1 && $0.key2 == key2 })
         descriptor.fetchLimit = 1
         return try modelContext.fetch(descriptor).first
+    }
+
+    // MARK: - Removal markers
+
+    /// Leaves a marker that tells other devices a record of `kind` was removed.
+    /// Call it inside `saving`, with the removal itself.
+    func markRemoved(_ kind: Kind, _ key1: String, _ key2: String = "", now: Int64) throws {
+        if let marker = try removal(kind.rawValue, key1, key2) {
+            marker.removedAt = now
+        } else {
+            modelContext.insert(Removal(kind: kind.rawValue, key1: key1, key2: key2, removedAt: now))
+        }
+    }
+
+    /// Drops the marker of a record that is back: a record and its marker never
+    /// exist together (schema/README.md). Call it inside `saving`.
+    func clearRemoval(_ kind: Kind, _ key1: String, _ key2: String = "") throws {
+        if let marker = try removal(kind.rawValue, key1, key2) { modelContext.delete(marker) }
     }
 
     /// Runs `change` and saves it as one unit, or rolls everything back and rethrows.

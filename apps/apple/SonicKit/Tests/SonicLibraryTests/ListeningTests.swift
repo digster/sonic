@@ -6,7 +6,7 @@ import Testing
 @testable import SonicLibrary
 
 /// What playback keeps in the library: the episode to play, history, Up Next,
-/// and the move from schema version 1 to 2. The rules are the phone's
+/// and the move from a version 1 store to the current schema. The rules are the phone's
 /// (`ListeningRepositoryTest`, `QueueRepositoryTest`).
 @Suite("Listening")
 struct ListeningTests {
@@ -213,9 +213,9 @@ struct ListeningTests {
         #expect(QueueOrder.distinct([composed, decomposed, composed]) == [composed, decomposed])
     }
 
-    // MARK: - Moving the store to version 2
+    // MARK: - Moving an old store
 
-    @Test("a version 1 store moves to version 2 and keeps everything")
+    @Test("a version 1 store moves to the current version and keeps everything")
     func migration() throws {
         let folder = FileManager.default.temporaryDirectory.appending(path: "sonic-migration-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -232,8 +232,8 @@ struct ListeningTests {
             try context.save()
         }
 
-        let v2 = try ModelContainer.library(.file(store))
-        let context = ModelContext(v2)
+        let current = try ModelContainer.library(.file(store))
+        let context = ModelContext(current)
         #expect(try context.fetch(FetchDescriptor<Show>()).map(\.showID) == ["s1"])
         #expect(try context.fetch(FetchDescriptor<ListeningProgress>()).map(\.positionSec) == [300])
         #expect(try context.fetch(FetchDescriptor<Removal>()).map(\.key1) == ["s0"])

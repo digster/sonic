@@ -31,7 +31,7 @@ struct FollowSheet: View {
             HStack {
                 Button("Import OPML…") {
                     dismiss()
-                    model.isOPMLPickerShown = true
+                    model.chooseFile(for: .opml)
                 }
                 .disabled(following)
                 Spacer()

@@ -4,31 +4,41 @@ import SwiftData
 import SwiftUI
 
 /// An episode's page: artwork, show, title, date, length and state, its
-/// actions (play or resume, Play Next, Play Last, mark played), its chapters,
-/// then its show notes with working links and timestamps that play from that
-/// moment. Save arrives with sync.
+/// actions (play or resume, Play Next, Play Last, save, add to a playlist,
+/// download, mark played), its chapters, then its show notes with working links and
+/// timestamps that play from that moment.
+///
+/// An episode of a show that is not followed (saved, or in a playlist) shows
+/// the details cached with it, and offers to follow the show, whose feed has
+/// the rest.
 struct EpisodeView: View {
     @Environment(AppModel.self) private var model
-    @Query private var matches: [Episode]
+    private let ref: EpisodeRef
+    private var lookup: EpisodeLookup
     @Query private var chapterSets: [ChapterSet]
     @State private var notes: AttributedString?
 
     init(showID: String, guid: String) {
-        _matches = Query(Episode.withKey(showID: showID, guid: guid))
+        ref = EpisodeRef(showID: showID, guid: guid)
+        lookup = EpisodeLookup([ref])
         _chapterSets = Query(ChapterSet.withKey(showID: showID, guid: guid))
     }
 
     var body: some View {
-        if let episode = matches.first {
+        let index = lookup.index
+        if let summary = index.summary(ref) {
+            let episode = index.episode(ref)
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
-                    header(episode)
-                    actions(episode)
+                    header(summary, episode)
+                    actions(summary, isSaved: index.isSaved(ref))
                     if let chapters = chapterSets.first?.chapters, !chapters.isEmpty {
-                        ChapterList(ref: episode.ref, chapters: chapters)
+                        ChapterList(ref: ref, chapters: chapters)
                     }
                     Divider()
-                    if let notes, !notes.characters.isEmpty {
+                    if episode == nil {
+                        NotesUnavailable(episode: summary)
+                    } else if let notes, !notes.characters.isEmpty {
                         Text(notes)
                             .textSelection(.enabled)
                             .lineSpacing(3)
@@ -37,10 +47,10 @@ struct EpisodeView: View {
                                 \.openURL,
                                 OpenURLAction { url in
                                     guard let seconds = ShowNotes.timestampSeconds(url) else { return .systemAction }
-                                    model.play(episode.ref, from: Double(seconds))
+                                    model.play(ref, from: Double(seconds))
                                     return .handled
                                 })
-                    } else if episode.showNotes == nil {
+                    } else if episode?.showNotes == nil {
                         Text("No show notes.")
                             .foregroundStyle(.secondary)
                     }
@@ -49,13 +59,14 @@ struct EpisodeView: View {
                 .padding(24)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .navigationTitle(episode.title ?? "Episode")
-            .task(id: episode.showNotes) {
-                let limit = episode.progress?.durationSec ?? episode.durationSec ?? .max
-                notes = episode.showNotes.map { ShowNotes.attributed($0, timestampsUpTo: limit) }
+            .navigationTitle(summary.title ?? "Episode")
+            .task(id: episode?.showNotes) {
+                let limit = episode?.progress?.durationSec ?? summary.durationSec ?? .max
+                notes = episode?.showNotes.map { ShowNotes.attributed($0, timestampsUpTo: limit) }
             }
-            .task(id: episode.ref) {
-                _ = await model.library.ensureChapters(of: episode.ref, from: episode.chaptersURL)
+            .task(id: episode?.chaptersURL) {
+                guard let episode else { return }
+                _ = await model.library.ensureChapters(of: ref, from: episode.chaptersURL)
             }
         } else {
             ContentUnavailableView(
@@ -64,31 +75,34 @@ struct EpisodeView: View {
         }
     }
 
-    private func header(_ episode: Episode) -> some View {
+    private func header(_ summary: EpisodeSummary, _ episode: Episode?) -> some View {
         HStack(alignment: .top, spacing: 20) {
-            Artwork(
-                address: episode.imageURL ?? episode.show?.imageURL, title: episode.show?.title, size: 140)
+            Artwork(address: summary.artworkURL, title: summary.showTitle, size: 140)
             VStack(alignment: .leading, spacing: 8) {
-                if let show = episode.show {
-                    NavigationLink(value: Route.show(show.showID)) {
-                        Text(show.title ?? show.feedURL)
+                if summary.isFollowed {
+                    NavigationLink(value: Route.show(summary.ref.showID)) {
+                        Text(summary.showTitle ?? summary.feedURL ?? "Show")
                     }
                     .buttonStyle(.link)
+                } else if let show = summary.showTitle {
+                    // No page to open: the show is not in the library.
+                    Text(show)
+                        .foregroundStyle(.secondary)
                 }
-                Text(episode.title ?? "Untitled episode")
+                Text(summary.title ?? "Untitled episode")
                     .font(.title.weight(.bold))
                     .textSelection(.enabled)
                 HStack(spacing: 6) {
-                    EpisodeStateMark(state: episode.state)
-                    Text(details(episode))
+                    EpisodeStateMark(state: summary.state)
+                    Text(details(summary, episode))
                         .foregroundStyle(.secondary)
                 }
-                if !episode.inFeed {
+                if episode?.inFeed == false {
                     Label("No longer in the show's feed", systemImage: "info.circle")
                         .font(.callout)
                         .foregroundStyle(.secondary)
                 }
-                if let link = episode.link, ShowNotes.isWebOrMail(link), let url = URL(string: link) {
+                if let link = episode?.link, ShowNotes.isWebOrMail(link), let url = URL(string: link) {
                     Link(destination: url) {
                         Label("Open Episode Page", systemImage: "safari")
                     }
@@ -99,47 +113,83 @@ struct EpisodeView: View {
         }
     }
 
-    private func actions(_ episode: Episode) -> some View {
-        let ref = episode.ref
+    /// Listening on one row, keeping on the next: together they are wider than the page.
+    private func actions(_ episode: EpisodeSummary, isSaved: Bool) -> some View {
         let playing = model.isPlaying(ref)
-        return HStack(spacing: 10) {
-            Button {
-                model.playOrPause(ref)
-            } label: {
-                Label(
-                    playing ? "Pause" : (episode.state.isStarted ? "Resume" : "Play"),
-                    systemImage: playing ? "pause.fill" : "play.fill")
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 10) {
+                Button {
+                    model.playOrPause(ref)
+                } label: {
+                    Label(
+                        playing ? "Pause" : (episode.state.isStarted ? "Resume" : "Play"),
+                        systemImage: playing ? "pause.fill" : "play.fill")
+                }
+                .buttonStyle(.borderedProminent)
+                Button("Play Next") { model.playNext(ref) }
+                Button("Play Last") { model.playLast(ref) }
             }
-            .buttonStyle(.borderedProminent)
-            .disabled(episode.enclosureURL == nil)
-            Button("Play Next") { model.playNext(ref) }
-            Button("Play Last") { model.playLast(ref) }
-            DownloadButton(ref: ref)
-                .disabled(episode.enclosureURL == nil)
-            Button(episode.state == .played ? "Mark as Unplayed" : "Mark as Played") {
-                model.setPlayed(ref, episode.state != .played)
+            .disabled(!episode.hasAudio)
+            HStack(spacing: 10) {
+                Button(isSaved ? "Saved" : "Save", systemImage: isSaved ? "bookmark.fill" : "bookmark") {
+                    model.setSaved(ref, !isSaved)
+                }
+                .help(isSaved ? "Saved. Click to remove it from Saved." : "Keep this episode in Saved")
+                AddToPlaylistMenu(ref: ref)
+                    .fixedSize()
+                DownloadButton(ref: ref)
+                    .disabled(!episode.hasAudio)
+                Button(episode.state == .played ? "Mark as Unplayed" : "Mark as Played") {
+                    model.setPlayed(ref, episode.state != .played)
+                }
             }
         }
         .controlSize(.large)
     }
 
     /// "S2 E5 · Trailer · 18 Dec 2026 · 52 min", leaving out what the feed does not say.
-    private func details(_ episode: Episode) -> String {
+    private func details(_ summary: EpisodeSummary, _ episode: Episode?) -> String {
         let number: String? =
-            switch (episode.seasonNumber, episode.episodeNumber) {
+            switch (episode?.seasonNumber, episode?.episodeNumber) {
             case (let season?, let number?): "S\(season) E\(number)"
             case (nil, let number?): "Episode \(number)"
             default: nil
             }
-        let kind = episode.episodeType.flatMap { $0 == "full" ? nil : $0.capitalized }
+        let kind = episode?.episodeType.flatMap { $0 == "full" ? nil : $0.capitalized }
         let length: String? =
-            if case .inProgress(let position, let duration) = episode.state {
+            if case .inProgress(let position, let duration) = summary.state {
                 Formatting.remaining(positionSec: position, durationSec: duration)
             } else {
-                Formatting.duration(episode.durationSec)
+                Formatting.duration(summary.durationSec)
             }
-        return [number, kind, Formatting.date(episode.publishedAt), length].compactMap(\.self)
+        return [number, kind, Formatting.date(summary.publishedAt), length].compactMap(\.self)
             .joined(separator: " · ")
+    }
+}
+
+/// In place of the show notes of an episode the library does not have: why, and
+/// how to get them.
+private struct NotesUnavailable: View {
+    let episode: EpisodeSummary
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            if episode.isFollowed {
+                Text("This episode is no longer in the show's feed, so it has no show notes here.")
+                    .foregroundStyle(.secondary)
+            } else if let feedURL = episode.feedURL {
+                Text(
+                    episode.hasAudio
+                        ? "You don't follow this show. Follow it for its artwork, show notes and other episodes."
+                        : "You don't follow this show. Follow it to play this episode."
+                )
+                .foregroundStyle(.secondary)
+                FollowButton(feedURL: feedURL, followedID: nil)
+            } else {
+                Text("You don't follow this show, so there are no show notes here.")
+                    .foregroundStyle(.secondary)
+            }
+        }
     }
 }
 

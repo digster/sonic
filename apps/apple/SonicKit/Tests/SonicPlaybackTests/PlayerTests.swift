@@ -30,6 +30,37 @@ struct PlayerTests {
         #expect(await rig.library.upNext() == [Rig.ref("b")])
     }
 
+    @Test("a list plays through: its first now, the rest ahead of what was queued")
+    func playThrough() async throws {
+        let rig = try await Rig()
+        try await rig.library.playLast(Rig.ref("a"))
+        try await rig.library.playLast(Rig.ref("c"))
+
+        await rig.player.play(through: [Rig.ref("b"), Rig.ref("c")])
+        await rig.settle()
+        #expect(rig.player.episode?.ref == Rig.ref("b"))
+        #expect(rig.player.isPlaying)
+        #expect(await rig.library.upNext() == [Rig.ref("c"), Rig.ref("a")])
+
+        // The end of one starts the next.
+        rig.engine.send(.ended)
+        await rig.settle()
+        #expect(rig.player.episode?.ref == Rig.ref("c"))
+        #expect(await rig.library.upNext() == [Rig.ref("a")])
+    }
+
+    @Test("a list whose first episode cannot play queues nothing; an empty one does nothing")
+    func playThroughRefused() async throws {
+        let rig = try await Rig()
+        await rig.player.play(through: [])
+        #expect(rig.player.episode == nil)
+        await rig.player.play(through: [Rig.ref("gone"), Rig.ref("a")])
+        await rig.settle()
+        #expect(rig.player.episode == nil)
+        #expect(rig.player.problem != nil)
+        #expect(await rig.library.upNext().isEmpty)
+    }
+
     @Test("a show's own speed wins over the last one chosen")
     func showSpeed() async throws {
         let rig = try await Rig()

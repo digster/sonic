@@ -38,6 +38,7 @@ Phase 2 (the Mac app) has started:
 | Playback: player bar, Now Playing, media keys and AirPods, chapters, speed, sleep timer, progress and history | Done |
 | Up Next and the menu-bar mini player | Done |
 | Downloads: by hand and automatic, removed once played | Done |
+| Saved episodes and playlists, with playlist-file import | Done |
 
 Phase 1 (the Android app) has started:
 
@@ -168,7 +169,8 @@ progress. Either way the output folder then holds
 "Spotify, 19 Dec 2026") and `report.md` (what matched, and every show or
 episode that did not, such as Spotify-only shows). Either app imports the
 first two: on Android, in Library's menu (⋮), choose "Import subscriptions
-(OPML)", then "Import playlists (file)". Running it again makes a new playlist and never overwrites an
+(OPML)", then "Import playlists (file)"; on the Mac, choose File, Import
+OPML (⌘O), then File, Import Playlists (⇧⌘O). Running it again makes a new playlist and never overwrites an
 earlier output folder. The report lists the shows and episodes you left out,
 and says which feeds you picked or pasted. The Mac app will have this import
 built in (phase 2 of the plan); Android keeps the file import, and gets the
@@ -454,8 +456,8 @@ rules (`SonicSync`), the feed reader (`SonicFeed`), the library
 search (`SonicDirectory`: the podcast directory, pasted links, Spotify pages),
 playback (`SonicPlayback`: the player, Now Playing, chapters, the sleep timer)
 and the shared value types and loggers (`SonicModel`). The window finds and
-follows shows, lists their episodes, plays and downloads them; Saved waits for sync, and
-the Spotify import and Drive sync arrive later in phase 2.
+follows shows, lists their episodes, plays, saves and downloads them, and
+keeps playlists; the Spotify import and Drive sync arrive later in phase 2.
 
 Needs Xcode 27 on macOS 27 (the app targets the macOS in use). No Apple
 developer account is needed: the app is signed to run on this Mac only.
@@ -544,6 +546,20 @@ to keep it, or use `scripts/mac.sh install`.
   place in the sidebar (⌘2) lists them in order: drag to reorder, Delete or
   the context menu to remove, Clear to empty it. When an episode ends, the
   first one in Up Next plays. Up Next stays on this Mac.
+- **Saved:** Save on an episode's page or in its context menu keeps it in the
+  Saved place (⌘3), newest first. Saved episodes stay when you unfollow their
+  show, and still play.
+- **Playlists:** File, New Playlist (⇧⌘N), or **+** beside Playlists in the
+  sidebar. Fill it with Add to Playlist, on an episode's page or in its context
+  menu, which can also start a new playlist with that episode. A playlist's
+  page plays from the top (Play All) or from any episode (its round button, a
+  double click or Return) to the end: the rest go to the front of Up Next. Drag
+  to reorder; Delete or the context menu removes. Rename and Delete Playlist
+  are in the page's toolbar menu and the playlist's context menu.
+- **Import a playlist file:** File, Import Playlists (⇧⌘O), for the
+  `spotify-playlist.json` that `sonic-tools spotify-import` writes. Importing
+  it again changes nothing. Its episodes play even if you don't follow their
+  shows; an episode's page offers to follow, for the artwork and show notes.
 - **Chapters and timestamps:** an episode's page lists its chapters (the
   publisher's chapters file, else the ones inside the audio); click one to
   play from there. Timestamps in the show notes (12:34, 1:02:03) play from

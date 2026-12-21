@@ -121,6 +121,25 @@ public final class Player {
         start(playable, at: startAt, autoplay: true)
     }
 
+    /// Plays the first of `refs` and puts the rest at the front of Up Next, in
+    /// order, ahead of what was already queued: how a playlist plays through.
+    /// Nothing is queued when the first cannot play, or when something else was
+    /// chosen meanwhile.
+    public func play(through refs: [EpisodeRef]) async {
+        guard let first = refs.first else { return }
+        await play(first)
+        guard episode?.ref == first, problem == nil else { return }
+        let rest = Array(refs.dropFirst())
+        let library = library
+        work.enqueue {
+            do {
+                try await library.playNext(rest)
+            } catch {
+                SonicLog.player.error("could not queue a playlist: \(String(describing: error), privacy: .public)")
+            }
+        }
+    }
+
     /// Puts the episode played last back in the player, paused, as Sonic opens.
     public func restore() async {
         guard episode == nil, let ref = lastEpisodeRef() else { return }
