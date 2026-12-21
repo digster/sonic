@@ -1,0 +1,131 @@
+{
+  "cases": [
+    {
+      "name": "show",
+      "page": "show.html",
+      "link": "spotify-show",
+      "expected": {
+        "title": "Copper Hour",
+        "publisher": "Wren Audio"
+      },
+      "covers": "A show's page as Spotify sends it, cut down"
+    },
+    {
+      "name": "show-entities",
+      "page": "show-entities.html",
+      "link": "spotify-show",
+      "expected": {
+        "title": "Tidepool & Friends' \"Minutes\" &eacute;dition '26 \ud83d\ude00",
+        "publisher": "Tidepool Media & Friends"
+      },
+      "covers": "Tag and attribute names in any case, single quotes, content before property, references decoded (but not &eacute;), the first og:title wins"
+    },
+    {
+      "name": "show-no-publisher",
+      "page": "show-no-publisher.html",
+      "link": "spotify-show",
+      "expected": {
+        "title": "The Night Desk",
+        "publisher": null
+      },
+      "covers": "White space collapsed; a description without parts has no publisher"
+    },
+    {
+      "name": "show-publisher-only",
+      "page": "show-publisher-only.html",
+      "link": "spotify-show",
+      "expected": {
+        "title": "Podnews",
+        "publisher": "Podnews LLC"
+      },
+      "covers": "Unquoted values; a description of two parts"
+    },
+    {
+      "name": "show-empty-publisher",
+      "page": "show-empty-publisher.html",
+      "link": "spotify-show",
+      "expected": {
+        "title": "Paper Rockets",
+        "publisher": null
+      },
+      "covers": "An empty second part is no publisher"
+    },
+    {
+      "name": "show-name-fallback",
+      "page": "show-name-fallback.html",
+      "link": "spotify-show",
+      "expected": {
+        "title": "Slow Lathe",
+        "publisher": "Workshop Radio"
+      },
+      "covers": "The name attribute when there is no property; &nbsp; is white space"
+    },
+    {
+      "name": "show-no-title",
+      "page": "show-no-title.html",
+      "link": "spotify-show",
+      "expected": {
+        "error": "no-show"
+      },
+      "covers": "A title that is only white space; <title> is not read"
+    },
+    {
+      "name": "show-other-language",
+      "page": "show-other-language.html",
+      "link": "spotify-show",
+      "expected": {
+        "title": "Copper Hour",
+        "publisher": null
+      },
+      "covers": "A page in another language: the first part is not Podcast, so there is no publisher (Sonic asks for English)"
+    },
+    {
+      "name": "references",
+      "page": "references.html",
+      "link": "spotify-show",
+      "expected": {
+        "title": "Bad \ufffd refs \ufffd \ufffd &amp &unknown; &#65 end <b>",
+        "publisher": "A\u200bB"
+      },
+      "covers": "References to 0, a surrogate and past U+10FFFF; unclosed and unknown references stay; U+200B is not white space"
+    },
+    {
+      "name": "episode",
+      "page": "episode.html",
+      "link": "spotify-episode",
+      "expected": {
+        "title": "Copper Hour",
+        "publisher": null
+      },
+      "covers": "An episode's page names its show"
+    },
+    {
+      "name": "episode-dotted-show",
+      "page": "episode-dotted-show.html",
+      "link": "spotify-episode",
+      "expected": {
+        "title": "Science \u00b7 Weekly",
+        "publisher": null
+      },
+      "covers": "A show's name with a middle dot"
+    },
+    {
+      "name": "episode-no-show",
+      "page": "episode-no-show.html",
+      "link": "spotify-episode",
+      "expected": {
+        "error": "no-show"
+      },
+      "covers": "A description of one part"
+    },
+    {
+      "name": "not-a-page",
+      "page": "not-a-page.html",
+      "link": "spotify-show",
+      "expected": {
+        "error": "no-show"
+      },
+      "covers": "An error page has no tags"
+    }
+  ]
+}

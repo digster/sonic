@@ -1,0 +1,31 @@
+{
+  "shows": [
+    {
+      "artworkUrl": null,
+      "author": "Workshop Radio",
+      "episodeCount": null,
+      "feedUrl": "https://lathe.example.com/feed",
+      "genre": null,
+      "id": 1500000030,
+      "title": "Slow Lathe"
+    },
+    {
+      "artworkUrl": null,
+      "author": null,
+      "episodeCount": null,
+      "feedUrl": "https://lathe.example.com/FEED",
+      "genre": null,
+      "id": 1500000032,
+      "title": "Slow Lathe Extras (feed differs in case only)"
+    },
+    {
+      "artworkUrl": null,
+      "author": null,
+      "episodeCount": null,
+      "feedUrl": "https://lathe.example.com/left-out",
+      "genre": null,
+      "id": 1500000033,
+      "title": "Kept: the earlier one with this id was left out"
+    }
+  ]
+}

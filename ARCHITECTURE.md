@@ -69,6 +69,31 @@ common practice:
 - The item key is the Drive contract's `episodeGuid`, and the show id is the
   contract's show id, so a parsed feed maps straight onto synced records.
 
+## Finding shows (`fixtures/directory/`)
+
+The third shared contract: how search reads what it is given and what it gets
+back. `fixtures/directory/README.md` states the rules for three readers, each
+with its own cases:
+
+- **The directory's answers** (`itunes/`): an iTunes Search API answer, from a
+  search or a lookup, becomes `{"shows": [...]}` with every key present. A
+  result needs `kind: podcast`, an integer-literal id and a web feed; repeats
+  of an id or a feed are dropped. Answers are read with the Drive contract's
+  strict JSON reader, so the platforms cannot disagree about duplicate keys or
+  numbers.
+- **Pasted text** (`links.json`): words, a feed address (by the same
+  normalising rules as following), an Apple Podcasts show (by its directory id,
+  from show and episode links alike), a Spotify show or episode, or a link
+  Sonic cannot use.
+- **Spotify pages** (`spotify/`): Spotify shares no feeds and its API needs a
+  signed-in account, so a pasted Spotify link is answered by reading the show's
+  name from its page's `og:title` (or, for an episode, from `og:description`)
+  and searching the directory. Spotify's oEmbed endpoint gives the latest
+  episode's title for a show, so it is not used.
+
+White space in these rules is Unicode's `White_Space` property, spelt out in
+the reference because Python's `str.strip` counts four more characters.
+
 ## Tools (`tools/`)
 
 A uv-managed package, `sonic-tools` (Python 3.13), one CLI with subcommands.
@@ -81,8 +106,9 @@ A uv-managed package, `sonic-tools` (Python 3.13), one CLI with subcommands.
 | `validate.py` | The four reading layers; returns valid / invalid (with layer) / newer |
 | `merge.py` | The reference merge, first-connect mode and the empty-library guard |
 | `ids.py` | Show ids: podcast:guid, or UUIDv5 of the feed URL |
+| `discovery.py` | The reference for `fixtures/directory/`: reading directory answers, classifying pasted text, reading Spotify pages |
 | `feeds/` | The reference feed reader: `values` (the date, duration, number, flag and URL grammars), `reader` (bytes to the normalised feed), `live` (the live check), `cli` (`feeds read`, `feeds live`) |
-| `spotify_import/` | `auth` (PKCE, loopback; the sign-in link goes to a callback), `spotify` (paged API client), `directory` (iTunes Search, throttled), `feeds` (fetching, then the reference reader, so matched episodes get the apps' keys), `matching` (pure matching rules, candidate ranking, `FeedSource`), `session` (`ImportSession`: the import's state and every choice a review can make), `run` (the batch run: a session run straight through), `tui` (the Textual review app), `output` (OPML, playlist file, report) |
+| `spotify_import/` | `auth` (PKCE, loopback; the sign-in link goes to a callback), `spotify` (paged API client), `directory` (iTunes Search, throttled, answers read by `discovery.read_directory`), `feeds` (fetching, then the reference reader, so matched episodes get the apps' keys), `matching` (pure matching rules, candidate ranking, `FeedSource`), `session` (`ImportSession`: the import's state and every choice a review can make), `run` (the batch run: a session run straight through), `tui` (the Textual review app), `output` (OPML, playlist file, report) |
 | `cli.py` | Argument parsing and logging setup; subcommands may live in their own module and register themselves (`spotify_import/cli.py`) |
 
 Conventions: network access is passed in (an `httpx.Client`, a fetch

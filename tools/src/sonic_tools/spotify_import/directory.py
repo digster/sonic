@@ -1,7 +1,9 @@
 """Finding a show's RSS feed through the iTunes Search API (no key needed).
 
 Apple asks clients to stay around 20 requests a minute, so calls are spaced
-out and each search term is asked once per run.
+out and each search term is asked once per run. Answers are read by the shared
+rules of ``fixtures/directory/README.md`` (:func:`sonic_tools.discovery.read_directory`),
+which the apps' search follows too.
 """
 
 from __future__ import annotations
@@ -12,6 +14,8 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 import httpx
+
+from sonic_tools.discovery import read_directory
 
 log = logging.getLogger(__name__)
 
@@ -24,6 +28,13 @@ class DirectoryShow:
     title: str
     author: str
     feed_url: str
+    artwork_url: str | None = None
+    episode_count: int | None = None
+    genre: str | None = None
+
+
+class DirectoryError(httpx.HTTPError):
+    """The directory answered with something that is not a directory answer."""
 
 
 class ItunesDirectory:
@@ -52,7 +63,7 @@ class ItunesDirectory:
         self._last_call = self._clock()
 
     def search(self, term: str, limit: int = 10) -> list[DirectoryShow]:
-        """Podcasts matching ``term``; only results that carry a feed URL."""
+        """Podcasts matching ``term``: only results with an id and a web feed, once each."""
         key = term.casefold().strip()
         if key in self._cache:
             return self._cache[key]
@@ -68,15 +79,20 @@ class ItunesDirectory:
             },
         )
         response.raise_for_status()
+        answer = read_directory(response.content)
+        if "error" in answer:
+            raise DirectoryError(f"the directory's answer could not be read ({answer['error']})")
         results = [
             DirectoryShow(
-                itunes_id=int(raw["collectionId"]),
-                title=raw.get("collectionName") or "",
-                author=raw.get("artistName") or "",
-                feed_url=raw["feedUrl"],
+                itunes_id=show["id"],
+                title=show["title"] or "",
+                author=show["author"] or "",
+                feed_url=show["feedUrl"],
+                artwork_url=show["artworkUrl"],
+                episode_count=show["episodeCount"],
+                genre=show["genre"],
             )
-            for raw in response.json().get("results", [])
-            if raw.get("feedUrl") and raw.get("collectionId")
+            for show in answer["shows"]
         ]
         log.debug("iTunes search %r: %d results", term, len(results))
         self._cache[key] = results

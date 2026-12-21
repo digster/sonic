@@ -1,0 +1,490 @@
+{
+  "cases": [
+    {
+      "input": "",
+      "expected": {
+        "kind": "empty"
+      },
+      "covers": "Nothing"
+    },
+    {
+      "input": " \t\u00a0\u3000\n",
+      "expected": {
+        "kind": "empty"
+      },
+      "covers": "Only Unicode white space"
+    },
+    {
+      "input": "copper hour",
+      "expected": {
+        "kind": "terms",
+        "text": "copper hour"
+      },
+      "covers": "Words"
+    },
+    {
+      "input": "  copper \t\n hour\u00a0 ",
+      "expected": {
+        "kind": "terms",
+        "text": "copper hour"
+      },
+      "covers": "Trimmed; each run of white space becomes one space"
+    },
+    {
+      "input": "99% Invisible",
+      "expected": {
+        "kind": "terms",
+        "text": "99% Invisible"
+      },
+      "covers": "Punctuation stays"
+    },
+    {
+      "input": "example.com",
+      "expected": {
+        "kind": "terms",
+        "text": "example.com"
+      },
+      "covers": "A dot without a slash is words"
+    },
+    {
+      "input": "AC/DC",
+      "expected": {
+        "kind": "terms",
+        "text": "AC/DC"
+      },
+      "covers": "A slash without a dot is words"
+    },
+    {
+      "input": "news.of the day/week",
+      "expected": {
+        "kind": "terms",
+        "text": "news.of the day/week"
+      },
+      "covers": "White space makes it words even with a dot and a slash"
+    },
+    {
+      "input": "mailto:host@example.com",
+      "expected": {
+        "kind": "terms",
+        "text": "mailto:host@example.com"
+      },
+      "covers": "A colon without :// is words"
+    },
+    {
+      "input": "https://feeds.example.com/show.xml",
+      "expected": {
+        "kind": "feed",
+        "url": "https://feeds.example.com/show.xml"
+      },
+      "covers": "A feed address"
+    },
+    {
+      "input": "  http://feeds.example.com/show.xml\n",
+      "expected": {
+        "kind": "feed",
+        "url": "http://feeds.example.com/show.xml"
+      },
+      "covers": "Trimmed; http stays http"
+    },
+    {
+      "input": "feed://example.com/rss",
+      "expected": {
+        "kind": "feed",
+        "url": "https://example.com/rss"
+      },
+      "covers": "feed:// reads as https"
+    },
+    {
+      "input": "ITPC://example.com/rss",
+      "expected": {
+        "kind": "feed",
+        "url": "https://example.com/rss"
+      },
+      "covers": "Podcast-app schemes in any case"
+    },
+    {
+      "input": "pcast://example.com/rss",
+      "expected": {
+        "kind": "feed",
+        "url": "https://example.com/rss"
+      },
+      "covers": "pcast://"
+    },
+    {
+      "input": "podcast://example.com/rss",
+      "expected": {
+        "kind": "feed",
+        "url": "https://example.com/rss"
+      },
+      "covers": "podcast://"
+    },
+    {
+      "input": "feed:https://example.com/rss",
+      "expected": {
+        "kind": "feed",
+        "url": "https://example.com/rss"
+      },
+      "covers": "feed:https:// loses its prefix"
+    },
+    {
+      "input": "example.com/rss",
+      "expected": {
+        "kind": "feed",
+        "url": "https://example.com/rss"
+      },
+      "covers": "No scheme, a dot and a slash: https is added"
+    },
+    {
+      "input": "HTTPS://Example.COM/Feed",
+      "expected": {
+        "kind": "feed",
+        "url": "HTTPS://Example.COM/Feed"
+      },
+      "covers": "The address is kept as written"
+    },
+    {
+      "input": "https://www.example.com/podcast/id123",
+      "expected": {
+        "kind": "feed",
+        "url": "https://www.example.com/podcast/id123"
+      },
+      "covers": "Apple's path shape on another host is a feed"
+    },
+    {
+      "input": "https://apple.com/podcast/id123",
+      "expected": {
+        "kind": "feed",
+        "url": "https://apple.com/podcast/id123"
+      },
+      "covers": "apple.com itself is not Apple Podcasts"
+    },
+    {
+      "input": "ftp://example.com/rss",
+      "expected": {
+        "kind": "unsupported",
+        "service": null
+      },
+      "covers": "Another scheme"
+    },
+    {
+      "input": "https://example.com/a feed",
+      "expected": {
+        "kind": "unsupported",
+        "service": null
+      },
+      "covers": "An address with white space inside"
+    },
+    {
+      "input": "what is ://",
+      "expected": {
+        "kind": "unsupported",
+        "service": null
+      },
+      "covers": ":// with white space"
+    },
+    {
+      "input": "https://podcasts.apple.com/us/podcast/copper-hour/id1500000001",
+      "expected": {
+        "kind": "apple",
+        "id": 1500000001
+      },
+      "covers": "An Apple Podcasts show"
+    },
+    {
+      "input": "https://podcasts.apple.com/us/podcast/copper-hour/id1500000001?i=1000700000001",
+      "expected": {
+        "kind": "apple",
+        "id": 1500000001
+      },
+      "covers": "An episode link gives its show"
+    },
+    {
+      "input": "https://podcasts.apple.com/gb/podcast/id1500000003",
+      "expected": {
+        "kind": "apple",
+        "id": 1500000003
+      },
+      "covers": "No name in the path"
+    },
+    {
+      "input": "podcasts.apple.com/us/podcast/copper-hour/id1500000001",
+      "expected": {
+        "kind": "apple",
+        "id": 1500000001
+      },
+      "covers": "No scheme"
+    },
+    {
+      "input": "https://itunes.apple.com/us/podcast/copper-hour/id1500000001?mt=2",
+      "expected": {
+        "kind": "apple",
+        "id": 1500000001
+      },
+      "covers": "The older host"
+    },
+    {
+      "input": "HTTPS://WWW.Podcasts.Apple.COM/us/podcast/copper-hour/id1500000001",
+      "expected": {
+        "kind": "apple",
+        "id": 1500000001
+      },
+      "covers": "Host in any case, with www."
+    },
+    {
+      "input": "https://podcasts.apple.com:443/us/podcast/x/id1500000001#reviews",
+      "expected": {
+        "kind": "apple",
+        "id": 1500000001
+      },
+      "covers": "A port and a fragment"
+    },
+    {
+      "input": "https://podcasts.apple.com/us/podcast/x/id9007199254740991",
+      "expected": {
+        "kind": "apple",
+        "id": 9007199254740991
+      },
+      "covers": "The largest id"
+    },
+    {
+      "input": "https://podcasts.apple.com/us/podcast/x/id9007199254740992",
+      "expected": {
+        "kind": "unsupported",
+        "service": "apple"
+      },
+      "covers": "An id past 2^53 - 1"
+    },
+    {
+      "input": "https://podcasts.apple.com/us/podcast/x/id0",
+      "expected": {
+        "kind": "unsupported",
+        "service": "apple"
+      },
+      "covers": "Id zero"
+    },
+    {
+      "input": "https://podcasts.apple.com/us/podcast/x/ID1500000001",
+      "expected": {
+        "kind": "unsupported",
+        "service": "apple"
+      },
+      "covers": "The id segment is lower case"
+    },
+    {
+      "input": "https://podcasts.apple.com/us/podcast/x/id15000x",
+      "expected": {
+        "kind": "unsupported",
+        "service": "apple"
+      },
+      "covers": "Only digits after id"
+    },
+    {
+      "input": "https://podcasts.apple.com/us/channel/wren-audio/id6400000001",
+      "expected": {
+        "kind": "unsupported",
+        "service": "apple"
+      },
+      "covers": "A channel is not a show"
+    },
+    {
+      "input": "https://podcasts.apple.com/us/browse",
+      "expected": {
+        "kind": "unsupported",
+        "service": "apple"
+      },
+      "covers": "Another Apple Podcasts page"
+    },
+    {
+      "input": "https://podcasts.apple.com/us/id1500000001/podcast",
+      "expected": {
+        "kind": "unsupported",
+        "service": "apple"
+      },
+      "covers": "The id must come after the podcast segment"
+    },
+    {
+      "input": "https://podcasts.apple.com/us/podcast/x/id1500000001/id1500000002",
+      "expected": {
+        "kind": "apple",
+        "id": 1500000001
+      },
+      "covers": "The first id after podcast"
+    },
+    {
+      "input": "https://podcasts.apple.com/search?term=id123",
+      "expected": {
+        "kind": "unsupported",
+        "service": "apple"
+      },
+      "covers": "The query is not the path"
+    },
+    {
+      "input": "https://open.spotify.com/show/2mTUnDkuKUkhiueKcVWoP0",
+      "expected": {
+        "kind": "spotify-show",
+        "id": "2mTUnDkuKUkhiueKcVWoP0"
+      },
+      "covers": "A Spotify show"
+    },
+    {
+      "input": "https://open.spotify.com/show/2mTUnDkuKUkhiueKcVWoP0?si=a1b2c3d4e5f6",
+      "expected": {
+        "kind": "spotify-show",
+        "id": "2mTUnDkuKUkhiueKcVWoP0"
+      },
+      "covers": "Its sharing query"
+    },
+    {
+      "input": "open.spotify.com/show/2mTUnDkuKUkhiueKcVWoP0",
+      "expected": {
+        "kind": "spotify-show",
+        "id": "2mTUnDkuKUkhiueKcVWoP0"
+      },
+      "covers": "No scheme"
+    },
+    {
+      "input": "https://open.spotify.com/intl-de/show/2mTUnDkuKUkhiueKcVWoP0",
+      "expected": {
+        "kind": "spotify-show",
+        "id": "2mTUnDkuKUkhiueKcVWoP0"
+      },
+      "covers": "A language prefix"
+    },
+    {
+      "input": "https://open.spotify.com/embed/show/2mTUnDkuKUkhiueKcVWoP0?utm_source=oembed",
+      "expected": {
+        "kind": "spotify-show",
+        "id": "2mTUnDkuKUkhiueKcVWoP0"
+      },
+      "covers": "An embed link"
+    },
+    {
+      "input": "https://play.spotify.com/show/2mTUnDkuKUkhiueKcVWoP0",
+      "expected": {
+        "kind": "spotify-show",
+        "id": "2mTUnDkuKUkhiueKcVWoP0"
+      },
+      "covers": "The older host"
+    },
+    {
+      "input": "https://open.spotify.com/episode/6moXT93VxSLmHMSqx2Bqny",
+      "expected": {
+        "kind": "spotify-episode",
+        "id": "6moXT93VxSLmHMSqx2Bqny"
+      },
+      "covers": "A Spotify episode"
+    },
+    {
+      "input": "https://open.spotify.com/intl-pt-BR/episode/6moXT93VxSLmHMSqx2Bqny?si=x",
+      "expected": {
+        "kind": "spotify-episode",
+        "id": "6moXT93VxSLmHMSqx2Bqny"
+      },
+      "covers": "An episode with a prefix and a query"
+    },
+    {
+      "input": "spotify:show:2mTUnDkuKUkhiueKcVWoP0",
+      "expected": {
+        "kind": "spotify-show",
+        "id": "2mTUnDkuKUkhiueKcVWoP0"
+      },
+      "covers": "A Spotify URI"
+    },
+    {
+      "input": "SPOTIFY:show:2mTUnDkuKUkhiueKcVWoP0",
+      "expected": {
+        "kind": "spotify-show",
+        "id": "2mTUnDkuKUkhiueKcVWoP0"
+      },
+      "covers": "The URI's scheme in any case"
+    },
+    {
+      "input": "spotify:episode:6moXT93VxSLmHMSqx2Bqny",
+      "expected": {
+        "kind": "spotify-episode",
+        "id": "6moXT93VxSLmHMSqx2Bqny"
+      },
+      "covers": "An episode URI"
+    },
+    {
+      "input": "spotify:SHOW:2mTUnDkuKUkhiueKcVWoP0",
+      "expected": {
+        "kind": "unsupported",
+        "service": "spotify"
+      },
+      "covers": "The URI's kind is lower case"
+    },
+    {
+      "input": "spotify:show:2mTUnDkuKUkhiueKcVWoP",
+      "expected": {
+        "kind": "unsupported",
+        "service": "spotify"
+      },
+      "covers": "An id of 21 characters"
+    },
+    {
+      "input": "spotify:show:2mTUnDkuKUkhiueKcVWoP00",
+      "expected": {
+        "kind": "unsupported",
+        "service": "spotify"
+      },
+      "covers": "An id of 23 characters"
+    },
+    {
+      "input": "spotify:playlist:37i9dQZF1DXcBWIGoYBM5M",
+      "expected": {
+        "kind": "unsupported",
+        "service": "spotify"
+      },
+      "covers": "A playlist URI"
+    },
+    {
+      "input": "https://open.spotify.com/show/2mTUnDkuKUkhiue-cVWoP0",
+      "expected": {
+        "kind": "unsupported",
+        "service": "spotify"
+      },
+      "covers": "Only letters and digits in an id"
+    },
+    {
+      "input": "https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M",
+      "expected": {
+        "kind": "unsupported",
+        "service": "spotify"
+      },
+      "covers": "A playlist"
+    },
+    {
+      "input": "https://open.spotify.com/",
+      "expected": {
+        "kind": "unsupported",
+        "service": "spotify"
+      },
+      "covers": "Spotify's home page"
+    },
+    {
+      "input": "https://spotify.link/AbCdEfGhIjK",
+      "expected": {
+        "kind": "unsupported",
+        "service": "spotify"
+      },
+      "covers": "A short link needs a browser"
+    },
+    {
+      "input": "https://open.spotify.com/show/2mTUnDkuKUkhiueKcVWoP0/extra",
+      "expected": {
+        "kind": "spotify-show",
+        "id": "2mTUnDkuKUkhiueKcVWoP0"
+      },
+      "covers": "Segments after the id are ignored"
+    },
+    {
+      "input": "https://open.spotify.com/user/someone/show/2mTUnDkuKUkhiueKcVWoP0",
+      "expected": {
+        "kind": "unsupported",
+        "service": "spotify"
+      },
+      "covers": "show must come first, after embed and intl- segments"
+    }
+  ]
+}

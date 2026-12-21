@@ -98,7 +98,13 @@ def itunes(*results: tuple[int, str, str, str | None]) -> dict:
     return {
         "resultCount": len(results),
         "results": [
-            {"collectionId": cid, "collectionName": name, "artistName": artist, "feedUrl": feed}
+            {
+                "kind": "podcast",
+                "collectionId": cid,
+                "collectionName": name,
+                "artistName": artist,
+                "feedUrl": feed,
+            }
             for cid, name, artist, feed in results
         ],
     }

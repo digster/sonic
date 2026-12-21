@@ -1,0 +1,10 @@
+{
+ "resultCount":6,
+ "results": [
+{"wrapperType":"track", "kind":"podcast", "collectionId":1500000020, "artistName":"  The Night Desk  ", "collectionName":"\u00a0\u3000", "trackName":"\tThe Night Desk\u2028", "feedUrl":"\u00a0https://nightdesk.example.com/feed\n", "artworkUrl600":"", "artworkUrl100":"//images.example.com/night/100x100bb.jpg", "artworkUrl60":" http://images.example.com/night/60x60bb.jpg ", "artworkUrl30":"https://images.example.com/night/30x30bb.jpg", "trackCount":-1, "primaryGenreName":"News"},
+{"wrapperType":"track", "kind":"podcast", "collectionId":1500000021, "artistName":"", "collectionName":"", "trackName":"", "feedUrl":"https://untitled.example.com/feed", "trackCount":12.0, "primaryGenreName":"  "},
+{"wrapperType":"track", "kind":"podcast", "collectionId":1500000022, "artistName":null, "collectionName":null, "trackName":42, "feedUrl":"https://nulls.example.com/feed", "artworkUrl600":null, "trackCount":"12", "primaryGenreName":null},
+{"wrapperType":"track", "kind":"podcast", "collectionId":1500000023, "collectionName":"Only the smallest artwork", "feedUrl":"https://small.example.com/feed", "artworkUrl30":"https://images.example.com/small/30x30bb.jpg", "trackCount":0},
+{"wrapperType":"track", "kind":"podcast", "collectionId":1500000024, "collectionName":"Artwork with other schemes", "feedUrl":"https://schemes.example.com/feed", "artworkUrl600":"data:image/png;base64,AAAA", "artworkUrl100":"ftp://images.example.com/x.jpg", "trackCount":9007199254740992},
+{"wrapperType":"track", "kind":"podcast", "collectionId":1500000025, "collectionName":"Caf\u00e9 Cr\u00e8me \ud83c\udfa7", "artistName":"Le Caf\u00e9", "feedUrl":"https://cafe.example.fr/feed?format=rss&lang=fr", "trackCount":1.5E2}]
+}
