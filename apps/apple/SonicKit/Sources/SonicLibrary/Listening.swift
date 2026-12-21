@@ -106,21 +106,26 @@ extension LibraryStore {
     /// The device name history entries carry (the contract's `device` enum).
     static let device = "mac"
 
-    /// What the player needs to know about an episode, or nil when the library
-    /// has no audio for it.
+    /// What the player needs to know about an episode, or nil when there is no
+    /// audio for it. The library's own copy comes first; an episode of a show
+    /// that is not followed (in an imported playlist, say) plays from the
+    /// details a playlist or saved entry keeps of it.
     func playableRecord(showID: String, guid: String) throws -> PlayableRecord? {
         let episode = try episode(showID, guid)
+        let cached =
+            episode?.enclosureURL == nil ? try cachedDetails(of: EpisodeRef(showID: showID, guid: guid)) : nil
         let show = try show(showID)
         let progress = try progress(showID, guid)
         let download = try download(showID, guid)
         let downloadedFile = download?.state == DownloadState.done.rawValue ? download?.fileName : nil
-        guard episode?.enclosureURL != nil || downloadedFile != nil else { return nil }
+        let enclosureURL = episode?.enclosureURL ?? cached?.enclosureURL
+        guard enclosureURL != nil || downloadedFile != nil else { return nil }
         return PlayableRecord(
-            title: episode?.title,
-            showTitle: show?.title,
-            enclosureURL: episode?.enclosureURL,
+            title: episode?.title ?? cached?.title,
+            showTitle: show?.title ?? cached?.showTitle,
+            enclosureURL: enclosureURL,
             artworkURL: episode?.imageURL ?? show?.imageURL,
-            durationSec: progress?.durationSec ?? episode?.durationSec,
+            durationSec: progress?.durationSec ?? episode?.durationSec ?? cached?.durationSec,
             resumeAtSec: progress.map { $0.played ? 0 : max(0, $0.positionSec) } ?? 0,
             playbackSpeed: show?.playbackSpeed,
             chaptersURL: episode?.chaptersURL,
@@ -141,7 +146,9 @@ extension LibraryStore {
 
     /// Marks an episode played (position back to 0) or unplayed (from the start).
     func setPlayed(showID: String, guid: String, played: Bool, now: Int64) throws {
-        let duration = try progress(showID, guid)?.durationSec ?? episode(showID, guid)?.durationSec
+        let duration =
+            try progress(showID, guid)?.durationSec ?? episode(showID, guid)?.durationSec
+            ?? cachedDetails(of: EpisodeRef(showID: showID, guid: guid))?.durationSec
         try setProgress(
             showID: showID, episodeGuid: guid, positionSec: 0, durationSec: duration, played: played, now: now)
     }
@@ -210,8 +217,8 @@ extension QueueEntry {
 // MARK: - The library's side
 
 extension Library {
-    /// An episode ready to play, or nil when there is no audio for it (the
-    /// episode is gone, or its feed item has no enclosure).
+    /// An episode ready to play, or nil when there is no audio for it (nothing
+    /// knows the episode, or its feed item has no enclosure).
     ///
     /// A finished download plays from its file, if the file is still there;
     /// otherwise the episode streams.

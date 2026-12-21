@@ -48,6 +48,17 @@ extension ListeningProgress {
     }
 }
 
+extension ListeningProgress {
+    /// One episode's progress, whether or not its show is followed.
+    public static func withKey(_ ref: EpisodeRef) -> FetchDescriptor<ListeningProgress> {
+        let (showID, guid) = (ref.showID, ref.guid)
+        var descriptor = FetchDescriptor<ListeningProgress>(
+            predicate: #Predicate { $0.showID == showID && $0.episodeGuid == guid })
+        descriptor.fetchLimit = 1
+        return descriptor
+    }
+}
+
 extension Show {
     /// One show by its id.
     public static func withID(_ showID: String) -> FetchDescriptor<Show> {
@@ -84,4 +95,54 @@ extension ChapterSet {
 
     /// The chapters, decoded.
     public var chapters: [Chapter] { ChapterCodec.decode(chaptersJSON) }
+}
+
+extension SavedEpisode {
+    /// Saved, most recently saved first.
+    public static func all() -> FetchDescriptor<SavedEpisode> {
+        FetchDescriptor(sortBy: [SortDescriptor(\.savedAt, order: .reverse), SortDescriptor(\.episodeGuid)])
+    }
+
+    /// One episode's saved entry, if it is saved.
+    public static func withKey(_ ref: EpisodeRef) -> FetchDescriptor<SavedEpisode> {
+        let (showID, guid) = (ref.showID, ref.guid)
+        var descriptor = FetchDescriptor<SavedEpisode>(
+            predicate: #Predicate { $0.showID == showID && $0.episodeGuid == guid })
+        descriptor.fetchLimit = 1
+        return descriptor
+    }
+}
+
+extension Playlist {
+    /// One playlist by its id.
+    public static func withID(_ playlistID: String) -> FetchDescriptor<Playlist> {
+        var descriptor = FetchDescriptor<Playlist>(predicate: #Predicate { $0.playlistID == playlistID })
+        descriptor.fetchLimit = 1
+        return descriptor
+    }
+
+    /// Playlists by name as people read them ("Mix 2" before "Mix 10").
+    public static func byName(_ playlists: [Playlist]) -> [Playlist] {
+        playlists.sorted {
+            let order = $0.name.localizedStandardCompare($1.name)
+            return order == .orderedSame ? $0.playlistID < $1.playlistID : order == .orderedAscending
+        }
+    }
+}
+
+extension PlaylistItem {
+    /// A playlist's items, in play order.
+    public static func ofPlaylist(_ playlistID: String) -> FetchDescriptor<PlaylistItem> {
+        FetchDescriptor(
+            predicate: #Predicate { $0.playlistID == playlistID }, sortBy: [SortDescriptor(\.position)])
+    }
+
+    /// Every playlist's item for one episode: where it already is, and the
+    /// details cached with it. In one order, so every reader picks the same copy.
+    public static func ofEpisode(_ ref: EpisodeRef) -> FetchDescriptor<PlaylistItem> {
+        let (showID, guid) = (ref.showID, ref.guid)
+        return FetchDescriptor(
+            predicate: #Predicate { $0.showID == showID && $0.episodeGuid == guid },
+            sortBy: [SortDescriptor(\.playlistID)])
+    }
 }

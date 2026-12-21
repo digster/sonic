@@ -326,6 +326,106 @@ public enum LibrarySchemaV2: VersionedSchema {
     }
 }
 
+/// Version 3: saved episodes (records of `saved.json`) and manual playlists
+/// (records of `playlists.json`). Earlier versions' models are unchanged.
+///
+/// Both name episodes by key, as version 2's models do, and keep a copy of the
+/// episode's details (`EpisodeCache`): a playlist brought over from another app
+/// holds episodes of shows that are not followed here, and a saved one outlives
+/// unfollowing its show.
+public enum LibrarySchemaV3: VersionedSchema {
+    public static var versionIdentifier: Schema.Version { Schema.Version(3, 0, 0) }
+
+    public static var models: [any PersistentModel.Type] {
+        LibrarySchemaV2.models + [SavedEpisode.self, Playlist.self, PlaylistItem.self]
+    }
+
+    /// A saved episode: a bookmark to come back to, and a record of saved.json.
+    @Model
+    public final class SavedEpisode {
+        #Unique<SavedEpisode>([\.showID, \.episodeGuid])
+        #Index<SavedEpisode>([\.savedAt])
+
+        public var showID: String
+        public var episodeGuid: String
+        /// When it was saved: the list's order. The contract lets it be absent.
+        public var savedAt: Int64?
+        public var changedAt: Int64
+
+        // The contract's episodeCache: never authoritative, the feed's copy wins.
+        public var title: String?
+        public var showTitle: String?
+        public var feedURL: String?
+        public var enclosureURL: String?
+        public var publishedAt: Int64?
+        public var durationSec: Int64?
+
+        public var extrasJSON: String?
+
+        public init(showID: String, episodeGuid: String, savedAt: Int64?, changedAt: Int64) {
+            self.showID = showID
+            self.episodeGuid = episodeGuid
+            self.savedAt = savedAt
+            self.changedAt = changedAt
+        }
+    }
+
+    /// A manual playlist: with its items, one record of playlists.json. Every
+    /// change, to its name or its items, stamps `changedAt`.
+    @Model
+    public final class Playlist {
+        #Unique<Playlist>([\.playlistID])
+
+        /// A random UUID: the record's key in the contract (`id`).
+        public var playlistID: String
+        public var name: String
+        public var createdAt: Int64?
+        public var changedAt: Int64
+        /// Where an imported playlist came from (`spotify`); nil for one made in Sonic.
+        public var source: String?
+        public var extrasJSON: String?
+
+        public init(playlistID: String, name: String, createdAt: Int64?, changedAt: Int64) {
+            self.playlistID = playlistID
+            self.name = name
+            self.createdAt = createdAt
+            self.changedAt = changedAt
+        }
+    }
+
+    /// An episode in a playlist. Positions are dense from 0, and an episode is
+    /// in a playlist at most once. Keyed by the playlist's id rather than linked
+    /// to it, so a list reads its items with one sorted query.
+    @Model
+    public final class PlaylistItem {
+        #Unique<PlaylistItem>([\.playlistID, \.showID, \.episodeGuid])
+        #Index<PlaylistItem>([\.playlistID, \.position], [\.showID, \.episodeGuid])
+
+        public var playlistID: String
+        /// Play order, from 0.
+        public var position: Int
+        public var showID: String
+        public var episodeGuid: String
+
+        // The contract's episodeCache: never authoritative, the feed's copy wins.
+        public var title: String?
+        public var showTitle: String?
+        public var feedURL: String?
+        public var enclosureURL: String?
+        public var publishedAt: Int64?
+        public var durationSec: Int64?
+
+        public var extrasJSON: String?
+
+        public init(playlistID: String, position: Int, showID: String, episodeGuid: String) {
+            self.playlistID = playlistID
+            self.position = position
+            self.showID = showID
+            self.episodeGuid = episodeGuid
+        }
+    }
+}
+
 /// The current schema's models, by their plain names.
 public typealias Show = LibrarySchemaV1.Show
 public typealias Episode = LibrarySchemaV1.Episode
@@ -335,16 +435,23 @@ public typealias HistoryEntry = LibrarySchemaV2.HistoryEntry
 public typealias QueueEntry = LibrarySchemaV2.QueueEntry
 public typealias Download = LibrarySchemaV2.Download
 public typealias ChapterSet = LibrarySchemaV2.ChapterSet
+public typealias SavedEpisode = LibrarySchemaV3.SavedEpisode
+public typealias Playlist = LibrarySchemaV3.Playlist
+public typealias PlaylistItem = LibrarySchemaV3.PlaylistItem
 
 /// How the library's store moves between schema versions. Each new version adds
 /// itself to `schemas` and a stage to `stages`.
 public enum LibraryMigrationPlan: SchemaMigrationPlan {
-    public static var schemas: [any VersionedSchema.Type] { [LibrarySchemaV1.self, LibrarySchemaV2.self] }
+    public static var schemas: [any VersionedSchema.Type] {
+        [LibrarySchemaV1.self, LibrarySchemaV2.self, LibrarySchemaV3.self]
+    }
 
-    public static var stages: [MigrationStage] { [v1ToV2] }
+    public static var stages: [MigrationStage] { [v1ToV2, v2ToV3] }
 
     /// Version 2 only adds models, so SwiftData moves the store on its own.
     static let v1ToV2 = MigrationStage.lightweight(fromVersion: LibrarySchemaV1.self, toVersion: LibrarySchemaV2.self)
+    /// So does version 3.
+    static let v2ToV3 = MigrationStage.lightweight(fromVersion: LibrarySchemaV2.self, toVersion: LibrarySchemaV3.self)
 }
 
 /// Where the library lives.
@@ -361,7 +468,7 @@ extension ModelContainer {
     /// The library's container: the current schema, its migration plan, and a
     /// store named `Sonic` (Sonic.store), not SwiftData's generic default.store.
     public static func library(_ location: LibraryStoreLocation = .onDisk) throws -> ModelContainer {
-        try library(location, schema: LibrarySchemaV2.self, migrationPlan: LibraryMigrationPlan.self)
+        try library(location, schema: LibrarySchemaV3.self, migrationPlan: LibraryMigrationPlan.self)
     }
 
     /// A container for `schema`, so a test can make a store of an older version.

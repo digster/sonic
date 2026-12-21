@@ -76,9 +76,9 @@ extension LibraryStore {
             }
             return DownloadJob(ref: ref, url: url, fileName: existing.fileName)
         }
-        guard let address = try episode(showID, guid)?.enclosureURL, let url = URL(string: address) else {
-            return nil
-        }
+        // An episode of a show not followed downloads from its cached address.
+        let known = try episode(showID, guid)?.enclosureURL ?? cachedDetails(of: ref)?.enclosureURL
+        guard let address = known, let url = URL(string: address) else { return nil }
         let fileName = DownloadRules.fileName(for: ref, url: address)
         try saving {
             modelContext.insert(
