@@ -140,3 +140,5 @@
 - Delete all the local branches apart from main and then tell me what's next.
 
 - The Google Cloud project is already created. Start Mac playback.
+
+- Create PR (the app's Create PR button, ready for review, against main)
