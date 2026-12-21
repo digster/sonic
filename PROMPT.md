@@ -136,3 +136,7 @@
 - Do this task here: "Android: search the directory and pasted links"
 
 - Push and open PRs (Mac search into main, Android search stacked on it)
+
+- Delete all the local branches apart from main and then tell me what's next.
+
+- The Google Cloud project is already created. Start Mac playback.

@@ -27,10 +27,10 @@ neither. This file is for you and for any session that continues the work.
   check each app, and find the JDK, SDK, signing key and phone themselves.
   `scripts/android.sh doctor` says what is ready.
 - **Still to do:**
-  - Create the Google Cloud project (External, left in Testing, with you as
-    a test user) and connect Drive (step 5), then the phase 0 sign-in check.
-    The owner plans to do the imports and Drive from the Mac app, once it
-    exists.
+  - The Google Cloud project exists (the owner created it; said on
+    21 December 2026). Connecting Drive (step 5) and the phase 0 sign-in
+    check are still to do. The owner plans to do the imports and Drive from
+    the Mac app, once it exists.
   - New-episode notifications on the phone wait for a real new episode.
 - **Merged.** The branch's pull request, https://github.com/digster/sonic/pull/2,
   was merged into `main` on 19 December 2026; work goes on from `main`.
