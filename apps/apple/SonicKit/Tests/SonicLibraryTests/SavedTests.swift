@@ -129,6 +129,44 @@ struct SavedTests {
         }
     }
 
+    @Test("a list's lookup keeps apart two shows whose episodes share a key, and keys that only look alike")
+    func index() async throws {
+        let otherURL = "https://feeds.example.com/paper"
+        let other = PodcastID.of(feedURL: otherURL).value
+        let fixture = try await followed()
+        fixture.transport.serve(
+            otherURL, rss(title: "Paper Rockets", items: [Item("a", title: "Other a"), Item("caf\u{E9}")]))
+        _ = await fixture.library.follow(otherURL)
+        try await fixture.library.setPlayed(EpisodeRef(showID: other, guid: "a"), true)
+        try await fixture.library.setSaved(ref("a"), true)
+        let stranger = EpisodeRef(showID: "9b024349-ccf0-5f69-a609-6b82873eab3c", guid: "a")
+        try await fixture.library.createPlaylist(named: "Mix", adding: [stranger, ref("b")])
+
+        try fixture.read { context in
+            let guids = ["a", "b", "cafe\u{301}"]
+            let index = EpisodeIndex(
+                episodes: try context.fetch(Episode.withGuids(guids)),
+                shows: try context.fetch(FetchDescriptor<Show>()),
+                progress: try context.fetch(ListeningProgress.withGuids(guids)),
+                items: try context.fetch(PlaylistItem.withGuids(guids)),
+                saved: try context.fetch(SavedEpisode.withGuids(guids)))
+
+            let mine = try #require(index.summary(ref("a")))
+            #expect(mine.title == "Episode a" && mine.showTitle == "Copper Hour" && mine.state == .unplayed)
+            let theirs = try #require(index.summary(EpisodeRef(showID: other, guid: "a")))
+            #expect(theirs.title == "Other a" && theirs.showTitle == "Paper Rockets" && theirs.state == .played)
+            #expect(index.isSaved(ref("a")) && !index.isSaved(EpisodeRef(showID: other, guid: "a")))
+            #expect(index.episode(ref("b"))?.title == "Episode b")
+
+            // In a playlist, but nothing is known of it beyond its key.
+            let bare = try #require(index.summary(stranger))
+            #expect(bare.title == nil && !bare.hasAudio && !bare.isFollowed)
+            // Canonically equal to the library's "café", but another key.
+            #expect(index.summary(EpisodeRef(showID: other, guid: "cafe\u{301}")) == nil)
+            #expect(index.summary(ref("zz")) == nil)
+        }
+    }
+
     // MARK: - Moving the store to version 3
 
     @Test("a version 2 store moves to version 3 and keeps everything")

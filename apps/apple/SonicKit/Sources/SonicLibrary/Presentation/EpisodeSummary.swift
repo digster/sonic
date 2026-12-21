@@ -49,3 +49,43 @@ public struct EpisodeSummary: Sendable, Equatable {
         isFollowed = show != nil
     }
 }
+
+/// What the library and the caches have of the episodes in a list, filed by
+/// key, so each row is found without a query of its own.
+public struct EpisodeIndex {
+    private var episodes: [EpisodeRef: Episode] = [:]
+    private var progress: [EpisodeRef: ListeningProgress] = [:]
+    private var caches: [EpisodeRef: [EpisodeCache]] = [:]
+    private var shows: [ExactString: Show] = [:]
+    private var saved: Set<EpisodeRef> = []
+
+    public init(
+        episodes: [Episode], shows: [Show], progress: [ListeningProgress], items: [PlaylistItem],
+        saved: [SavedEpisode]
+    ) {
+        for episode in episodes { self.episodes[EpisodeRef(showID: episode.showID, guid: episode.guid)] = episode }
+        for show in shows { self.shows[ExactString(show.showID)] = show }
+        for record in progress {
+            self.progress[EpisodeRef(showID: record.showID, guid: record.episodeGuid)] = record
+        }
+        // Playlists first, as the player looks (`LibraryStore.cachedDetails`).
+        for item in items { caches[item.ref, default: []].append(item.cache) }
+        for entry in saved {
+            caches[entry.ref, default: []].append(entry.cache)
+            self.saved.insert(entry.ref)
+        }
+    }
+
+    /// The library's episode; nil when its show is not followed, or when the
+    /// episode left the feed before the show was.
+    public func episode(_ ref: EpisodeRef) -> Episode? { episodes[ref] }
+
+    public func isSaved(_ ref: EpisodeRef) -> Bool { saved.contains(ref) }
+
+    /// What to show of an episode; nil when nothing knows it any more.
+    public func summary(_ ref: EpisodeRef) -> EpisodeSummary? {
+        EpisodeSummary(
+            ref: ref, episode: episodes[ref], show: shows[ExactString(ref.showID)], progress: progress[ref],
+            cached: caches[ref].flatMap(EpisodeCache.best))
+    }
+}

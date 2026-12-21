@@ -4,8 +4,8 @@ import SwiftData
 import SwiftUI
 
 /// An episode's page: artwork, show, title, date, length and state, its
-/// actions (play or resume, Play Next, Play Last, save, download, mark
-/// played), its chapters, then its show notes with working links and
+/// actions (play or resume, Play Next, Play Last, save, add to a playlist,
+/// download, mark played), its chapters, then its show notes with working links and
 /// timestamps that play from that moment.
 ///
 /// An episode of a show that is not followed (saved, or in a playlist) shows
@@ -13,24 +13,27 @@ import SwiftUI
 /// the rest.
 struct EpisodeView: View {
     @Environment(AppModel.self) private var model
+    private let ref: EpisodeRef
     private var lookup: EpisodeLookup
     @Query private var chapterSets: [ChapterSet]
     @State private var notes: AttributedString?
 
     init(showID: String, guid: String) {
-        lookup = EpisodeLookup(EpisodeRef(showID: showID, guid: guid))
+        ref = EpisodeRef(showID: showID, guid: guid)
+        lookup = EpisodeLookup([ref])
         _chapterSets = Query(ChapterSet.withKey(showID: showID, guid: guid))
     }
 
     var body: some View {
-        if let summary = lookup.summary {
-            let episode = lookup.episode
+        let index = lookup.index
+        if let summary = index.summary(ref) {
+            let episode = index.episode(ref)
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
                     header(summary, episode)
-                    actions(summary)
+                    actions(summary, isSaved: index.isSaved(ref))
                     if let chapters = chapterSets.first?.chapters, !chapters.isEmpty {
-                        ChapterList(ref: summary.ref, chapters: chapters)
+                        ChapterList(ref: ref, chapters: chapters)
                     }
                     Divider()
                     if episode == nil {
@@ -44,7 +47,7 @@ struct EpisodeView: View {
                                 \.openURL,
                                 OpenURLAction { url in
                                     guard let seconds = ShowNotes.timestampSeconds(url) else { return .systemAction }
-                                    model.play(summary.ref, from: Double(seconds))
+                                    model.play(ref, from: Double(seconds))
                                     return .handled
                                 })
                     } else if episode?.showNotes == nil {
@@ -63,7 +66,7 @@ struct EpisodeView: View {
             }
             .task(id: episode?.chaptersURL) {
                 guard let episode else { return }
-                _ = await model.library.ensureChapters(of: summary.ref, from: episode.chaptersURL)
+                _ = await model.library.ensureChapters(of: ref, from: episode.chaptersURL)
             }
         } else {
             ContentUnavailableView(
@@ -110,31 +113,35 @@ struct EpisodeView: View {
         }
     }
 
-    private func actions(_ episode: EpisodeSummary) -> some View {
-        let ref = episode.ref
+    /// Listening on one row, keeping on the next: together they are wider than the page.
+    private func actions(_ episode: EpisodeSummary, isSaved: Bool) -> some View {
         let playing = model.isPlaying(ref)
-        return HStack(spacing: 10) {
-            Button {
-                model.playOrPause(ref)
-            } label: {
-                Label(
-                    playing ? "Pause" : (episode.state.isStarted ? "Resume" : "Play"),
-                    systemImage: playing ? "pause.fill" : "play.fill")
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 10) {
+                Button {
+                    model.playOrPause(ref)
+                } label: {
+                    Label(
+                        playing ? "Pause" : (episode.state.isStarted ? "Resume" : "Play"),
+                        systemImage: playing ? "pause.fill" : "play.fill")
+                }
+                .buttonStyle(.borderedProminent)
+                Button("Play Next") { model.playNext(ref) }
+                Button("Play Last") { model.playLast(ref) }
             }
-            .buttonStyle(.borderedProminent)
             .disabled(!episode.hasAudio)
-            Button("Play Next") { model.playNext(ref) }
-                .disabled(!episode.hasAudio)
-            Button("Play Last") { model.playLast(ref) }
-                .disabled(!episode.hasAudio)
-            Button(lookup.isSaved ? "Saved" : "Save", systemImage: lookup.isSaved ? "bookmark.fill" : "bookmark") {
-                model.setSaved(ref, !lookup.isSaved)
-            }
-            .help(lookup.isSaved ? "Saved. Click to remove it from Saved." : "Keep this episode in Saved")
-            DownloadButton(ref: ref)
-                .disabled(!episode.hasAudio)
-            Button(episode.state == .played ? "Mark as Unplayed" : "Mark as Played") {
-                model.setPlayed(ref, episode.state != .played)
+            HStack(spacing: 10) {
+                Button(isSaved ? "Saved" : "Save", systemImage: isSaved ? "bookmark.fill" : "bookmark") {
+                    model.setSaved(ref, !isSaved)
+                }
+                .help(isSaved ? "Saved. Click to remove it from Saved." : "Keep this episode in Saved")
+                AddToPlaylistMenu(ref: ref)
+                    .fixedSize()
+                DownloadButton(ref: ref)
+                    .disabled(!episode.hasAudio)
+                Button(episode.state == .played ? "Mark as Unplayed" : "Mark as Played") {
+                    model.setPlayed(ref, episode.state != .played)
+                }
             }
         }
         .controlSize(.large)

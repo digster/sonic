@@ -25,8 +25,8 @@ struct PlayButton: View {
     }
 }
 
-/// An episode's actions, for its context menu: play, queue, save, download,
-/// mark. What needs its audio is off when no address is known for it.
+/// An episode's actions, for its context menu: play, queue, save, add to a
+/// playlist, download, mark. What needs its audio is off when no address is known for it.
 struct EpisodeMenu: View {
     @Environment(AppModel.self) private var model
     let episode: EpisodeSummary
@@ -45,6 +45,7 @@ struct EpisodeMenu: View {
         .disabled(!episode.hasAudio)
         Divider()
         SaveMenuItem(ref: ref)
+        AddToPlaylistMenu(ref: ref)
         DownloadMenuItems(ref: ref)
             .disabled(!episode.hasAudio)
         Divider()

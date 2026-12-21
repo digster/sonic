@@ -90,7 +90,7 @@ struct HomeView: View {
             } actions: {
                 Button("Follow a Show…") { model.isFollowSheetShown = true }
                     .buttonStyle(.borderedProminent)
-                Button("Import OPML…") { model.isOPMLPickerShown = true }
+                Button("Import OPML…") { model.chooseFile(for: .opml) }
             }
         } else {
             ContentUnavailableView(

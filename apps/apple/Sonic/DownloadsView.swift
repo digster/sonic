@@ -12,9 +12,11 @@ struct DownloadsView: View {
     @Query(sort: \Download.requestedAt, order: .reverse) private var downloads: [Download]
 
     var body: some View {
-        List {
-            ForEach(downloads, id: \.rowID) { download in
-                DownloadRow(download: download)
+        WithEpisodes(downloads.map(\.ref)) { episodes in
+            List {
+                ForEach(downloads, id: \.rowID) { download in
+                    DownloadRow(download: download, episode: episodes.summary(download.ref))
+                }
             }
         }
         .overlay {
@@ -48,17 +50,12 @@ extension Download {
 /// One download: the episode, then where its download stands.
 private struct DownloadRow: View {
     @Environment(AppModel.self) private var model
-    private var lookup: EpisodeLookup
     let download: Download
-
-    init(download: Download) {
-        self.download = download
-        lookup = EpisodeLookup(download.ref)
-    }
+    /// Nil when nothing knows the episode any more.
+    let episode: EpisodeSummary?
 
     var body: some View {
         let ref = download.ref
-        let episode = lookup.summary
         HStack(spacing: 12) {
             if let episode {
                 Artwork(address: episode.artworkURL, title: episode.showTitle, size: 40)

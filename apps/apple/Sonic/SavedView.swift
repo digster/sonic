@@ -11,15 +11,21 @@ struct SavedView: View {
     @Query(SavedEpisode.all()) private var saved: [SavedEpisode]
 
     var body: some View {
-        List {
-            ForEach(saved, id: \.rowID) { entry in
-                let ref = entry.ref
-                NavigationLink(value: Route.episode(showID: ref.showID, guid: ref.guid)) {
-                    KeyedEpisodeRow(ref: ref)
-                }
-                .swipeActions {
-                    Button("Remove", systemImage: "bookmark.slash", role: .destructive) {
-                        model.setSaved(ref, false)
+        let refs = saved.map(\.ref)
+        WithEpisodes(refs) { episodes in
+            List {
+                ForEach(refs, id: \.self) { ref in
+                    let episode = episodes.summary(ref)
+                    NavigationLink(value: Route.episode(showID: ref.showID, guid: ref.guid)) {
+                        KeyedEpisodeRow(ref: ref, episode: episode)
+                    }
+                    .contextMenu {
+                        if let episode { EpisodeMenu(episode: episode) }
+                    }
+                    .swipeActions {
+                        Button("Remove", systemImage: "bookmark.slash", role: .destructive) {
+                            model.setSaved(ref, false)
+                        }
                     }
                 }
             }
@@ -35,11 +41,6 @@ struct SavedView: View {
         }
         .navigationTitle("Saved")
     }
-}
-
-extension CachesEpisode {
-    /// The row's id in a list of episodes by key.
-    var rowID: String { "\(showID)|\(episodeGuid)" }
 }
 
 /// Save or Remove from Saved, as the episode stands: for menus.

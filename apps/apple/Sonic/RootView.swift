@@ -78,9 +78,15 @@ struct RootView: View {
         .sheet(isPresented: $model.isFollowSheetShown) {
             FollowSheet()
         }
-        .fileImporter(isPresented: $model.isOPMLPickerShown, allowedContentTypes: Self.opmlTypes) { result in
+        .sheet(item: $model.playlistNameRequest) { request in
+            PlaylistNameSheet(request: request)
+        }
+        .fileImporter(
+            isPresented: $model.isFilePickerShown,
+            allowedContentTypes: model.fileImport == .opml ? Self.opmlTypes : [.json]
+        ) { result in
             if case .success(let url) = result {
-                Task { await model.importOPML(from: url) }
+                Task { await model.importFile(from: url) }
             }
         }
         .alert(model.notice?.title ?? "", isPresented: $model.isNoticeShown, presenting: model.notice) { _ in
@@ -96,7 +102,19 @@ struct RootView: View {
                 Task { await model.unfollow(pending.showID) }
             }
         } message: { _ in
-            Text("Its episodes leave the library, except saved ones. What you have listened to is kept.")
+            Text(
+                "Its episodes leave the library, except saved ones and those in playlists. What you have listened to is kept."
+            )
+        }
+        .confirmationDialog(
+            "Delete “\(model.pendingPlaylistDeletion?.name ?? "")”?", isPresented: $model.isPlaylistDeletionShown,
+            presenting: model.pendingPlaylistDeletion
+        ) { pending in
+            Button("Delete", role: .destructive) {
+                Task { await model.deletePlaylist(pending.id) }
+            }
+        } message: { _ in
+            Text("The playlist goes; its episodes stay in your library.")
         }
         .task { await model.start() }
     }
@@ -119,6 +137,9 @@ struct RootView: View {
             DownloadsView()
         case .place(.saved):
             SavedView()
+        case .playlist(let id):
+            PlaylistView(playlistID: id)
+                .id(id)
         case .show(let id):
             ShowView(showID: id)
         }
@@ -151,7 +172,7 @@ struct RefreshButton: View {
     }
 }
 
-/// The sidebar: Home and the other places, then every followed show.
+/// The sidebar: Home and the other places, the playlists, then every followed show.
 struct Sidebar: View {
     @Environment(AppModel.self) private var model
     @Query private var shows: [Show]
@@ -173,6 +194,7 @@ struct Sidebar: View {
                         .tag(SidebarSelection.place(item))
                 }
             }
+            PlaylistsSection()
             Section("Shows") {
                 if shows.isEmpty {
                     Text("Shows you follow appear here.")

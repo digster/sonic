@@ -3,71 +3,65 @@ import SonicModel
 import SwiftData
 import SwiftUI
 
-/// Finds an episode by its key and keeps up with it: for lists that name
-/// episodes rather than hold them (Up Next, Downloads, Saved, playlists) and
-/// for the episode page.
+/// Finds episodes by key and keeps up with them: for lists that name episodes
+/// rather than hold them (Up Next, Downloads, Saved, playlists) and for the
+/// episode page.
 ///
 /// The library's own copy comes first. An episode of a show that is not
 /// followed is shown from the details a playlist or saved entry keeps of it.
-/// Every query is one row by an indexed key.
+///
+/// A list makes one lookup for all its rows and hands each row its summary:
+/// five queries, whatever its length. Take `index` once per `body`.
 struct EpisodeLookup: DynamicProperty {
-    let ref: EpisodeRef
     @Query private var episodes: [Episode]
     @Query private var shows: [Show]
     @Query private var progress: [ListeningProgress]
     @Query private var items: [PlaylistItem]
     @Query private var saved: [SavedEpisode]
 
-    init(_ ref: EpisodeRef) {
-        self.ref = ref
-        _episodes = Query(Episode.withKey(showID: ref.showID, guid: ref.guid))
-        _shows = Query(Show.withID(ref.showID))
-        _progress = Query(ListeningProgress.withKey(ref))
-        _items = Query(PlaylistItem.ofEpisode(ref))
-        _saved = Query(SavedEpisode.withKey(ref))
+    init(_ refs: [EpisodeRef]) {
+        let guids = refs.map(\.guid)
+        _episodes = Query(Episode.withGuids(guids))
+        _progress = Query(ListeningProgress.withGuids(guids))
+        _items = Query(PlaylistItem.withGuids(guids))
+        _saved = Query(SavedEpisode.withGuids(guids))
     }
 
-    /// The library's episode; nil when its show is not followed, or the episode
-    /// left the feed before the show was.
-    var episode: Episode? { episodes.first }
-
-    var isSaved: Bool { !saved.isEmpty }
-
-    /// What to show of it; nil when nothing knows the episode any more.
-    var summary: EpisodeSummary? {
-        EpisodeSummary(
-            ref: ref, episode: episode, show: shows.first, progress: progress.first,
-            // Playlists first, as the player looks (`LibraryStore.cachedDetails`).
-            cached: EpisodeCache.best(of: items.map(\.cache) + saved.map(\.cache)))
+    var index: EpisodeIndex {
+        EpisodeIndex(episodes: episodes, shows: shows, progress: progress, items: items, saved: saved)
     }
 }
 
-/// An episode's row in a list that names it by key: the row, a play button, and
-/// the episode's actions on a right click. `play` replaces what the button
-/// starts (a playlist plays on from the row).
-struct KeyedEpisodeRow: View {
+/// Looks up `refs` for `content`: a list learns its episodes from a query, and
+/// the lookup's own queries are fixed when a view is made, so it needs a view
+/// inside the one that found them.
+struct WithEpisodes<Content: View>: View {
     private var lookup: EpisodeLookup
-    private let showsMenu: Bool
-    private let play: (() -> Void)?
+    private let content: (EpisodeIndex) -> Content
 
-    init(ref: EpisodeRef, showsMenu: Bool = true, play: (() -> Void)? = nil) {
-        lookup = EpisodeLookup(ref)
-        self.showsMenu = showsMenu
-        self.play = play
+    init(_ refs: [EpisodeRef], @ViewBuilder content: @escaping (EpisodeIndex) -> Content) {
+        lookup = EpisodeLookup(refs)
+        self.content = content
     }
 
+    var body: some View { content(lookup.index) }
+}
+
+/// An episode's row in a list that names it by key: the row and a play button.
+/// `play` replaces what the button starts (a playlist plays on from the row).
+struct KeyedEpisodeRow: View {
+    let ref: EpisodeRef
+    /// Nil when nothing knows the episode any more.
+    let episode: EpisodeSummary?
+    var play: (() -> Void)?
+
     var body: some View {
-        if let summary = lookup.summary {
-            let row = HStack(spacing: 8) {
-                EpisodeRow(episode: summary, showsArtwork: true)
+        if let episode {
+            HStack(spacing: 8) {
+                EpisodeRow(episode: episode, showsArtwork: true)
                 Spacer(minLength: 8)
-                PlayButton(ref: summary.ref, play: play)
-                    .disabled(!summary.hasAudio)
-            }
-            if showsMenu {
-                row.contextMenu { EpisodeMenu(episode: summary) }
-            } else {
-                row
+                PlayButton(ref: ref, play: play)
+                    .disabled(!episode.hasAudio)
             }
         } else {
             UnknownEpisodeLabel()

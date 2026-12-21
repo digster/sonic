@@ -6,9 +6,10 @@ import SonicModel
 import SonicPlayback
 import SwiftData
 
-/// A place in the sidebar: one of the fixed places, or a followed show.
+/// A place in the sidebar: one of the fixed places, a playlist, or a followed show.
 enum SidebarSelection: Hashable {
     case place(SidebarItem)
+    case playlist(String)
     case show(String)
 }
 
@@ -25,6 +26,14 @@ enum Route: Hashable {
 struct ShowPreviewRequest: Hashable {
     let feedURL: String
     let listing: DirectoryShow?
+}
+
+/// What the file picker was opened for.
+enum FileImport {
+    /// A list of shows, from another app or `sonic-tools spotify-import`.
+    case opml
+    /// Playlists, in the format of playlists.json (schema/README.md).
+    case playlist
 }
 
 /// Something the window tells the person in an alert: what an import came to,
@@ -95,7 +104,18 @@ final class AppModel {
     private(set) var searchFocusRequests = 0
 
     var isFollowSheetShown = false
-    var isOPMLPickerShown = false
+    /// The file picker, and what it is open for. One picker for every kind of
+    /// file: a view keeps only the last `fileImporter` put on it.
+    var isFilePickerShown = false
+    private(set) var fileImport = FileImport.opml
+    /// The playlist name sheet, when it is open.
+    var playlistNameRequest: PlaylistNameRequest?
+    /// The playlist deletion waiting for confirmation, if any.
+    var pendingPlaylistDeletion: PendingPlaylistDeletion?
+    var isPlaylistDeletionShown: Bool {
+        get { pendingPlaylistDeletion != nil }
+        set { if !newValue { pendingPlaylistDeletion = nil } }
+    }
     /// An OPML import is running.
     private(set) var isImporting = false
     /// The alert on screen, if any.
@@ -243,16 +263,34 @@ final class AppModel {
         }
     }
 
+    /// Opens the file picker for one kind of file.
+    func chooseFile(for kind: FileImport) {
+        fileImport = kind
+        isFilePickerShown = true
+    }
+
+    /// Imports the file the picker was opened for.
+    func importFile(from url: URL) async {
+        switch fileImport {
+        case .opml: await importOPML(from: url)
+        case .playlist: await importPlaylists(from: url)
+        }
+    }
+
+    /// Reads a file the person picked. The picker hands out a security-scoped
+    /// URL: the sandbox lets Sonic read it only within this scope.
+    func read(_ url: URL) throws -> Data {
+        let scoped = url.startAccessingSecurityScopedResource()
+        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+        return try Data(contentsOf: url)
+    }
+
     /// Imports an OPML file the person picked, then reports what happened.
     func importOPML(from url: URL) async {
         isImporting = true
         defer { isImporting = false }
-        // The picker hands out a security-scoped URL: the sandbox lets Sonic read it only in this scope.
-        let scoped = url.startAccessingSecurityScopedResource()
-        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
         do {
-            let data = try Data(contentsOf: url)
-            notice = .imported(try await library.importOPML(data))
+            notice = .imported(try await library.importOPML(try read(url)))
         } catch let error as OPMLError {
             notice = Notice(title: "The file could not be imported", message: error.message)
         } catch {
@@ -362,7 +400,7 @@ final class AppModel {
     }
 
     /// Runs a library change; a failure is logged and shown.
-    private func listen(_ failure: String, _ change: @escaping @Sendable (Library) async throws -> Void) {
+    func listen(_ failure: String, _ change: @escaping @Sendable (Library) async throws -> Void) {
         let library = library
         Task {
             do {

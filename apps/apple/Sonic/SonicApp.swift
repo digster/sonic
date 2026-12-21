@@ -94,8 +94,13 @@ struct SonicCommands: Commands {
         CommandGroup(replacing: .newItem) {
             Button("Follow a Show…") { model.isFollowSheetShown = true }
                 .keyboardShortcut("n")
-            Button("Import OPML…") { model.isOPMLPickerShown = true }
+            Button("New Playlist…") { model.askForNewPlaylist() }
+                .keyboardShortcut("n", modifiers: [.command, .shift])
+            Divider()
+            Button("Import OPML…") { model.chooseFile(for: .opml) }
                 .keyboardShortcut("o")
+            Button("Import Playlists…") { model.chooseFile(for: .playlist) }
+                .keyboardShortcut("o", modifiers: [.command, .shift])
         }
         // Edit › Search Shows: the toolbar's field finds shows by name, feed or link.
         CommandGroup(after: .textEditing) {

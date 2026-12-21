@@ -13,26 +13,30 @@ struct UpNextView: View {
     @State private var isClearConfirmationShown = false
 
     var body: some View {
-        List(selection: $selection) {
-            if let playing = model.player.episode {
-                Section("Now playing") {
-                    QueuedEpisodeRow(ref: playing.ref, isCurrent: true)
-                        .selectionDisabled()
+        let playing = model.player.episode?.ref
+        WithEpisodes(entries.map(\.ref) + (playing.map { [$0] } ?? [])) { episodes in
+            List(selection: $selection) {
+                if let playing {
+                    Section("Now playing") {
+                        KeyedEpisodeRow(ref: playing, episode: episodes.summary(playing))
+                            .listRowBackground(Color.accentColor.opacity(0.08))
+                            .selectionDisabled()
+                    }
                 }
-            }
-            Section("Up Next") {
-                ForEach(entries, id: \.rowID) { entry in
-                    QueuedEpisodeRow(ref: entry.ref, isCurrent: false)
-                        .contextMenu {
-                            Button("Play Now", systemImage: "play") { model.play(entry.ref) }
-                            Button("Remove from Up Next", systemImage: "minus.circle") {
-                                model.removeFromUpNext(entry.ref)
+                Section("Up Next") {
+                    ForEach(entries, id: \.rowID) { entry in
+                        KeyedEpisodeRow(ref: entry.ref, episode: episodes.summary(entry.ref))
+                            .contextMenu {
+                                Button("Play Now", systemImage: "play") { model.play(entry.ref) }
+                                Button("Remove from Up Next", systemImage: "minus.circle") {
+                                    model.removeFromUpNext(entry.ref)
+                                }
                             }
-                        }
-                }
-                .onMove { model.moveInUpNext(fromOffsets: $0, toOffset: $1) }
-                .onDelete { offsets in
-                    for ref in offsets.map({ entries[$0].ref }) { model.removeFromUpNext(ref) }
+                    }
+                    .onMove { model.moveInUpNext(fromOffsets: $0, toOffset: $1) }
+                    .onDelete { offsets in
+                        for ref in offsets.map({ entries[$0].ref }) { model.removeFromUpNext(ref) }
+                    }
                 }
             }
         }
@@ -68,15 +72,4 @@ struct UpNextView: View {
 extension QueueEntry {
     /// The row's id in Up Next: the episode's key.
     var rowID: String { "\(showID)|\(episodeGuid)" }
-}
-
-/// An episode of Up Next. The queue has its own menu, not the episode's.
-private struct QueuedEpisodeRow: View {
-    let ref: EpisodeRef
-    let isCurrent: Bool
-
-    var body: some View {
-        KeyedEpisodeRow(ref: ref, showsMenu: false)
-            .listRowBackground(isCurrent ? Color.accentColor.opacity(0.08) : nil)
-    }
 }
