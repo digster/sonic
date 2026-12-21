@@ -181,6 +181,26 @@ struct AppModelTests {
         #expect(model.notice == nil)
     }
 
+    @Test("saving an episode keeps it, even after its show is unfollowed")
+    func saved() async throws {
+        _ = await model.follow("https://a.example.com/feed")
+        let show = try #require(try ModelContext(model.container).fetch(FetchDescriptor<Show>()).first)
+        let ref = EpisodeRef(showID: show.showID, guid: "1")
+        func savedTitles() -> [String?] {
+            ((try? ModelContext(model.container).fetch(SavedEpisode.all())) ?? []).map(\.title)
+        }
+
+        model.setSaved(ref, true)
+        try await until { savedTitles() == ["One"] }
+        await model.unfollow(show.showID)
+        #expect(savedTitles() == ["One"])
+        #expect(await model.library.playable(ref)?.title == "One")
+
+        model.setSaved(ref, false)
+        try await until { savedTitles().isEmpty }
+        #expect(model.notice == nil)
+    }
+
     /// Waits up to two seconds for `condition`: the model's actions run in tasks of their own.
     private func until(_ condition: () async -> Bool) async throws {
         for _ in 0..<100 {

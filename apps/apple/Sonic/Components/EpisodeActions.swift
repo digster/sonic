@@ -6,36 +6,47 @@ import SwiftUI
 /// one): pause while that episode plays.
 struct PlayButton: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.isEnabled) private var isEnabled
     let ref: EpisodeRef
+    /// What starting the episode does, when that is more than playing it alone.
+    var play: (() -> Void)?
 
     var body: some View {
         let playing = model.isPlaying(ref)
         Button(playing ? "Pause" : "Play", systemImage: playing ? "pause.circle.fill" : "play.circle.fill") {
-            model.playOrPause(ref)
+            if let play, model.player.episode?.ref != ref { play() } else { model.playOrPause(ref) }
         }
         .labelStyle(.iconOnly)
         .buttonStyle(.borderless)
         .font(.title2)
-        .foregroundStyle(.tint)
+        // A colour of its own does not dim when the button is disabled.
+        .foregroundStyle(isEnabled ? AnyShapeStyle(.tint) : AnyShapeStyle(.quaternary))
         .help(playing ? "Pause" : "Play")
     }
 }
 
-/// An episode's actions, for its context menu: play, queue, mark.
+/// An episode's actions, for its context menu: play, queue, save, download,
+/// mark. What needs its audio is off when no address is known for it.
 struct EpisodeMenu: View {
     @Environment(AppModel.self) private var model
-    let episode: Episode
+    let episode: EpisodeSummary
 
     var body: some View {
         let ref = episode.ref
-        if model.isPlaying(ref) {
-            Button("Pause", systemImage: "pause") { model.player.pause() }
-        } else {
-            Button(episode.state.isStarted ? "Resume" : "Play", systemImage: "play") { model.play(ref) }
+        Group {
+            if model.isPlaying(ref) {
+                Button("Pause", systemImage: "pause") { model.player.pause() }
+            } else {
+                Button(episode.state.isStarted ? "Resume" : "Play", systemImage: "play") { model.play(ref) }
+            }
+            Button("Play Next", systemImage: "text.line.first.and.arrowtriangle.forward") { model.playNext(ref) }
+            Button("Play Last", systemImage: "text.line.last.and.arrowtriangle.forward") { model.playLast(ref) }
         }
-        Button("Play Next", systemImage: "text.line.first.and.arrowtriangle.forward") { model.playNext(ref) }
-        Button("Play Last", systemImage: "text.line.last.and.arrowtriangle.forward") { model.playLast(ref) }
+        .disabled(!episode.hasAudio)
+        Divider()
+        SaveMenuItem(ref: ref)
         DownloadMenuItems(ref: ref)
+            .disabled(!episode.hasAudio)
         Divider()
         if episode.state == .played {
             Button("Mark as Unplayed", systemImage: "circle") { model.setPlayed(ref, false) }

@@ -351,6 +351,11 @@ final class AppModel {
         Task { await downloads.remove(ref) }
     }
 
+    /// Saves an episode, or takes it out of Saved.
+    func setSaved(_ ref: EpisodeRef, _ saved: Bool) {
+        listen("could not \(saved ? "save" : "unsave") \(ref)") { try await $0.setSaved(ref, saved) }
+    }
+
     /// Marks an episode played or unplayed.
     func setPlayed(_ ref: EpisodeRef, _ played: Bool) {
         listen("could not mark \(ref)") { try await $0.setPlayed(ref, played) }

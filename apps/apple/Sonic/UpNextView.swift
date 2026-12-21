@@ -70,30 +70,13 @@ extension QueueEntry {
     var rowID: String { "\(showID)|\(episodeGuid)" }
 }
 
-/// An episode of Up Next, found by its key: it may have left the library.
+/// An episode of Up Next. The queue has its own menu, not the episode's.
 private struct QueuedEpisodeRow: View {
-    @Query private var matches: [Episode]
     let ref: EpisodeRef
     let isCurrent: Bool
 
-    init(ref: EpisodeRef, isCurrent: Bool) {
-        self.ref = ref
-        self.isCurrent = isCurrent
-        _matches = Query(Episode.withKey(showID: ref.showID, guid: ref.guid))
-    }
-
     var body: some View {
-        HStack {
-            if let episode = matches.first {
-                EpisodeRow(episode: episode, showsArtwork: true)
-                Spacer(minLength: 8)
-                PlayButton(ref: ref)
-            } else {
-                Label("An episode no longer in your library", systemImage: "questionmark.circle")
-                    .foregroundStyle(.secondary)
-                Spacer()
-            }
-        }
-        .listRowBackground(isCurrent ? Color.accentColor.opacity(0.08) : nil)
+        KeyedEpisodeRow(ref: ref, showsMenu: false)
+            .listRowBackground(isCurrent ? Color.accentColor.opacity(0.08) : nil)
     }
 }

@@ -31,14 +31,6 @@ enum SidebarItem: String, CaseIterable, Identifiable {
         case .downloads: "arrow.down.circle"
         }
     }
-
-    /// What arrives later in phase 2, for the places that are not built yet.
-    var arrival: LocalizedStringKey? {
-        switch self {
-        case .home, .upNext, .downloads: nil
-        case .saved: "Saved episodes arrive with Drive sync."
-        }
-    }
 }
 
 /// One window holding the library, the episodes and the player: the sidebar,
@@ -104,7 +96,7 @@ struct RootView: View {
                 Task { await model.unfollow(pending.showID) }
             }
         } message: { _ in
-            Text("Its episodes leave the library. What you have listened to is kept.")
+            Text("Its episodes leave the library, except saved ones. What you have listened to is kept.")
         }
         .task { await model.start() }
     }
@@ -125,13 +117,8 @@ struct RootView: View {
             UpNextView()
         case .place(.downloads):
             DownloadsView()
-        case .place(let item):
-            ContentUnavailableView {
-                Label(item.title, systemImage: item.systemImage)
-            } description: {
-                Text(item.arrival ?? "")
-            }
-            .navigationTitle(item.title)
+        case .place(.saved):
+            SavedView()
         case .show(let id):
             ShowView(showID: id)
         }

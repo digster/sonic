@@ -41,13 +41,13 @@ struct EpisodeStateMark: View {
 /// One episode in a list: its title, then its state with the date and length
 /// (or the time left, once started). Lists that mix shows add the artwork.
 struct EpisodeRow: View {
-    let episode: Episode
+    let episode: EpisodeSummary
     var showsArtwork = false
 
     var body: some View {
         HStack(alignment: .center, spacing: 12) {
             if showsArtwork {
-                Artwork(address: episode.imageURL ?? episode.show?.imageURL, title: episode.show?.title, size: 40)
+                Artwork(address: episode.artworkURL, title: episode.showTitle, size: 40)
             }
             VStack(alignment: .leading, spacing: 3) {
                 Text(episode.title ?? "Untitled episode")
@@ -75,25 +75,29 @@ struct EpisodeRow: View {
             } else {
                 Formatting.duration(episode.durationSec)
             }
-        let show = showsArtwork ? episode.show?.title : nil
-        return [show, Formatting.date(episode.publishedAt), length].compactMap(\.self).joined(separator: " · ")
+        let show = showsArtwork ? episode.showTitle : nil
+        // Known only by name (a playlist file may give no more): the feed has the audio.
+        let hint = episode.hasAudio || episode.isFollowed ? nil : "Follow the show to play this"
+        return [show, Formatting.date(episode.publishedAt), length, hint].compactMap(\.self)
+            .joined(separator: " · ")
     }
 }
 
-/// An episode row in a list of episodes: the row, a play button at its end,
+/// An episode of the library in a list: the row, a play button at its end,
 /// and the episode's actions on a right click.
 struct EpisodeListRow: View {
     let episode: Episode
     var showsArtwork = false
 
     var body: some View {
+        let summary = EpisodeSummary(episode)
         HStack(spacing: 8) {
-            EpisodeRow(episode: episode, showsArtwork: showsArtwork)
+            EpisodeRow(episode: summary, showsArtwork: showsArtwork)
             Spacer(minLength: 8)
-            PlayButton(ref: episode.ref)
+            PlayButton(ref: summary.ref)
         }
         .contextMenu {
-            EpisodeMenu(episode: episode)
+            EpisodeMenu(episode: summary)
         }
     }
 }

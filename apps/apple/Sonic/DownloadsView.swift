@@ -48,19 +48,20 @@ extension Download {
 /// One download: the episode, then where its download stands.
 private struct DownloadRow: View {
     @Environment(AppModel.self) private var model
-    @Query private var matches: [Episode]
+    private var lookup: EpisodeLookup
     let download: Download
 
     init(download: Download) {
         self.download = download
-        _matches = Query(Episode.withKey(showID: download.showID, guid: download.episodeGuid))
+        lookup = EpisodeLookup(download.ref)
     }
 
     var body: some View {
         let ref = download.ref
+        let episode = lookup.summary
         HStack(spacing: 12) {
-            if let episode = matches.first {
-                Artwork(address: episode.imageURL ?? episode.show?.imageURL, title: episode.show?.title, size: 40)
+            if let episode {
+                Artwork(address: episode.artworkURL, title: episode.showTitle, size: 40)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(episode.title ?? "Untitled episode")
                         .lineLimit(2)
@@ -69,18 +70,17 @@ private struct DownloadRow: View {
                     status
                 }
             } else {
-                Label("An episode no longer in your library", systemImage: "questionmark.circle")
-                    .foregroundStyle(.secondary)
+                UnknownEpisodeLabel()
             }
             Spacer(minLength: 8)
             if download.downloadState == .failed {
                 Button("Try Again") { model.download(ref) }
             }
-            if matches.first != nil { PlayButton(ref: ref) }
+            if episode != nil { PlayButton(ref: ref) }
         }
         .padding(.vertical, 3)
         .contextMenu {
-            if matches.first != nil {
+            if episode != nil {
                 Button("Play", systemImage: "play") { model.play(ref) }
                 Button("Open Episode", systemImage: "info.circle") { model.openEpisodePage(ref) }
                 Divider()
