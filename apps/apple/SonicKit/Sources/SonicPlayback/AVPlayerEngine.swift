@@ -68,6 +68,11 @@ public final class AVPlayerEngine: PlayerEngine {
         item.audioTimePitchAlgorithm = .spectral
         observe(item)
         player.replaceCurrentItem(with: item)
+        Task { [weak self] in
+            let chapters = await Self.embeddedChapters(of: asset)
+            guard let self, generation == self.loadGeneration, !chapters.isEmpty else { return }
+            self.onEvent?(.chapters(chapters))
+        }
 
         guard startAt > 0 else {
             isSeekingToStart = false
@@ -196,6 +201,34 @@ public final class AVPlayerEngine: PlayerEngine {
                 || (error.domain == NSPOSIXErrorDomain && error.code == Int(ENOENT))
                 || (error.domain == NSURLErrorDomain && error.code == NSURLErrorFileDoesNotExist)
         }
+    }
+
+    /// The chapters inside an audio file, titled in the language that best
+    /// matches the Mac's (else the file's first); empty when it has none.
+    nonisolated static func embeddedChapters(of asset: AVAsset) async -> [Chapter] {
+        var groups =
+            (try? await asset.loadChapterMetadataGroups(bestMatchingPreferredLanguages: Locale.preferredLanguages))
+            ?? []
+        if groups.isEmpty, let locale = try? await asset.load(.availableChapterLocales).first {
+            groups =
+                (try? await asset.loadChapterMetadataGroups(withTitleLocale: locale, containingItemsWithCommonKeys: []))
+                ?? []
+        }
+        var chapters: [Chapter] = []
+        for group in groups {
+            let start = group.timeRange.start
+            guard start.isNumeric else { continue }
+            let titleItem = AVMetadataItem.metadataItems(
+                from: group.items, filteredByIdentifier: .commonIdentifierTitle
+            )
+            .first
+            let title = try? await titleItem?.load(.stringValue)
+            let trimmed = title?.trimmingCharacters(in: .whitespacesAndNewlines)
+            chapters.append(
+                Chapter(
+                    startMs: Int64((start.seconds * 1000).rounded()), title: trimmed?.isEmpty == false ? trimmed : nil))
+        }
+        return Chapters.tidy(chapters)
     }
 
     private static func time(_ seconds: Double) -> CMTime {

@@ -443,7 +443,7 @@ the macOS in use). Two parts:
 
 | Part | Kind | Role |
 | --- | --- | --- |
-| `SonicKit/` | Swift package (tools 6.0, macOS 15 / iOS 18 minimum, so CI and a later iOS target can use it) | Everything that is not UI. `SonicModel`: `PodcastID`, `Instant`, `ExactString`, `FeedAddress`, `UserAgent`, `SonicLog`, and `package` text helpers (`UnicodeText`: trimming and collapsing by Unicode `White_Space`). `SonicSync`: the Drive file rules (strict JSON, canonical writer, `Timestamps`, `Kind`, `Normalise`, `Shapes`/`Schemas`, `Validator`, `Merge`), a port of `:core:sync`. `SonicFeed`: the feed reader (`FeedText` decoding, `FeedXML` on Foundation's `XMLParser`, `FeedValues`, `FeedReader`), a port of `:core:feed`. `SonicLibrary`: the library in SwiftData (`Schema`, `LibraryStore`, `Library`, `Queries`), `URLSessionFeedFetcher`, `OPML`, `FeedPreview` (a show read without following it), `Refresher`, and what lists show (`Presentation/`: `EpisodeState`, `ShowGroups`, `Formatting`, `ShowNotes`). `SonicDirectory`: search (`DirectoryAnswer`, `SearchInput`, `SpotifyPage`: the readers of `fixtures/directory/`; `ItunesDirectory`, `WebSpotifyPages`, `URLSessionWebClient`, `ShowFinder`). `SonicPlayback`: the player (`Player`, `PlayerEngine` and `AVPlayerEngine`, `ListeningRecorder`, `PlaybackSettings`, `SleepTimer`). `SonicTestSupport` finds the repository root for the tests |
+| `SonicKit/` | Swift package (tools 6.0, macOS 15 / iOS 18 minimum, so CI and a later iOS target can use it) | Everything that is not UI. `SonicModel`: `PodcastID`, `Instant`, `ExactString`, `FeedAddress`, `UserAgent`, `SonicLog`, and `package` text helpers (`UnicodeText`: trimming and collapsing by Unicode `White_Space`). `SonicSync`: the Drive file rules (strict JSON, canonical writer, `Timestamps`, `Kind`, `Normalise`, `Shapes`/`Schemas`, `Validator`, `Merge`), a port of `:core:sync`. `SonicFeed`: the feed reader (`FeedText` decoding, `FeedXML` on Foundation's `XMLParser`, `FeedValues`, `FeedReader`), a port of `:core:feed`. `SonicLibrary`: the library in SwiftData (`Schema`, `LibraryStore`, `Library`, `Queries`), `URLSessionFeedFetcher`, `OPML`, `FeedPreview` (a show read without following it), `Refresher`, and what lists show (`Presentation/`: `EpisodeState`, `ShowGroups`, `Formatting`, `ShowNotes`). `SonicDirectory`: search (`DirectoryAnswer`, `SearchInput`, `SpotifyPage`: the readers of `fixtures/directory/`; `ItunesDirectory`, `WebSpotifyPages`, `URLSessionWebClient`, `ShowFinder`). `SonicPlayback`: the player (`Player`, `PlayerEngine` and `AVPlayerEngine`, `ListeningRecorder`, `PlaybackSettings`, `SleepTimer`, `NowPlaying`). `SonicTestSupport` finds the repository root for the tests |
 | `Sonic.xcodeproj` + `Sonic/` + `SonicTests/` | App target and hosted Swift Testing target | `SonicApp` (scenes and `SonicCommands`), `AppModel` (the shared state), `RootView` (`NavigationSplitView`: `Sidebar`, and a `NavigationStack` in the detail pane), `HomeView` (`HomeRows`, `ShowGroupHeader`), `ShowView`, `EpisodeView`, `FollowSheet`, `SettingsView`, `Search/` (`SearchModel`, `FollowedShows`, `SearchView`, `DirectoryShowRow`, `FollowButton`, `ShowPreviewView`), `Components/` (`Artwork` with `ArtworkLoader`, `EpisodeRow`, `EpisodeStateMark`), `AppInfo` (version and the `generatedBy` header, `sonic-mac/<version>`) |
 
 Points that differ from common practice:
@@ -628,6 +628,27 @@ menu bar and Now Playing talk to.
   and fades the last 10 s, or waits for the episode's end.
 - The episode played last is kept in `UserDefaults` and comes back paused
   when Sonic opens (`restore`).
+- **Chapters** (the phone's rules): `Chapter` and `Chapters` (the chapter at
+  a place, its end, next, and previous with a 3-second restart window) live
+  in `SonicModel`; `ChapterCodec` (SonicLibrary) reads podcast:chapters
+  files (`toc: false` left out, web links only) and Sonic's compact cache
+  encoding; `ChapterSet` caches one row per episode (`json`, `embedded`,
+  `none`, the last tried again after a day). `Library.ensureChapters` fetches
+  the file through the feed transport once; `AVPlayerEngine` reads chapters
+  inside the audio (`loadChapterMetadataGroups`) and sends them as an event,
+  kept unless the file gave some. The player shows the cached chapters at
+  once and the file's when they arrive; the end-of-chapter sleep timer's stop
+  is fixed when it is set and after a seek, so crossing into the next chapter
+  does not move it, and in the last chapter it is the episode's end.
+- **Now Playing** (`NowPlaying`, macOS): follows the player with
+  `withObservationTracking` and writes `MPNowPlayingInfoCenter`'s info only
+  when something shown changed or the place jumped (the system moves the
+  place on from the rate); the artwork comes through the app's
+  `ArtworkLoader`, and its `MPMediaItemArtwork` handler is made outside the
+  main actor because the system calls it from its own threads.
+  `MPRemoteCommandCenter` handlers (`@Sendable`, each hops to the main actor)
+  play, pause, skip by the lengths in Settings (also for next and previous
+  track: the F7 and F9 keys and headphone presses), seek and change speed.
 
 ### The app's screens (`Sonic/`)
 

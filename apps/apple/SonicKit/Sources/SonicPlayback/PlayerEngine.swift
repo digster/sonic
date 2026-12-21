@@ -1,4 +1,5 @@
 import Foundation
+import SonicModel
 
 /// What the engine reports. Times are seconds.
 public enum EngineEvent: Sendable, Equatable {
@@ -14,6 +15,9 @@ public enum EngineEvent: Sendable, Equatable {
     case ended
     /// The item cannot play; the message is the system's, for the log.
     case failed(String, isFileMissing: Bool)
+    /// Chapters found inside the audio file (QuickTime chapters in M4A, ID3
+    /// chapters in MP3 where AVFoundation reads them), sorted and tidied.
+    case chapters([Chapter])
 }
 
 /// The audio engine under the player: one item at a time, loaded, played,

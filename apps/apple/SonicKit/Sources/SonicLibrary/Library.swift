@@ -75,7 +75,7 @@ public struct ImportResult: Sendable, Equatable {
 /// stamp the show's `changedAt`; a refresh that only updates caches does not.
 public final class Library: Sendable {
     let store: LibraryStore
-    private let transport: any FeedTransport
+    let transport: any FeedTransport
     let clock: any ChangeClock
     /// Where downloaded episodes are; nil when this library keeps none (tests).
     public let downloadFolder: DownloadFolder?

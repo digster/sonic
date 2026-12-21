@@ -44,6 +44,13 @@ public final class Player {
     public private(set) var sleepTimer: SleepTimer?
     /// Why the last episode could not play, written to be shown; cleared by the next action.
     public private(set) var problem: String?
+    /// The episode's chapters: the publisher's file, else those inside the audio.
+    public private(set) var chapters: [Chapter] = []
+
+    /// The chapter playing, if the episode has chapters.
+    public var chapterIndex: Int? {
+        Chapters.index(in: chapters, at: Self.milliseconds(position))
+    }
 
     public let settings: PlaybackSettings
 
@@ -64,9 +71,12 @@ public final class Player {
     @ObservationIgnored private var lastSaveAt: Instant?
     /// Counts the starts asked for, so a slow lookup never overrides a newer choice.
     @ObservationIgnored private var generation = 0
-    /// The last background step the player started (continuous play, stream
-    /// recovery), so tests can wait for it.
-    @ObservationIgnored private var background: Task<Void, Never>?
+    /// Where an end-of-chapter sleep timer stops, in seconds: fixed when it is
+    /// set and after a seek, so reaching the next chapter does not move it.
+    @ObservationIgnored private var sleepChapterEnd: Double?
+    /// Background steps still running (continuous play, stream recovery,
+    /// chapters), so tests can wait for them.
+    @ObservationIgnored private var background: [UUID: Task<Void, Never>] = [:]
 
     private enum Key {
         static let lastEpisode = "playback.lastEpisode"
@@ -184,6 +194,19 @@ public final class Player {
         engine.seek(to: target)
         position = target
         apply(recorder.seeked(position: target, duration: duration))
+        if sleepTimer?.setting == .endOfChapter { sleepChapterEnd = currentChapterEnd() }
+    }
+
+    /// Moves to the next chapter's start; nothing in the last chapter.
+    public func nextChapter() {
+        guard let next = Chapters.nextStart(in: chapters, after: Self.milliseconds(engine.currentTime)) else { return }
+        seek(to: Double(next) / 1000)
+    }
+
+    /// Moves to this chapter's start, or the one before within 3 seconds of it.
+    public func previousChapter() {
+        guard !chapters.isEmpty else { return }
+        seek(to: Double(Chapters.previousStart(in: chapters, from: Self.milliseconds(engine.currentTime))) / 1000)
     }
 
     /// Changes the speed (0.5× to 3×, in steps of 0.1). It is remembered for
@@ -197,6 +220,7 @@ public final class Player {
     /// Sets the sleep timer, or turns it off with nil.
     public func setSleep(_ setting: SleepSetting?) {
         sleepTimer = setting.map { SleepTimer($0, now: clock.now()) }
+        sleepChapterEnd = setting == .endOfChapter ? currentChapterEnd() : nil
         engine.setVolume(1)
     }
 
@@ -211,11 +235,21 @@ public final class Player {
 
     /// Waits for the background steps and every library write made so far (tests).
     func flush() async {
-        while let task = background {
-            background = nil
+        while let (id, task) = background.first {
             await task.value
+            background[id] = nil
         }
         await work.flush()
+    }
+
+    /// Runs `body` on the main actor after the current call returns, keeping
+    /// hold of it until it is done.
+    private func inBackground(_ body: @escaping @MainActor () async -> Void) {
+        let id = UUID()
+        background[id] = Task {
+            await body()
+            background[id] = nil
+        }
     }
 
     // MARK: - Starting an episode
@@ -232,6 +266,9 @@ public final class Player {
         speed = playable.playbackSpeed.map(Speed.clamped) ?? settings.speed
         recorder.started(playable.ref)
         remember(playable.ref)
+        chapters = []
+        if sleepTimer?.setting == .endOfChapter { setSleep(nil) }
+        loadChapters(of: playable)
         engine.setVolume(1)
         engine.load(playable.audioURL, startAt: startAt)
         SonicLog.player.info(
@@ -278,6 +315,8 @@ public final class Player {
             ended()
         case .failed(let message, let isFileMissing):
             failed(message, isFileMissing: isFileMissing)
+        case .chapters(let found):
+            embeddedChaptersFound(found)
         }
     }
 
@@ -300,14 +339,14 @@ public final class Player {
         apply(recorder.ended(duration: duration, now: clock.now()))
         SonicLog.player.info("finished \(episode.ref.description, privacy: .public)")
 
-        if sleepTimer?.setting == .endOfEpisode {
+        if sleepTimer?.setting == .endOfEpisode || sleepTimer?.setting == .endOfChapter {
             setSleep(nil)
             return
         }
         generation += 1
         let asked = generation
         let library = library
-        background = Task {
+        inBackground { [self] in
             await work.flush()
             guard let next = await library.takeNextPlayable(), asked == generation else { return }
             start(next, at: nil, autoplay: true)
@@ -334,7 +373,7 @@ public final class Player {
     private func recoverStream(_ lost: PlayableEpisode, at seconds: Double, playing: Bool) {
         generation += 1
         let asked = generation
-        background = Task {
+        inBackground { [self] in
             guard let again = await library.playable(lost.ref), !again.isDownloaded, asked == generation,
                 episode?.ref == lost.ref
             else {
@@ -350,8 +389,19 @@ public final class Player {
     }
 
     private func checkSleep() {
-        guard let timer = sleepTimer, case .minutes = timer.setting, let left = timer.remaining(now: clock.now())
-        else { return }
+        guard let timer = sleepTimer else { return }
+        let left: Double
+        switch timer.setting {
+        case .minutes:
+            guard let remaining = timer.remaining(now: clock.now()) else { return }
+            left = remaining
+        case .endOfChapter:
+            // The last chapter ends with the episode, which `ended` handles.
+            guard let end = sleepChapterEnd, duration.map({ end < $0 - 1 }) ?? true else { return }
+            left = (end - position) / max(speed, 0.5)
+        case .endOfEpisode:
+            return
+        }
         if left <= 0 {
             SonicLog.player.info("sleep timer ran out")
             pause()
@@ -359,6 +409,42 @@ public final class Player {
         } else {
             engine.setVolume(SleepTimer.volume(secondsLeft: left))
         }
+    }
+
+    // MARK: - Chapters
+
+    /// Shows the cached chapters at once, then reads the publisher's chapters
+    /// file if it has not been read (the library fetches it once and caches it).
+    private func loadChapters(of playable: PlayableEpisode) {
+        let ref = playable.ref
+        let address = playable.chaptersURL
+        inBackground {
+            let cached = await self.library.chapters(of: ref)
+            if self.episode?.ref == ref, !cached.isEmpty { self.chapters = cached }
+            let ensured = await self.library.ensureChapters(of: ref, from: address)
+            if self.episode?.ref == ref, !ensured.isEmpty, ensured != self.chapters { self.chapters = ensured }
+        }
+    }
+
+    /// Chapters inside the audio file: kept unless the publisher's file gave some.
+    private func embeddedChaptersFound(_ found: [Chapter]) {
+        guard let ref = episode?.ref else { return }
+        inBackground {
+            await self.library.saveEmbeddedChapters(found, of: ref)
+            let known = await self.library.chapters(of: ref)
+            if self.episode?.ref == ref, !known.isEmpty, known != self.chapters { self.chapters = known }
+        }
+    }
+
+    /// Where the chapter playing ends, in seconds; nil without chapters.
+    private func currentChapterEnd() -> Double? {
+        guard let index = Chapters.index(in: chapters, at: Self.milliseconds(engine.currentTime)) else { return nil }
+        let durationMs = duration.map(Self.milliseconds)
+        return Chapters.end(of: index, in: chapters, durationMs: durationMs).map { Double($0) / 1000 }
+    }
+
+    static func milliseconds(_ seconds: Double) -> Int64 {
+        seconds.isFinite ? Int64((seconds * 1000).rounded()) : 0
     }
 
     // MARK: - Writing

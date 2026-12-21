@@ -69,12 +69,31 @@ final class TestClock: ChangeClock {
     }
 }
 
-/// Serves one test feed at any address.
-struct OneFeed: FeedTransport {
-    let bytes: [UInt8]
+/// Serves the test feed at its address and files the test sets at theirs;
+/// anything else is a 404. It counts the requests.
+final class Routes: FeedTransport {
+    private struct State {
+        var files: [String: [UInt8]] = [:]
+        var requests: [String] = []
+    }
+
+    private let state = Mutex(State())
+
+    func serve(_ url: String, _ bytes: [UInt8]) {
+        state.withLock { $0.files[url] = bytes }
+    }
+
+    func requests(to url: String) -> Int {
+        state.withLock { $0.requests.filter { $0 == url }.count }
+    }
 
     func fetch(_ url: String, etag: String?, lastModified: String?) async throws(FeedFetchError) -> FetchResult {
-        .fetched(FetchedFeed(bytes: bytes, finalURL: url))
+        let bytes = state.withLock { state in
+            state.requests.append(url)
+            return state.files[url]
+        }
+        guard let bytes else { throw FeedFetchError("the server answered 404") }
+        return .fetched(FetchedFeed(bytes: bytes, finalURL: url))
     }
 }
 
@@ -87,6 +106,7 @@ struct Rig {
 
     let container: ModelContainer
     let library: Library
+    let routes = Routes()
     let engine = FakeEngine()
     let clock = TestClock()
     let defaults: UserDefaults
@@ -94,8 +114,8 @@ struct Rig {
 
     init(downloadFolder: DownloadFolder? = nil) async throws {
         container = try ModelContainer.library(.inMemory)
-        library = Library(
-            container: container, transport: OneFeed(bytes: Self.feed()), clock: clock, downloadFolder: downloadFolder)
+        routes.serve(Self.feedURL, Self.feed())
+        library = Library(container: container, transport: routes, clock: clock, downloadFolder: downloadFolder)
         defaults = UserDefaults(suiteName: "sonic-playback-\(UUID().uuidString)")!
         player = Player(
             library: library, engine: engine, settings: PlaybackSettings(defaults: defaults), clock: clock,
@@ -137,20 +157,38 @@ struct Rig {
         await player.flush()
     }
 
-    /// A feed of three 45-minute episodes.
+    /// Episode a's chapters file (served only when a test sets it).
+    static let chaptersURL = "https://cdn.example.com/a-chapters.json"
+
+    /// A feed of three 45-minute episodes; a names a chapters file.
     static func feed() -> [UInt8] {
         let items = ["a", "b", "c"].map { key in
-            """
-            <item><guid isPermaLink="false">\(key)</guid><title>Episode \(key)</title>\
-            <enclosure url="https://cdn.example.com/\(key).mp3" type="audio/mpeg" length="1000"/>\
-            <itunes:duration>45:00</itunes:duration></item>
-            """
+            let chapters =
+                key == "a" ? "<podcast:chapters url=\"\(chaptersURL)\" type=\"application/json+chapters\"/>" : ""
+            return """
+                <item><guid isPermaLink="false">\(key)</guid><title>Episode \(key)</title>\
+                <enclosure url="https://cdn.example.com/\(key).mp3" type="audio/mpeg" length="1000"/>\
+                <itunes:duration>45:00</itunes:duration>\(chapters)</item>
+                """
         }.joined()
         return Array(
             """
             <?xml version="1.0" encoding="UTF-8"?>
-            <rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd"><channel>\
+            <rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd" \
+            xmlns:podcast="https://podcastindex.org/namespace/1.0"><channel>\
             <title>Copper Hour</title>\(items)</channel></rss>
+            """.utf8)
+    }
+
+    /// A podcast:chapters file with chapters at 0, 60 and 300 seconds.
+    static func chaptersFile() -> [UInt8] {
+        Array(
+            """
+            {"version": "1.2.0", "chapters": [
+              {"startTime": 0, "title": "Cold open"},
+              {"startTime": 60, "title": "Why bridges hum"},
+              {"startTime": 300.5, "title": "Letters", "url": "https://example.com/letters"}
+            ]}
             """.utf8)
     }
 }
