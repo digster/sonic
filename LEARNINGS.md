@@ -266,6 +266,15 @@ Things that cost time once. Read before working in the area.
   says "ASCII".
 - **Python's `bool` is an `int`**: a reader that wants a JSON integer must
   refuse `True` by name.
+- **Kotlin's `trim()` is not Unicode `White_Space` either**: `Char.isWhitespace`
+  counts U+001C to U+001F and leaves out U+0085 (NEL), and `lowercase()` folds
+  the Kelvin sign into `k` (and `startsWith(ignoreCase = true)` matches it with
+  `K`). `:core:model`'s `Text` has the exact rules; use them for anything a
+  fixture checks.
+- **OkHttp's `addQueryParameter` encodes `+` as `%2B`**, so the Android client
+  needs none of the Mac's `URLComponents` workaround.
+- **JUnit test names in backticks cannot hold `;`** on the JVM ("Name contains
+  illegal characters"); use a comma.
 - **`re.finditer` keeps scanning right after each match**, so a `<meta` inside
   another tag's attribute value is found too; a Swift port that resumes after
   the end of the tag would differ. Resume where the reference does.

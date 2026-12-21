@@ -132,3 +132,5 @@
 - what's next? Don't start the work yet.
 
 - Start Mac search
+
+- Do this task here: "Android: search the directory and pasted links"

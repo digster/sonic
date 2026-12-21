@@ -96,6 +96,41 @@ class LibraryRepositoryTest {
         }
 
     @Test
+    fun `a preview reads the show and its episodes newest first, and stores nothing`() =
+        runTest {
+            val body =
+                """<?xml version="1.0"?><rss version="2.0"><channel><title>Test Show</title>""" +
+                    "<item><guid>old</guid><title>Old</title><pubDate>Mon, 07 Dec 2026 12:00:00 GMT</pubDate></item>" +
+                    "<item><guid>undated</guid><title>Undated</title></item>" +
+                    "<item><guid>new</guid><title>New</title><pubDate>Tue, 15 Dec 2026 12:00:00 GMT</pubDate>" +
+                    "<itunes:duration xmlns:itunes=\"http://www.itunes.com/dtds/podcast-1.0.dtd\">" +
+                    "45:00</itunes:duration>" +
+                    "</item></channel></rss>"
+            server.enqueue(ok(body))
+            val url = server.url("/feed.xml").toString()
+            val preview = (repo.preview(url) as PreviewResult.Preview).preview
+            assertEquals("Test Show", preview.title)
+            assertEquals(url, preview.feedUrl)
+            assertEquals(listOf("new", "old", "undated"), preview.episodes.map { it.key })
+            assertEquals(2700L, preview.episodes[0].durationSec)
+            assertTrue(db.podcasts().all().isEmpty())
+            // The show's id is the one following gives it.
+            server.enqueue(ok(body))
+            assertEquals(preview.podcastId, (repo.subscribe(url) as SubscribeResult.Subscribed).podcastId)
+        }
+
+    @Test
+    fun `a preview that fails says why`() =
+        runTest {
+            server.enqueue(ok("<html><body>no</body></html>"))
+            assertEquals(
+                PreviewResult.Failed("That page is not a podcast feed."),
+                repo.preview(server.url("/page").toString()),
+            )
+            assertEquals(PreviewResult.Failed("That is not a web address."), repo.preview("ftp://example.com"))
+        }
+
+    @Test
     fun `unsubscribe leaves a removal marker, and following again clears it`() =
         runTest {
             server.enqueue(ok(feed("a")))
@@ -293,17 +328,6 @@ class LibraryRepositoryTest {
             repo.setShowChoices(id, notifyNewEpisodes = true, autoDownload = null)
             assertEquals(now - 1000, db.podcasts().get(id)!!.changedAt)
         }
-
-    @Test
-    fun `feed addresses are normalised`() {
-        assertEquals("https://example.com/rss", LibraryRepository.normaliseFeedUrl(" example.com/rss "))
-        assertEquals("https://example.com/rss", LibraryRepository.normaliseFeedUrl("feed://example.com/rss"))
-        assertEquals("http://example.com/rss", LibraryRepository.normaliseFeedUrl("feed:http://example.com/rss"))
-        assertEquals("https://example.com/rss", LibraryRepository.normaliseFeedUrl("itpc://example.com/rss"))
-        assertNull(LibraryRepository.normaliseFeedUrl("ftp://example.com/rss"))
-        assertNull(LibraryRepository.normaliseFeedUrl("two words"))
-        assertNull(LibraryRepository.normaliseFeedUrl("   "))
-    }
 
     @Test
     fun `OPML lists every feed once, folders included`() {

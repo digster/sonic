@@ -151,7 +151,8 @@ Compose BOM 2026.12.00, versions in `gradle/libs.versions.toml`.
 | `:core:feed` | Android library | `FeedReader`: the Kotlin port of the reference feed reader, on Android's XML pull parser |
 | `:core:sync` | Kotlin (JVM) | The Drive file rules: strict JSON, canonical writer, validation, merge |
 | `:core:drive` | Kotlin (JVM) | `DriveApi` and `DriveRestClient`: Drive's REST API v3 over OkHttp (folder, list, download, multipart create, update, bin, about), typed `DriveException`s, Google's clock from the Date header; test fixtures hold `InMemoryDrive` |
-| `:core:model` | Kotlin (JVM) | `PodcastId` |
+| `:core:directory` | Kotlin (JVM) | Search: the readers of `fixtures/directory/` (`DirectoryAnswer`, `SearchInput.classify`, `SpotifyPage`), `ItunesDirectory` (rate-limited by `RateWindow`, answers cached), `WebSpotifyPages`, `OkHttpWebClient` and `ShowFinder`, which turns an input into a `SearchOutcome`. Logs to `java.util.logging` as `sonic.search`, as `:core:drive` does |
+| `:core:model` | Kotlin (JVM) | `PodcastId`, `FeedAddress` (typed addresses, as the Mac and tools/ read them) and `Text` (Unicode `White_Space` and ASCII-only case rules, which Kotlin's `trim()` and `lowercase()` are not) |
 
 Data flow today: a typed or imported address goes to `LibraryRepository`,
 which fetches with `FeedFetcher`, reads with `FeedReader` and stores shows and
@@ -529,7 +530,8 @@ rules, so Drive sync can map one database onto the other field by field.
 
 ### Search (`SonicDirectory`)
 
-- **Three readers held to `fixtures/directory/`**: `DirectoryAnswer` (an
+- **Three readers held to `fixtures/directory/`** (on Android, the same
+  readers live in `:core:directory`): `DirectoryAnswer` (an
   iTunes Search API answer, read with SonicSync's strict JSON reader),
   `SearchInput.classify` (what the search field holds) and `SpotifyPage` (a
   Spotify page's `og:` tags). The tag scanner and the link splitter work on
