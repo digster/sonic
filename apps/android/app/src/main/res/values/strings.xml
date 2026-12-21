@@ -15,7 +15,7 @@
     <string name="show_group_collapsed">Collapsed</string>
     <string name="show_group_all_episodes">All episodes</string>
     <string name="library_title">Library</string>
-    <string name="library_empty_body">Tap + and paste a show\'s feed address, or import an OPML subscription list from the menu.</string>
+    <string name="library_empty_body">Find shows in Search, tap + and paste a show\'s feed address, or import an OPML subscription list from the menu.</string>
     <string name="add_show">Add a show</string>
     <string name="feed_address">Feed address</string>
     <string name="follow">Follow</string>
@@ -75,6 +75,33 @@
     <string name="added_to_playlist">Added to %1$s</string>
     <string name="already_in_playlist">Already in %1$s</string>
     <string name="nav_downloads">Downloads</string>
+    <string name="nav_search">Search</string>
+    <!-- Search: the directory, pasted links, a show's preview. -->
+    <string name="search_field">Shows, or a link</string>
+    <string name="search_clear">Clear</string>
+    <string name="search_hint_title">Search for shows</string>
+    <string name="search_hint_body">Type a show\'s name, or paste a feed address or a link to a show on Apple Podcasts or Spotify.</string>
+    <string name="search_searching">Searching…</string>
+    <string name="search_failed_title">Search didn\'t work</string>
+    <string name="search_try_again">Try again</string>
+    <string name="search_no_results">No shows match “%1$s”</string>
+    <string name="search_no_results_body">Check the spelling, or try other words.</string>
+    <string name="search_spotify_missing">“%1$s” isn\'t in the directory</string>
+    <string name="search_spotify_missing_body">Spotify doesn\'t share feeds, so Sonic looks the show up by name. Some shows are only on Spotify. If you know the show\'s feed address, paste it here.</string>
+    <string name="search_spotify_note">Spotify doesn\'t share feeds, so these are the directory\'s shows named “%1$s”.</string>
+    <string name="search_spotify_note_publisher">Spotify doesn\'t share feeds, so these are the directory\'s shows named “%1$s”. On Spotify it\'s by %2$s.</string>
+    <string name="search_apple_note">The show your Apple Podcasts link points to.</string>
+    <string name="search_unusable_title">Sonic can\'t use this</string>
+    <string name="search_feed_address">Feed address</string>
+    <string name="search_preview">Preview</string>
+    <string name="search_following">Following</string>
+    <string name="search_follow_failed">The show could not be followed: %1$s</string>
+    <string name="search_open_show">Open show</string>
+    <string name="search_website">Website</string>
+    <string name="preview_loading">Reading the feed…</string>
+    <string name="preview_failed">The feed couldn\'t be read</string>
+    <string name="show_more">More</string>
+    <string name="show_less">Less</string>
     <string name="settings">Settings</string>
     <string name="settings_downloads">Downloads</string>
     <string name="wifi_only">Download on Wi-Fi only</string>
@@ -175,6 +202,10 @@
     <string name="sleep_title">Sleep timer</string>
     <string name="sleep_off">Off</string>
     <string name="sleep_off_label">Sleep timer</string>
+    <plurals name="preview_episodes">
+        <item quantity="one">%d episode</item>
+        <item quantity="other">%d episodes</item>
+    </plurals>
     <plurals name="episode_count">
         <item quantity="one">%d episode</item>
         <item quantity="other">%d episodes</item>

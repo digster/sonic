@@ -15,6 +15,7 @@ import io.github.digster.sonic.core.feed.Feed
 import io.github.digster.sonic.core.feed.FeedReadException
 import io.github.digster.sonic.core.feed.FeedReader
 import io.github.digster.sonic.core.model.EpisodeRef
+import io.github.digster.sonic.core.model.FeedAddress
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -114,30 +115,10 @@ class LibraryRepository(
 
     /** Follows the feed at [input], which may lack a scheme or use feed://. */
     suspend fun subscribe(input: String): SubscribeResult {
-        val url = normaliseFeedUrl(input) ?: return SubscribeResult.Failed("That is not a web address.")
-        val fetched =
-            try {
-                fetcher.fetch(url) as? FetchResult.Fetched
-                    ?: return SubscribeResult.Failed("The server sent nothing to read.")
-            } catch (error: FeedFetchException) {
-                log.w(error, "subscribe: fetch failed for %s", url)
-                return SubscribeResult.Failed("Could not download the feed: ${error.message}")
-            }
-        val feedUrl = if (fetched.movedPermanently) fetched.finalUrl else url
-        val feed =
-            try {
-                FeedReader.read(fetched.bytes, feedUrl)
-            } catch (error: FeedReadException) {
-                log.w("subscribe: %s is not a feed (%s)", url, error.kind)
-                return SubscribeResult.Failed(
-                    if (error.kind ==
-                        "not-rss"
-                    ) {
-                        "That page is not a podcast feed."
-                    } else {
-                        "The feed could not be read."
-                    },
-                )
+        val (feed, fetched, feedUrl) =
+            when (val read = readFeed(input, "subscribe")) {
+                is FeedRead.Read -> read
+                is FeedRead.Failed -> return SubscribeResult.Failed(read.reason)
             }
         val id = feed.id.value
         if (db.podcasts().get(id) != null) return SubscribeResult.AlreadyFollowed(id)
@@ -155,6 +136,62 @@ class LibraryRepository(
         }
         log.i("subscribed to %s (%s, %d episodes)", feed.title, id, feed.items.size)
         return SubscribeResult.Subscribed(id, feed.title)
+    }
+
+    /**
+     * Reads the feed at [input] without following it, for a show's page before it
+     * is followed (a search result). Nothing is stored.
+     */
+    suspend fun preview(input: String): PreviewResult =
+        when (val read = readFeed(input, "preview")) {
+            is FeedRead.Read -> PreviewResult.Preview(FeedPreview.of(read.feed, read.feedUrl))
+            is FeedRead.Failed -> PreviewResult.Failed(read.reason)
+        }
+
+    /** A feed fetched and read, and the address to follow it at; or why it could not be. */
+    private sealed interface FeedRead {
+        data class Read(
+            val feed: Feed,
+            val fetched: FetchResult.Fetched,
+            /** The address asked for, or the new one when the feed has moved for good. */
+            val feedUrl: String,
+        ) : FeedRead
+
+        data class Failed(
+            val reason: String,
+        ) : FeedRead
+    }
+
+    /** Fetches and reads the feed at [input] (normalised as typed addresses are). */
+    private suspend fun readFeed(
+        input: String,
+        purpose: String,
+    ): FeedRead {
+        val url = FeedAddress.normalise(input) ?: return FeedRead.Failed("That is not a web address.")
+        val fetched =
+            try {
+                fetcher.fetch(url) as? FetchResult.Fetched
+                    ?: return FeedRead.Failed("The server sent nothing to read.")
+            } catch (error: FeedFetchException) {
+                log.w(error, "%s: fetch failed for %s", purpose, url)
+                return FeedRead.Failed("Could not download the feed: ${error.message}")
+            }
+        // A feed that has moved for good is followed at its new address.
+        val feedUrl = if (fetched.movedPermanently) fetched.finalUrl else url
+        return try {
+            FeedRead.Read(FeedReader.read(fetched.bytes, feedUrl), fetched, feedUrl)
+        } catch (error: FeedReadException) {
+            log.w("%s: %s is not a feed (%s)", purpose, url, error.kind)
+            FeedRead.Failed(
+                if (error.kind ==
+                    "not-rss"
+                ) {
+                    "That page is not a podcast feed."
+                } else {
+                    "The feed could not be read."
+                },
+            )
+        }
     }
 
     /** Unfollows a show, leaving a removal marker so other devices unfollow it too. */
@@ -375,25 +412,6 @@ class LibraryRepository(
         const val RECENT_DAYS = 30L
 
         private const val DAY_MILLIS = 24L * 60 * 60 * 1000
-
-        private val SCHEMES = listOf("feed://", "itpc://", "pcast://", "podcast://")
-
-        /**
-         * A typed or pasted address as a feed URL: trimmed, podcast-app schemes
-         * (feed://, itpc://…) read as https, and https added when no scheme is given.
-         */
-        fun normaliseFeedUrl(input: String): String? {
-            var url = input.trim()
-            if (url.isEmpty() || url.any { it.isWhitespace() }) return null
-            SCHEMES.firstOrNull { url.startsWith(it, ignoreCase = true) }?.let {
-                url =
-                    "https://" + url.substring(it.length)
-            }
-            if (url.startsWith("feed:", ignoreCase = true)) url = url.substring(5) // feed:https://…
-            if (!url.contains("://")) url = "https://$url"
-            val scheme = url.substringBefore("://").lowercase()
-            return url.takeIf { scheme == "http" || scheme == "https" }
-        }
     }
 }
 

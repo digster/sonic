@@ -163,6 +163,15 @@ Things that cost time once. Read before working in the area.
   `onResponseBody(SocketEffect.ShutdownConnection)`: it sends part of the body
   and drops the connection.
 
+- **`advanceUntilIdle` leaves `backgroundScope` alone**: work launched there
+  (an app-scope stand-in) does not run, so a test that waits on it must launch
+  it in the test's own scope.
+- **A `TextButton` keeps its minimum width** even with no content padding, so
+  a short label ("More") sits indented from the text above it; a clickable,
+  link-coloured `Text` lines up.
+- **Lint fails on an unused string** (`UnusedResources`, warnings as errors):
+  a spinner's TalkBack label is a good use for a "Loading…" string.
+
 ## Android build (AGP 9)
 
 - AGP 9 has **built-in Kotlin**: do not apply `org.jetbrains.kotlin.android`.
@@ -266,6 +275,15 @@ Things that cost time once. Read before working in the area.
   says "ASCII".
 - **Python's `bool` is an `int`**: a reader that wants a JSON integer must
   refuse `True` by name.
+- **Kotlin's `trim()` is not Unicode `White_Space` either**: `Char.isWhitespace`
+  counts U+001C to U+001F and leaves out U+0085 (NEL), and `lowercase()` folds
+  the Kelvin sign into `k` (and `startsWith(ignoreCase = true)` matches it with
+  `K`). `:core:model`'s `Text` has the exact rules; use them for anything a
+  fixture checks.
+- **OkHttp's `addQueryParameter` encodes `+` as `%2B`**, so the Android client
+  needs none of the Mac's `URLComponents` workaround.
+- **JUnit test names in backticks cannot hold `;`** on the JVM ("Name contains
+  illegal characters"); use a comma.
 - **`re.finditer` keeps scanning right after each match**, so a `<meta` inside
   another tag's attribute value is found too; a Swift port that resumes after
   the end of the tag would differ. Resume where the reference does.
@@ -428,6 +446,14 @@ Things that cost time once. Read before working in the area.
 - `pm clear --user 0 io.github.digster.sonic` returns the app to a fresh first
   run and revokes its notification permission; the battery exemption stays.
   Clear test data before Drive is connected: synced history never shrinks.
+
+- **`adb shell input text` reads `%s` as a space**, so "99% invisible" types
+  as "9 invisible"; and text typed straight after clearing a field can lose a
+  character while the keyboard restarts. Wait a second after clearing.
+- **An emulator for a quick check without the phone**: boot it with
+  `-no-window -no-audio -no-snapshot -read-only` (headless, and nothing it
+  writes is kept), then drive it with `uiautomator dump` and `input tap` as
+  on the phone; `adb emu kill` stops it.
 
 ## The review app (Textual, `tools/`)
 

@@ -151,7 +151,8 @@ Compose BOM 2026.12.00, versions in `gradle/libs.versions.toml`.
 | `:core:feed` | Android library | `FeedReader`: the Kotlin port of the reference feed reader, on Android's XML pull parser |
 | `:core:sync` | Kotlin (JVM) | The Drive file rules: strict JSON, canonical writer, validation, merge |
 | `:core:drive` | Kotlin (JVM) | `DriveApi` and `DriveRestClient`: Drive's REST API v3 over OkHttp (folder, list, download, multipart create, update, bin, about), typed `DriveException`s, Google's clock from the Date header; test fixtures hold `InMemoryDrive` |
-| `:core:model` | Kotlin (JVM) | `PodcastId` |
+| `:core:directory` | Kotlin (JVM) | Search: the readers of `fixtures/directory/` (`DirectoryAnswer`, `SearchInput.classify`, `SpotifyPage`), `ItunesDirectory` (rate-limited by `RateWindow`, answers cached), `WebSpotifyPages`, `OkHttpWebClient` and `ShowFinder`, which turns an input into a `SearchOutcome`. Logs to `java.util.logging` as `sonic.search`, as `:core:drive` does |
+| `:core:model` | Kotlin (JVM) | `PodcastId`, `FeedAddress` (typed addresses, as the Mac and tools/ read them) and `Text` (Unicode `White_Space` and ASCII-only case rules, which Kotlin's `trim()` and `lowercase()` are not) |
 
 Data flow today: a typed or imported address goes to `LibraryRepository`,
 which fetches with `FeedFetcher`, reads with `FeedReader` and stores shows and
@@ -159,6 +160,20 @@ episodes in Room in one transaction; screens observe Room through `Flow`s in
 small view models (`ui/*`), so every change shows up without reloading.
 Screens are stateless composables fed by those view models, which is what the
 Robolectric tests render. Wiring is by hand in `AppContainer` (no DI framework).
+
+Search (`search/ShowSearch`, `ui/search`): the Search tab sits between
+Library and Downloads. `SearchViewModel` turns the field's text into requests
+and runs them through `transformLatest`, so a newer keystroke cancels the
+search before it (350 ms after typing settles; at once on the keyboard's
+search key or when the tab reopens with text). The text itself lives in
+`SonicShell` (`rememberSaveable`), like Home's open groups, so it survives
+switching tabs. `ShowSearch` (one per process, in `AppContainer`) holds what
+outlives the tab: following a found show runs in the app's scope through
+`LibraryRepository.subscribe`, and `FollowedShows` says which results are in
+the library (by feed address, or by the id search recorded when the feed has
+moved). A result opens `ShowPreviewKey`, read with
+`LibraryRepository.preview`; nothing is stored until Follow. Following the
+first show from search asks for notifications as following anywhere does.
 
 Home: "Continue listening" is a flat list (`observeInProgress`); "New from
 your shows" is `LibraryRepository.observeRecent` (episodes still in their
@@ -529,7 +544,8 @@ rules, so Drive sync can map one database onto the other field by field.
 
 ### Search (`SonicDirectory`)
 
-- **Three readers held to `fixtures/directory/`**: `DirectoryAnswer` (an
+- **Three readers held to `fixtures/directory/`** (on Android, the same
+  readers live in `:core:directory`): `DirectoryAnswer` (an
   iTunes Search API answer, read with SonicSync's strict JSON reader),
   `SearchInput.classify` (what the search field holds) and `SpotifyPage` (a
   Spotify page's `og:` tags). The tag scanner and the link splitter work on

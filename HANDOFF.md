@@ -51,7 +51,13 @@ neither. This file is for you and for any session that continues the work.
   its feed first. The rules are shared cases in `fixtures/directory/`, passed
   by `tools/` and SonicKit. Checked with live searches in an in-memory library
   inside the app's sandbox. The Spotify import, Drive sync and playback are
-  next; the phone has no directory search yet.
+  next.
+- **Android search works** (21 December 2026, branch `android-search`, built on
+  `mac-search`): a Search tab with the same rules (`:core:directory`, held to
+  `fixtures/directory/`), Follow from the results and a preview. Checked on
+  an Android 16 emulator with live searches (words, Apple and Spotify links,
+  a feed address, an unusable link, follow and preview); not yet on the
+  phone, which was not connected.
 
 ## Results of the device runs
 
@@ -322,7 +328,12 @@ out:
 - [x] An episode with chapters shows them, and its scrubber is cut into
       chapters.
 - [ ] A few hours later, a background check has run (Settings shows the time),
-      and any new episode was notified. *(A scheduled check ran; no new
+      and any new episode was notified.
+- [ ] Search (0.1.2, not yet on the phone): a name finds shows; an Apple
+      Podcasts link and a Spotify show link each find their show; Follow
+      from the results turns to Following and the show is in Library; a
+      result's preview lists its episodes; the search is still there after
+      switching tabs. *(A scheduled check ran; no new
       episode has been notified yet.)*
 
 ## 5. Connect Google Drive
