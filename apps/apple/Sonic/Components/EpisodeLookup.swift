@@ -56,15 +56,17 @@ struct KeyedEpisodeRow: View {
     var play: (() -> Void)?
 
     var body: some View {
-        if let episode {
-            HStack(spacing: 8) {
+        // One container, whatever is in it: with the `if` at the top, a `List`
+        // cannot tell how many rows this is, and builds every one to count them.
+        HStack(spacing: 8) {
+            if let episode {
                 EpisodeRow(episode: episode, showsArtwork: true)
                 Spacer(minLength: 8)
                 PlayButton(ref: ref, play: play)
                     .disabled(!episode.hasAudio)
+            } else {
+                UnknownEpisodeLabel()
             }
-        } else {
-            UnknownEpisodeLabel()
         }
     }
 }

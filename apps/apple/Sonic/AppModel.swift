@@ -104,8 +104,7 @@ final class AppModel {
     private(set) var searchFocusRequests = 0
 
     var isFollowSheetShown = false
-    /// The file picker, and what it is open for. One picker for every kind of
-    /// file: a view keeps only the last `fileImporter` put on it.
+    /// The file picker, and what it is open for: one picker serves every kind of file.
     var isFilePickerShown = false
     private(set) var fileImport = FileImport.opml
     /// The playlist name sheet, when it is open.
