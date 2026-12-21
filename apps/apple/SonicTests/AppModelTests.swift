@@ -43,7 +43,7 @@ struct AppModelTests {
         let defaults = try #require(UserDefaults(suiteName: "sonic-app-tests-\(UUID().uuidString)"))
         model = AppModel(
             container: container, library: library, refresher: Refresher(library: library, defaults: defaults),
-            isTestHost: true)
+            search: .offline(), isTestHost: true)
     }
 
     @Test("following a show opens its page; a failure says why and stays put")

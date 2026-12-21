@@ -323,6 +323,21 @@ Things that cost time once. Read before working in the area.
   result bundle: `xcrun xcresulttool get test-results summary --path <xcresult>`.
 - `os.Logger` info and debug lines are not persisted, so `log show` after the
   fact finds nothing from a short run; use `log stream` while it runs.
+- **A `List` row's separator lines up with the row's last text by default**:
+  a search result whose button turned into a "Following" label had its
+  separator start under that label. Pin it with
+  `.alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }` on the text.
+- **A `NavigationLink` in a `List` row ignores `.buttonStyle(.bordered)`** and
+  draws as plain text; use a `Button` that appends to the path.
+- **`.searchable` on a `NavigationSplitView`** puts the field in the toolbar;
+  `.searchFocused` (macOS 15) and an Edit-menu command give it ⌘F. SwiftUI's
+  Edit menu has no ⌘F of its own to clash with. Its text-editing group ends
+  with a separator, so a command added after it needs no `Divider`.
+- **Typed throws need `do throws(E)`**: a plain `do` around a call that throws
+  `DirectoryError` still catches `any Error`.
+- **The app and its test target default to main-actor isolation** (Xcode 26's
+  `SWIFT_DEFAULT_ACTOR_ISOLATION`): a test helper called from a `@Sendable`
+  closure must be `nonisolated`.
 
 ## Mac app and Xcode
 

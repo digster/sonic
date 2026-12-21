@@ -44,8 +44,14 @@ neither. This file is for you and for any session that continues the work.
   SwiftData library with the phone's rules, following by address, OPML
   import, refreshing (interval in Settings, on opening, ⌘R), and Home, the
   sidebar's shows, Show and Episode pages. Checked with six real feeds in an
-  in-memory library inside the app's sandbox. Search, the Spotify import,
-  Drive sync and playback are next.
+  in-memory library inside the app's sandbox.
+- **Mac search works** (21 December 2026, branch `mac-search`): the toolbar's
+  search field finds shows in Apple's directory, reads pasted Apple Podcasts,
+  Spotify and feed links, follows from the results and previews a show from
+  its feed first. The rules are shared cases in `fixtures/directory/`, passed
+  by `tools/` and SonicKit. Checked with live searches in an in-memory library
+  inside the app's sandbox. The Spotify import, Drive sync and playback are
+  next; the phone has no directory search yet.
 
 ## Results of the device runs
 

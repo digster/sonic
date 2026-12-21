@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import SonicDirectory
 import SonicLibrary
 import SonicModel
 import SwiftData
@@ -14,6 +15,15 @@ enum SidebarSelection: Hashable {
 enum Route: Hashable {
     case show(String)
     case episode(showID: String, guid: String)
+    /// A show that is not followed yet, read from its feed (a search result).
+    case preview(ShowPreviewRequest)
+}
+
+/// What a show's preview page needs: the feed to read, and what the directory
+/// said about the show, which the page shows while the feed loads.
+struct ShowPreviewRequest: Hashable {
+    let feedURL: String
+    let listing: DirectoryShow?
 }
 
 /// Something the window tells the person in an alert: what an import came to,
@@ -63,6 +73,8 @@ final class AppModel {
     let container: ModelContainer
     let library: Library
     let refresher: Refresher
+    /// The search field and what it found.
+    let search: SearchModel
 
     var selection: SidebarSelection? = .place(.home) {
         didSet { if selection != oldValue { path = [] } }
@@ -70,6 +82,9 @@ final class AppModel {
     var path: [Route] = []
     /// Home's open show groups. Kept here, not in Home, so they survive leaving Home.
     var openGroups: Set<String> = []
+
+    /// Bumped to put the cursor in the search field (⌘F).
+    private(set) var searchFocusRequests = 0
 
     var isFollowSheetShown = false
     var isOPMLPickerShown = false
@@ -100,7 +115,9 @@ final class AppModel {
         let testing = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
         let container = try ModelContainer.library(testing ? .inMemory : .onDisk)
         let library = Library(container: container)
-        let model = AppModel(container: container, library: library, refresher: Refresher(library: library))
+        let model = AppModel(
+            container: container, library: library, refresher: Refresher(library: library),
+            search: testing ? .offline() : SearchModel())
         if testing { SonicLog.app.info("hosting tests: the library is in memory and nothing is checked") }
         return model
     }
@@ -112,13 +129,17 @@ final class AppModel {
         let defaults = UserDefaults(suiteName: "sonic-preview") ?? .standard
         return AppModel(
             container: container, library: library, refresher: Refresher(library: library, defaults: defaults),
-            isTestHost: true)
+            search: .offline(), isTestHost: true)
     }
 
-    init(container: ModelContainer, library: Library, refresher: Refresher, isTestHost: Bool? = nil) {
+    init(
+        container: ModelContainer, library: Library, refresher: Refresher, search: SearchModel,
+        isTestHost: Bool? = nil
+    ) {
         self.container = container
         self.library = library
         self.refresher = refresher
+        self.search = search
         self.isTestHost = isTestHost ?? (ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil)
     }
 
@@ -137,7 +158,23 @@ final class AppModel {
         path.append(route)
     }
 
+    /// Puts the cursor in the search field.
+    func focusSearch() {
+        searchFocusRequests += 1
+    }
+
     // MARK: - Library actions
+
+    /// Follows a show search found, staying where the window is: the result's
+    /// button turns to Following. A failure is shown in an alert.
+    func followFound(_ feedURL: String) async {
+        guard search.beginFollowing(feedURL) else { return }
+        let result = await library.follow(feedURL)
+        search.endFollowing(feedURL, result)
+        if case .failed(let reason) = result {
+            notice = Notice(title: "The show could not be followed", message: reason)
+        }
+    }
 
     /// Follows `address`, then opens the show. Returns the reason when it failed.
     func follow(_ address: String) async -> String? {
@@ -190,6 +227,7 @@ final class AppModel {
             path.removeAll { route in
                 switch route {
                 case .show(let id), .episode(let id, _): id == showID
+                case .preview: false
                 }
             }
         }

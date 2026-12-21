@@ -4,7 +4,7 @@ import SwiftUI
 
 /// The Mac app's entry point: one library window, the Settings window, and the
 /// menu commands. The screens are built in phase 2 (docs/plan.html, "Phase 2:
-/// Mac MVP"); this one has the library, following, refreshing and the pages.
+/// Mac MVP"); this one has the library, following, refreshing, search and the pages.
 @main
 struct SonicApp: App {
     /// Nil when the library could not be opened; the window then says why.
@@ -60,6 +60,11 @@ struct SonicCommands: Commands {
                 .keyboardShortcut("n")
             Button("Import OPML…") { model.isOPMLPickerShown = true }
                 .keyboardShortcut("o")
+        }
+        // Edit › Search Shows: the toolbar's field finds shows by name, feed or link.
+        CommandGroup(after: .textEditing) {
+            Button("Search Shows") { model.focusSearch() }
+                .keyboardShortcut("f")
         }
         CommandGroup(before: .toolbar) {
             Button("Refresh") { model.refreshAll() }
