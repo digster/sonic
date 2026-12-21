@@ -188,17 +188,163 @@ public enum LibrarySchemaV1: VersionedSchema {
     }
 }
 
+/// Version 2: what playback needs. Listening history (a record of
+/// `history-<year>.json`), Up Next, downloads and chapters join version 1's
+/// models, which are unchanged.
+///
+/// The new models are keyed by strings (show id and episode key), like
+/// progress, and hold no relationship to `Episode`: their rows outlive the
+/// episode (history is the owner's; a queued or downloaded episode can be
+/// unfollowed), and a relationship would change `Episode`'s own definition.
+/// Screens find the episode by its key (`Episode.withKey`).
+public enum LibrarySchemaV2: VersionedSchema {
+    public static var versionIdentifier: Schema.Version { Schema.Version(2, 0, 0) }
+
+    public static var models: [any PersistentModel.Type] {
+        [
+            LibrarySchemaV1.Show.self, LibrarySchemaV1.Episode.self, LibrarySchemaV1.ListeningProgress.self,
+            LibrarySchemaV1.Removal.self, HistoryEntry.self, QueueEntry.self, Download.self, ChapterSet.self,
+        ]
+    }
+
+    /// One stretch of listening: a record of history-<year>.json. Entries only
+    /// accumulate; they are never changed or removed, so they merge without conflicts.
+    @Model
+    public final class HistoryEntry {
+        #Unique<HistoryEntry>([\.entryID])
+        #Index<HistoryEntry>([\.startedAt])
+
+        /// A random UUID: the record's key in the contract (`id`).
+        public var entryID: String
+        public var showID: String
+        public var episodeGuid: String
+        /// When the stretch began (wall clock).
+        public var startedAt: Int64
+        /// Real seconds listened, whatever the speed.
+        public var listenedSec: Int64
+        /// True when the stretch ran to the episode's end.
+        public var completed: Bool?
+        /// Which app recorded it: `mac` here.
+        public var device: String?
+        public var extrasJSON: String?
+
+        public init(
+            entryID: String, showID: String, episodeGuid: String, startedAt: Int64, listenedSec: Int64,
+            completed: Bool?, device: String?
+        ) {
+            self.entryID = entryID
+            self.showID = showID
+            self.episodeGuid = episodeGuid
+            self.startedAt = startedAt
+            self.listenedSec = listenedSec
+            self.completed = completed
+            self.device = device
+        }
+    }
+
+    /// An episode in Up Next. Local to this Mac (decision D8: the queue changes
+    /// too often to merge well). Positions are dense from 0, and an episode is in
+    /// the queue at most once: every change rewrites them in one save.
+    @Model
+    public final class QueueEntry {
+        #Unique<QueueEntry>([\.showID, \.episodeGuid])
+        #Index<QueueEntry>([\.position])
+
+        public var showID: String
+        public var episodeGuid: String
+        public var position: Int
+
+        public init(showID: String, episodeGuid: String, position: Int) {
+            self.showID = showID
+            self.episodeGuid = episodeGuid
+            self.position = position
+        }
+    }
+
+    /// An episode's audio kept on this Mac, or on its way. Local only: each
+    /// device chooses what to keep offline. The file is named in the downloads
+    /// folder (`fileName`), so the record survives the folder moving.
+    @Model
+    public final class Download {
+        #Unique<Download>([\.showID, \.episodeGuid])
+        #Index<Download>([\.requestedAt])
+
+        public var showID: String
+        public var episodeGuid: String
+        /// The audio address it is fetched from.
+        public var url: String
+        public var fileName: String
+        /// A `DownloadState` raw value.
+        public var state: String
+        public var bytesDone: Int64
+        /// Nil until the server says how big the file is.
+        public var bytesTotal: Int64?
+        public var requestedAt: Int64
+        public var finishedAt: Int64?
+        /// True when automatic downloads fetched it rather than a click.
+        public var automatic: Bool
+        /// Why it failed, written to be shown.
+        public var error: String?
+
+        public init(
+            showID: String, episodeGuid: String, url: String, fileName: String, state: String, requestedAt: Int64,
+            automatic: Bool
+        ) {
+            self.showID = showID
+            self.episodeGuid = episodeGuid
+            self.url = url
+            self.fileName = fileName
+            self.state = state
+            self.bytesDone = 0
+            self.requestedAt = requestedAt
+            self.automatic = automatic
+        }
+    }
+
+    /// An episode's chapters as last found: a cache, not synced. One row per
+    /// episode, so an episode without chapters is remembered as such and not
+    /// looked up every time it plays.
+    @Model
+    public final class ChapterSet {
+        #Unique<ChapterSet>([\.showID, \.episodeGuid])
+
+        public var showID: String
+        public var episodeGuid: String
+        /// A `ChapterSource` raw value: where they came from.
+        public var source: String
+        /// Sonic's own compact JSON of the list (`ChapterCodec`).
+        public var chaptersJSON: String
+        public var fetchedAt: Int64
+
+        public init(showID: String, episodeGuid: String, source: String, chaptersJSON: String, fetchedAt: Int64) {
+            self.showID = showID
+            self.episodeGuid = episodeGuid
+            self.source = source
+            self.chaptersJSON = chaptersJSON
+            self.fetchedAt = fetchedAt
+        }
+    }
+}
+
 /// The current schema's models, by their plain names.
 public typealias Show = LibrarySchemaV1.Show
 public typealias Episode = LibrarySchemaV1.Episode
 public typealias ListeningProgress = LibrarySchemaV1.ListeningProgress
 public typealias Removal = LibrarySchemaV1.Removal
+public typealias HistoryEntry = LibrarySchemaV2.HistoryEntry
+public typealias QueueEntry = LibrarySchemaV2.QueueEntry
+public typealias Download = LibrarySchemaV2.Download
+public typealias ChapterSet = LibrarySchemaV2.ChapterSet
 
-/// How the library's store moves between schema versions. One version so far;
-/// each new version adds itself to `schemas` and a stage to `stages`.
+/// How the library's store moves between schema versions. Each new version adds
+/// itself to `schemas` and a stage to `stages`.
 public enum LibraryMigrationPlan: SchemaMigrationPlan {
-    public static var schemas: [any VersionedSchema.Type] { [LibrarySchemaV1.self] }
-    public static var stages: [MigrationStage] { [] }
+    public static var schemas: [any VersionedSchema.Type] { [LibrarySchemaV1.self, LibrarySchemaV2.self] }
+
+    public static var stages: [MigrationStage] { [v1ToV2] }
+
+    /// Version 2 only adds models, so SwiftData moves the store on its own.
+    static let v1ToV2 = MigrationStage.lightweight(fromVersion: LibrarySchemaV1.self, toVersion: LibrarySchemaV2.self)
 }
 
 /// Where the library lives.
@@ -207,16 +353,29 @@ public enum LibraryStoreLocation: Sendable {
     case onDisk
     /// In memory only: for tests and previews.
     case inMemory
+    /// In a store file of the caller's choosing: for migration tests.
+    case file(URL)
 }
 
 extension ModelContainer {
     /// The library's container: the current schema, its migration plan, and a
     /// store named `Sonic` (Sonic.store), not SwiftData's generic default.store.
     public static func library(_ location: LibraryStoreLocation = .onDisk) throws -> ModelContainer {
-        let schema = Schema(versionedSchema: LibrarySchemaV1.self)
-        let configuration = ModelConfiguration(
-            "Sonic", schema: schema, isStoredInMemoryOnly: location == .inMemory, allowsSave: true)
-        return try ModelContainer(
-            for: schema, migrationPlan: LibraryMigrationPlan.self, configurations: [configuration])
+        try library(location, schema: LibrarySchemaV2.self, migrationPlan: LibraryMigrationPlan.self)
+    }
+
+    /// A container for `schema`, so a test can make a store of an older version.
+    static func library(
+        _ location: LibraryStoreLocation, schema versioned: any VersionedSchema.Type,
+        migrationPlan: (any SchemaMigrationPlan.Type)?
+    ) throws -> ModelContainer {
+        let schema = Schema(versionedSchema: versioned)
+        let configuration: ModelConfiguration =
+            switch location {
+            case .onDisk: ModelConfiguration("Sonic", schema: schema, allowsSave: true)
+            case .inMemory: ModelConfiguration("Sonic", schema: schema, isStoredInMemoryOnly: true, allowsSave: true)
+            case .file(let url): ModelConfiguration("Sonic", schema: schema, url: url, allowsSave: true)
+            }
+        return try ModelContainer(for: schema, migrationPlan: migrationPlan, configurations: [configuration])
     }
 }

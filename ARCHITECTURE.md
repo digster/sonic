@@ -495,12 +495,31 @@ The Mac's counterpart of `:core:data`, with the same records and the same
 rules, so Drive sync can map one database onto the other field by field.
 
 - **SwiftData, versioned from the start.** `LibrarySchemaV1` holds `Show`,
-  `Episode`, `ListeningProgress` and `Removal`; `LibraryMigrationPlan` lists
-  the versions, so each later change is an explicit stage. The store is
+  `Episode`, `ListeningProgress` and `Removal`; `LibrarySchemaV2` adds what
+  playback keeps (`HistoryEntry`, `QueueEntry`, `Download`, `ChapterSet`) and
+  reuses version 1's classes unchanged; `LibraryMigrationPlan` lists the
+  versions with a lightweight stage between them, so each change is an
+  explicit stage (`ListeningTests` moves a real version 1 file). The store is
   `Sonic.store` in the app's container (`ModelContainer.library()`); tests use
-  `.inMemory`. Times are `Int64` milliseconds, as on the phone (`Date` cannot
-  promise exact milliseconds); keys are unique by `#Unique` (`showID`;
-  `showID` + `guid`; `kind` + `key1` + `key2`).
+  `.inMemory` or `.file(url)`. Times are `Int64` milliseconds, as on the phone
+  (`Date` cannot promise exact milliseconds); keys are unique by `#Unique`
+  (`showID`; `showID` + `guid`; `kind` + `key1` + `key2`; `entryID`).
+- **Playback's rows have no relationships.** History, Up Next, downloads and
+  chapters are keyed by show id and episode key (`EpisodeRef`, compared by
+  UTF-8 bytes) and outlive the episode row; a relationship to `Episode`
+  would also change version 1's `Episode`. Screens look the episode up by key
+  (`Episode.withKey`), one `@Query` per row.
+- **Listening** (`Listening.swift`, the phone's `ListeningRepository` and
+  `QueueRepository`): `Library.playable` gives the player a
+  `PlayableEpisode` (the downloaded file if it is still on disk, else the
+  enclosure; resume at the saved position, at 0 once played; the show's
+  speed), `saveProgress` and `setPlayed` write progress, `recordListening`
+  adds a `HistoryEntry` (`device` `mac`, a lowercase random UUID). Up Next
+  is `QueueEntry` rows rewritten densely in one save on every change; the
+  order rules are pure functions (`QueueOrder`), and `takeNextPlayable` drops
+  entries that cannot play instead of stopping at them. Downloaded files live
+  in `DownloadFolder` (`Downloads` in Application Support), named by the
+  record.
 - **Progress is keyed by strings and linked by a relationship.** It outlives
   the episode (unfollowing deletes episodes, `.cascade` from `Show`) and can
   arrive before the show is followed, so its key is the show id and episode

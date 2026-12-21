@@ -211,26 +211,26 @@ actor LibraryStore {
 
     // MARK: - Lookups and saving
 
-    private func show(_ showID: String) throws -> Show? {
+    func show(_ showID: String) throws -> Show? {
         var descriptor = FetchDescriptor<Show>(predicate: #Predicate { $0.showID == showID })
         descriptor.fetchLimit = 1
         return try modelContext.fetch(descriptor).first
     }
 
-    private func episode(_ showID: String, _ guid: String) throws -> Episode? {
+    func episode(_ showID: String, _ guid: String) throws -> Episode? {
         var descriptor = FetchDescriptor<Episode>(predicate: #Predicate { $0.showID == showID && $0.guid == guid })
         descriptor.fetchLimit = 1
         return try modelContext.fetch(descriptor).first
     }
 
-    private func progress(_ showID: String, _ guid: String) throws -> ListeningProgress? {
+    func progress(_ showID: String, _ guid: String) throws -> ListeningProgress? {
         var descriptor = FetchDescriptor<ListeningProgress>(
             predicate: #Predicate { $0.showID == showID && $0.episodeGuid == guid })
         descriptor.fetchLimit = 1
         return try modelContext.fetch(descriptor).first
     }
 
-    private func removal(_ kind: String, _ key1: String, _ key2: String = "") throws -> Removal? {
+    func removal(_ kind: String, _ key1: String, _ key2: String = "") throws -> Removal? {
         var descriptor = FetchDescriptor<Removal>(
             predicate: #Predicate { $0.kind == kind && $0.key1 == key1 && $0.key2 == key2 })
         descriptor.fetchLimit = 1
@@ -238,7 +238,7 @@ actor LibraryStore {
     }
 
     /// Runs `change` and saves it as one unit, or rolls everything back and rethrows.
-    private func saving(_ change: () throws -> Void) throws {
+    func saving(_ change: () throws -> Void) throws {
         do {
             try change()
             if modelContext.hasChanges { try modelContext.save() }

@@ -71,14 +71,21 @@ struct Fixture {
     let clock = TestClock()
     let library: Library
 
-    init() throws {
+    init(downloadFolder: DownloadFolder? = nil) throws {
         container = try ModelContainer.library(.inMemory)
-        library = Library(container: container, transport: transport, clock: clock)
+        library = Library(container: container, transport: transport, clock: clock, downloadFolder: downloadFolder)
     }
 
     /// Reads with a fresh context, so it sees exactly what the store saved.
     func read<T>(_ body: (ModelContext) throws -> T) rethrows -> T {
         try body(ModelContext(container))
+    }
+
+    /// Writes rows the library has no method for yet (a finished download, say).
+    func write(_ body: (ModelContext) throws -> Void) throws {
+        let context = ModelContext(container)
+        try body(context)
+        try context.save()
     }
 
     func shows() throws -> [Show] {

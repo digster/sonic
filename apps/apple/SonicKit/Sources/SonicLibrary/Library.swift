@@ -63,7 +63,8 @@ public struct ImportResult: Sendable, Equatable {
     }
 }
 
-/// The library: followed shows and their episodes.
+/// The library: followed shows and their episodes, and what playback keeps
+/// about them (progress, history, Up Next; `Listening.swift`).
 ///
 /// It fetches and reads feeds itself, concurrently, and hands what it read to
 /// `LibraryStore`, the actor that owns the database writes. Screens never call
@@ -73,17 +74,20 @@ public struct ImportResult: Sendable, Equatable {
 /// before changing `:core:data`"): following, unfollowing and a feed moving
 /// stamp the show's `changedAt`; a refresh that only updates caches does not.
 public final class Library: Sendable {
-    private let store: LibraryStore
+    let store: LibraryStore
     private let transport: any FeedTransport
-    private let clock: any ChangeClock
+    let clock: any ChangeClock
+    /// Where downloaded episodes are; nil when this library keeps none (tests).
+    public let downloadFolder: DownloadFolder?
 
     public init(
         container: ModelContainer, transport: any FeedTransport = URLSessionFeedFetcher(),
-        clock: any ChangeClock = SystemClock()
+        clock: any ChangeClock = SystemClock(), downloadFolder: DownloadFolder? = nil
     ) {
         store = LibraryStore(modelContainer: container)
         self.transport = transport
         self.clock = clock
+        self.downloadFolder = downloadFolder
     }
 
     // MARK: - Following
