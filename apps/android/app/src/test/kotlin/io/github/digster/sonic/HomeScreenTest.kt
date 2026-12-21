@@ -236,7 +236,7 @@ class HomeScreenTest {
     @Test
     fun `log categories use the shared tag names`() {
         assertEquals(
-            listOf("sonic.app", "sonic.sync", "sonic.feed", "sonic.player", "sonic.downloads"),
+            listOf("sonic.app", "sonic.sync", "sonic.feed", "sonic.player", "sonic.downloads", "sonic.search"),
             LogCategory.entries.map { it.tag },
         )
     }

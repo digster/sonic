@@ -18,6 +18,7 @@ import io.github.digster.sonic.core.data.sync.CorrectedClock
 import io.github.digster.sonic.core.data.sync.DriveSync
 import io.github.digster.sonic.core.data.sync.LocalSyncData
 import io.github.digster.sonic.core.data.sync.SyncCache
+import io.github.digster.sonic.core.directory.ShowFinder
 import io.github.digster.sonic.core.drive.DriveRestClient
 import io.github.digster.sonic.core.playback.PlaybackEnvironment
 import io.github.digster.sonic.core.playback.PlayerConnection
@@ -28,6 +29,7 @@ import io.github.digster.sonic.logging.LogCategory
 import io.github.digster.sonic.refresh.NewEpisodeNotifier
 import io.github.digster.sonic.refresh.RefreshScheduler
 import io.github.digster.sonic.refresh.Refresher
+import io.github.digster.sonic.search.ShowSearch
 import io.github.digster.sonic.settings.SettingsRepository
 import io.github.digster.sonic.sync.DriveAccess
 import io.github.digster.sonic.sync.GoogleDriveAccess
@@ -70,6 +72,12 @@ class AppContainer(
     val clock: CorrectedClock = CorrectedClock()
 
     val library: LibraryRepository by lazy { LibraryRepository(database, feedFetcher, clock) }
+
+    /** Search: the iTunes directory (in this device's storefront) and Spotify's pages; follows through [library]. */
+    val search: ShowSearch by lazy {
+        val finder = ShowFinder()
+        ShowSearch(finder::find, library::subscribe, library.observePodcasts(), scope)
+    }
     val listening: ListeningRepository by lazy { ListeningRepository(database, clock, downloads = downloadRepository) }
     val queue: QueueRepository by lazy { QueueRepository(database) }
     val chapters: ChaptersRepository by lazy { ChaptersRepository(database) }

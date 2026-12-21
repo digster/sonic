@@ -163,6 +163,15 @@ Things that cost time once. Read before working in the area.
   `onResponseBody(SocketEffect.ShutdownConnection)`: it sends part of the body
   and drops the connection.
 
+- **`advanceUntilIdle` leaves `backgroundScope` alone**: work launched there
+  (an app-scope stand-in) does not run, so a test that waits on it must launch
+  it in the test's own scope.
+- **A `TextButton` keeps its minimum width** even with no content padding, so
+  a short label ("More") sits indented from the text above it; a clickable,
+  link-coloured `Text` lines up.
+- **Lint fails on an unused string** (`UnusedResources`, warnings as errors):
+  a spinner's TalkBack label is a good use for a "Loading…" string.
+
 ## Android build (AGP 9)
 
 - AGP 9 has **built-in Kotlin**: do not apply `org.jetbrains.kotlin.android`.
@@ -437,6 +446,14 @@ Things that cost time once. Read before working in the area.
 - `pm clear --user 0 io.github.digster.sonic` returns the app to a fresh first
   run and revokes its notification permission; the battery exemption stays.
   Clear test data before Drive is connected: synced history never shrinks.
+
+- **`adb shell input text` reads `%s` as a space**, so "99% invisible" types
+  as "9 invisible"; and text typed straight after clearing a field can lose a
+  character while the keyboard restarts. Wait a second after clearing.
+- **An emulator for a quick check without the phone**: boot it with
+  `-no-window -no-audio -no-snapshot -read-only` (headless, and nothing it
+  writes is kept), then drive it with `uiautomator dump` and `input tap` as
+  on the phone; `adb emu kill` stops it.
 
 ## The review app (Textual, `tools/`)
 

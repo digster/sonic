@@ -25,6 +25,17 @@ object SonicIcons {
             ).addPath(pathData = PathParser().parsePathString(path).toNodes(), fill = SolidColor(Color.Black))
             .build()
 
+    /** A feed's waves: a pasted feed address in search. */
+    val Feed: ImageVector by lazy {
+        icon(
+            "Feed",
+            "M6.18,15.64a2.18,2.18 0,0 1,2.18 2.18C8.36,19 7.38,20 6.18,20" +
+                "C5,20 4,19 4,17.82a2.18,2.18 0,0 1,2.18 -2.18" +
+                "M4,4.44A15.56,15.56 0,0 1,19.56 20h-2.83A12.73,12.73 0,0 0,4 7.27V4.44" +
+                "m0,5.66a9.9,9.9 0,0 1,9.9 9.9h-2.83A7.07,7.07 0,0 0,4 12.93V10.1z",
+        )
+    }
+
     /** An arrow into a tray: Downloads. */
     val Download: ImageVector by lazy { icon("Download", "M19,9h-4V3H9v6H5l7,7 7,-7zM5,18v2h14v-2H5z") }
 

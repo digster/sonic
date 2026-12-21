@@ -161,6 +161,20 @@ small view models (`ui/*`), so every change shows up without reloading.
 Screens are stateless composables fed by those view models, which is what the
 Robolectric tests render. Wiring is by hand in `AppContainer` (no DI framework).
 
+Search (`search/ShowSearch`, `ui/search`): the Search tab sits between
+Library and Downloads. `SearchViewModel` turns the field's text into requests
+and runs them through `transformLatest`, so a newer keystroke cancels the
+search before it (350 ms after typing settles; at once on the keyboard's
+search key or when the tab reopens with text). The text itself lives in
+`SonicShell` (`rememberSaveable`), like Home's open groups, so it survives
+switching tabs. `ShowSearch` (one per process, in `AppContainer`) holds what
+outlives the tab: following a found show runs in the app's scope through
+`LibraryRepository.subscribe`, and `FollowedShows` says which results are in
+the library (by feed address, or by the id search recorded when the feed has
+moved). A result opens `ShowPreviewKey`, read with
+`LibraryRepository.preview`; nothing is stored until Follow. Following the
+first show from search asks for notifications as following anywhere does.
+
 Home: "Continue listening" is a flat list (`observeInProgress`); "New from
 your shows" is `LibraryRepository.observeRecent` (episodes still in their
 feeds, published in the last `RECENT_DAYS` = 30 days, undated ones by first

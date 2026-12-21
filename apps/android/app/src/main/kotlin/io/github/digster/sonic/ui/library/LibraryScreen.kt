@@ -357,7 +357,7 @@ private fun EmptyLibrary() {
     }
 }
 
-/** Add a show by its feed address (search arrives with the directory, later in phase 1). */
+/** Add a show by its feed address; the Search tab finds shows by name or by a pasted link. */
 @Composable
 private fun AddShowDialog(
     state: AddShowState,

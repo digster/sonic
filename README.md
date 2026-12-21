@@ -45,6 +45,7 @@ Phase 1 (the Android app) has started:
 | Feed reader in Kotlin (`:core:feed`) | Done: passes the corpus and matches the reference on all 37 real feeds |
 | Local database with change times and removal markers (`:core:data`) | Done |
 | Follow by address, unfollow, refresh, OPML import | Done |
+| Search (directory, pasted Apple Podcasts, Spotify and feed links), with a preview of a show before following it (`:core:directory`, `ui/search`) | Done; checked on an Android 16 emulator, not yet on the phone |
 | Home, Library and Show screens | Done. Home groups "New from your shows" (the last 30 days) by show |
 | Playback service, Player screen and mini player | Done: background audio, lock-screen and notification controls, resume, speed, sleep timer |
 | Listening history and progress recorded from the first build | Done |
@@ -233,6 +234,14 @@ app's OPML export), import the `spotify-playlist.json` of saved episodes,
 or follow a show by its address. The second asks for notifications,
 background activity and, on a Samsung phone, Never sleeping apps. Both can
 be skipped; everything in them is also in Library and Settings.
+
+The Search tab finds shows by name in Apple's podcast directory (for the
+phone's region), and reads pasted links: an Apple Podcasts show or episode
+link finds that show, a Spotify show or episode link finds it by name (Spotify
+shares no feeds; pick the one by the same publisher), and a feed address can
+be followed or previewed as it is. Follow works from the results; tapping a
+show opens a preview, read from its feed, before anything is stored. The
+search stays as it was when you switch tabs.
 
 Sonic checks every show for new episodes in the background (every 5 hours
 by default; from every 15 minutes to once a day, or never), when it is

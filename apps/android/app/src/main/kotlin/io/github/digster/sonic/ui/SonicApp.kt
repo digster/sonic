@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -53,6 +54,7 @@ import io.github.digster.sonic.SonicApplication
 import io.github.digster.sonic.core.data.PlaylistImportResult
 import io.github.digster.sonic.core.data.download.AutoDownload
 import io.github.digster.sonic.core.data.sync.SyncIssue
+import io.github.digster.sonic.core.directory.DirectoryShow
 import io.github.digster.sonic.core.model.EpisodeRef
 import io.github.digster.sonic.core.playback.PlayerConnection
 import io.github.digster.sonic.core.playback.SkipLengths
@@ -89,6 +91,12 @@ import io.github.digster.sonic.ui.playlist.AddToPlaylistDialog
 import io.github.digster.sonic.ui.playlist.PlaylistActions
 import io.github.digster.sonic.ui.playlist.PlaylistNameDialog
 import io.github.digster.sonic.ui.playlist.PlaylistScreen
+import io.github.digster.sonic.ui.search.PreviewRequest
+import io.github.digster.sonic.ui.search.SearchActions
+import io.github.digster.sonic.ui.search.SearchScreen
+import io.github.digster.sonic.ui.search.SearchViewModel
+import io.github.digster.sonic.ui.search.ShowPreviewScreen
+import io.github.digster.sonic.ui.search.ShowPreviewViewModel
 import io.github.digster.sonic.ui.settings.SettingsActions
 import io.github.digster.sonic.ui.settings.SettingsScreen
 import io.github.digster.sonic.ui.settings.SettingsStatus
@@ -124,6 +132,19 @@ data object UpNextKey : NavKey
 
 @Serializable
 data object DownloadsKey : NavKey
+
+@Serializable
+data object SearchKey : NavKey
+
+/** A show found by search, previewed from its feed before it is followed. */
+@Serializable
+data class ShowPreviewKey(
+    val feedUrl: String,
+    val title: String? = null,
+    val author: String? = null,
+    val artworkUrl: String? = null,
+    val genre: String? = null,
+) : NavKey
 
 @Serializable
 data object SettingsKey : NavKey
@@ -164,6 +185,7 @@ private val tabs =
     listOf(
         Tab(HomeKey, R.string.nav_home, Icons.Filled.Home),
         Tab(LibraryKey, R.string.nav_library, Icons.AutoMirrored.Filled.List),
+        Tab(SearchKey, R.string.nav_search, Icons.Filled.Search),
         Tab(DownloadsKey, R.string.nav_downloads, SonicIcons.Download),
     )
 
@@ -234,6 +256,8 @@ private fun SonicShell(
     // Home's open show groups. Kept here, above the tabs: leaving Home clears its
     // entry's own state, and the groups should stay as they were left.
     var homeExpanded by rememberSaveable(saver = ShowIdSetSaver) { mutableStateOf(emptySet<String>()) }
+    // The search field's text, kept here for the same reason: switching tabs keeps the search.
+    var searchText by rememberSaveable { mutableStateOf("") }
     // The playing episode's chapters and the skip lengths, for the player screen.
     val playingChapters by remember(container, playerState.episode) {
         playerState.episode?.let(container.chapters::observe) ?: flowOf(emptyList())
@@ -312,6 +336,24 @@ private fun SonicShell(
                     }
                     entry<DownloadsKey> {
                         DownloadsRoute(container, onOpenEpisode = openEpisode, onEpisodeMore = { sheetFor = it })
+                    }
+                    entry<SearchKey> {
+                        SearchRoute(
+                            container,
+                            text = searchText,
+                            onTextChange = { searchText = it },
+                            onOpenShow = { backStack.add(ShowKey(it)) },
+                            onPreview = { backStack.add(it) },
+                            snackbar = snackbar,
+                        )
+                    }
+                    entry<ShowPreviewKey> { key ->
+                        ShowPreviewRoute(
+                            container,
+                            key,
+                            onBack = { backStack.removeLastOrNull() },
+                            onOpenShow = { backStack.add(ShowKey(it)) },
+                        )
                     }
                     entry<EpisodeKey> { key ->
                         EpisodeRoute(
@@ -462,6 +504,76 @@ private fun DownloadsRoute(
         onMore = { row ->
             onEpisodeMore(EpisodeTarget(EpisodeRef(row.podcastId, row.guid), row.title ?: row.guid, row.played == true))
         },
+    )
+}
+
+@Composable
+private fun SearchRoute(
+    container: AppContainer,
+    text: String,
+    onTextChange: (String) -> Unit,
+    onOpenShow: (String) -> Unit,
+    onPreview: (ShowPreviewKey) -> Unit,
+    snackbar: SnackbarHostState,
+) {
+    val viewModel = viewModel { SearchViewModel(container.search, initialText = text) }
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val failed = stringResource(R.string.search_follow_failed)
+    LaunchedEffect(container) {
+        container.search.failures.collect { reason ->
+            snackbar.currentSnackbarData?.dismiss()
+            snackbar.showSnackbar(String.format(failed, reason))
+        }
+    }
+    val currentState by rememberUpdatedState(state)
+    val actions =
+        remember(viewModel) {
+            object : SearchActions {
+                override fun query(text: String) {
+                    onTextChange(text)
+                    viewModel.query(text)
+                }
+
+                override fun submit() = viewModel.submit()
+
+                override fun retry() = viewModel.retry()
+
+                override fun follow(feedUrl: String) = viewModel.follow(feedUrl)
+
+                override fun open(show: DirectoryShow) {
+                    val followed = currentState.followed.podcastId(show.feedUrl)
+                    if (followed != null) {
+                        onOpenShow(followed)
+                    } else {
+                        onPreview(ShowPreviewKey(show.feedUrl, show.title, show.author, show.artworkUrl, show.genre))
+                    }
+                }
+
+                override fun preview(feedUrl: String) = onPreview(ShowPreviewKey(feedUrl))
+
+                override fun openShow(podcastId: String) = onOpenShow(podcastId)
+            }
+        }
+    SearchScreen(text, state, actions)
+}
+
+@Composable
+private fun ShowPreviewRoute(
+    container: AppContainer,
+    key: ShowPreviewKey,
+    onBack: () -> Unit,
+    onOpenShow: (String) -> Unit,
+) {
+    val request = PreviewRequest(key.feedUrl, key.title, key.author, key.artworkUrl, key.genre)
+    val viewModel = viewModel { ShowPreviewViewModel(request, container.library::preview, container.search) }
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    ShowPreviewScreen(
+        request,
+        state,
+        onBack = onBack,
+        onFollow = viewModel::follow,
+        onOpenShow = onOpenShow,
+        onRetry = viewModel::load,
     )
 }
 

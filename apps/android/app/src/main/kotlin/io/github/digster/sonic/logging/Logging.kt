@@ -14,6 +14,7 @@ enum class LogCategory {
     FEED,
     PLAYER,
     DOWNLOADS,
+    SEARCH,
     ;
 
     val tag: String = "sonic.${name.lowercase()}"
