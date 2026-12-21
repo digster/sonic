@@ -1,9 +1,10 @@
 // swift-tools-version: 6.0
 //
 // SonicKit: everything in the Apple apps that is not UI. It holds the two
-// contracts the apps share with Android (the Drive files in schema/ and the
-// feed corpus in fixtures/feeds/) and the library (SwiftData); sync, playback
-// and downloads join it later in phase 2.
+// contracts the apps share with Android (the Drive files in schema/, the feed
+// corpus in fixtures/feeds/ and search's cases in fixtures/directory/), the
+// library (SwiftData) and search; sync, playback and downloads join it later
+// in phase 2.
 //
 // The tools version stays at 6.0 so the package builds on any Xcode 16 or
 // later, including CI's. Warnings are errors through the command line
@@ -22,9 +23,10 @@ let package = Package(
         .library(name: "SonicSync", targets: ["SonicSync"]),
         .library(name: "SonicFeed", targets: ["SonicFeed"]),
         .library(name: "SonicLibrary", targets: ["SonicLibrary"]),
+        .library(name: "SonicDirectory", targets: ["SonicDirectory"]),
     ],
     targets: [
-        // Shared value types: show ids, instants, exact strings, logging.
+        // Shared value types: show ids, instants, exact strings, feed addresses, logging.
         .target(name: "SonicModel"),
         // The Drive file contract: strict JSON, canonical writing, validation, merge.
         .target(name: "SonicSync", dependencies: ["SonicModel"]),
@@ -33,6 +35,9 @@ let package = Package(
         // The library: shows, episodes, progress and removal markers in SwiftData,
         // following and refreshing feeds, OPML import, and how lists present them.
         .target(name: "SonicLibrary", dependencies: ["SonicModel", "SonicFeed"]),
+        // Finding shows: the podcast directory, pasted links and Spotify pages
+        // (fixtures/directory/README.md). It reads answers with SonicSync's strict JSON reader.
+        .target(name: "SonicDirectory", dependencies: ["SonicModel", "SonicSync"]),
 
         // Finds the repository root, so tests read the shared fixtures in place.
         .target(name: "SonicTestSupport", path: "Tests/SonicTestSupport"),
@@ -40,6 +45,9 @@ let package = Package(
         .testTarget(name: "SonicSyncTests", dependencies: ["SonicSync", "SonicTestSupport"]),
         .testTarget(name: "SonicFeedTests", dependencies: ["SonicFeed", "SonicSync", "SonicTestSupport"]),
         .testTarget(name: "SonicLibraryTests", dependencies: ["SonicLibrary", "SonicFeed", "SonicTestSupport"]),
+        .testTarget(
+            name: "SonicDirectoryTests",
+            dependencies: ["SonicDirectory", "SonicSync", "SonicModel", "SonicTestSupport"]),
     ],
     swiftLanguageModes: [.v6]
 )

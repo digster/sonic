@@ -1,0 +1,22 @@
+{
+  "shows": [
+    {
+      "artworkUrl": null,
+      "author": null,
+      "episodeCount": null,
+      "feedUrl": "https://feeds.example.com/kept.xml",
+      "genre": null,
+      "id": 1500000010,
+      "title": "Kept: every rule holds"
+    },
+    {
+      "artworkUrl": null,
+      "author": null,
+      "episodeCount": null,
+      "feedUrl": "HTTP://FEEDS.EXAMPLE.COM/LOUD.XML",
+      "genre": null,
+      "id": 9007199254740991,
+      "title": "Kept: the largest id"
+    }
+  ]
+}

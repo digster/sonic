@@ -1,0 +1,58 @@
+{
+  "shows": [
+    {
+      "artworkUrl": "http://images.example.com/night/60x60bb.jpg",
+      "author": "The Night Desk",
+      "episodeCount": null,
+      "feedUrl": "https://nightdesk.example.com/feed",
+      "genre": "News",
+      "id": 1500000020,
+      "title": "The Night Desk"
+    },
+    {
+      "artworkUrl": null,
+      "author": null,
+      "episodeCount": null,
+      "feedUrl": "https://untitled.example.com/feed",
+      "genre": null,
+      "id": 1500000021,
+      "title": null
+    },
+    {
+      "artworkUrl": null,
+      "author": null,
+      "episodeCount": null,
+      "feedUrl": "https://nulls.example.com/feed",
+      "genre": null,
+      "id": 1500000022,
+      "title": null
+    },
+    {
+      "artworkUrl": "https://images.example.com/small/30x30bb.jpg",
+      "author": null,
+      "episodeCount": 0,
+      "feedUrl": "https://small.example.com/feed",
+      "genre": null,
+      "id": 1500000023,
+      "title": "Only the smallest artwork"
+    },
+    {
+      "artworkUrl": null,
+      "author": null,
+      "episodeCount": null,
+      "feedUrl": "https://schemes.example.com/feed",
+      "genre": null,
+      "id": 1500000024,
+      "title": "Artwork with other schemes"
+    },
+    {
+      "artworkUrl": null,
+      "author": "Le Café",
+      "episodeCount": null,
+      "feedUrl": "https://cafe.example.fr/feed?format=rss&lang=fr",
+      "genre": null,
+      "id": 1500000025,
+      "title": "Café Crème 🎧"
+    }
+  ]
+}

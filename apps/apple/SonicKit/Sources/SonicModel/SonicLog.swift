@@ -16,6 +16,8 @@ public enum SonicLog {
     public static let sync = Logger(subsystem: subsystem, category: "sonic.sync")
     /// Fetching and reading feeds.
     public static let feed = Logger(subsystem: subsystem, category: "sonic.feed")
+    /// Search: the podcast directory and pasted links.
+    public static let search = Logger(subsystem: subsystem, category: "sonic.search")
     /// Playback.
     public static let player = Logger(subsystem: subsystem, category: "sonic.player")
     /// Episode downloads.

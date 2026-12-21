@@ -1,0 +1,70 @@
+{
+  "cases": [
+    {
+      "name": "search-basic",
+      "response": "search-basic.response.json",
+      "expected": "search-basic.expected.json",
+      "covers": "A search answer as Apple sends it: every field present; the 600-pixel artwork is chosen"
+    },
+    {
+      "name": "lookup-show",
+      "response": "lookup-show.response.json",
+      "expected": "lookup-show.expected.json",
+      "covers": "A lookup answer for an Apple Podcasts link: the same shape as a search"
+    },
+    {
+      "name": "empty",
+      "response": "empty.response.json",
+      "expected": "empty.expected.json",
+      "covers": "No results"
+    },
+    {
+      "name": "no-results",
+      "response": "no-results.response.json",
+      "expected": "no-results.expected.json",
+      "covers": "An object without results reads as no results"
+    },
+    {
+      "name": "left-out",
+      "response": "left-out.response.json",
+      "expected": "left-out.expected.json",
+      "covers": "Results left out: no feed, a feed that is empty, not http(s) or only a scheme; another kind; ids that are strings, fractions, exponents, zero, past 2^53 - 1 or booleans; entries that are not objects"
+    },
+    {
+      "name": "fallbacks",
+      "response": "fallbacks.response.json",
+      "expected": "fallbacks.expected.json",
+      "covers": "Trimming (Unicode White_Space), trackName when collectionName is empty, the first usable artwork, episode counts that are not integer literals, values of the wrong type"
+    },
+    {
+      "name": "duplicates",
+      "response": "duplicates.response.json",
+      "expected": "duplicates.expected.json",
+      "covers": "A repeated id or feed address is left out; feeds compare exactly; only kept results count"
+    },
+    {
+      "name": "not-json",
+      "response": "not-json.response.json",
+      "expected": "not-json.expected.json",
+      "covers": "An HTML error page is not-json"
+    },
+    {
+      "name": "duplicate-key",
+      "response": "duplicate-key.response.json",
+      "expected": "duplicate-key.expected.json",
+      "covers": "The strict reader refuses a repeated key: not-json"
+    },
+    {
+      "name": "root-not-object",
+      "response": "root-not-object.response.json",
+      "expected": "root-not-object.expected.json",
+      "covers": "An array at the top is not-directory"
+    },
+    {
+      "name": "results-not-array",
+      "response": "results-not-array.response.json",
+      "expected": "results-not-array.expected.json",
+      "covers": "results that is not an array is not-directory"
+    }
+  ]
+}

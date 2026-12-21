@@ -1,0 +1,22 @@
+{
+  "shows": [
+    {
+      "artworkUrl": "https://images.example.com/copper/600x600bb.jpg",
+      "author": "Wren Audio",
+      "episodeCount": 42,
+      "feedUrl": "https://feeds.example.com/copper-hour.xml",
+      "genre": "History",
+      "id": 1500000001,
+      "title": "Copper Hour"
+    },
+    {
+      "artworkUrl": "https://images.example.com/tide/600x600bb.jpg",
+      "author": "Tidepool Media & Friends",
+      "episodeCount": 318,
+      "feedUrl": "https://tidepool.example.org/rss",
+      "genre": "Natural Sciences",
+      "id": 1500000002,
+      "title": "Tidepool Minutes: Life Between the Tides"
+    }
+  ]
+}

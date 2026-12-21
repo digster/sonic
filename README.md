@@ -32,7 +32,7 @@ Phase 2 (the Mac app) has started:
 | Library in SwiftData with the phone's change times and removal markers (`SonicLibrary`) | Done |
 | Follow by address, unfollow, refresh, OPML import; refresh interval, Refresh (⌘R) | Done |
 | Home (grouped by show), the shows in the sidebar, Show and Episode pages, Settings | Done |
-| Search (directory, pasted Spotify or Apple links) | To do |
+| Search (directory, pasted Spotify or Apple links), with a preview of a show before following it | Done |
 | Spotify import inside the app | To do |
 | Drive sync | To do |
 | Playback, Up Next, menu-bar mini player, downloads | To do |
@@ -66,6 +66,7 @@ Phase 1 (the Android app) has started:
 | [docs/plan.html](docs/plan.html) | The build plan in one document: requirements, open decisions, architecture, Google Drive sync design, feature scope, mockups of the phone and Mac screens with the design rules, colour themes and design options, roadmap, testing approach, risks, and the feature comparison of the leading podcast apps |
 | [schema/README.md](schema/README.md) | The Drive file contract both apps implement: formats, reading checks, canonical form, merge rules, fixtures |
 | [fixtures/feeds/README.md](fixtures/feeds/README.md) | How both apps must read a feed: the rules, the synthetic cases, the survey of real feeds, the live check |
+| [fixtures/directory/README.md](fixtures/directory/README.md) | How search reads the directory's answers, pasted links and Spotify pages: the rules and their cases |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Architecture of what is built so far, with build and test commands |
 | [LEARNINGS.md](LEARNINGS.md) | Pitfalls met while building, so they are not met twice |
 | [HANDOFF.md](HANDOFF.md) | Running this branch on your own computer: setup, signing key, phone, install, first-run and Drive checklists, troubleshooting |
@@ -82,6 +83,7 @@ apps/android/    Kotlin / Jetpack Compose app (Gradle)
 apps/apple/      Swift / SwiftUI app for macOS, later iOS (Xcode project + SonicKit package)
 schema/          The Drive file contract: JSON Schemas, rules, fixtures
 fixtures/feeds/  Feed corpus for both parsers: synthetic cases, live-check list
+fixtures/directory/  Search's cases: directory answers, pasted links, Spotify pages
 tools/           uv-managed Python: contract reference implementation, Spotify import
 scripts/         android.sh and mac.sh: build, install and check each app
 docs/            The build plan
@@ -437,10 +439,12 @@ How sync behaves:
 
 The Xcode project and the SonicKit Swift package, which holds the Drive file
 rules (`SonicSync`), the feed reader (`SonicFeed`), the library
-(`SonicLibrary`: SwiftData, following, refreshing, OPML) and the shared value
-types and loggers (`SonicModel`). The window follows shows and lists their
-episodes; Up Next, Saved and Downloads wait for playback and sync, and search,
-the Spotify import, Drive sync and playback arrive later in phase 2.
+(`SonicLibrary`: SwiftData, following, refreshing, OPML), search
+(`SonicDirectory`: the podcast directory, pasted links, Spotify pages) and the
+shared value types and loggers (`SonicModel`). The window finds and follows
+shows and lists their episodes; Up Next, Saved and Downloads wait for playback
+and sync, and the Spotify import, Drive sync and playback arrive later in
+phase 2.
 
 Needs Xcode 27 on macOS 27 (the app targets the macOS in use). No Apple
 developer account is needed: the app is signed to run on this Mac only.
@@ -488,9 +492,19 @@ to keep it, or use `scripts/mac.sh install`.
 
 ### Using it
 
-- **Follow a show:** File, Follow a Show (⌘N), or **+** in the toolbar, and
-  paste its feed address (`feed://`, `itpc://` and addresses without
-  `https://` work too). The show's page opens.
+- **Find a show:** type its name in the toolbar's search field (Edit, Search
+  Shows, ⌘F). Results come from Apple's podcast directory for your Mac's
+  region; Follow adds a show without leaving the results, and clicking a show
+  opens a preview with its description and every episode, read from its feed,
+  before you follow it.
+- **Paste a link** into the same field: an Apple Podcasts show or episode link
+  finds the show; a Spotify show or episode link finds it by name, since
+  Spotify shares no feeds (pick the one by the same publisher); a feed address
+  can be followed or previewed as it is. Spotify's short `spotify.link` links
+  need opening in a browser first.
+- **Follow a show by its feed:** File, Follow a Show (⌘N), or **+** in the
+  toolbar, and paste its feed address (`feed://`, `itpc://` and addresses
+  without `https://` work too). The show's page opens.
 - **Import a subscription list:** File, Import OPML (⌘O), for the file
   `sonic-tools spotify-import` writes or another podcast app exports.
 - **New episodes:** Sonic checks when it opens (if the last check is over half

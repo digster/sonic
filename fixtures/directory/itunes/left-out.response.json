@@ -1,0 +1,22 @@
+{
+ "resultCount":13,
+ "results": [
+{"wrapperType":"track", "kind":"podcast", "collectionId":1500000010, "collectionName":"Kept: every rule holds", "feedUrl":"https://feeds.example.com/kept.xml"},
+{"wrapperType":"track", "kind":"podcast", "collectionId":1500000011, "collectionName":"No feed: a subscription show only on Apple Podcasts"},
+{"wrapperType":"track", "kind":"podcast", "collectionId":1500000012, "collectionName":"Empty feed", "feedUrl":"  "},
+{"wrapperType":"track", "kind":"podcast", "collectionId":1500000013, "collectionName":"Feed with another scheme", "feedUrl":"itpc://feeds.example.com/itpc.xml"},
+{"wrapperType":"track", "kind":"podcast", "collectionId":1500000014, "collectionName":"Feed that is only a scheme", "feedUrl":"https://"},
+{"wrapperType":"track", "kind":"podcast", "collectionId":1500000015, "collectionName":"Feed that is not a string", "feedUrl":["https://feeds.example.com/list.xml"]},
+{"wrapperType":"track", "kind":"podcast-episode", "collectionId":1500000016, "collectionName":"An episode, not a show", "feedUrl":"https://feeds.example.com/episode.xml"},
+{"wrapperType":"artist", "artistId":125400016, "artistName":"An artist, with no kind", "collectionId":1500000017, "feedUrl":"https://feeds.example.com/artist.xml"},
+{"wrapperType":"track", "kind":"podcast", "collectionId":"1500000018", "collectionName":"Id as a string", "feedUrl":"https://feeds.example.com/string-id.xml"},
+{"wrapperType":"track", "kind":"podcast", "collectionId":1500000019.0, "collectionName":"Id with a fraction", "feedUrl":"https://feeds.example.com/fraction-id.xml"},
+{"wrapperType":"track", "kind":"podcast", "collectionId":1.500000020E9, "collectionName":"Id with an exponent", "feedUrl":"https://feeds.example.com/exponent-id.xml"},
+{"wrapperType":"track", "kind":"podcast", "collectionId":0, "collectionName":"Id zero", "feedUrl":"https://feeds.example.com/zero-id.xml"},
+{"wrapperType":"track", "kind":"podcast", "collectionId":9007199254740992, "collectionName":"Id past 2^53 - 1", "feedUrl":"https://feeds.example.com/huge-id.xml"},
+{"wrapperType":"track", "kind":"podcast", "collectionId":true, "collectionName":"Id that is a boolean", "feedUrl":"https://feeds.example.com/bool-id.xml"},
+{"wrapperType":"track", "kind":"podcast", "collectionName":"No id", "feedUrl":"https://feeds.example.com/no-id.xml"},
+"a string, not a result",
+null,
+{"wrapperType":"track", "kind":"podcast", "collectionId":9007199254740991, "collectionName":"Kept: the largest id", "feedUrl":"HTTP://FEEDS.EXAMPLE.COM/LOUD.XML"}]
+}

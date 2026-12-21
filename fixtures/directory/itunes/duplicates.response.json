@@ -1,0 +1,10 @@
+{
+ "resultCount":6,
+ "results": [
+{"wrapperType":"track", "kind":"podcast", "collectionId":1500000030, "collectionName":"Slow Lathe", "artistName":"Workshop Radio", "feedUrl":"https://lathe.example.com/feed"},
+{"wrapperType":"track", "kind":"podcast", "collectionId":1500000030, "collectionName":"Slow Lathe (same id again)", "feedUrl":"https://lathe.example.com/other-feed"},
+{"wrapperType":"track", "kind":"podcast", "collectionId":1500000031, "collectionName":"The Slow Lathe (same feed, listed twice)", "feedUrl":" https://lathe.example.com/feed "},
+{"wrapperType":"track", "kind":"podcast", "collectionId":1500000032, "collectionName":"Slow Lathe Extras (feed differs in case only)", "feedUrl":"https://lathe.example.com/FEED"},
+{"wrapperType":"track", "collectionId":1500000033, "collectionName":"Left out (no kind)", "feedUrl":"https://lathe.example.com/left-out"},
+{"wrapperType":"track", "kind":"podcast", "collectionId":1500000033, "collectionName":"Kept: the earlier one with this id was left out", "feedUrl":"https://lathe.example.com/left-out"}]
+}

@@ -58,7 +58,7 @@ public protocol FeedTransport: Sendable {
 /// - No cookies are kept or sent, and the user agent names only the app.
 public struct URLSessionFeedFetcher: FeedTransport {
     /// A generic client name: requests say nothing about the person listening.
-    public static let userAgent = "Sonic/0.1 (podcast app; macOS)"
+    public static let userAgent = UserAgent.sonic
 
     private let session: URLSession
     private let maxBytes: Int

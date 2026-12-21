@@ -69,6 +69,31 @@ common practice:
 - The item key is the Drive contract's `episodeGuid`, and the show id is the
   contract's show id, so a parsed feed maps straight onto synced records.
 
+## Finding shows (`fixtures/directory/`)
+
+The third shared contract: how search reads what it is given and what it gets
+back. `fixtures/directory/README.md` states the rules for three readers, each
+with its own cases:
+
+- **The directory's answers** (`itunes/`): an iTunes Search API answer, from a
+  search or a lookup, becomes `{"shows": [...]}` with every key present. A
+  result needs `kind: podcast`, an integer-literal id and a web feed; repeats
+  of an id or a feed are dropped. Answers are read with the Drive contract's
+  strict JSON reader, so the platforms cannot disagree about duplicate keys or
+  numbers.
+- **Pasted text** (`links.json`): words, a feed address (by the same
+  normalising rules as following), an Apple Podcasts show (by its directory id,
+  from show and episode links alike), a Spotify show or episode, or a link
+  Sonic cannot use.
+- **Spotify pages** (`spotify/`): Spotify shares no feeds and its API needs a
+  signed-in account, so a pasted Spotify link is answered by reading the show's
+  name from its page's `og:title` (or, for an episode, from `og:description`)
+  and searching the directory. Spotify's oEmbed endpoint gives the latest
+  episode's title for a show, so it is not used.
+
+White space in these rules is Unicode's `White_Space` property, spelt out in
+the reference because Python's `str.strip` counts four more characters.
+
 ## Tools (`tools/`)
 
 A uv-managed package, `sonic-tools` (Python 3.13), one CLI with subcommands.
@@ -81,8 +106,9 @@ A uv-managed package, `sonic-tools` (Python 3.13), one CLI with subcommands.
 | `validate.py` | The four reading layers; returns valid / invalid (with layer) / newer |
 | `merge.py` | The reference merge, first-connect mode and the empty-library guard |
 | `ids.py` | Show ids: podcast:guid, or UUIDv5 of the feed URL |
+| `discovery.py` | The reference for `fixtures/directory/`: reading directory answers, classifying pasted text, reading Spotify pages |
 | `feeds/` | The reference feed reader: `values` (the date, duration, number, flag and URL grammars), `reader` (bytes to the normalised feed), `live` (the live check), `cli` (`feeds read`, `feeds live`) |
-| `spotify_import/` | `auth` (PKCE, loopback; the sign-in link goes to a callback), `spotify` (paged API client), `directory` (iTunes Search, throttled), `feeds` (fetching, then the reference reader, so matched episodes get the apps' keys), `matching` (pure matching rules, candidate ranking, `FeedSource`), `session` (`ImportSession`: the import's state and every choice a review can make), `run` (the batch run: a session run straight through), `tui` (the Textual review app), `output` (OPML, playlist file, report) |
+| `spotify_import/` | `auth` (PKCE, loopback; the sign-in link goes to a callback), `spotify` (paged API client), `directory` (iTunes Search, throttled, answers read by `discovery.read_directory`), `feeds` (fetching, then the reference reader, so matched episodes get the apps' keys), `matching` (pure matching rules, candidate ranking, `FeedSource`), `session` (`ImportSession`: the import's state and every choice a review can make), `run` (the batch run: a session run straight through), `tui` (the Textual review app), `output` (OPML, playlist file, report) |
 | `cli.py` | Argument parsing and logging setup; subcommands may live in their own module and register themselves (`spotify_import/cli.py`) |
 
 Conventions: network access is passed in (an `httpx.Client`, a fetch
@@ -402,8 +428,8 @@ the macOS in use). Two parts:
 
 | Part | Kind | Role |
 | --- | --- | --- |
-| `SonicKit/` | Swift package (tools 6.0, macOS 15 / iOS 18 minimum, so CI and a later iOS target can use it) | Everything that is not UI. `SonicModel`: `PodcastID`, `Instant`, `ExactString`, `SonicLog`. `SonicSync`: the Drive file rules (strict JSON, canonical writer, `Timestamps`, `Kind`, `Normalise`, `Shapes`/`Schemas`, `Validator`, `Merge`), a port of `:core:sync`. `SonicFeed`: the feed reader (`FeedText` decoding, `FeedXML` on Foundation's `XMLParser`, `FeedValues`, `FeedReader`), a port of `:core:feed`. `SonicLibrary`: the library in SwiftData (`Schema`, `LibraryStore`, `Library`, `Queries`), `URLSessionFeedFetcher`, `OPML`, `FeedAddress`, `Refresher`, and what lists show (`Presentation/`: `EpisodeState`, `ShowGroups`, `Formatting`, `ShowNotes`). `SonicTestSupport` finds the repository root for the tests |
-| `Sonic.xcodeproj` + `Sonic/` + `SonicTests/` | App target and hosted Swift Testing target | `SonicApp` (scenes and `SonicCommands`), `AppModel` (the shared state), `RootView` (`NavigationSplitView`: `Sidebar`, and a `NavigationStack` in the detail pane), `HomeView` (`HomeRows`, `ShowGroupHeader`), `ShowView`, `EpisodeView`, `FollowSheet`, `SettingsView`, `Components/` (`Artwork` with `ArtworkLoader`, `EpisodeRow`, `EpisodeStateMark`), `AppInfo` (version and the `generatedBy` header, `sonic-mac/<version>`) |
+| `SonicKit/` | Swift package (tools 6.0, macOS 15 / iOS 18 minimum, so CI and a later iOS target can use it) | Everything that is not UI. `SonicModel`: `PodcastID`, `Instant`, `ExactString`, `FeedAddress`, `UserAgent`, `SonicLog`, and `package` text helpers (`UnicodeText`: trimming and collapsing by Unicode `White_Space`). `SonicSync`: the Drive file rules (strict JSON, canonical writer, `Timestamps`, `Kind`, `Normalise`, `Shapes`/`Schemas`, `Validator`, `Merge`), a port of `:core:sync`. `SonicFeed`: the feed reader (`FeedText` decoding, `FeedXML` on Foundation's `XMLParser`, `FeedValues`, `FeedReader`), a port of `:core:feed`. `SonicLibrary`: the library in SwiftData (`Schema`, `LibraryStore`, `Library`, `Queries`), `URLSessionFeedFetcher`, `OPML`, `FeedPreview` (a show read without following it), `Refresher`, and what lists show (`Presentation/`: `EpisodeState`, `ShowGroups`, `Formatting`, `ShowNotes`). `SonicDirectory`: search (`DirectoryAnswer`, `SearchInput`, `SpotifyPage`: the readers of `fixtures/directory/`; `ItunesDirectory`, `WebSpotifyPages`, `URLSessionWebClient`, `ShowFinder`). `SonicTestSupport` finds the repository root for the tests |
+| `Sonic.xcodeproj` + `Sonic/` + `SonicTests/` | App target and hosted Swift Testing target | `SonicApp` (scenes and `SonicCommands`), `AppModel` (the shared state), `RootView` (`NavigationSplitView`: `Sidebar`, and a `NavigationStack` in the detail pane), `HomeView` (`HomeRows`, `ShowGroupHeader`), `ShowView`, `EpisodeView`, `FollowSheet`, `SettingsView`, `Search/` (`SearchModel`, `FollowedShows`, `SearchView`, `DirectoryShowRow`, `FollowButton`, `ShowPreviewView`), `Components/` (`Artwork` with `ArtworkLoader`, `EpisodeRow`, `EpisodeStateMark`), `AppInfo` (version and the `generatedBy` header, `sonic-mac/<version>`) |
 
 Points that differ from common practice:
 
@@ -501,6 +527,30 @@ rules, so Drive sync can map one database onto the other field by field.
   main-thread only and may fetch what the notes point at. Only http, https and
   mailto links are kept; bare addresses are linked.
 
+### Search (`SonicDirectory`)
+
+- **Three readers held to `fixtures/directory/`**: `DirectoryAnswer` (an
+  iTunes Search API answer, read with SonicSync's strict JSON reader),
+  `SearchInput.classify` (what the search field holds) and `SpotifyPage` (a
+  Spotify page's `og:` tags). The tag scanner and the link splitter work on
+  UTF-8 bytes: every delimiter is ASCII, so a combining mark after `/` or `·`
+  cannot hide it as it would inside a `Character`.
+- **`ShowFinder`** turns a `SearchInput` into a `SearchOutcome`: words search
+  the directory (two characters at least), an Apple Podcasts link is looked
+  up by id, a Spotify link's page is read for the show's name and that is
+  searched for (`Origin.spotify` carries the name and publisher so the window
+  can say so), a feed address passes through, and anything else becomes a
+  message. It takes a `PodcastDirectory` and `SpotifyPages`, so tests run it
+  on canned answers (`FakeWeb`).
+- **`ItunesDirectory`** is an actor: answers are kept for the session (48,
+  oldest dropped first), requests are spaced by a `RateWindow` (20 a minute,
+  Apple's guidance; a wait cancelled because the person typed on gives its
+  place back), and the storefront is the Mac's region (`US` when it has
+  none). `+` in a term is sent as `%2B`: `URLComponents` leaves it, and the
+  API reads it as a space.
+- **Errors say what to do** (`DirectoryError.kind`: offline, busy for 403,
+  429 and 503, unreadable, failed); the window shows the message as it is.
+
 ### The app's screens (`Sonic/`)
 
 - **`AppModel`** (`@MainActor @Observable`, in the environment) owns the
@@ -529,6 +579,19 @@ rules, so Drive sync can map one database onto the other field by field.
   library and `start()` checks nothing.
 - **Single window:** `CommandGroup(replacing: .newItem)` turns ⌘N into
   Follow a Show, so the `WindowGroup` never opens a second library window.
+- **Search** (`Search/`) is a `.searchable` field in the toolbar; while it
+  holds anything, `SearchView` replaces the detail pane's root, and picking a
+  sidebar place clears it. `SearchModel` (owned by `AppModel`) waits 350 ms
+  after the last keystroke, cancels the search before, and drops an answer
+  that arrives after a newer search started (a generation count), so the
+  list always matches the field; the last answer stays up while the next
+  loads. Following from search (`AppModel.followFound`) stays on the results:
+  the button turns to Following. Whether a result is followed is decided by
+  `FollowedShows`: the library's feed addresses, plus the ids of shows
+  followed from search, whose feed may have moved since. A result opens
+  `ShowPreviewView` (`Route.preview`), which reads the feed with
+  `Library.preview` and stores nothing until Follow. The test host gets
+  `SearchModel.offline()`, which never touches the network.
 
 Commands, from `apps/apple/`: `swift format lint --strict --recursive
 SonicKit/Package.swift SonicKit/Sources SonicKit/Tests Sonic SonicTests`

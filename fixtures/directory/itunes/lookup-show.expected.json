@@ -1,0 +1,13 @@
+{
+  "shows": [
+    {
+      "artworkUrl": "https://images.example.com/rockets/600x600bb.jpg",
+      "author": "Paper Rockets Collective",
+      "episodeCount": 7,
+      "feedUrl": "https://paper-rockets.example.net/feed/podcast/",
+      "genre": "Kids & Family",
+      "id": 1500000003,
+      "title": "Paper Rockets"
+    }
+  ]
+}

@@ -1,4 +1,5 @@
 import Foundation
+import SonicModel
 
 /// One show listed in an OPML file.
 public struct OPMLOutline: Sendable, Equatable {

@@ -67,6 +67,43 @@ struct LibraryTests {
         #expect(id == PodcastID.of(feedURL: "https://new.example.com/feed").value)
     }
 
+    @Test("a preview reads the show and its episodes, newest first, and stores nothing")
+    func preview() async throws {
+        let fixture = try Fixture()
+        fixture.transport.serve(
+            feedURL, rss(items: [Item("old", daysAgo: 9), Item("undated", daysAgo: nil), Item("new", daysAgo: 1)]))
+
+        guard case .preview(let preview) = await fixture.library.preview("feed://feeds.example.com/copper") else {
+            Issue.record("no preview")
+            return
+        }
+        #expect(preview.showID == PodcastID.of(feedURL: feedURL).value)
+        #expect(preview.feedURL == feedURL)
+        #expect(preview.title == "Copper Hour")
+        #expect(preview.author == "Wren Audio")
+        #expect(preview.episodes.map(\.id) == ["new", "old", "undated"])
+        #expect(preview.episodes[0].durationSec == 2700)
+        #expect(try fixture.shows().isEmpty)
+    }
+
+    @Test("a preview of a moved feed gives the new address; one that fails says why")
+    func previewMovedAndFailing() async throws {
+        let fixture = try Fixture()
+        let moved = FetchedFeed(
+            bytes: rss(items: [Item("a")]), finalURL: "https://new.example.com/feed", movedPermanently: true)
+        fixture.transport.answer(feedURL, .success(.fetched(moved)))
+        fixture.transport.serve("https://example.com/page", Array("<html><body>hi</body></html>".utf8))
+
+        guard case .preview(let preview) = await fixture.library.preview(feedURL) else {
+            Issue.record("no preview")
+            return
+        }
+        #expect(preview.feedURL == "https://new.example.com/feed")
+        #expect(
+            await fixture.library.preview("https://example.com/page") == .failed("That page is not a podcast feed."))
+        #expect(await fixture.library.preview("ftp://example.com") == .failed("That is not a web address."))
+    }
+
     @Test("unfollowing leaves a removal marker and keeps progress; following again clears it and relinks")
     func unfollow() async throws {
         let fixture = try Fixture()

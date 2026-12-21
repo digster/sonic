@@ -45,11 +45,15 @@ enum SidebarItem: String, CaseIterable, Identifiable {
 
 /// One window holding the library and the episodes (the player bar joins it
 /// with playback): the sidebar, and a detail pane that pages can be pushed onto.
+/// The toolbar's search field (⌘F) puts its results in the detail pane while it
+/// holds anything.
 struct RootView: View {
     @Environment(AppModel.self) private var model
+    @FocusState private var isSearchFocused: Bool
 
     var body: some View {
         @Bindable var model = model
+        @Bindable var search = model.search
         NavigationSplitView {
             Sidebar()
                 .navigationSplitViewColumnWidth(min: 200, ideal: 230, max: 320)
@@ -60,10 +64,19 @@ struct RootView: View {
                         switch route {
                         case .show(let id): ShowView(showID: id)
                         case .episode(let showID, let guid): EpisodeView(showID: showID, guid: guid)
+                        case .preview(let request): ShowPreviewView(request: request)
                         }
                     }
             }
         }
+        .searchable(text: $search.text, placement: .toolbar, prompt: Text("Shows, or a link"))
+        .searchFocused($isSearchFocused)
+        .onSubmit(of: .search) { model.search.submit() }
+        // Starting or ending a search shows its own root, not a page pushed before.
+        .onChange(of: model.search.isActive) { model.path = [] }
+        // Picking a place in the sidebar leaves search.
+        .onChange(of: model.selection) { model.search.clear() }
+        .onChange(of: model.searchFocusRequests) { isSearchFocused = true }
         .toolbar {
             ToolbarItemGroup(placement: .primaryAction) {
                 Button("Follow a Show", systemImage: "plus") { model.isFollowSheetShown = true }
@@ -98,6 +111,14 @@ struct RootView: View {
     }
 
     @ViewBuilder private var detailRoot: some View {
+        if model.search.isActive {
+            SearchView()
+        } else {
+            placeRoot
+        }
+    }
+
+    @ViewBuilder private var placeRoot: some View {
         switch model.selection {
         case .place(.home), nil:
             HomeView()
