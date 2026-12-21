@@ -1,0 +1,402 @@
+import Foundation
+import Observation
+import SonicLibrary
+import SonicModel
+
+/// The Mac's player: what is playing and where, and every control the window,
+/// the menu bar, the keyboard and the system's Now Playing reach.
+///
+/// It is the phone's `PlaybackService` and `PlayerConnection` in one, since a
+/// Mac app plays in its own process:
+///
+/// - **The library decides what plays** (`Library.playable`): a download if
+///   its file is there, else the stream; resume at the saved position, at 0
+///   once played; the show's own speed, else the last speed chosen.
+/// - **Progress and history** come from `ListeningRecorder`, the phone's
+///   rules. Its writes go to the library one after another through
+///   `SerialWork`, so they land in the order they were made.
+/// - **Continuous play**: when an episode ends, the first playable entry of
+///   Up Next starts (`Library.takeNextPlayable`), unless the sleep timer was
+///   waiting for that end. Starting an episode takes it out of Up Next.
+/// - **A downloaded file that has gone** (removed after playing) is answered
+///   by asking the library again, which now gives the stream, and playing on
+///   from the same place: the phone's `MissingFileRecovery`.
+/// - **Sleep timer**: minutes count down on the wall clock and fade out over
+///   the last 10 seconds; the end of the episode stops continuous play.
+///
+/// Positions are seconds as `Double` here and whole seconds in the library.
+@MainActor
+@Observable
+public final class Player {
+    /// The episode in the player, playing or paused; nil when the player is empty.
+    public private(set) var episode: PlayableEpisode?
+    /// The person wants sound: playing, or waiting for data to play.
+    public private(set) var isPlaying = false
+    /// Waiting for data.
+    public private(set) var isBuffering = false
+    /// Where playback is, in seconds.
+    public private(set) var position: Double = 0
+    /// The episode's length: the feed's until the audio says otherwise.
+    public private(set) var duration: Double?
+    /// The speed this episode plays at.
+    public private(set) var speed: Double
+    /// The sleep timer, when one is set.
+    public private(set) var sleepTimer: SleepTimer?
+    /// Why the last episode could not play, written to be shown; cleared by the next action.
+    public private(set) var problem: String?
+
+    public let settings: PlaybackSettings
+
+    /// How often progress is saved while playing (the phone's rule).
+    public static let saveInterval: Double = 15
+
+    @ObservationIgnored private let library: Library
+    @ObservationIgnored private let engine: any PlayerEngine
+    @ObservationIgnored private let clock: any ChangeClock
+    @ObservationIgnored private let defaults: UserDefaults
+    @ObservationIgnored private let work = SerialWork()
+    @ObservationIgnored private var recorder = ListeningRecorder()
+    /// Sound is coming out (as the recorder last heard).
+    @ObservationIgnored private var isAudible = false
+    /// The episode played to its end and nothing replaced it.
+    @ObservationIgnored private var hasEnded = false
+    /// When progress was last saved while playing.
+    @ObservationIgnored private var lastSaveAt: Instant?
+    /// Counts the starts asked for, so a slow lookup never overrides a newer choice.
+    @ObservationIgnored private var generation = 0
+    /// The last background step the player started (continuous play, stream
+    /// recovery), so tests can wait for it.
+    @ObservationIgnored private var background: Task<Void, Never>?
+
+    private enum Key {
+        static let lastEpisode = "playback.lastEpisode"
+    }
+
+    public init(
+        library: Library, engine: any PlayerEngine, settings: PlaybackSettings,
+        clock: any ChangeClock = SystemClock(), defaults: UserDefaults = .standard
+    ) {
+        self.library = library
+        self.engine = engine
+        self.settings = settings
+        self.clock = clock
+        self.defaults = defaults
+        speed = settings.speed
+        engine.onEvent = { [weak self] event in self?.handle(event) }
+    }
+
+    // MARK: - Choosing what plays
+
+    /// Plays `ref`: from `startAt` when given (a timestamp in the show notes),
+    /// else where it stopped. The episode already in the player just plays on
+    /// (moving to `startAt` if given).
+    public func play(_ ref: EpisodeRef, startAt: Double? = nil) async {
+        problem = nil
+        if let current = episode, current.ref == ref {
+            if let startAt { seek(to: startAt) }
+            resume()
+            return
+        }
+        generation += 1
+        let asked = generation
+        guard let playable = await library.playable(ref) else {
+            guard asked == generation else { return }
+            problem = "This episode has no audio to play."
+            SonicLog.player.warning("nothing to play for \(ref.description, privacy: .public)")
+            return
+        }
+        guard asked == generation else { return }
+        start(playable, at: startAt, autoplay: true)
+    }
+
+    /// Puts the episode played last back in the player, paused, as Sonic opens.
+    public func restore() async {
+        guard episode == nil, let ref = lastEpisodeRef() else { return }
+        generation += 1
+        let asked = generation
+        guard let playable = await library.playable(ref), asked == generation, episode == nil else { return }
+        start(playable, at: nil, autoplay: false)
+    }
+
+    /// Plays the first playable episode of Up Next now, leaving the current one.
+    public func playNextInUpNext() async {
+        generation += 1
+        let asked = generation
+        await work.flush()
+        guard let next = await library.takeNextPlayable(), asked == generation else { return }
+        start(next, at: nil, autoplay: true)
+    }
+
+    /// Empties the player, saving where the episode was.
+    public func close() {
+        generation += 1
+        leaveCurrent()
+        engine.unload()
+        episode = nil
+        isPlaying = false
+        isBuffering = false
+        position = 0
+        duration = nil
+        sleepTimer = nil
+        defaults.removeObject(forKey: Key.lastEpisode)
+    }
+
+    // MARK: - Controls
+
+    /// Play or pause, as the space bar and the media key do.
+    public func playOrPause() {
+        if isPlaying { pause() } else { resume() }
+    }
+
+    public func pause() {
+        guard episode != nil else { return }
+        engine.pause()
+        isPlaying = false
+        isBuffering = false
+    }
+
+    public func resume() {
+        guard episode != nil else { return }
+        problem = nil
+        if let timer = sleepTimer, let left = timer.remaining(now: clock.now()), left <= 0 {
+            setSleep(nil)  // it ran out while paused
+        }
+        if hasEnded { seek(to: 0) }
+        engine.setVolume(1)
+        engine.play(rate: speed)
+        isPlaying = true
+    }
+
+    public func skipForward() {
+        seek(to: engine.currentTime + Double(settings.skipForwardSec))
+    }
+
+    public func skipBack() {
+        seek(to: engine.currentTime - Double(settings.skipBackSec))
+    }
+
+    /// Moves to `seconds` (kept within the episode) and saves the place at once.
+    public func seek(to seconds: Double) {
+        guard episode != nil else { return }
+        var target = max(0, seconds)
+        if let duration { target = min(target, duration) }
+        hasEnded = false
+        engine.seek(to: target)
+        position = target
+        apply(recorder.seeked(position: target, duration: duration))
+    }
+
+    /// Changes the speed (0.5× to 3×, in steps of 0.1). It is remembered for
+    /// the next episode too, unless that show has its own.
+    public func setSpeed(_ value: Double) {
+        speed = Speed.clamped(value)
+        settings.setSpeed(speed)
+        engine.setRate(speed)
+    }
+
+    /// Sets the sleep timer, or turns it off with nil.
+    public func setSleep(_ setting: SleepSetting?) {
+        sleepTimer = setting.map { SleepTimer($0, now: clock.now()) }
+        engine.setVolume(1)
+    }
+
+    /// Saves where the episode is and waits for every write: before quitting.
+    public func prepareToQuit() async {
+        if episode != nil {
+            apply(recorder.leaving(position: engine.currentTime, duration: duration, now: clock.now()))
+            if let episode { recorder.started(episode.ref) }  // still the player's, if quitting is cancelled
+        }
+        await work.flush()
+    }
+
+    /// Waits for the background steps and every library write made so far (tests).
+    func flush() async {
+        while let task = background {
+            background = nil
+            await task.value
+        }
+        await work.flush()
+    }
+
+    // MARK: - Starting an episode
+
+    private func start(_ playable: PlayableEpisode, at startAt: Double?, autoplay: Bool) {
+        leaveCurrent()
+        episode = playable
+        hasEnded = false
+        isAudible = false
+        lastSaveAt = nil
+        let startAt = max(0, startAt ?? Double(playable.resumeAtSec))
+        position = startAt
+        duration = playable.durationSec.map(Double.init)
+        speed = playable.playbackSpeed.map(Speed.clamped) ?? settings.speed
+        recorder.started(playable.ref)
+        remember(playable.ref)
+        engine.setVolume(1)
+        engine.load(playable.audioURL, startAt: startAt)
+        SonicLog.player.info(
+            "loaded \(playable.ref.description, privacy: .public) at \(Int(startAt)) s\(playable.isDownloaded ? " (downloaded)" : "", privacy: .public)"
+        )
+        if autoplay {
+            let ref = playable.ref
+            let library = library
+            work.enqueue { try? await library.removeFromUpNext(ref) }
+            engine.play(rate: speed)
+            isPlaying = true
+        } else {
+            isPlaying = false
+        }
+    }
+
+    /// Records the end of the current episode's time in the player.
+    private func leaveCurrent() {
+        guard episode != nil else { return }
+        apply(recorder.leaving(position: engine.currentTime, duration: duration, now: clock.now()))
+        isAudible = false
+    }
+
+    // MARK: - What the engine says
+
+    private func handle(_ event: EngineEvent) {
+        guard episode != nil else { return }
+        switch event {
+        case .status(let playing, let buffering):
+            isPlaying = playing
+            isBuffering = buffering
+            audibleChanged(playing && !buffering)
+        case .duration(let seconds):
+            duration = seconds
+        case .time(let seconds):
+            guard !hasEnded else { return }
+            position = seconds
+            if isAudible, let last = lastSaveAt, elapsed(since: last) >= Self.saveInterval {
+                lastSaveAt = clock.now()
+                apply(recorder.tick(position: seconds, duration: duration))
+            }
+            checkSleep()
+        case .ended:
+            ended()
+        case .failed(let message, let isFileMissing):
+            failed(message, isFileMissing: isFileMissing)
+        }
+    }
+
+    private func audibleChanged(_ audible: Bool) {
+        guard audible != isAudible else { return }
+        isAudible = audible
+        if audible { lastSaveAt = clock.now() }
+        // The stop at the very end belongs to the end, which records it.
+        if !audible, let duration, engine.currentTime >= duration - 1 { return }
+        apply(recorder.playingChanged(audible, position: engine.currentTime, duration: duration, now: clock.now()))
+    }
+
+    private func ended() {
+        guard !hasEnded, let episode else { return }
+        hasEnded = true
+        isAudible = false
+        isPlaying = false
+        isBuffering = false
+        if let duration { position = duration }
+        apply(recorder.ended(duration: duration, now: clock.now()))
+        SonicLog.player.info("finished \(episode.ref.description, privacy: .public)")
+
+        if sleepTimer?.setting == .endOfEpisode {
+            setSleep(nil)
+            return
+        }
+        generation += 1
+        let asked = generation
+        let library = library
+        background = Task {
+            await work.flush()
+            guard let next = await library.takeNextPlayable(), asked == generation else { return }
+            start(next, at: nil, autoplay: true)
+        }
+    }
+
+    private func failed(_ message: String, isFileMissing: Bool) {
+        guard let episode else { return }
+        SonicLog.player.error(
+            "playback of \(episode.ref.description, privacy: .public) failed: \(message, privacy: .public)")
+        if isFileMissing && episode.isDownloaded {
+            recoverStream(episode, at: position, playing: isPlaying)
+            return
+        }
+        apply(recorder.playingChanged(false, position: position, duration: duration, now: clock.now()))
+        isAudible = false
+        isPlaying = false
+        isBuffering = false
+        problem = "This episode could not be played. Check your connection and try again."
+    }
+
+    /// The downloaded file is gone: ask the library again (it now gives the
+    /// stream) and go on from the same place.
+    private func recoverStream(_ lost: PlayableEpisode, at seconds: Double, playing: Bool) {
+        generation += 1
+        let asked = generation
+        background = Task {
+            guard let again = await library.playable(lost.ref), !again.isDownloaded, asked == generation,
+                episode?.ref == lost.ref
+            else {
+                problem = "This episode's download is gone, and it could not be streamed."
+                isPlaying = false
+                return
+            }
+            SonicLog.player.warning("the download of \(lost.ref.description, privacy: .public) is gone; streaming it")
+            episode = again
+            engine.load(again.audioURL, startAt: seconds)
+            if playing { engine.play(rate: speed) }
+        }
+    }
+
+    private func checkSleep() {
+        guard let timer = sleepTimer, case .minutes = timer.setting, let left = timer.remaining(now: clock.now())
+        else { return }
+        if left <= 0 {
+            SonicLog.player.info("sleep timer ran out")
+            pause()
+            setSleep(nil)
+        } else {
+            engine.setVolume(SleepTimer.volume(secondsLeft: left))
+        }
+    }
+
+    // MARK: - Writing
+
+    /// Hands the recorder's writes to the library, in order.
+    private func apply(_ effects: [ListeningEffect]) {
+        guard !effects.isEmpty else { return }
+        let library = library
+        work.enqueue {
+            for effect in effects {
+                do {
+                    switch effect {
+                    case .saveProgress(let ref, let position, let duration, let played):
+                        try await library.saveProgress(
+                            ref, positionSec: position, durationSec: duration, played: played)
+                    case .recordListening(let ref, let startedAt, let listened, let completed):
+                        try await library.recordListening(
+                            ref, startedAt: startedAt, listenedSec: listened, completed: completed)
+                    }
+                } catch {
+                    SonicLog.player.error("could not save listening: \(String(describing: error), privacy: .public)")
+                }
+            }
+        }
+    }
+
+    private func elapsed(since instant: Instant) -> Double {
+        Double(clock.now().millisecondsSinceEpoch - instant.millisecondsSinceEpoch) / 1000
+    }
+
+    // MARK: - The episode played last
+
+    private func remember(_ ref: EpisodeRef) {
+        defaults.set([ref.showID, ref.guid], forKey: Key.lastEpisode)
+    }
+
+    private func lastEpisodeRef() -> EpisodeRef? {
+        guard let parts = defaults.stringArray(forKey: Key.lastEpisode), parts.count == 2 else { return nil }
+        return EpisodeRef(showID: parts[0], guid: parts[1])
+    }
+}

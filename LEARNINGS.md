@@ -401,6 +401,28 @@ Things that cost time once. Read before working in the area.
   (Media3's `UnstableApi`). Kotlin's, such as `ExperimentalCoroutinesApi`,
   need `kotlin.OptIn`; write both when a class needs both.
 
+## Playback on the Mac (AVFoundation)
+
+- **A local file that is not there does not fail as "file not found".**
+  `AVPlayerItem` fails with `AVFoundationErrorDomain` -11800 over an
+  `NSOSStatusErrorDomain` -17913 (macOS 27), nothing that names the file. To
+  tell a removed download from a broken one, check the file
+  (`AVPlayerEngine.isGone`); a test loads a missing file on the real engine.
+- **KVO in Swift 6**: `player.publisher(for: \.timeControlStatus)` with
+  `.receive(on: DispatchQueue.main)` runs its `sink` on the main queue, which
+  satisfies a `@MainActor` class's isolation; a plain `observe(_:changeHandler:)`
+  closure inherits the main actor and traps if AVFoundation calls it from
+  another thread. The periodic time observer takes `queue: .main`, and its
+  `@Sendable` block uses `MainActor.assumeIsolated`.
+- **Tests that start a `Task` need a handle on it.** Yielding a few times
+  passed once and failed the next run; `Player` keeps its last background
+  step (`background`) so `flush()` awaits it, and the test was then stable
+  over repeated runs.
+- **Mutation checks need git to restore.** `git checkout -- file` restores
+  nothing for a file not yet committed: copy it aside first.
+- `AVAudioFile` writes a test tone to a CAF file in a few lines, so the real
+  engine can be tested on a real file without playing anything aloud.
+
 ## Testing on the phone (adb)
 
 - **No "Allow USB debugging?" prompt on the S22 Ultra** while its USB mode is

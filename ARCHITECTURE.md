@@ -443,7 +443,7 @@ the macOS in use). Two parts:
 
 | Part | Kind | Role |
 | --- | --- | --- |
-| `SonicKit/` | Swift package (tools 6.0, macOS 15 / iOS 18 minimum, so CI and a later iOS target can use it) | Everything that is not UI. `SonicModel`: `PodcastID`, `Instant`, `ExactString`, `FeedAddress`, `UserAgent`, `SonicLog`, and `package` text helpers (`UnicodeText`: trimming and collapsing by Unicode `White_Space`). `SonicSync`: the Drive file rules (strict JSON, canonical writer, `Timestamps`, `Kind`, `Normalise`, `Shapes`/`Schemas`, `Validator`, `Merge`), a port of `:core:sync`. `SonicFeed`: the feed reader (`FeedText` decoding, `FeedXML` on Foundation's `XMLParser`, `FeedValues`, `FeedReader`), a port of `:core:feed`. `SonicLibrary`: the library in SwiftData (`Schema`, `LibraryStore`, `Library`, `Queries`), `URLSessionFeedFetcher`, `OPML`, `FeedPreview` (a show read without following it), `Refresher`, and what lists show (`Presentation/`: `EpisodeState`, `ShowGroups`, `Formatting`, `ShowNotes`). `SonicDirectory`: search (`DirectoryAnswer`, `SearchInput`, `SpotifyPage`: the readers of `fixtures/directory/`; `ItunesDirectory`, `WebSpotifyPages`, `URLSessionWebClient`, `ShowFinder`). `SonicTestSupport` finds the repository root for the tests |
+| `SonicKit/` | Swift package (tools 6.0, macOS 15 / iOS 18 minimum, so CI and a later iOS target can use it) | Everything that is not UI. `SonicModel`: `PodcastID`, `Instant`, `ExactString`, `FeedAddress`, `UserAgent`, `SonicLog`, and `package` text helpers (`UnicodeText`: trimming and collapsing by Unicode `White_Space`). `SonicSync`: the Drive file rules (strict JSON, canonical writer, `Timestamps`, `Kind`, `Normalise`, `Shapes`/`Schemas`, `Validator`, `Merge`), a port of `:core:sync`. `SonicFeed`: the feed reader (`FeedText` decoding, `FeedXML` on Foundation's `XMLParser`, `FeedValues`, `FeedReader`), a port of `:core:feed`. `SonicLibrary`: the library in SwiftData (`Schema`, `LibraryStore`, `Library`, `Queries`), `URLSessionFeedFetcher`, `OPML`, `FeedPreview` (a show read without following it), `Refresher`, and what lists show (`Presentation/`: `EpisodeState`, `ShowGroups`, `Formatting`, `ShowNotes`). `SonicDirectory`: search (`DirectoryAnswer`, `SearchInput`, `SpotifyPage`: the readers of `fixtures/directory/`; `ItunesDirectory`, `WebSpotifyPages`, `URLSessionWebClient`, `ShowFinder`). `SonicPlayback`: the player (`Player`, `PlayerEngine` and `AVPlayerEngine`, `ListeningRecorder`, `PlaybackSettings`, `SleepTimer`). `SonicTestSupport` finds the repository root for the tests |
 | `Sonic.xcodeproj` + `Sonic/` + `SonicTests/` | App target and hosted Swift Testing target | `SonicApp` (scenes and `SonicCommands`), `AppModel` (the shared state), `RootView` (`NavigationSplitView`: `Sidebar`, and a `NavigationStack` in the detail pane), `HomeView` (`HomeRows`, `ShowGroupHeader`), `ShowView`, `EpisodeView`, `FollowSheet`, `SettingsView`, `Search/` (`SearchModel`, `FollowedShows`, `SearchView`, `DirectoryShowRow`, `FollowButton`, `ShowPreviewView`), `Components/` (`Artwork` with `ArtworkLoader`, `EpisodeRow`, `EpisodeStateMark`), `AppInfo` (version and the `generatedBy` header, `sonic-mac/<version>`) |
 
 Points that differ from common practice:
@@ -585,6 +585,49 @@ rules, so Drive sync can map one database onto the other field by field.
   API reads it as a space.
 - **Errors say what to do** (`DirectoryError.kind`: offline, busy for 403,
   429 and 503, unreadable, failed); the window shows the message as it is.
+
+### Playback (`SonicPlayback`)
+
+The Mac's counterpart of `:core:playback`. A Mac app plays in its own
+process, so there is no service and no controller connection: one `Player`
+(`@MainActor @Observable`, owned by `AppModel`) is what every screen, the
+menu bar and Now Playing talk to.
+
+- **`Player`** holds what the screens show (`episode`, `isPlaying`,
+  `isBuffering`, `position`, `duration`, `speed`, `sleepTimer`, `problem`) and
+  every control (`play(_:startAt:)`, `playOrPause`, skips, `seek`,
+  `setSpeed`, `setSleep`, `playNextInUpNext`, `close`, `restore`,
+  `prepareToQuit`). What plays is the library's answer (`Library.playable`).
+  Starting an episode takes it out of Up Next; at the end, the first
+  playable Up Next entry starts unless the sleep timer waited for that end.
+  A start lookup that loses to a newer one is dropped (a generation count).
+- **`PlayerEngine`** is the audio under it: load (paused, at a start
+  position), play at a rate, pause, seek, volume, unload, and `EngineEvent`s
+  back (status, duration, time twice a second, ended, failed).
+  `AVPlayerEngine` is the real one: one `AVPlayer`, Sonic's user agent on
+  streams (`AVURLAssetHTTPUserAgentKey`), the `.spectral` time-pitch
+  algorithm, KVO and notifications through Combine on the main queue (so
+  handlers run on the main actor), and a start position reached by a seek
+  that a `play` waits for. Tests drive `FakeEngine` instead.
+- **`ListeningRecorder`** is the phone's `PlaybackRecorder` as a value type:
+  each call returns the writes it wants (`ListeningEffect`): progress every
+  15 s while sound plays, on pause, on every seek and when the episode is
+  left; played at the end; one history entry per stretch of 10 s or more.
+  The stop the engine reports at the very end belongs to the end (it never
+  saves the episode back as unplayed). `Player` hands the writes to the
+  library through `SerialWork`, a queue that runs them in order off the main
+  actor, and `flush`es it before quitting.
+- **A missing download** (removed after playing) fails in AVFoundation with a
+  generic error, so the engine checks the file itself (`isGone`); the player
+  then asks the library again, which gives the stream, and plays on from the
+  same place.
+- **Settings** (`PlaybackSettings`, `UserDefaults`): skip back 5–60 s (15),
+  skip forward 10–90 s (30), and the last speed chosen, which a show's own
+  speed overrides when its episode starts. `Speed` keeps 0.5× to 3× in steps
+  of 0.1. The sleep timer (`SleepTimer`) counts minutes on the wall clock
+  and fades the last 10 s, or waits for the episode's end.
+- The episode played last is kept in `UserDefaults` and comes back paused
+  when Sonic opens (`restore`).
 
 ### The app's screens (`Sonic/`)
 

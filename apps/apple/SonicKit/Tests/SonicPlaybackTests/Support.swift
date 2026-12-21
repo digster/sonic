@@ -1,0 +1,156 @@
+import Foundation
+import SonicLibrary
+import SonicModel
+import SwiftData
+import Synchronization
+
+@testable import SonicPlayback
+
+/// An engine that plays nothing: it records what the player asked, and the
+/// test sends the events a real engine would.
+@MainActor
+final class FakeEngine: PlayerEngine {
+    enum Call: Equatable {
+        case load(URL, startAt: Double)
+        case play(rate: Double)
+        case pause
+        case seek(Double)
+        case setRate(Double)
+        case unload
+    }
+
+    var onEvent: (@MainActor (EngineEvent) -> Void)?
+    private(set) var calls: [Call] = []
+    private(set) var volume: Float = 1
+    var currentTime: Double = 0
+
+    func load(_ url: URL, startAt: Double) {
+        calls.append(.load(url, startAt: startAt))
+        currentTime = startAt
+    }
+
+    func play(rate: Double) { calls.append(.play(rate: rate)) }
+    func pause() { calls.append(.pause) }
+
+    func seek(to seconds: Double) {
+        calls.append(.seek(seconds))
+        currentTime = seconds
+    }
+
+    func setRate(_ rate: Double) { calls.append(.setRate(rate)) }
+    func setVolume(_ volume: Float) { self.volume = volume }
+    func unload() { calls.append(.unload) }
+
+    /// Sends an event as the real engine would.
+    func send(_ event: EngineEvent) {
+        if case .time(let seconds) = event { currentTime = seconds }
+        onEvent?(event)
+    }
+
+    /// Plays from now: the engine reports sound.
+    func soundStarts() { send(.status(playing: true, buffering: false)) }
+
+    /// Stops: the engine reports silence.
+    func soundStops() { send(.status(playing: false, buffering: false)) }
+
+    func clearCalls() { calls = [] }
+}
+
+/// A clock the test moves, starting on 21 December 2026 at noon UTC.
+final class TestClock: ChangeClock {
+    static let start = Instant(year: 2026, month: 12, day: 21, hour: 12)!
+
+    private let current = Mutex(TestClock.start)
+
+    func now() -> Instant { current.withLock { $0 } }
+
+    func advance(seconds: Double) {
+        current.withLock { $0 = $0.adding(milliseconds: Int64(seconds * 1000)) }
+    }
+}
+
+/// Serves one test feed at any address.
+struct OneFeed: FeedTransport {
+    let bytes: [UInt8]
+
+    func fetch(_ url: String, etag: String?, lastModified: String?) async throws(FeedFetchError) -> FetchResult {
+        .fetched(FetchedFeed(bytes: bytes, finalURL: url))
+    }
+}
+
+/// A followed show with three episodes (a, b, c), an in-memory library, a fake
+/// engine, a test clock and settings of the test's own.
+@MainActor
+struct Rig {
+    static let feedURL = "https://feeds.example.com/copper"
+    static let showID = PodcastID.of(feedURL: feedURL).value
+
+    let container: ModelContainer
+    let library: Library
+    let engine = FakeEngine()
+    let clock = TestClock()
+    let defaults: UserDefaults
+    let player: Player
+
+    init(downloadFolder: DownloadFolder? = nil) async throws {
+        container = try ModelContainer.library(.inMemory)
+        library = Library(
+            container: container, transport: OneFeed(bytes: Self.feed()), clock: clock, downloadFolder: downloadFolder)
+        defaults = UserDefaults(suiteName: "sonic-playback-\(UUID().uuidString)")!
+        player = Player(
+            library: library, engine: engine, settings: PlaybackSettings(defaults: defaults), clock: clock,
+            defaults: defaults)
+        _ = await library.follow(Self.feedURL)
+    }
+
+    static func ref(_ guid: String) -> EpisodeRef { EpisodeRef(showID: showID, guid: guid) }
+
+    static func audio(_ guid: String) -> URL { URL(string: "https://cdn.example.com/\(guid).mp3")! }
+
+    /// Reads with a fresh context, so it sees exactly what the store saved.
+    func read<T>(_ body: (ModelContext) throws -> T) rethrows -> T {
+        try body(ModelContext(container))
+    }
+
+    func progress(_ guid: String) throws -> ListeningProgress? {
+        let showID = Self.showID
+        return try read { context in
+            try context.fetch(
+                FetchDescriptor<ListeningProgress>(
+                    predicate: #Predicate { $0.showID == showID && $0.episodeGuid == guid })
+            ).first
+        }
+    }
+
+    func history() throws -> [HistoryEntry] {
+        try read { try $0.fetch(FetchDescriptor<HistoryEntry>(sortBy: [SortDescriptor(\.startedAt)])) }
+    }
+
+    func write(_ body: (ModelContext) throws -> Void) throws {
+        let context = ModelContext(container)
+        try body(context)
+        try context.save()
+    }
+
+    /// Lets the player's background steps and writes finish.
+    func settle() async {
+        await player.flush()
+    }
+
+    /// A feed of three 45-minute episodes.
+    static func feed() -> [UInt8] {
+        let items = ["a", "b", "c"].map { key in
+            """
+            <item><guid isPermaLink="false">\(key)</guid><title>Episode \(key)</title>\
+            <enclosure url="https://cdn.example.com/\(key).mp3" type="audio/mpeg" length="1000"/>\
+            <itunes:duration>45:00</itunes:duration></item>
+            """
+        }.joined()
+        return Array(
+            """
+            <?xml version="1.0" encoding="UTF-8"?>
+            <rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd"><channel>\
+            <title>Copper Hour</title>\(items)</channel></rss>
+            """.utf8)
+    }
+}

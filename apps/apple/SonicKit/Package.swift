@@ -3,7 +3,7 @@
 // SonicKit: everything in the Apple apps that is not UI. It holds the two
 // contracts the apps share with Android (the Drive files in schema/, the feed
 // corpus in fixtures/feeds/ and search's cases in fixtures/directory/), the
-// library (SwiftData) and search; sync, playback and downloads join it later
+// library (SwiftData), search and playback; sync joins it later
 // in phase 2.
 //
 // The tools version stays at 6.0 so the package builds on any Xcode 16 or
@@ -24,6 +24,7 @@ let package = Package(
         .library(name: "SonicFeed", targets: ["SonicFeed"]),
         .library(name: "SonicLibrary", targets: ["SonicLibrary"]),
         .library(name: "SonicDirectory", targets: ["SonicDirectory"]),
+        .library(name: "SonicPlayback", targets: ["SonicPlayback"]),
     ],
     targets: [
         // Shared value types: show ids, instants, exact strings, feed addresses, logging.
@@ -38,6 +39,9 @@ let package = Package(
         // Finding shows: the podcast directory, pasted links and Spotify pages
         // (fixtures/directory/README.md). It reads answers with SonicSync's strict JSON reader.
         .target(name: "SonicDirectory", dependencies: ["SonicModel", "SonicSync"]),
+        // Playback: the player (AVFoundation), what it records in the library,
+        // the sleep timer, chapters, and Now Playing with the system's controls.
+        .target(name: "SonicPlayback", dependencies: ["SonicModel", "SonicLibrary"]),
 
         // Finds the repository root, so tests read the shared fixtures in place.
         .target(name: "SonicTestSupport", path: "Tests/SonicTestSupport"),
@@ -48,6 +52,9 @@ let package = Package(
         .testTarget(
             name: "SonicDirectoryTests",
             dependencies: ["SonicDirectory", "SonicSync", "SonicModel", "SonicTestSupport"]),
+        .testTarget(
+            name: "SonicPlaybackTests",
+            dependencies: ["SonicPlayback", "SonicLibrary", "SonicModel", "SonicTestSupport"]),
     ],
     swiftLanguageModes: [.v6]
 )
