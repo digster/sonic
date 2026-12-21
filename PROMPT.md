@@ -148,3 +148,5 @@
 - Start it
 
 - Do this task here: "Android: keep episode details across playlists"
+
+- Open both PRs (Mac saved episodes and playlists into main, the Android fix stacked on it)
