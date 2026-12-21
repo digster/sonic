@@ -439,6 +439,16 @@ Things that cost time once. Read before working in the area.
   nothing for a file not yet committed: copy it aside first.
 - `AVAudioFile` writes a test tone to a CAF file in a few lines, so the real
   engine can be tested on a real file without playing anything aloud.
+- **`URLProtocol` is not `Sendable`, and saying `@unchecked Sendable` on a
+  subclass is now an error** ("inherits an unavailable 'Sendable'
+  conformance"). A stub needs no conformance: keep its tables in static
+  `Mutex`es. An incremental build hid the error until a new test file
+  recompiled the module.
+- **A stub `URLProtocol` drives `URLSession` download tasks too**, response
+  headers and all, so `Downloader` runs for real in tests.
+- **A download task's file must be moved inside `didFinishDownloadingTo`**:
+  the session deletes it when the callback returns, before
+  `didCompleteWithError` runs.
 
 ## Testing on the phone (adb)
 

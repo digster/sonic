@@ -135,7 +135,11 @@ struct FollowFoundTests {
         let defaults = try #require(UserDefaults(suiteName: "sonic-search-tests-\(UUID().uuidString)"))
         model = AppModel(
             container: container, library: library, refresher: Refresher(library: library, defaults: defaults),
-            search: .offline(), player: .forTests(library, defaults: defaults), isTestHost: true)
+            search: .offline(), player: .forTests(library, defaults: defaults),
+            downloads: Downloader(
+                library: library, folder: try AppModel.temporaryDownloads(),
+                settings: DownloadSettings(defaults: defaults)),
+            isTestHost: true)
     }
 
     @Test("following a result stays on the results and records the show")

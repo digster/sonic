@@ -2,8 +2,8 @@ import SonicLibrary
 import SonicPlayback
 import SwiftUI
 
-/// The Settings window (⌘,): how often Sonic checks for new episodes, and
-/// playback (skip lengths, the menu-bar player).
+/// The Settings window (⌘,): how often Sonic checks for new episodes,
+/// playback (skip lengths, the menu-bar player) and downloads.
 struct SettingsView: View {
     @Environment(AppModel.self) private var model
     @AppStorage(SettingsKey.menuBarPlayer) private var showsMenuBarPlayer = true
@@ -11,6 +11,7 @@ struct SettingsView: View {
     var body: some View {
         let refresher = model.refresher
         let playback = model.player.settings
+        let downloads = model.downloads.settings
         Form {
             Section {
                 Picker(
@@ -60,6 +61,24 @@ struct SettingsView: View {
                     ForEach(PlaybackSettings.skipForwardChoices, id: \.self) { Text("\($0) seconds").tag($0) }
                 }
                 Toggle("Show the player in the menu bar", isOn: $showsMenuBarPlayer)
+            }
+            Section {
+                Picker(
+                    "Download new episodes",
+                    selection: Binding(get: { downloads.automatic }, set: { downloads.setAutomatic($0) })
+                ) {
+                    Text("Never").tag(AutoDownload.off)
+                    Text("The newest of each show").tag(AutoDownload.latest)
+                    Text("All new episodes").tag(AutoDownload.all)
+                }
+                Toggle(
+                    "Remove downloads once played",
+                    isOn: Binding(get: { downloads.removePlayed }, set: { downloads.setRemovePlayed($0) }))
+            } header: {
+                Text("Downloads")
+            } footer: {
+                Text("New means published in the last week. Downloads stay on this Mac.")
+                    .foregroundStyle(.secondary)
             }
         }
         .formStyle(.grouped)

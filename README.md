@@ -37,7 +37,7 @@ Phase 2 (the Mac app) has started:
 | Drive sync | To do |
 | Playback: player bar, Now Playing, media keys and AirPods, chapters, speed, sleep timer, progress and history | Done |
 | Up Next and the menu-bar mini player | Done |
-| Downloads | To do |
+| Downloads: by hand and automatic, removed once played | Done |
 
 Phase 1 (the Android app) has started:
 
@@ -454,7 +454,7 @@ rules (`SonicSync`), the feed reader (`SonicFeed`), the library
 search (`SonicDirectory`: the podcast directory, pasted links, Spotify pages),
 playback (`SonicPlayback`: the player, Now Playing, chapters, the sleep timer)
 and the shared value types and loggers (`SonicModel`). The window finds and
-follows shows, lists their episodes and plays them; Saved waits for sync, and
+follows shows, lists their episodes, plays and downloads them; Saved waits for sync, and
 the Spotify import and Drive sync arrive later in phase 2.
 
 Needs Xcode 27 on macOS 27 (the app targets the macOS in use). No Apple
@@ -549,13 +549,21 @@ to keep it, or use `scripts/mac.sh install`.
   play from there. Timestamps in the show notes (12:34, 1:02:03) play from
   that moment.
 - **Mark as played or unplayed:** on the episode's page or its context menu.
+- **Downloads:** Download on an episode's page or in its context menu keeps
+  it on this Mac; it then plays from the file, offline too. The Downloads
+  place (⌘4) shows them with their progress, why one failed (Try Again), and
+  Show in Finder. Settings, Downloads can fetch new episodes after each check
+  (the newest of each show, or all from the last week) and removes a
+  download once its episode has been played (on unless changed). A show's
+  own choice, once sync brings one, wins over Settings.
 - **The menu-bar player:** the headphones in the menu bar (a waveform while
   playing) open a small player with the same controls, what is up next, and
   Open Sonic. Settings, Playback turns it off. Quitting Sonic first saves
   where the episode was; it comes back, paused, the next time Sonic opens.
 
 The library lives in `~/Library/Containers/io.github.digster.sonic/Data/Library/Application Support/Sonic.store`
-(the app is sandboxed); artwork is cached in the container's `Library/Caches/Artwork`.
+(the app is sandboxed), downloads in `Application Support/Downloads` beside it;
+artwork is cached in the container's `Library/Caches/Artwork`.
 
 ### Checks
 

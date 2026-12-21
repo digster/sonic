@@ -57,6 +57,22 @@ extension Show {
     }
 }
 
+extension Download {
+    /// One episode's download.
+    public static func withKey(showID: String, guid: String) -> FetchDescriptor<Download> {
+        var descriptor = FetchDescriptor<Download>(
+            predicate: #Predicate { $0.showID == showID && $0.episodeGuid == guid })
+        descriptor.fetchLimit = 1
+        return descriptor
+    }
+
+    /// The download's episode key.
+    public var ref: EpisodeRef { EpisodeRef(showID: showID, guid: episodeGuid) }
+
+    /// Its state, as a value.
+    public var downloadState: DownloadState { DownloadState(rawValue: state) ?? .failed }
+}
+
 extension ChapterSet {
     /// One episode's cached chapters.
     public static func withKey(showID: String, guid: String) -> FetchDescriptor<ChapterSet> {

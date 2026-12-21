@@ -114,6 +114,8 @@ struct EpisodeView: View {
             .disabled(episode.enclosureURL == nil)
             Button("Play Next") { model.playNext(ref) }
             Button("Play Last") { model.playLast(ref) }
+            DownloadButton(ref: ref)
+                .disabled(episode.enclosureURL == nil)
             Button(episode.state == .played ? "Mark as Unplayed" : "Mark as Played") {
                 model.setPlayed(ref, episode.state != .played)
             }

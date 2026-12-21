@@ -35,9 +35,8 @@ enum SidebarItem: String, CaseIterable, Identifiable {
     /// What arrives later in phase 2, for the places that are not built yet.
     var arrival: LocalizedStringKey? {
         switch self {
-        case .home, .upNext: nil
+        case .home, .upNext, .downloads: nil
         case .saved: "Saved episodes arrive with Drive sync."
-        case .downloads: "Downloads arrive after playback."
         }
     }
 }
@@ -124,6 +123,8 @@ struct RootView: View {
             HomeView()
         case .place(.upNext):
             UpNextView()
+        case .place(.downloads):
+            DownloadsView()
         case .place(let item):
             ContentUnavailableView {
                 Label(item.title, systemImage: item.systemImage)
@@ -169,6 +170,7 @@ struct Sidebar: View {
     @Query private var shows: [Show]
     @Query private var recent: [Episode]
     @Query private var queue: [QueueEntry]
+    @Query private var downloads: [Download]
 
     init() {
         _recent = Query(Episode.recent(since: HomeView.windowStart()))
@@ -206,12 +208,14 @@ struct Sidebar: View {
         }
     }
 
-    /// Home counts unplayed new episodes, Up Next its episodes; nothing else has a badge.
+    /// Home counts unplayed new episodes, Up Next its episodes, Downloads the
+    /// finished ones; Saved has no badge.
     private func badge(for item: SidebarItem) -> Int {
         switch item {
         case .home: recent.count { $0.state == .unplayed }
         case .upNext: queue.count
-        case .saved, .downloads: 0
+        case .downloads: downloads.count { $0.downloadState == .done }
+        case .saved: 0
         }
     }
 

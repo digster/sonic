@@ -79,6 +79,8 @@ final class AppModel {
     let search: SearchModel
     /// What is playing, and every control.
     let player: Player
+    /// Episodes kept on this Mac.
+    let downloads: Downloader
     /// The system's media controls; nil while hosting tests.
     private let nowPlaying: NowPlaying?
 
@@ -120,15 +122,17 @@ final class AppModel {
     static func live() throws -> AppModel {
         let testing = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
         let container = try ModelContainer.library(testing ? .inMemory : .onDisk)
-        let library = Library(container: container, downloadFolder: testing ? nil : try? DownloadFolder.standard())
-        // The test host keeps its settings to itself, away from the owner's.
+        // The test host keeps its files and settings to itself, away from the owner's.
+        let folder = try testing ? Self.temporaryDownloads() : DownloadFolder.standard()
+        let library = Library(container: container, downloadFolder: folder)
         let defaults = testing ? (UserDefaults(suiteName: "sonic-test-host") ?? .standard) : .standard
         let player = Player(
             library: library, engine: AVPlayerEngine(), settings: PlaybackSettings(defaults: defaults),
             defaults: defaults)
         let model = AppModel(
-            container: container, library: library, refresher: Refresher(library: library),
-            search: testing ? .offline() : SearchModel(), player: player)
+            container: container, library: library, refresher: Refresher(library: library, defaults: defaults),
+            search: testing ? .offline() : SearchModel(), player: player,
+            downloads: Downloader(library: library, folder: folder, settings: DownloadSettings(defaults: defaults)))
         if testing { SonicLog.app.info("hosting tests: the library is in memory and nothing is checked") }
         return model
     }
@@ -141,20 +145,32 @@ final class AppModel {
         let player = Player(
             library: library, engine: AVPlayerEngine(), settings: PlaybackSettings(defaults: defaults),
             defaults: defaults)
+        let folder = try! temporaryDownloads()
         return AppModel(
             container: container, library: library, refresher: Refresher(library: library, defaults: defaults),
-            search: .offline(), player: player, isTestHost: true)
+            search: .offline(), player: player,
+            downloads: Downloader(library: library, folder: folder, settings: DownloadSettings(defaults: defaults)),
+            isTestHost: true)
+    }
+
+    /// A download folder of its own in the temporary folder (tests, previews).
+    static func temporaryDownloads() throws -> DownloadFolder {
+        let folder = DownloadFolder(
+            url: FileManager.default.temporaryDirectory.appending(path: "sonic-downloads-\(UUID().uuidString)"))
+        try folder.create()
+        return folder
     }
 
     init(
         container: ModelContainer, library: Library, refresher: Refresher, search: SearchModel, player: Player,
-        isTestHost: Bool? = nil
+        downloads: Downloader, isTestHost: Bool? = nil
     ) {
         self.container = container
         self.library = library
         self.refresher = refresher
         self.search = search
         self.player = player
+        self.downloads = downloads
         let isTestHost =
             isTestHost ?? (ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil)
         self.isTestHost = isTestHost
@@ -167,12 +183,17 @@ final class AppModel {
     }
 
     /// Connects the system's media controls, puts the episode played last back
-    /// in the player, starts the periodic check and checks now when the last
-    /// check is stale (none of it while hosting tests).
+    /// in the player, picks up downloads, starts the periodic check and checks
+    /// now when the last check is stale (none of it while hosting tests).
+    /// Automatic downloads follow each check; a played episode's download goes.
     func start() async {
         guard !isTestHost else { return }
         nowPlaying?.start()
+        let downloads = downloads
+        refresher.afterCheck = { await downloads.afterRefresh($0) }
+        player.onFinished = { ref in Task { await downloads.episodeFinished(ref) } }
         await player.restore()
+        await downloads.start()
         refresher.start()
         await refresher.refreshIfStale()
     }
@@ -319,6 +340,15 @@ final class AppModel {
 
     func clearUpNext() {
         listen("could not clear Up Next") { try await $0.clearUpNext() }
+    }
+
+    func download(_ ref: EpisodeRef) {
+        Task { await downloads.download(ref) }
+    }
+
+    /// Stops a download under way, or removes a finished one.
+    func removeDownload(_ ref: EpisodeRef) {
+        Task { await downloads.remove(ref) }
     }
 
     /// Marks an episode played or unplayed.

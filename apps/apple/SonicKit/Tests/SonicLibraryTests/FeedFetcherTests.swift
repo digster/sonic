@@ -6,7 +6,7 @@ import Testing
 
 /// Answers `URLSession` requests from a table, so the real fetcher runs with no
 /// network. Tests run in parallel, so each one uses its own host.
-final class StubURLProtocol: URLProtocol, @unchecked Sendable {
+final class StubURLProtocol: URLProtocol {
     struct Route {
         var status = 200
         var headers: [String: String] = [:]

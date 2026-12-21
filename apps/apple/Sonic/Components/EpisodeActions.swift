@@ -35,6 +35,7 @@ struct EpisodeMenu: View {
         }
         Button("Play Next", systemImage: "text.line.first.and.arrowtriangle.forward") { model.playNext(ref) }
         Button("Play Last", systemImage: "text.line.last.and.arrowtriangle.forward") { model.playLast(ref) }
+        DownloadMenuItems(ref: ref)
         Divider()
         if episode.state == .played {
             Button("Mark as Unplayed", systemImage: "circle") { model.setPlayed(ref, false) }

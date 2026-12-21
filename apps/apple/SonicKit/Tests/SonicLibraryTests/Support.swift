@@ -130,7 +130,9 @@ struct Item {
 }
 
 /// A small RSS feed. Dates count back from the test clock's start.
-func rss(title: String = "Copper Hour", newFeedURL: String? = nil, items: [Item]) -> [UInt8] {
+func rss(
+    title: String = "Copper Hour", newFeedURL: String? = nil, items: [Item], audioHost: String = "cdn.example.com"
+) -> [UInt8] {
     let formatter = DateFormatter()
     formatter.locale = Locale(identifier: "en_US_POSIX")
     formatter.timeZone = TimeZone(identifier: "UTC")
@@ -141,7 +143,7 @@ func rss(title: String = "Copper Hour", newFeedURL: String? = nil, items: [Item]
         return """
             <item><guid isPermaLink="false">\(item.key)</guid><title>\(item.title ?? "Episode \(item.key)")</title>\
             \(date.map { "<pubDate>\($0)</pubDate>" } ?? "")\
-            <enclosure url="https://cdn.example.com/\(item.key).mp3" type="audio/mpeg" length="1000"/>\
+            <enclosure url="https://\(audioHost)/\(item.key).mp3" type="audio/mpeg" length="1000"/>\
             <itunes:duration>45:00</itunes:duration><description>Notes for \(item.key)</description></item>
             """
     }.joined()

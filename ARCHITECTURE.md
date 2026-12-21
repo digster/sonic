@@ -520,6 +520,23 @@ rules, so Drive sync can map one database onto the other field by field.
   entries that cannot play instead of stopping at them. Downloaded files live
   in `DownloadFolder` (`Downloads` in Application Support), named by the
   record.
+- **Downloads** (`Downloads.swift`, the phone's `DownloadRepository`;
+  `Downloader.swift`, its `Downloads` and `EpisodeDownloader`): the library
+  keeps the records (`requestDownload` starts a failed one over and leaves a
+  finished one), names files as the phone does
+  (`<show id>-<24 hex of SHA-256 of the key>.<ext>`), picks automatic
+  downloads after a check (each show's `autoDownload`, else Settings; only
+  episodes published within 7 days; `latest` takes the newest), finds
+  played downloads to remove (played after the download was asked for) and
+  reconciles records with files at launch. `Downloader` (`@MainActor
+  @Observable`) runs `URLSession` download tasks two at a time with Sonic's
+  user agent; `DownloadDelegate` moves the file into place inside
+  `didFinishDownloadingTo` (the session deletes it afterwards), refuses error
+  statuses and `text/html`, and hands the outcome to the transfer's
+  continuation. Network failures are tried three times, with the task's
+  resume data. Progress is in memory only (`progress`), changing at most once
+  a percent. `Refresher.afterCheck` and `Player.onFinished` hook automatic
+  downloads and the played clean-up in; `AppModel.start` wires them.
 - **Progress is keyed by strings and linked by a relationship.** It outlives
   the episode (unfollowing deletes episodes, `.cascade` from `Show`) and can
   arrive before the show is followed, so its key is the show id and episode

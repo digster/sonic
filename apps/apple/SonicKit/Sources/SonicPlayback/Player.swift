@@ -53,6 +53,8 @@ public final class Player {
     }
 
     public let settings: PlaybackSettings
+    /// Runs when an episode plays to its end (played downloads are removed).
+    @ObservationIgnored public var onFinished: (@MainActor (EpisodeRef) -> Void)?
 
     /// How often progress is saved while playing (the phone's rule).
     public static let saveInterval: Double = 15
@@ -338,6 +340,13 @@ public final class Player {
         if let duration { position = duration }
         apply(recorder.ended(duration: duration, now: clock.now()))
         SonicLog.player.info("finished \(episode.ref.description, privacy: .public)")
+        if let onFinished {
+            let ref = episode.ref
+            inBackground { [self] in
+                await work.flush()  // the played mark first
+                onFinished(ref)
+            }
+        }
 
         if sleepTimer?.setting == .endOfEpisode || sleepTimer?.setting == .endOfChapter {
             setSleep(nil)

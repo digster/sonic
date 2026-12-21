@@ -54,6 +54,8 @@ public final class Refresher {
     public private(set) var lastFailures = 0
     /// How often to check on its own.
     public private(set) var interval: RefreshInterval
+    /// Runs after every check with what it found (automatic downloads).
+    @ObservationIgnored public var afterCheck: (@MainActor ([RefreshResult]) async -> Void)?
 
     /// Opening the app checks again when the last check is older than this.
     public static let staleAfter: TimeInterval = 30 * 60
@@ -91,6 +93,7 @@ public final class Refresher {
         lastFailures = results.count { $0.error != nil }
         lastCheck = now()
         defaults.set(lastCheck, forKey: Key.lastCheck)
+        await afterCheck?(results)
         return results
     }
 

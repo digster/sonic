@@ -276,4 +276,20 @@ struct PlayerTests {
         await rig.player.prepareToQuit()
         #expect(try rig.progress("a")?.positionSec == 77)
     }
+
+    @Test("the end is reported once the episode is saved as played")
+    func finishedHook() async throws {
+        let rig = try await Rig()
+        var finished: [EpisodeRef] = []
+        var playedWhenTold: Bool?
+        rig.player.onFinished = { ref in
+            finished.append(ref)
+            playedWhenTold = (try? rig.progress(ref.guid))?.played
+        }
+        await rig.player.play(Rig.ref("a"))
+        rig.engine.send(.ended)
+        await rig.settle()
+        #expect(finished == [Rig.ref("a")])
+        #expect(playedWhenTold == true)
+    }
 }
