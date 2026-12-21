@@ -1,0 +1,63 @@
+import SonicLibrary
+import SonicModel
+import SonicPlayback
+import SwiftUI
+
+/// The player along the bottom of the window, on every screen (plan, "The
+/// player bar stays in view on every screen"): the episode, the transport,
+/// the scrubber, and its chapters, speed and sleep timer. A click on the
+/// episode opens its page. Hidden while the player is empty.
+struct PlayerBar: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        if let episode = model.player.episode {
+            HStack(spacing: 16) {
+                Button {
+                    model.openEpisodePage(episode.ref)
+                } label: {
+                    HStack(spacing: 10) {
+                        Artwork(address: episode.artworkURL, title: episode.showTitle, size: 36)
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(episode.title ?? "Untitled episode")
+                                .font(.callout.weight(.semibold))
+                                .lineLimit(1)
+                            Text(episode.showTitle ?? "")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                                .lineLimit(1)
+                        }
+                    }
+                    .frame(width: 220, alignment: .leading)
+                    .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .help("Open the episode's page")
+
+                TransportButtons()
+
+                if let problem = model.player.problem {
+                    Label(problem, systemImage: "exclamationmark.triangle")
+                        .font(.callout)
+                        .foregroundStyle(.orange)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                } else {
+                    Scrubber()
+                        .frame(maxWidth: .infinity)
+                }
+
+                HStack(spacing: 12) {
+                    ChaptersMenu()
+                    SpeedMenu()
+                    SleepMenu()
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 8)
+            .background(.bar)
+            .overlay(alignment: .top) { Divider() }
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel("Player")
+        }
+    }
+}

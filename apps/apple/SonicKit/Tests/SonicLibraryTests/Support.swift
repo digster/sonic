@@ -71,14 +71,21 @@ struct Fixture {
     let clock = TestClock()
     let library: Library
 
-    init() throws {
+    init(downloadFolder: DownloadFolder? = nil) throws {
         container = try ModelContainer.library(.inMemory)
-        library = Library(container: container, transport: transport, clock: clock)
+        library = Library(container: container, transport: transport, clock: clock, downloadFolder: downloadFolder)
     }
 
     /// Reads with a fresh context, so it sees exactly what the store saved.
     func read<T>(_ body: (ModelContext) throws -> T) rethrows -> T {
         try body(ModelContext(container))
+    }
+
+    /// Writes rows the library has no method for yet (a finished download, say).
+    func write(_ body: (ModelContext) throws -> Void) throws {
+        let context = ModelContext(container)
+        try body(context)
+        try context.save()
     }
 
     func shows() throws -> [Show] {
@@ -123,7 +130,9 @@ struct Item {
 }
 
 /// A small RSS feed. Dates count back from the test clock's start.
-func rss(title: String = "Copper Hour", newFeedURL: String? = nil, items: [Item]) -> [UInt8] {
+func rss(
+    title: String = "Copper Hour", newFeedURL: String? = nil, items: [Item], audioHost: String = "cdn.example.com"
+) -> [UInt8] {
     let formatter = DateFormatter()
     formatter.locale = Locale(identifier: "en_US_POSIX")
     formatter.timeZone = TimeZone(identifier: "UTC")
@@ -134,7 +143,7 @@ func rss(title: String = "Copper Hour", newFeedURL: String? = nil, items: [Item]
         return """
             <item><guid isPermaLink="false">\(item.key)</guid><title>\(item.title ?? "Episode \(item.key)")</title>\
             \(date.map { "<pubDate>\($0)</pubDate>" } ?? "")\
-            <enclosure url="https://cdn.example.com/\(item.key).mp3" type="audio/mpeg" length="1000"/>\
+            <enclosure url="https://\(audioHost)/\(item.key).mp3" type="audio/mpeg" length="1000"/>\
             <itunes:duration>45:00</itunes:duration><description>Notes for \(item.key)</description></item>
             """
     }.joined()

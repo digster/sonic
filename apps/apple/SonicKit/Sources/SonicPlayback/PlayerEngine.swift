@@ -1,0 +1,46 @@
+import Foundation
+import SonicModel
+
+/// What the engine reports. Times are seconds.
+public enum EngineEvent: Sendable, Equatable {
+    /// Whether the person wants sound (`playing`), and whether the engine is
+    /// waiting for data to give it (`buffering`). Sound is coming out only when
+    /// `playing && !buffering`.
+    case status(playing: Bool, buffering: Bool)
+    /// The item's real length, once the engine knows it.
+    case duration(Double)
+    /// Where playback is: about twice a second while playing, and after a seek.
+    case time(Double)
+    /// The item played to its end.
+    case ended
+    /// The item cannot play; the message is the system's, for the log.
+    case failed(String, isFileMissing: Bool)
+    /// Chapters found inside the audio file (QuickTime chapters in M4A, ID3
+    /// chapters in MP3 where AVFoundation reads them), sorted and tidied.
+    case chapters([Chapter])
+}
+
+/// The audio engine under the player: one item at a time, loaded, played,
+/// paused and moved. `AVPlayerEngine` is the real one; tests drive a fake, so
+/// the player's rules are checked without sound.
+@MainActor
+public protocol PlayerEngine: AnyObject {
+    /// Receives every event, on the main actor.
+    var onEvent: (@MainActor (EngineEvent) -> Void)? { get set }
+
+    /// Replaces the item with the audio at `url`, paused at `startAt`.
+    func load(_ url: URL, startAt: Double)
+    /// Plays at `rate` (1 is normal speed).
+    func play(rate: Double)
+    func pause()
+    /// Moves to `seconds`, precisely.
+    func seek(to seconds: Double)
+    /// Changes the speed; takes effect at once when playing.
+    func setRate(_ rate: Double)
+    /// From 0 to 1: the sleep timer's fade.
+    func setVolume(_ volume: Float)
+    /// Drops the item.
+    func unload()
+    /// Where playback is now, in seconds.
+    var currentTime: Double { get }
+}

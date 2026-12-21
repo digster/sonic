@@ -357,6 +357,23 @@ Things that cost time once. Read before working in the area.
   `SWIFT_DEFAULT_ACTOR_ISOLATION`): a test helper called from a `@Sendable`
   closure must be `nonisolated`.
 
+- **A `MenuBarExtra` in the test host stops hosted tests from starting**:
+  `xcodebuild test` reported "The test runner hung before establishing
+  connection" until the extra was left out while hosting tests
+  (`isInserted: .constant(false)`). The same tests passed on `main`, which had
+  none.
+- **`MenuBarExtra(isInserted:)` with a computed `Binding` looped**: SwiftUI
+  sets the binding while building the menu bar, the setter wrote
+  `@AppStorage`, and the write redrew the scene, without end (the main thread
+  stayed in `AppDelegate.makeMainMenu`). Bind it to the `@AppStorage`
+  property itself. A `sample` of the hung process found it.
+- **A plain Space shortcut on a menu item would take spaces from text
+  fields**, so play/pause on Space is a local key monitor that lets the key
+  through while an `NSText` (the field editor) is first responder.
+- **Swift's `Regex` has no lookbehind**: the timestamp rule's "not after a
+  digit or colon" is checked on the scalar before the match
+  (`ShowNotes.timestamps`).
+
 ## Mac app and Xcode
 
 - **GitHub's `xcode-27` runner label** (arm64, macOS 27) carries Xcode 27, so
@@ -400,6 +417,38 @@ Things that cost time once. Read before working in the area.
 - `androidx.annotation.OptIn` only covers Android's `@RequiresOptIn` APIs
   (Media3's `UnstableApi`). Kotlin's, such as `ExperimentalCoroutinesApi`,
   need `kotlin.OptIn`; write both when a class needs both.
+
+## Playback on the Mac (AVFoundation)
+
+- **A local file that is not there does not fail as "file not found".**
+  `AVPlayerItem` fails with `AVFoundationErrorDomain` -11800 over an
+  `NSOSStatusErrorDomain` -17913 (macOS 27), nothing that names the file. To
+  tell a removed download from a broken one, check the file
+  (`AVPlayerEngine.isGone`); a test loads a missing file on the real engine.
+- **KVO in Swift 6**: `player.publisher(for: \.timeControlStatus)` with
+  `.receive(on: DispatchQueue.main)` runs its `sink` on the main queue, which
+  satisfies a `@MainActor` class's isolation; a plain `observe(_:changeHandler:)`
+  closure inherits the main actor and traps if AVFoundation calls it from
+  another thread. The periodic time observer takes `queue: .main`, and its
+  `@Sendable` block uses `MainActor.assumeIsolated`.
+- **Tests that start a `Task` need a handle on it.** Yielding a few times
+  passed once and failed the next run; `Player` keeps its last background
+  step (`background`) so `flush()` awaits it, and the test was then stable
+  over repeated runs.
+- **Mutation checks need git to restore.** `git checkout -- file` restores
+  nothing for a file not yet committed: copy it aside first.
+- `AVAudioFile` writes a test tone to a CAF file in a few lines, so the real
+  engine can be tested on a real file without playing anything aloud.
+- **`URLProtocol` is not `Sendable`, and saying `@unchecked Sendable` on a
+  subclass is now an error** ("inherits an unavailable 'Sendable'
+  conformance"). A stub needs no conformance: keep its tables in static
+  `Mutex`es. An incremental build hid the error until a new test file
+  recompiled the module.
+- **A stub `URLProtocol` drives `URLSession` download tasks too**, response
+  headers and all, so `Downloader` runs for real in tests.
+- **A download task's file must be moved inside `didFinishDownloadingTo`**:
+  the session deletes it when the callback returns, before
+  `didCompleteWithError` runs.
 
 ## Testing on the phone (adb)
 

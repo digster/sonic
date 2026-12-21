@@ -25,7 +25,7 @@ struct ShowView: View {
                 Section("Episodes") {
                     ForEach(episodes) { episode in
                         NavigationLink(value: Route.episode(showID: episode.showID, guid: episode.guid)) {
-                            EpisodeRow(episode: episode)
+                            EpisodeListRow(episode: episode)
                         }
                     }
                 }
@@ -94,7 +94,7 @@ private struct ShowHeader: View {
         }
         .padding(.vertical, 8)
         .task(id: show.summary) {
-            summary = show.summary.map(ShowNotes.attributed)
+            summary = show.summary.map { ShowNotes.attributed($0) }
         }
     }
 

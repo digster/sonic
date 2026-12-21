@@ -117,7 +117,7 @@ private struct PreviewHeader: View {
         }
         .padding(.vertical, 8)
         .task(id: preview?.summary) {
-            summary = preview?.summary.map(ShowNotes.attributed)
+            summary = preview?.summary.map { ShowNotes.attributed($0) }
         }
     }
 

@@ -443,8 +443,8 @@ the macOS in use). Two parts:
 
 | Part | Kind | Role |
 | --- | --- | --- |
-| `SonicKit/` | Swift package (tools 6.0, macOS 15 / iOS 18 minimum, so CI and a later iOS target can use it) | Everything that is not UI. `SonicModel`: `PodcastID`, `Instant`, `ExactString`, `FeedAddress`, `UserAgent`, `SonicLog`, and `package` text helpers (`UnicodeText`: trimming and collapsing by Unicode `White_Space`). `SonicSync`: the Drive file rules (strict JSON, canonical writer, `Timestamps`, `Kind`, `Normalise`, `Shapes`/`Schemas`, `Validator`, `Merge`), a port of `:core:sync`. `SonicFeed`: the feed reader (`FeedText` decoding, `FeedXML` on Foundation's `XMLParser`, `FeedValues`, `FeedReader`), a port of `:core:feed`. `SonicLibrary`: the library in SwiftData (`Schema`, `LibraryStore`, `Library`, `Queries`), `URLSessionFeedFetcher`, `OPML`, `FeedPreview` (a show read without following it), `Refresher`, and what lists show (`Presentation/`: `EpisodeState`, `ShowGroups`, `Formatting`, `ShowNotes`). `SonicDirectory`: search (`DirectoryAnswer`, `SearchInput`, `SpotifyPage`: the readers of `fixtures/directory/`; `ItunesDirectory`, `WebSpotifyPages`, `URLSessionWebClient`, `ShowFinder`). `SonicTestSupport` finds the repository root for the tests |
-| `Sonic.xcodeproj` + `Sonic/` + `SonicTests/` | App target and hosted Swift Testing target | `SonicApp` (scenes and `SonicCommands`), `AppModel` (the shared state), `RootView` (`NavigationSplitView`: `Sidebar`, and a `NavigationStack` in the detail pane), `HomeView` (`HomeRows`, `ShowGroupHeader`), `ShowView`, `EpisodeView`, `FollowSheet`, `SettingsView`, `Search/` (`SearchModel`, `FollowedShows`, `SearchView`, `DirectoryShowRow`, `FollowButton`, `ShowPreviewView`), `Components/` (`Artwork` with `ArtworkLoader`, `EpisodeRow`, `EpisodeStateMark`), `AppInfo` (version and the `generatedBy` header, `sonic-mac/<version>`) |
+| `SonicKit/` | Swift package (tools 6.0, macOS 15 / iOS 18 minimum, so CI and a later iOS target can use it) | Everything that is not UI. `SonicModel`: `PodcastID`, `Instant`, `ExactString`, `FeedAddress`, `UserAgent`, `SonicLog`, and `package` text helpers (`UnicodeText`: trimming and collapsing by Unicode `White_Space`). `SonicSync`: the Drive file rules (strict JSON, canonical writer, `Timestamps`, `Kind`, `Normalise`, `Shapes`/`Schemas`, `Validator`, `Merge`), a port of `:core:sync`. `SonicFeed`: the feed reader (`FeedText` decoding, `FeedXML` on Foundation's `XMLParser`, `FeedValues`, `FeedReader`), a port of `:core:feed`. `SonicLibrary`: the library in SwiftData (`Schema`, `LibraryStore`, `Library`, `Queries`), `URLSessionFeedFetcher`, `OPML`, `FeedPreview` (a show read without following it), `Refresher`, and what lists show (`Presentation/`: `EpisodeState`, `ShowGroups`, `Formatting`, `ShowNotes`). `SonicDirectory`: search (`DirectoryAnswer`, `SearchInput`, `SpotifyPage`: the readers of `fixtures/directory/`; `ItunesDirectory`, `WebSpotifyPages`, `URLSessionWebClient`, `ShowFinder`). `SonicPlayback`: the player (`Player`, `PlayerEngine` and `AVPlayerEngine`, `ListeningRecorder`, `PlaybackSettings`, `SleepTimer`, `NowPlaying`). `SonicTestSupport` finds the repository root for the tests |
+| `Sonic.xcodeproj` + `Sonic/` + `SonicTests/` | App target and hosted Swift Testing target | `SonicApp` (scenes: the library `Window`, the `MenuBarExtra`, Settings; `SonicCommands`, `PlaybackCommands`, `AppDelegate`), `AppModel` (the shared state), `RootView` (`NavigationSplitView`: `Sidebar`, a `NavigationStack` in the detail pane, the player bar below both), `HomeView` (`HomeRows`, `ShowGroupHeader`), `ShowView`, `EpisodeView`, `UpNextView`, `FollowSheet`, `SettingsView`, `Player/` (`PlayerBar`, `MiniPlayer`, `PlayerControls`: transport, scrubber, chapter, speed and sleep menus), `Search/` (`SearchModel`, `FollowedShows`, `SearchView`, `DirectoryShowRow`, `FollowButton`, `ShowPreviewView`), `Components/` (`Artwork` with `ArtworkLoader`, `EpisodeRow`, `EpisodeListRow`, `EpisodeStateMark`, `EpisodeActions`: `PlayButton`, `EpisodeMenu`), `AppInfo` (version and the `generatedBy` header, `sonic-mac/<version>`) |
 
 Points that differ from common practice:
 
@@ -495,12 +495,48 @@ The Mac's counterpart of `:core:data`, with the same records and the same
 rules, so Drive sync can map one database onto the other field by field.
 
 - **SwiftData, versioned from the start.** `LibrarySchemaV1` holds `Show`,
-  `Episode`, `ListeningProgress` and `Removal`; `LibraryMigrationPlan` lists
-  the versions, so each later change is an explicit stage. The store is
+  `Episode`, `ListeningProgress` and `Removal`; `LibrarySchemaV2` adds what
+  playback keeps (`HistoryEntry`, `QueueEntry`, `Download`, `ChapterSet`) and
+  reuses version 1's classes unchanged; `LibraryMigrationPlan` lists the
+  versions with a lightweight stage between them, so each change is an
+  explicit stage (`ListeningTests` moves a real version 1 file). The store is
   `Sonic.store` in the app's container (`ModelContainer.library()`); tests use
-  `.inMemory`. Times are `Int64` milliseconds, as on the phone (`Date` cannot
-  promise exact milliseconds); keys are unique by `#Unique` (`showID`;
-  `showID` + `guid`; `kind` + `key1` + `key2`).
+  `.inMemory` or `.file(url)`. Times are `Int64` milliseconds, as on the phone
+  (`Date` cannot promise exact milliseconds); keys are unique by `#Unique`
+  (`showID`; `showID` + `guid`; `kind` + `key1` + `key2`; `entryID`).
+- **Playback's rows have no relationships.** History, Up Next, downloads and
+  chapters are keyed by show id and episode key (`EpisodeRef`, compared by
+  UTF-8 bytes) and outlive the episode row; a relationship to `Episode`
+  would also change version 1's `Episode`. Screens look the episode up by key
+  (`Episode.withKey`), one `@Query` per row.
+- **Listening** (`Listening.swift`, the phone's `ListeningRepository` and
+  `QueueRepository`): `Library.playable` gives the player a
+  `PlayableEpisode` (the downloaded file if it is still on disk, else the
+  enclosure; resume at the saved position, at 0 once played; the show's
+  speed), `saveProgress` and `setPlayed` write progress, `recordListening`
+  adds a `HistoryEntry` (`device` `mac`, a lowercase random UUID). Up Next
+  is `QueueEntry` rows rewritten densely in one save on every change; the
+  order rules are pure functions (`QueueOrder`), and `takeNextPlayable` drops
+  entries that cannot play instead of stopping at them. Downloaded files live
+  in `DownloadFolder` (`Downloads` in Application Support), named by the
+  record.
+- **Downloads** (`Downloads.swift`, the phone's `DownloadRepository`;
+  `Downloader.swift`, its `Downloads` and `EpisodeDownloader`): the library
+  keeps the records (`requestDownload` starts a failed one over and leaves a
+  finished one), names files as the phone does
+  (`<show id>-<24 hex of SHA-256 of the key>.<ext>`), picks automatic
+  downloads after a check (each show's `autoDownload`, else Settings; only
+  episodes published within 7 days; `latest` takes the newest), finds
+  played downloads to remove (played after the download was asked for) and
+  reconciles records with files at launch. `Downloader` (`@MainActor
+  @Observable`) runs `URLSession` download tasks two at a time with Sonic's
+  user agent; `DownloadDelegate` moves the file into place inside
+  `didFinishDownloadingTo` (the session deletes it afterwards), refuses error
+  statuses and `text/html`, and hands the outcome to the transfer's
+  continuation. Network failures are tried three times, with the task's
+  resume data. Progress is in memory only (`progress`), changing at most once
+  a percent. `Refresher.afterCheck` and `Player.onFinished` hook automatic
+  downloads and the played clean-up in; `AppModel.start` wires them.
 - **Progress is keyed by strings and linked by a relationship.** It outlives
   the episode (unfollowing deletes episodes, `.cascade` from `Show`) and can
   arrive before the show is followed, so its key is the show id and episode
@@ -567,6 +603,70 @@ rules, so Drive sync can map one database onto the other field by field.
 - **Errors say what to do** (`DirectoryError.kind`: offline, busy for 403,
   429 and 503, unreadable, failed); the window shows the message as it is.
 
+### Playback (`SonicPlayback`)
+
+The Mac's counterpart of `:core:playback`. A Mac app plays in its own
+process, so there is no service and no controller connection: one `Player`
+(`@MainActor @Observable`, owned by `AppModel`) is what every screen, the
+menu bar and Now Playing talk to.
+
+- **`Player`** holds what the screens show (`episode`, `isPlaying`,
+  `isBuffering`, `position`, `duration`, `speed`, `sleepTimer`, `problem`) and
+  every control (`play(_:startAt:)`, `playOrPause`, skips, `seek`,
+  `setSpeed`, `setSleep`, `playNextInUpNext`, `close`, `restore`,
+  `prepareToQuit`). What plays is the library's answer (`Library.playable`).
+  Starting an episode takes it out of Up Next; at the end, the first
+  playable Up Next entry starts unless the sleep timer waited for that end.
+  A start lookup that loses to a newer one is dropped (a generation count).
+- **`PlayerEngine`** is the audio under it: load (paused, at a start
+  position), play at a rate, pause, seek, volume, unload, and `EngineEvent`s
+  back (status, duration, time twice a second, ended, failed).
+  `AVPlayerEngine` is the real one: one `AVPlayer`, Sonic's user agent on
+  streams (`AVURLAssetHTTPUserAgentKey`), the `.spectral` time-pitch
+  algorithm, KVO and notifications through Combine on the main queue (so
+  handlers run on the main actor), and a start position reached by a seek
+  that a `play` waits for. Tests drive `FakeEngine` instead.
+- **`ListeningRecorder`** is the phone's `PlaybackRecorder` as a value type:
+  each call returns the writes it wants (`ListeningEffect`): progress every
+  15 s while sound plays, on pause, on every seek and when the episode is
+  left; played at the end; one history entry per stretch of 10 s or more.
+  The stop the engine reports at the very end belongs to the end (it never
+  saves the episode back as unplayed). `Player` hands the writes to the
+  library through `SerialWork`, a queue that runs them in order off the main
+  actor, and `flush`es it before quitting.
+- **A missing download** (removed after playing) fails in AVFoundation with a
+  generic error, so the engine checks the file itself (`isGone`); the player
+  then asks the library again, which gives the stream, and plays on from the
+  same place.
+- **Settings** (`PlaybackSettings`, `UserDefaults`): skip back 5–60 s (15),
+  skip forward 10–90 s (30), and the last speed chosen, which a show's own
+  speed overrides when its episode starts. `Speed` keeps 0.5× to 3× in steps
+  of 0.1. The sleep timer (`SleepTimer`) counts minutes on the wall clock
+  and fades the last 10 s, or waits for the episode's end.
+- The episode played last is kept in `UserDefaults` and comes back paused
+  when Sonic opens (`restore`).
+- **Chapters** (the phone's rules): `Chapter` and `Chapters` (the chapter at
+  a place, its end, next, and previous with a 3-second restart window) live
+  in `SonicModel`; `ChapterCodec` (SonicLibrary) reads podcast:chapters
+  files (`toc: false` left out, web links only) and Sonic's compact cache
+  encoding; `ChapterSet` caches one row per episode (`json`, `embedded`,
+  `none`, the last tried again after a day). `Library.ensureChapters` fetches
+  the file through the feed transport once; `AVPlayerEngine` reads chapters
+  inside the audio (`loadChapterMetadataGroups`) and sends them as an event,
+  kept unless the file gave some. The player shows the cached chapters at
+  once and the file's when they arrive; the end-of-chapter sleep timer's stop
+  is fixed when it is set and after a seek, so crossing into the next chapter
+  does not move it, and in the last chapter it is the episode's end.
+- **Now Playing** (`NowPlaying`, macOS): follows the player with
+  `withObservationTracking` and writes `MPNowPlayingInfoCenter`'s info only
+  when something shown changed or the place jumped (the system moves the
+  place on from the rate); the artwork comes through the app's
+  `ArtworkLoader`, and its `MPMediaItemArtwork` handler is made outside the
+  main actor because the system calls it from its own threads.
+  `MPRemoteCommandCenter` handlers (`@Sendable`, each hops to the main actor)
+  play, pause, skip by the lengths in Settings (also for next and previous
+  track: the F7 and F9 keys and headphone presses), seek and change speed.
+
 ### The app's screens (`Sonic/`)
 
 - **`AppModel`** (`@MainActor @Observable`, in the environment) owns the
@@ -608,6 +708,30 @@ rules, so Drive sync can map one database onto the other field by field.
   `ShowPreviewView` (`Route.preview`), which reads the feed with
   `Library.preview` and stores nothing until Follow. The test host gets
   `SearchModel.offline()`, which never touches the network.
+
+- **Playback on screen**: `AppModel` owns the `Player` and `NowPlaying` and
+  forwards the actions lists offer (play or pause, Play Next, Play Last,
+  mark played; each library change runs in a task and an error becomes an
+  alert). `PlayerBar` sits in the split view's bottom safe-area inset, so it
+  spans the sidebar too, as the plan's window does; `MiniPlayer` (the
+  `MenuBarExtra`, `.window` style) shares its controls (`PlayerControls`).
+  The `Scrubber` keeps a dragged value and seeks once on release. Episode
+  rows get a `PlayButton` and the `EpisodeMenu` context menu
+  (`EpisodeListRow`); the episode page lists cached chapters
+  (`@Query(ChapterSet.withKey)`, fetched on opening with `ensureChapters`)
+  and plays timestamps through an `OpenURLAction` that catches
+  `sonic-timestamp:` links. `UpNextView` reads `QueueEntry` rows by position
+  and each row finds its episode with its own `@Query`.
+- **One library window** (a `Window` scene, so "Open Sonic" in the menu bar
+  brings it back rather than opening a second). The `MenuBarExtra` is bound
+  straight to its `@AppStorage` setting, and is left out of the test host.
+- **Keys**: the Controls menu holds the player's shortcuts; Space is a local
+  `NSEvent` monitor in `AppDelegate` that passes the key on while a text
+  field (an `NSText` field editor) is first responder, since a plain-space
+  menu shortcut would take spaces from the search field.
+- **Quitting** (`AppDelegate.applicationShouldTerminate`) answers
+  `.terminateLater` while an episode is in the player, waits for
+  `Player.prepareToQuit` to save the place, then lets the app go.
 
 Commands, from `apps/apple/`: `swift format lint --strict --recursive
 SonicKit/Package.swift SonicKit/Sources SonicKit/Tests Sonic SonicTests`

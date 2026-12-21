@@ -79,3 +79,21 @@ struct EpisodeRow: View {
         return [show, Formatting.date(episode.publishedAt), length].compactMap(\.self).joined(separator: " · ")
     }
 }
+
+/// An episode row in a list of episodes: the row, a play button at its end,
+/// and the episode's actions on a right click.
+struct EpisodeListRow: View {
+    let episode: Episode
+    var showsArtwork = false
+
+    var body: some View {
+        HStack(spacing: 8) {
+            EpisodeRow(episode: episode, showsArtwork: showsArtwork)
+            Spacer(minLength: 8)
+            PlayButton(ref: episode.ref)
+        }
+        .contextMenu {
+            EpisodeMenu(episode: episode)
+        }
+    }
+}

@@ -27,10 +27,10 @@ neither. This file is for you and for any session that continues the work.
   check each app, and find the JDK, SDK, signing key and phone themselves.
   `scripts/android.sh doctor` says what is ready.
 - **Still to do:**
-  - Create the Google Cloud project (External, left in Testing, with you as
-    a test user) and connect Drive (step 5), then the phase 0 sign-in check.
-    The owner plans to do the imports and Drive from the Mac app, once it
-    exists.
+  - The Google Cloud project exists (the owner created it; said on
+    21 December 2026). Connecting Drive (step 5) and the phase 0 sign-in
+    check are still to do. The owner plans to do the imports and Drive from
+    the Mac app, once it exists.
   - New-episode notifications on the phone wait for a real new episode.
 - **Merged.** The branch's pull request, https://github.com/digster/sonic/pull/2,
   was merged into `main` on 19 December 2026; work goes on from `main`.
@@ -58,6 +58,16 @@ neither. This file is for you and for any session that continues the work.
   an Android 16 emulator with live searches (words, Apple and Spotify links,
   a feed address, an unusable link, follow and preview); not yet on the
   phone, which was not connected.
+- **Mac playback works** (21 December 2026, branch `mac-playback`): the
+  player bar, the menu-bar player, Now Playing with media keys and AirPods,
+  the Controls menu and Space, chapters, speed, the sleep timer, Up Next,
+  downloads (by hand and automatic, removed once played), progress and
+  history by the phone's rules. Checked by SonicKit's and the app's tests, by
+  screens rendered from throwaway hosted tests, and by streaming a real
+  episode silently through the player. Not yet tried by hand: the media keys,
+  AirPods and Control Center, which need someone at the Mac. The first launch
+  of this build moves the library on disk to schema version 2 (adds tables;
+  nothing is lost).
 
 ## Results of the device runs
 

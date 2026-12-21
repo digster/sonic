@@ -12,6 +12,7 @@
 		5E0000000000000000000072 /* SonicFeed in Frameworks */ = {isa = PBXBuildFile; productRef = 5E0000000000000000000063 /* SonicFeed */; };
 		5E0000000000000000000073 /* SonicLibrary in Frameworks */ = {isa = PBXBuildFile; productRef = 5E0000000000000000000064 /* SonicLibrary */; };
 		5E0000000000000000000074 /* SonicDirectory in Frameworks */ = {isa = PBXBuildFile; productRef = 5E0000000000000000000065 /* SonicDirectory */; };
+		5E0000000000000000000075 /* SonicPlayback in Frameworks */ = {isa = PBXBuildFile; productRef = 5E0000000000000000000066 /* SonicPlayback */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -52,6 +53,7 @@
 				5E0000000000000000000072 /* SonicFeed in Frameworks */,
 				5E0000000000000000000073 /* SonicLibrary in Frameworks */,
 				5E0000000000000000000074 /* SonicDirectory in Frameworks */,
+				5E0000000000000000000075 /* SonicPlayback in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -108,6 +110,7 @@
 				5E0000000000000000000063 /* SonicFeed */,
 				5E0000000000000000000064 /* SonicLibrary */,
 				5E0000000000000000000065 /* SonicDirectory */,
+				5E0000000000000000000066 /* SonicPlayback */,
 			);
 			productName = Sonic;
 			productReference = 5E0000000000000000000010 /* Sonic.app */;
@@ -444,6 +447,10 @@
 		5E0000000000000000000065 /* SonicDirectory */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = SonicDirectory;
+		};
+		5E0000000000000000000066 /* SonicPlayback */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = SonicPlayback;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};
