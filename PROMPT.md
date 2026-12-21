@@ -134,3 +134,5 @@
 - Start Mac search
 
 - Do this task here: "Android: search the directory and pasted links"
+
+- Push and open PRs (Mac search into main, Android search stacked on it)
