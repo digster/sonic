@@ -88,9 +88,9 @@ class PlaylistRepository(
         }
 
     /**
-     * Adds an episode at the end, with the details the library has of it. Returns
-     * false when the playlist already has it (an episode appears at most once) or
-     * is gone.
+     * Adds an episode at the end, with the details known of it. Returns false
+     * when the playlist already has it (an episode appears at most once) or is
+     * gone.
      */
     suspend fun add(
         id: String,
@@ -99,20 +99,19 @@ class PlaylistRepository(
         db.withTransaction {
             val items = db.playlists().items(id)
             if (db.playlists().get(id) == null || items.any { it.ref == ref }) return@withTransaction false
-            val episode = db.episodes().get(ref.podcastId, ref.guid)
-            val podcast = db.podcasts().get(ref.podcastId)
+            val details = db.detailsToCache(ref)
             val item =
                 PlaylistItemEntity(
                     playlistId = id,
                     position = items.size,
                     podcastId = ref.podcastId,
                     episodeGuid = ref.guid,
-                    title = episode?.title,
-                    podcastTitle = podcast?.title,
-                    feedUrl = podcast?.feedUrl,
-                    enclosureUrl = episode?.enclosureUrl,
-                    publishedAt = episode?.publishedAt,
-                    durationSec = episode?.durationSec,
+                    title = details.title,
+                    podcastTitle = details.podcastTitle,
+                    feedUrl = details.feedUrl,
+                    enclosureUrl = details.audioUrl,
+                    publishedAt = details.publishedAt,
+                    durationSec = details.durationSec,
                 )
             writeItems(id, items + item)
             true

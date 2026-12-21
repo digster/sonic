@@ -1,27 +1,61 @@
 package io.github.digster.sonic.core.data
 
 import io.github.digster.sonic.core.data.db.SonicDatabase
+import io.github.digster.sonic.core.model.EpisodeRef
 
-/** An episode's details as a playlist item or saved entry carries them (the contract's episodeCache). */
+/**
+ * An episode's details as a playlist item or saved entry carries them (the
+ * contract's episodeCache): what shows and plays an episode the library does
+ * not have, because its show is not followed.
+ */
 internal data class CachedEpisode(
     val title: String?,
     val podcastTitle: String?,
-    val audioUrl: String,
+    /** The show's feed: how it could be followed. */
+    val feedUrl: String?,
+    /** Null when no copy knows it: the episode can then be listed, not played. */
+    val audioUrl: String?,
+    val publishedAt: Long?,
     val durationSec: Long?,
 )
 
 /**
- * The cached details of an episode the library does not have (its show is not
- * followed), when some cache knows its audio address: a playlist first, then saved.
+ * The details some playlist or saved entry keeps of an episode, if any does. A
+ * copy that knows the audio address comes before one that does not, since only
+ * that one can play; between equals, a playlist's comes before the saved one.
  */
 internal suspend fun SonicDatabase.cachedEpisode(
     podcastId: String,
     guid: String,
 ): CachedEpisode? {
-    playlists().cachedWithAudio(podcastId, guid)?.let {
-        return CachedEpisode(it.title, it.podcastTitle, it.enclosureUrl!!, it.durationSec)
-    }
-    return saved().cachedWithAudio(podcastId, guid)?.let {
-        CachedEpisode(it.title, it.podcastTitle, it.enclosureUrl!!, it.durationSec)
-    }
+    val item =
+        playlists().cachedItem(podcastId, guid)?.let {
+            CachedEpisode(it.title, it.podcastTitle, it.feedUrl, it.enclosureUrl, it.publishedAt, it.durationSec)
+        }
+    if (item?.audioUrl != null) return item
+    val saved =
+        saved().get(podcastId, guid)?.let {
+            CachedEpisode(it.title, it.podcastTitle, it.feedUrl, it.enclosureUrl, it.publishedAt, it.durationSec)
+        }
+    return if (saved?.audioUrl != null) saved else item ?: saved
+}
+
+/**
+ * The details to keep with a new playlist item or saved entry, so the episode
+ * can be shown and played without its feed. The library's copy comes first,
+ * field by field; what it lacks comes from an earlier copy, so an episode of a
+ * show that is not followed takes its details along.
+ */
+internal suspend fun SonicDatabase.detailsToCache(ref: EpisodeRef): CachedEpisode {
+    val episode = episodes().get(ref.podcastId, ref.guid)
+    val podcast = podcasts().get(ref.podcastId)
+    val cached = if (episode == null || podcast == null) cachedEpisode(ref.podcastId, ref.guid) else null
+    return CachedEpisode(
+        title = episode?.title ?: cached?.title,
+        podcastTitle = podcast?.title ?: cached?.podcastTitle,
+        feedUrl = podcast?.feedUrl ?: cached?.feedUrl,
+        audioUrl = episode?.enclosureUrl ?: cached?.audioUrl,
+        publishedAt = episode?.publishedAt ?: cached?.publishedAt,
+        durationSec = episode?.durationSec ?: cached?.durationSec,
+    )
 }

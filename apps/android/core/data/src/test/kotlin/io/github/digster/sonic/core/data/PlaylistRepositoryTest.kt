@@ -2,6 +2,7 @@ package io.github.digster.sonic.core.data
 
 import io.github.digster.sonic.core.data.db.EpisodeEntity
 import io.github.digster.sonic.core.data.db.PodcastEntity
+import io.github.digster.sonic.core.data.db.SavedEntity
 import io.github.digster.sonic.core.data.db.SonicDatabase
 import io.github.digster.sonic.core.model.EpisodeRef
 import kotlinx.coroutines.flow.first
@@ -84,6 +85,9 @@ class PlaylistRepositoryTest {
 
     private suspend fun refs(id: String) = playlists.observeItems(id).first().map { EpisodeRef(it.podcastId, it.guid) }
 
+    /** The one item of a playlist that has one. */
+    private suspend fun onlyItem(id: String) = db.playlists().items(id).single()
+
     private suspend fun changedAt(id: String) = db.playlists().get(id)!!.changedAt
 
     @Test
@@ -163,6 +167,7 @@ class PlaylistRepositoryTest {
                   "durationSec": 1520,
                   "enclosureUrl": "https://media.example.com/news.mp3",
                   "episodeGuid": "news-1",
+                  "feedUrl": "https://feeds.example.com/news.xml",
                   "podcastId": "$notFollowed",
                   "podcastTitle": "Podnews",
                   "publishedAt": "2026-12-15T05:00:00.000Z",
@@ -225,6 +230,67 @@ class PlaylistRepositoryTest {
             assertEquals("Monday's news", news.title)
             assertEquals("Podnews", news.podcastTitle)
             assertNull(listening.playable(notFollowed, "gone"))
+        }
+
+    @Test
+    fun `an episode of a show not followed takes its details to another playlist`() =
+        runTest {
+            playlists.import(importFile.toByteArray())
+            val news = EpisodeRef(notFollowed, "news-1")
+            val mix = playlists.create("Mix")
+            assertTrue(playlists.add(mix, news))
+
+            val item = onlyItem(mix)
+            assertEquals("Monday's news", item.title)
+            assertEquals("Podnews", item.podcastTitle)
+            assertEquals("https://feeds.example.com/news.xml", item.feedUrl)
+            assertEquals("https://media.example.com/news.mp3", item.enclosureUrl)
+            assertEquals(Instant.parse("2026-12-15T05:00:00Z").toEpochMilli(), item.publishedAt)
+            assertEquals(1520L, item.durationSec)
+
+            // So it is still listed and still plays once the playlist it came with is gone.
+            playlists.delete("6f1c2d3e-4a5b-4c6d-8e7f-901a2b3c4d5e")
+            val row = playlists.observeItems(mix).first().single()
+            assertEquals("Monday's news", row.title)
+            assertTrue(row.playable)
+            assertEquals(
+                "https://media.example.com/news.mp3",
+                ListeningRepository(db, Clock { now }).playable(notFollowed, "news-1")!!.audioUrl,
+            )
+        }
+
+    @Test
+    fun `of several copies of an episode the one that knows the audio is taken, else any`() =
+        runTest {
+            playlists.import(importFile.toByteArray())
+            val gone = EpisodeRef(notFollowed, "gone")
+            val mix = playlists.create("Mix")
+            assertTrue(playlists.add(mix, gone))
+            // Its title is all anything knows of it, and it goes along.
+            assertEquals("No audio known", onlyItem(mix).title)
+            assertNull(onlyItem(mix).enclosureUrl)
+
+            // A saved copy that has the audio is better than a playlist's that has not.
+            db.saved().upsert(
+                SavedEntity(
+                    podcastId = notFollowed,
+                    episodeGuid = "gone",
+                    savedAt = now,
+                    changedAt = now,
+                    title = "Found again",
+                    enclosureUrl = "https://media.example.com/found.mp3",
+                ),
+            )
+            val other = playlists.create("Other")
+            assertTrue(playlists.add(other, gone))
+            assertEquals("Found again", onlyItem(other).title)
+            assertEquals("https://media.example.com/found.mp3", onlyItem(other).enclosureUrl)
+
+            // And so is one playlist's copy over another's, whichever was made first.
+            db.saved().delete(notFollowed, "gone")
+            val third = playlists.create("Third")
+            assertTrue(playlists.add(third, gone))
+            assertEquals("https://media.example.com/found.mp3", onlyItem(third).enclosureUrl)
         }
 
     @Test

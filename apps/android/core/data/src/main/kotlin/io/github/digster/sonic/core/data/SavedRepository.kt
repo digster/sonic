@@ -37,21 +37,19 @@ class SavedRepository(
         db.withTransaction {
             if (db.saved().get(ref.podcastId, ref.guid) != null) return@withTransaction
             val now = clock.nowMillis()
-            val episode = db.episodes().get(ref.podcastId, ref.guid)
-            val podcast = db.podcasts().get(ref.podcastId)
-            val cached = if (episode == null) db.cachedEpisode(ref.podcastId, ref.guid) else null
+            val details = db.detailsToCache(ref)
             db.saved().upsert(
                 SavedEntity(
                     podcastId = ref.podcastId,
                     episodeGuid = ref.guid,
                     savedAt = now,
                     changedAt = now,
-                    title = episode?.title ?: cached?.title,
-                    podcastTitle = podcast?.title ?: cached?.podcastTitle,
-                    feedUrl = podcast?.feedUrl,
-                    enclosureUrl = episode?.enclosureUrl ?: cached?.audioUrl,
-                    publishedAt = episode?.publishedAt,
-                    durationSec = episode?.durationSec ?: cached?.durationSec,
+                    title = details.title,
+                    podcastTitle = details.podcastTitle,
+                    feedUrl = details.feedUrl,
+                    enclosureUrl = details.audioUrl,
+                    publishedAt = details.publishedAt,
+                    durationSec = details.durationSec,
                 ),
             )
             db.removals().delete(KIND_SAVED, ref.podcastId, ref.guid)
