@@ -1,11 +1,15 @@
 import Foundation
 import SonicModel
 
-/// Show notes as styled text for the episode page (plan: "Show notes with
-/// working links"), by the same rules as the phone's `ShowNotes`:
+/// Show notes for the episode page (plan: "Show notes with working links"),
+/// read into blocks (`blocks`) that the page lays out, or as one styled text
+/// (`attributed`) for a short summary. The rules for links are the phone's
+/// `ShowNotes`':
 ///
-/// - HTML (the usual case) keeps paragraphs, line breaks, lists, bold and
-///   italics; plain text keeps its line breaks.
+/// - HTML (the usual case) keeps paragraphs, headings, line breaks, lists,
+///   quotes, bold and italics; plain text keeps its paragraphs and line breaks.
+/// - What feeds use as spacing (empty paragraphs, runs of `<br>`, a lone
+///   `&nbsp;`) is not text: the page has spacing of its own.
 /// - Links survive only for web and mail addresses: a feed is someone else's
 ///   text, and `javascript:` or `file:` links have no business in it.
 /// - Bare web addresses in the text become links too.
@@ -22,9 +26,9 @@ public enum ShowNotes {
     /// The scheme of the links timestamps become; the page plays them.
     public static let timestampScheme = "sonic-timestamp"
 
-    /// The notes as styled text. With `timestampsUpTo` (the episode's length,
-    /// or `.max` when it is unknown), timestamps become links that play.
-    public static func attributed(_ notes: String, timestampsUpTo limit: Int64? = nil) -> AttributedString {
+    /// The notes as blocks, in order. With `timestampsUpTo` (the episode's
+    /// length, or `.max` when it is unknown), timestamps become links that play.
+    public static func blocks(_ notes: String, timestampsUpTo limit: Int64? = nil) -> [NoteBlock] {
         var builder: NotesBuilder
         if notes.firstMatch(of: htmlMarker) != nil {
             var reader = HTMLReader(notes.unicodeScalars)
@@ -32,9 +36,54 @@ public enum ShowNotes {
         } else {
             builder = NotesBuilder(plain: notes)
         }
-        var text = builder.finish()
-        if let limit { linkTimestamps(in: &text, upTo: limit) }
+        var blocks = builder.finish()
+        for index in blocks.indices {
+            blocks[index].kind = refined(blocks[index], isLast: index == blocks.count - 1)
+            if let limit { linkTimestamps(in: &blocks[index].text, upTo: limit) }
+        }
+        return blocks
+    }
+
+    /// The notes as one styled text: blocks a blank line apart, list items a line.
+    public static func attributed(_ notes: String, timestampsUpTo limit: Int64? = nil) -> AttributedString {
+        var text = AttributedString()
+        var previous: NoteBlock.Kind?
+        for block in blocks(notes, timestampsUpTo: limit) {
+            var piece = block.text
+            if case .heading = block.kind { piece.inlinePresentationIntent = .stronglyEmphasized }
+            var marker = ""
+            if case .item(let own, _) = block.kind {
+                if !own.isEmpty { marker = own + " " }
+                if case .item = previous {
+                    text += AttributedString("\n")
+                } else if previous != nil {
+                    text += AttributedString("\n\n")
+                }
+            } else if previous != nil {
+                text += AttributedString("\n\n")
+            }
+            text += AttributedString(marker) + piece
+            previous = block.kind
+        }
         return text
+    }
+
+    /// What a paragraph is really used for. Few feeds have headings: they write
+    /// a short line in bold. And chapters are often a paragraph each.
+    private static func refined(_ block: NoteBlock, isLast: Bool) -> NoteBlock.Kind {
+        guard block.kind == .paragraph else { return block.kind }
+        let plain = String(block.text.characters)
+        if let first = timestamps(in: plain).first {
+            let before = plain[..<first.range.lowerBound]
+            if before.isEmpty || before == "(" || before == "[" { return .moment }
+        }
+        let isLine = plain.count <= 80 && !plain.contains("\n")
+        // A colon or full stop outside the bold does not make it less of a heading.
+        let isBold = block.text.runs.allSatisfy { run in
+            run.inlinePresentationIntent?.contains(.stronglyEmphasized) == true && run.link == nil
+                || block.text[run.range].characters.allSatisfy { $0.isWhitespace || $0.isPunctuation }
+        }
+        return isLine && isBold && !isLast && plain.contains(where: \.isLetter) ? .heading(4) : .paragraph
     }
 
     /// The second a `sonic-timestamp:` link plays from; nil for any other link.
@@ -111,100 +160,170 @@ public enum ShowNotes {
     }
 }
 
-// MARK: - Building the text
+// MARK: - Blocks
 
-/// Styled runs of text, with HTML's white space rules applied as they arrive.
+/// One block of show notes.
+public struct NoteBlock: Sendable, Equatable {
+    public enum Kind: Sendable, Equatable {
+        case paragraph
+        /// From 1 (the largest) to 6; a bold line standing in for one is a 4.
+        case heading(Int)
+        /// A list item, with its bullet or number, in lists nested `depth` deep
+        /// (from 1). A further paragraph of an item has an empty marker.
+        case item(marker: String, depth: Int)
+        /// A paragraph that starts with a timestamp: one line of a list of chapters.
+        case moment
+        case quote
+    }
+
+    public internal(set) var kind: Kind
+    /// Its text, with bold, italics and links; a line break is "\n".
+    public internal(set) var text: AttributedString
+}
+
+/// Collects blocks of styled text, with HTML's white space rules applied as
+/// text arrives.
 struct NotesBuilder {
-    private struct Run {
-        var text: String
-        var bold: Bool
-        var italic: Bool
+    struct Style: Equatable {
+        var bold = false
+        var italic = false
         var link: URL?
     }
 
+    private struct Run {
+        var text: String
+        var style: Style
+    }
+
+    private var blocks: [NoteBlock] = []
+    /// The block being written.
+    private var kind: NoteBlock.Kind = .paragraph
     private var runs: [Run] = []
-    /// Line breaks owed before the next text: 1 for a `<br>`, 2 between blocks.
+    /// `<br>`s owed before the next text: one is a line break, more part paragraphs.
     private var pendingBreaks = 0
-    /// Whether the output ends in a space or a line break (so another space is dropped).
+    /// Whether the block is empty or ends in a space or line break, so another space is dropped.
     private var atBreak = true
-    private var hasText = false
 
     init() {}
 
-    /// Plain notes: their own line breaks kept, nothing else to read.
+    /// Plain notes: blank lines part paragraphs, other line breaks are kept, and
+    /// a line that starts with a bullet is a list item.
     init(plain: String) {
-        runs = [Run(text: plain.replacingOccurrences(of: "\r\n", with: "\n"), bold: false, italic: false)]
-        hasText = true
+        for line in plain.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline) {
+            let text = line.trimmingCharacters(in: .whitespaces)
+            if text.isEmpty {
+                start(.paragraph)
+            } else if let marker = text.first, "•·‣▪*-–—".contains(marker), text.dropFirst().first?.isWhitespace == true
+            {
+                start(.item(marker: "•", depth: 1))
+                append(String(text.dropFirst()), Style(), preformatted: false)
+            } else {
+                if case .item = kind { start(.paragraph) }
+                lineBreak()
+                append(text, Style(), preformatted: false)
+            }
+        }
+    }
+
+    /// Ends the block being written and starts one of `kind`.
+    mutating func start(_ kind: NoteBlock.Kind) {
+        endBlock()
+        self.kind = kind
+    }
+
+    /// Ends the block being written, if it has any text, and goes on in one of
+    /// `kind`. An empty one stays: the first paragraph inside a list item is the item.
+    mutating func split(into kind: NoteBlock.Kind) {
+        if !runs.isEmpty { start(kind) }
     }
 
     /// Text from the document. Outside `<pre>`, runs of white space read as one space.
-    mutating func append(_ text: String, bold: Bool, italic: Bool, link: URL?, preformatted: Bool) {
-        var out = ""
+    mutating func append(_ text: String, _ style: Style, preformatted: Bool) {
         for scalar in text.unicodeScalars {
+            // Invisible joiners some editors leave around links.
+            if scalar == "\u{2060}" || scalar == "\u{FEFF}" { continue }
             let isSpace = scalar == " " || scalar == "\t" || scalar == "\n" || scalar == "\r" || scalar == "\u{0C}"
-            if isSpace && !preformatted {
-                if !atBreak && pendingBreaks == 0 {
-                    out.unicodeScalars.append(" ")
-                    atBreak = true
-                }
+            // A no-break space with nothing before it on its line only makes room.
+            if !preformatted && (isSpace || (scalar == "\u{A0}" && atBreak)) {
+                if !atBreak && pendingBreaks == 0 { write(" ", style) }
                 continue
             }
-            if pendingBreaks > 0 {
-                if hasText || !out.isEmpty {
-                    // A space just before a break would hang at the line's end.
-                    if out.hasSuffix(" ") { out.removeLast() } else { trimTrailingSpace() }
-                    out += String(repeating: "\n", count: pendingBreaks)
-                }
-                pendingBreaks = 0
+            if pendingBreaks > 1 {
+                split(into: continuation)
+            } else if pendingBreaks == 1, !runs.isEmpty {
+                trimEnd()
+                write("\n", style)
             }
-            out.unicodeScalars.append(scalar)
-            atBreak = scalar == "\n" || scalar == " "
-        }
-        guard !out.isEmpty else { return }
-        hasText = true
-        if let last = runs.last, last.bold == bold, last.italic == italic, last.link == link {
-            runs[runs.count - 1].text += out
-        } else {
-            runs.append(Run(text: out, bold: bold, italic: italic, link: link))
+            pendingBreaks = 0
+            write(scalar, style)
         }
     }
 
-    /// A `<br>`: one line break, kept even when several follow each other.
+    /// A `<br>`; before any text of a block it means nothing.
     mutating func lineBreak() {
+        guard !runs.isEmpty else { return }
         pendingBreaks += 1
         atBreak = true
     }
 
-    /// The edge of a block (a paragraph, list item, heading…): a blank line, once.
-    mutating func blockBreak(_ breaks: Int = 2) {
-        pendingBreaks = max(pendingBreaks, breaks)
+    /// What follows a block parted by `<br><br>`: more of the same item, else another like it.
+    private var continuation: NoteBlock.Kind {
+        switch kind {
+        case .item(_, let depth): .item(marker: "", depth: depth)
+        case .heading: .paragraph
+        default: kind
+        }
+    }
+
+    private mutating func write(_ scalar: Unicode.Scalar, _ style: Style) {
+        if runs.last?.style != style { runs.append(Run(text: "", style: style)) }
+        runs[runs.count - 1].text.unicodeScalars.append(scalar)
+        atBreak = scalar == "\n" || scalar == " "
+    }
+
+    /// Drops the white space at the block's end.
+    private mutating func trimEnd() {
+        while var last = runs.popLast() {
+            while let end = last.text.unicodeScalars.last, end.properties.isWhitespace {
+                last.text.unicodeScalars.removeLast()
+            }
+            if !last.text.isEmpty {
+                runs.append(last)
+                return
+            }
+        }
+    }
+
+    private mutating func endBlock() {
+        trimEnd()
+        if !runs.isEmpty { blocks.append(NoteBlock(kind: kind, text: Self.styled(runs))) }
+        runs = []
+        pendingBreaks = 0
         atBreak = true
     }
 
-    private mutating func trimTrailingSpace() {
-        guard var last = runs.popLast() else { return }
-        while last.text.hasSuffix(" ") { last.text.removeLast() }
-        if !last.text.isEmpty { runs.append(last) }
+    /// The finished blocks.
+    mutating func finish() -> [NoteBlock] {
+        endBlock()
+        return blocks
     }
 
-    /// The finished text: trimmed, styled, with bare web addresses linked.
-    mutating func finish() -> AttributedString {
-        trimTrailingSpace()
+    private static func styled(_ runs: [Run]) -> AttributedString {
         var result = AttributedString()
         for run in runs {
             var piece = AttributedString(run.text)
             var intent: InlinePresentationIntent = []
-            if run.bold { intent.insert(.stronglyEmphasized) }
-            if run.italic { intent.insert(.emphasized) }
+            if run.style.bold { intent.insert(.stronglyEmphasized) }
+            if run.style.italic { intent.insert(.emphasized) }
             if !intent.isEmpty { piece.inlinePresentationIntent = intent }
-            if let link = run.link {
+            if let link = run.style.link {
                 piece.link = link
             } else {
-                Self.linkBareAddresses(in: &piece)
+                linkBareAddresses(in: &piece)
             }
             result += piece
         }
-        return result.trimmingNewlines()
+        return result
     }
 
     private nonisolated(unsafe) static let bareURL = #/https?://[^\s<>"']+/#.matchingSemantics(.unicodeScalar)
@@ -228,17 +347,6 @@ struct NotesBuilder {
     }
 }
 
-extension AttributedString {
-    /// Without leading and trailing white space and line breaks.
-    fileprivate func trimmingNewlines() -> AttributedString {
-        let characters = self.characters
-        guard let first = characters.firstIndex(where: { !$0.isWhitespace }),
-            let last = characters.lastIndex(where: { !$0.isWhitespace })
-        else { return AttributedString() }
-        return AttributedString(self[first...last])
-    }
-}
-
 // MARK: - Reading HTML
 
 /// A forgiving HTML reader for show notes: real notes are rarely well-formed,
@@ -252,6 +360,7 @@ struct HTMLReader {
     private var boldDepth = 0
     private var italicDepth = 0
     private var preDepth = 0
+    private var quoteDepth = 0
     /// Open links, innermost last; nil for a link whose address was not kept.
     private var links: [URL?] = []
     /// Open lists, innermost last: nil for `ul`, the next number for `ol`.
@@ -294,9 +403,15 @@ struct HTMLReader {
 
     private mutating func flush(_ text: inout String) {
         guard !text.isEmpty else { return }
-        builder.append(
-            text, bold: boldDepth > 0, italic: italicDepth > 0, link: links.last ?? nil, preformatted: preDepth > 0)
+        let style = NotesBuilder.Style(bold: boldDepth > 0, italic: italicDepth > 0, link: links.last ?? nil)
+        builder.append(text, style, preformatted: preDepth > 0)
         text = ""
+    }
+
+    /// What text outside any block of its own belongs to here.
+    private var surrounding: NoteBlock.Kind {
+        if !lists.isEmpty { return .item(marker: "", depth: lists.count) }
+        return quoteDepth > 0 ? .quote : .paragraph
     }
 
     // MARK: Tags
@@ -374,16 +489,15 @@ struct HTMLReader {
             if !tag.selfClosing { links.append(url) }
         case ("a", true): _ = links.popLast()
         case ("li", false):
-            builder.blockBreak(1)
             let marker: String
             if let number = lists.last ?? nil {
-                marker = "\(number). "
+                marker = "\(number)."
                 lists[lists.count - 1] = number + 1
             } else {
-                marker = "• "
+                marker = lists.count > 1 ? "◦" : "•"
             }
-            builder.append(marker, bold: false, italic: false, link: nil, preformatted: true)
-        case ("li", true): builder.blockBreak(1)
+            builder.start(.item(marker: marker, depth: max(1, lists.count)))
+        case ("li", true): builder.start(surrounding)
         default:
             guard Self.blocks.contains(name) else { return }  // other tags are dropped, their text kept
             handleBlock(name, closing: tag.closing)
@@ -391,17 +505,23 @@ struct HTMLReader {
     }
 
     private mutating func handleBlock(_ name: String, closing: Bool) {
-        // Items of a list sit on their own lines; the list itself is a block.
-        builder.blockBreak(lists.isEmpty || name == "ul" || name == "ol" ? 2 : 1)
         switch (name, closing) {
         case ("ul", false): lists.append(nil)
         case ("ol", false): lists.append(1)
         case ("ul", true), ("ol", true): _ = lists.popLast()
+        case ("blockquote", false): quoteDepth += 1
+        case ("blockquote", true): quoteDepth = max(0, quoteDepth - 1)
         case ("pre", false): preDepth += 1
         case ("pre", true): preDepth = max(0, preDepth - 1)
         default:
-            if Self.headings.contains(name) { boldDepth = max(0, boldDepth + (closing ? -1 : 1)) }
+            if Self.headings.contains(name), lists.isEmpty {
+                builder.start(closing ? surrounding : .heading(name.last?.wholeNumberValue ?? 4))
+            } else {
+                builder.split(into: surrounding)
+            }
+            return
         }
+        builder.start(surrounding)
     }
 
     // MARK: Entities and attributes

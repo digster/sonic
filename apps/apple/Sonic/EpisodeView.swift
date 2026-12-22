@@ -16,7 +16,8 @@ struct EpisodeView: View {
     private let ref: EpisodeRef
     private var lookup: EpisodeLookup
     @Query private var chapterSets: [ChapterSet]
-    @State private var notes: AttributedString?
+    /// The show notes, once read; nil until then.
+    @State private var notes: [NoteBlock]?
 
     init(showID: String, guid: String) {
         ref = EpisodeRef(showID: showID, guid: guid)
@@ -38,19 +39,9 @@ struct EpisodeView: View {
                     Divider()
                     if episode == nil {
                         NotesUnavailable(episode: summary)
-                    } else if let notes, !notes.characters.isEmpty {
-                        Text(notes)
-                            .textSelection(.enabled)
-                            .lineSpacing(3)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .environment(
-                                \.openURL,
-                                OpenURLAction { url in
-                                    guard let seconds = ShowNotes.timestampSeconds(url) else { return .systemAction }
-                                    model.play(ref, from: Double(seconds))
-                                    return .handled
-                                })
-                    } else if episode?.showNotes == nil {
+                    } else if let notes, !notes.isEmpty {
+                        NotesText(blocks: notes) { model.play(ref, from: Double($0)) }
+                    } else if notes != nil || episode?.showNotes == nil {
                         Text("No show notes.")
                             .foregroundStyle(.secondary)
                     }
@@ -62,7 +53,7 @@ struct EpisodeView: View {
             .navigationTitle(summary.title ?? "Episode")
             .task(id: episode?.showNotes) {
                 let limit = episode?.progress?.durationSec ?? summary.durationSec ?? .max
-                notes = episode?.showNotes.map { ShowNotes.attributed($0, timestampsUpTo: limit) }
+                notes = episode?.showNotes.map { ShowNotes.blocks($0, timestampsUpTo: limit) }
             }
             .task(id: episode?.chaptersURL) {
                 guard let episode else { return }
