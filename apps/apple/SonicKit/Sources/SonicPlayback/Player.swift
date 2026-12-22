@@ -11,7 +11,10 @@ import SonicModel
 ///
 /// - **The library decides what plays** (`Library.playable`): a download if
 ///   its file is there, else the stream; resume at the saved position, at 0
-///   once played; the show's own speed, else the last speed chosen.
+///   once played, and never within the show's intro; the show's own speed, else
+///   the last speed chosen.
+/// - **A show's outro** ends the episode when playing reaches it
+///   (fixtures/show-skips); jumping there plays to the real end.
 /// - **Progress and history** come from `ListeningRecorder`, the phone's
 ///   rules. Its writes go to the library one after another through
 ///   `SerialWork`, so they land in the order they were made.
@@ -157,14 +160,34 @@ public final class Player {
         let asked = generation
         await work.flush()  // this player's own saves first
         guard let fresh = await library.playable(current.ref), asked == generation, !isPlaying else { return }
-        // At its end here, the episode already starts over from 0.
-        guard fresh.resumeAtSec != (hasEnded ? 0 : ListeningRecorder.wholeSeconds(position)) else { return }
+        // At its end here, the episode already starts over from 0. A place within the
+        // intro is as good as its end, on either side.
+        let here = fresh.trim.start(
+            leftAtSec: hasEnded ? 0 : ListeningRecorder.wholeSeconds(position), durationSec: fresh.durationSec)
+        guard fresh.startAtSec != here else { return }
         hasEnded = false
-        position = Double(fresh.resumeAtSec)
+        position = Double(fresh.startAtSec)
         // Straight to the engine, not `seek(to:)`: moving there is no change of ours to record.
         engine.seek(to: position)
         if sleepTimer?.setting == .endOfChapter { sleepChapterEnd = currentChapterEnd() }
-        SonicLog.player.info("moved \(current.ref.description, privacy: .public) to \(fresh.resumeAtSec) s (synced)")
+        SonicLog.player.info("moved \(current.ref.description, privacy: .public) to \(fresh.startAtSec) s (synced)")
+    }
+
+    /// Takes up the settings of the episode's show as the library now has them:
+    /// changed here, or brought by sync. The speed changes at once, the skips
+    /// from here on.
+    public func followShowSettings() async {
+        guard let current = episode else { return }
+        let asked = generation
+        await work.flush()  // a speed just chosen here is the newest
+        guard let fresh = await library.playable(current.ref), asked == generation, episode?.ref == current.ref
+        else { return }
+        episode?.trim = fresh.trim
+        episode?.playbackSpeed = fresh.playbackSpeed
+        let wanted = fresh.playbackSpeed.map(Speed.clamped) ?? settings.speed
+        guard wanted != speed else { return }
+        speed = wanted
+        engine.setRate(wanted)
     }
 
     /// Plays the first playable episode of Up Next now, leaving the current one.
@@ -210,7 +233,7 @@ public final class Player {
         if let timer = sleepTimer, let left = timer.remaining(now: clock.now()), left <= 0 {
             setSleep(nil)  // it ran out while paused
         }
-        if hasEnded { seek(to: 0) }
+        if hasEnded { seek(to: Double(episode.map(introEnd) ?? 0)) }
         engine.setVolume(1)
         engine.play(rate: speed)
         isPlaying = true
@@ -248,12 +271,25 @@ public final class Player {
         seek(to: Double(Chapters.previousStart(in: chapters, from: Self.milliseconds(engine.currentTime))) / 1000)
     }
 
-    /// Changes the speed (0.5× to 3×, in steps of 0.1). It is remembered for
-    /// the next episode too, unless that show has its own.
+    /// Changes the speed (0.5× to 3×, in steps of 0.1). A show with a speed of
+    /// its own keeps the change to itself; otherwise it is remembered for the
+    /// next episode too, unless that show has its own.
     public func setSpeed(_ value: Double) {
         speed = Speed.clamped(value)
-        settings.setSpeed(speed)
         engine.setRate(speed)
+        guard let current = episode, current.playbackSpeed != nil else {
+            settings.setSpeed(speed)
+            return
+        }
+        episode?.playbackSpeed = speed
+        let (library, speed) = (library, speed)
+        work.enqueue {
+            do {
+                try await library.setOwnSpeed(of: current.ref.showID, speed)
+            } catch {
+                SonicLog.player.error("could not save a show's speed: \(String(describing: error), privacy: .public)")
+            }
+        }
     }
 
     /// Sets the sleep timer, or turns it off with nil.
@@ -301,7 +337,7 @@ public final class Player {
         hasEnded = false
         isAudible = false
         lastSaveAt = nil
-        let startAt = max(0, startAt ?? Double(playable.resumeAtSec))
+        let startAt = max(0, startAt ?? Double(playable.startAtSec))
         position = startAt
         duration = playable.durationSec.map(Double.init)
         speed = playable.playbackSpeed.map(Speed.clamped) ?? settings.speed
@@ -346,7 +382,14 @@ public final class Player {
             duration = seconds
         case .time(let seconds):
             guard !hasEnded else { return }
+            let before = position  // where it was, or where a seek put it
             position = seconds
+            if isPlaying, let outro = outroStart, before < outro, seconds >= outro {
+                SonicLog.player.info("skipping the outro")
+                engine.pause()
+                ended()
+                return
+            }
             if isAudible, let last = lastSaveAt, elapsed(since: last) >= Self.saveInterval {
                 lastSaveAt = clock.now()
                 apply(recorder.tick(position: seconds, duration: duration))
@@ -359,6 +402,16 @@ public final class Player {
         case .chapters(let found):
             embeddedChaptersFound(found)
         }
+    }
+
+    /// Where the episode's intro ends, with the length as the player knows it.
+    private func introEnd(_ episode: PlayableEpisode) -> Int64 {
+        episode.trim.introEnd(durationSec: duration.map(ListeningRecorder.wholeSeconds))
+    }
+
+    /// Where the show's outro begins, in seconds; nil without one.
+    private var outroStart: Double? {
+        episode?.trim.outroStart(durationSec: duration.map(ListeningRecorder.wholeSeconds)).map(Double.init)
     }
 
     private func audibleChanged(_ audible: Bool) {

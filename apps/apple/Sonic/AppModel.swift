@@ -124,6 +124,8 @@ final class AppModel {
     private(set) var fileImport = FileImport.opml
     /// The playlist name sheet, when it is open.
     var playlistNameRequest: PlaylistNameRequest?
+    /// The show settings sheet, when it is open.
+    var showSettingsRequest: ShowSettingsRequest?
     /// The playlist deletion waiting for confirmation, if any.
     var pendingPlaylistDeletion: PendingPlaylistDeletion?
     var isPlaylistDeletionShown: Bool {
@@ -238,7 +240,10 @@ final class AppModel {
         let (downloads, player, sync) = (downloads, player, sync)
         refresher.afterCheck = { await downloads.afterRefresh($0) }
         player.onFinished = { ref in Task { await downloads.episodeFinished(ref) } }
-        sync.onSynced = { await player.catchUpWithLibrary() }
+        sync.onSynced = {
+            await player.catchUpWithLibrary()
+            await player.followShowSettings()
+        }
         sync.onSignedIn = { NSApp.activate() }
         await player.restore()
         await downloads.start()
@@ -351,6 +356,20 @@ final class AppModel {
         } catch {
             SonicLog.app.error("could not read \(url.lastPathComponent, privacy: .public): \(error)")
             notice = Notice(title: "The file could not be imported", message: error.localizedDescription)
+        }
+    }
+
+    /// Opens the sheet with a show's own settings.
+    func askForSettings(of show: Show) {
+        showSettingsRequest = ShowSettingsRequest(show)
+    }
+
+    /// Gives a show its own settings, which the episode playing takes up too.
+    func saveSettings(of showID: String, _ settings: ShowSettings) {
+        let player = player
+        listen("could not save the settings of \(showID)") {
+            try await $0.setSettings(of: showID, settings)
+            await player.followShowSettings()
         }
     }
 

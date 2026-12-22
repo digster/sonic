@@ -81,6 +81,9 @@ struct RootView: View {
         .sheet(item: $model.playlistNameRequest) { request in
             PlaylistNameSheet(request: request)
         }
+        .sheet(item: $model.showSettingsRequest) { request in
+            ShowSettingsSheet(request: request)
+        }
         .fileImporter(
             isPresented: $model.isFilePickerShown,
             allowedContentTypes: model.fileImport == .opml ? Self.opmlTypes : [.json]
@@ -301,6 +304,7 @@ struct ShowActions: View {
         if let link = show.link.flatMap(URL.init(string:)), ShowNotes.isWebOrMail(show.link ?? "") {
             Link(destination: link) { Label("Open Website", systemImage: "safari") }
         }
+        Button("Show Settings…", systemImage: "slider.horizontal.3") { model.askForSettings(of: show) }
         Divider()
         Button("Unfollow…", systemImage: "minus.circle", role: .destructive) {
             model.askToUnfollow(show)

@@ -228,4 +228,14 @@ struct AppModelTests {
         #expect(model.selection == .show("a-show"))
         #expect(model.path == [.episode(showID: "a-show", guid: "a")])
     }
+
+    @Test("seconds are read as they are typed")
+    func typedSeconds() {
+        #expect(SecondsField.seconds(typed: "45") == 45)
+        #expect(SecondsField.seconds(typed: "4 5s") == 45)
+        #expect(SecondsField.seconds(typed: "") == nil)
+        #expect(SecondsField.seconds(typed: "0") == nil)
+        #expect(SecondsField.seconds(typed: "601") == 600)
+        #expect(SecondsField.seconds(typed: "99999999999999999999") == 600)
+    }
 }
