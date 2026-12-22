@@ -162,3 +162,7 @@
 - When I ran scripts/mac.sh run, the app shows up and the landing screen shows, but then the loader keeps spinning and I have to force stop the app because it's not responding. Also I have merged both the PRs to main.
 
 - Create PR (the app's Create PR button, for the Mac freeze fix, ready for review, against main)
+
+- What's next? Don't start the work yet. Also, make sure that the Mac and the Android app have good icons.
+
+- If you require, you can let me know the prompts that you need for the app icon images and I can give the files back to you.
