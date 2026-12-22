@@ -2,6 +2,7 @@ import Foundation
 import SonicDrive
 import SonicDriveTestSupport
 import SonicModel
+import SonicSignIn
 import SwiftData
 import Synchronization
 import Testing

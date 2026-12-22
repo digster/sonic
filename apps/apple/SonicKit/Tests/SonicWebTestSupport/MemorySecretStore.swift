@@ -1,15 +1,15 @@
 import Foundation
-import SonicDrive
+import SonicSignIn
 import Synchronization
 
 /// A `SecretStore` in memory, for tests.
 public final class MemorySecretStore: SecretStore {
-    private let state = Mutex<(data: Data?, failure: DriveError?)>((nil, nil))
+    private let state = Mutex<(data: Data?, failure: KeychainError?)>((nil, nil))
 
     public init() {}
 
     /// Makes every call fail, as when the owner refuses Keychain access; nil puts it right.
-    public func fail(with error: DriveError?) { state.withLock { $0.failure = error } }
+    public func fail(with error: KeychainError?) { state.withLock { $0.failure = error } }
 
     public var stored: Data? { state.withLock { $0.data } }
 

@@ -1,6 +1,6 @@
-import CryptoKit
 import Foundation
 import SonicModel
+import SonicSignIn
 import SonicSync
 
 /// Google's permission for Sonic to use the files it creates in the owner's
@@ -32,6 +32,8 @@ public actor GoogleAccess: DriveAccess {
     private static let signInTimeout: Duration = .seconds(600)
     /// A token this close to its end is replaced before it is used.
     private static let expiryMargin: Duration = .seconds(60)
+    private static let service = SignInService(
+        name: "Google", declined: "Sonic was not given access to Google Drive.", log: SonicLog.drive)
 
     private struct Credentials: Codable {
         var client: OAuthClient
@@ -59,7 +61,7 @@ public actor GoogleAccess: DriveAccess {
     /// `openBrowser` shows a page in the owner's browser and says whether it
     /// could. The rest is for tests; the defaults are Google's.
     public init(
-        secrets: any SecretStore = KeychainSecretStore(), configuration: URLSessionConfiguration? = nil,
+        secrets: any SecretStore = KeychainSecretStore.googleDrive, configuration: URLSessionConfiguration? = nil,
         authorizationURL: URL = URL(string: "https://accounts.google.com/o/oauth2/v2/auth")!,
         tokenURL: URL = URL(string: "https://oauth2.googleapis.com/token")!,
         openBrowser: @escaping @Sendable (URL) async -> Bool
@@ -124,12 +126,12 @@ public actor GoogleAccess: DriveAccess {
         guard let client = try await stored()?.client else {
             throw SignInError("Choose your Google client file first.")
         }
-        let verifier = Self.randomToken()
-        let state = Self.randomToken()
-        let receiver = try await LoopbackReceiver.start(state: state)
+        let proof = ProofKey()
+        let state = ProofKey.randomToken()
+        let receiver = try await LoopbackReceiver.start(Self.service, state: state)
         defer { receiver.stop() }
 
-        let page = signInPage(client, redirectURI: receiver.redirectURI, verifier: verifier, state: state)
+        let page = signInPage(client, redirectURI: receiver.redirectURI, challenge: proof.challenge, state: state)
         guard await openBrowser(page) else { throw SignInError("Your browser could not be opened.") }
         let code = try await receiver.code(timeout: Self.signInTimeout)
 
@@ -138,7 +140,7 @@ public actor GoogleAccess: DriveAccess {
             answer = try await requestTokens(
                 client,
                 [
-                    ("grant_type", "authorization_code"), ("code", code), ("code_verifier", verifier),
+                    ("grant_type", "authorization_code"), ("code", code), ("code_verifier", proof.verifier),
                     ("redirect_uri", receiver.redirectURI),
                 ])
         } catch DriveError.signInRequired {
@@ -165,10 +167,9 @@ public actor GoogleAccess: DriveAccess {
     }
 
     /// Google's consent page for this sign-in.
-    private func signInPage(_ client: OAuthClient, redirectURI: String, verifier: String, state: String) -> URL {
-        let challenge = Data(SHA256.hash(data: Data(verifier.utf8))).base64URL
+    private func signInPage(_ client: OAuthClient, redirectURI: String, challenge: String, state: String) -> URL {
         var components = URLComponents(url: authorizationURL, resolvingAgainstBaseURL: false)!
-        components.percentEncodedQuery = Self.formEncoded([
+        components.percentEncodedQuery = FormEncoding.encode([
             ("client_id", client.id), ("redirect_uri", redirectURI), ("response_type", "code"),
             ("scope", Self.scope), ("code_challenge", challenge), ("code_challenge_method", "S256"),
             ("state", state),
@@ -185,7 +186,7 @@ public actor GoogleAccess: DriveAccess {
         request.httpMethod = "POST"
         request.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
         request.httpBody = Data(
-            Self.formEncoded([("client_id", client.id), ("client_secret", client.secret)] + fields).utf8)
+            FormEncoding.encode([("client_id", client.id), ("client_secret", client.secret)] + fields).utf8)
         let answer = try await http.send(request, maxBytes: 1 << 20)
         let body = (try? StrictJSONParser.parse(answer.body))?.objectValue
         if (200..<300).contains(answer.status) {
@@ -220,37 +221,29 @@ public actor GoogleAccess: DriveAccess {
 
     private func stored() async throws -> Credentials? {
         if let credentials { return credentials }
-        guard let data = try await secrets.read() else { return nil }
+        let data: Data?
+        do {
+            data = try await secrets.read()
+        } catch let error as KeychainError {
+            throw DriveError.keychain(error.message)
+        }
+        guard let data else { return nil }
         credentials = try? JSONDecoder().decode(Credentials.self, from: data)
         return credentials
     }
 
     private func store(_ new: Credentials) async throws {
         credentials = new
-        try await secrets.write(try JSONEncoder().encode(new))
-    }
-
-    /// 256 random bits, as 43 URL-safe characters: a PKCE verifier's shortest form.
-    private static func randomToken() -> String {
-        var generator = SystemRandomNumberGenerator()
-        return Data((0..<32).map { _ in UInt8.random(in: .min ... .max, using: &generator) }).base64URL
-    }
-
-    /// `application/x-www-form-urlencoded`, everything but unreserved characters escaped.
-    static func formEncoded(_ fields: [(String, String)]) -> String {
-        var allowed = CharacterSet(charactersIn: "-._~")
-        allowed.insert(charactersIn: "a"..."z")
-        allowed.insert(charactersIn: "A"..."Z")
-        allowed.insert(charactersIn: "0"..."9")
-        return fields.map { name, value in
-            "\(name)=\(value.addingPercentEncoding(withAllowedCharacters: allowed) ?? "")"
-        }.joined(separator: "&")
+        do {
+            try await secrets.write(try JSONEncoder().encode(new))
+        } catch let error as KeychainError {
+            throw DriveError.keychain(error.message)
+        }
     }
 }
 
-extension Data {
-    /// Base64 with the URL alphabet and no padding (RFC 7636).
-    fileprivate var base64URL: String {
-        base64EncodedString().replacing("+", with: "-").replacing("/", with: "_").replacing("=", with: "")
-    }
+extension KeychainSecretStore {
+    /// The Google client and sign-in.
+    public static let googleDrive = KeychainSecretStore(
+        service: "io.github.digster.sonic.google-drive", account: "Google Drive sign-in", label: "Sonic: Google Drive")
 }

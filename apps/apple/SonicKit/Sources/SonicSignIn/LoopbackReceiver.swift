@@ -2,6 +2,7 @@ import Foundation
 import Network
 import SonicModel
 import Synchronization
+import os
 
 /// Why signing in did not work; `message` is written to be shown.
 public struct SignInError: Error, Sendable, Equatable {
@@ -11,22 +12,41 @@ public struct SignInError: Error, Sendable, Equatable {
         self.message = message
     }
 
-    static let declined = SignInError("Sonic was not given access to Google Drive.")
-    static let timedOut = SignInError("Google did not answer in time. Try again.")
 }
 
-/// Receives Google's answer to a sign-in: a web server of one page, on this
-/// Mac only (127.0.0.1) and a free port, that runs while the browser is at
-/// Google and sends the browser there back with the result. This is Google's
-/// flow for desktop apps (RFC 8252, "Loopback Interface Redirection").
+/// Whose sign-in a `LoopbackReceiver` waits for: what it calls the service, and
+/// where the service sends the browser back to.
+package struct SignInService: Sendable {
+    /// "Google".
+    let name: String
+    /// What to say when the owner said no.
+    let declined: String
+    /// The path of the redirect address, as registered with the service.
+    let path: String
+    let log: Logger
+
+    package init(name: String, declined: String, path: String = "/", log: Logger) {
+        self.name = name
+        self.declined = declined
+        self.path = path
+        self.log = log
+    }
+
+    var timedOut: SignInError { SignInError("\(name) did not answer in time. Try again.") }
+}
+
+/// Receives a service's answer to a sign-in: a web server of one page, on this
+/// Mac only (127.0.0.1) and a free port, that runs while the browser is at the
+/// service and sends the browser there back with the result. This is the flow
+/// for desktop apps (RFC 8252, "Loopback Interface Redirection").
 ///
 /// Any program on this Mac can reach the port, so only a request carrying the
 /// sign-in's own random `state` counts; others are answered and forgotten.
-final class LoopbackReceiver: Sendable {
+package final class LoopbackReceiver: Sendable {
     /// What a request turned out to be.
-    enum Verdict: Equatable {
+    package enum Verdict: Equatable, Sendable {
         case code(String)
-        /// Google's error (`access_denied` when the owner said no).
+        /// The service's error (`access_denied` when the owner said no).
         case refused(String)
         /// Not the answer to this sign-in: a favicon, another program, an old tab.
         case notOurs
@@ -35,40 +55,45 @@ final class LoopbackReceiver: Sendable {
     private static let queue = DispatchQueue(label: "io.github.digster.sonic.loopback")
     private static let maxRequestBytes = 16 << 10
 
+    private let service: SignInService
     private let listener: NWListener
     private let verdicts: AsyncStream<Verdict>
-    let redirectURI: String
+    package let redirectURI: String
 
-    private init(listener: NWListener, port: UInt16, verdicts: AsyncStream<Verdict>) {
+    private init(
+        service: SignInService, listener: NWListener, port: UInt16, verdicts: AsyncStream<Verdict>
+    ) {
+        self.service = service
         self.listener = listener
         self.verdicts = verdicts
-        redirectURI = "http://127.0.0.1:\(port)"
+        // The bare root is registered, and compared, without its slash.
+        redirectURI = "http://127.0.0.1:\(port)" + (service.path == "/" ? "" : service.path)
     }
 
     deinit {
         listener.cancel()
     }
 
-    func stop() {
+    package func stop() {
         listener.cancel()
     }
 
     /// Starts listening for the answer that carries `state`.
-    static func start(state: String) async throws -> LoopbackReceiver {
+    package static func start(_ service: SignInService, state: String) async throws -> LoopbackReceiver {
         let parameters = NWParameters.tcp
         parameters.requiredLocalEndpoint = .hostPort(host: .ipv4(.loopback), port: .any)
         let listener: NWListener
         do {
             listener = try NWListener(using: parameters)
         } catch {
-            throw cannotListen(error)
+            throw cannotListen(error, service)
         }
         let (verdicts, continuation) = AsyncStream.makeStream(of: Verdict.self)
         listener.newConnectionHandler = { connection in
             connection.start(queue: queue)
             receive(on: connection, head: Data()) { head in
-                let verdict = Self.verdict(on: head, state: state)
-                respond(to: connection, verdict)
+                let verdict = Self.verdict(on: head, state: state, path: service.path)
+                respond(to: connection, verdict, service)
                 if verdict != .notOurs { continuation.yield(verdict) }
             }
         }
@@ -80,7 +105,7 @@ final class LoopbackReceiver: Sendable {
                 let result: Result<UInt16, any Error>
                 switch state {
                 case .ready: result = .success(listener?.port?.rawValue ?? 0)
-                case .failed(let error), .waiting(let error): result = .failure(cannotListen(error))
+                case .failed(let error), .waiting(let error): result = .failure(cannotListen(error, service))
                 case .cancelled: result = .failure(CancellationError())
                 case .setup: return
                 @unknown default: return
@@ -92,18 +117,18 @@ final class LoopbackReceiver: Sendable {
             }
             listener.start(queue: queue)
         }
-        SonicLog.drive.debug("waiting for Google's answer on port \(port)")
-        return LoopbackReceiver(listener: listener, port: port, verdicts: verdicts)
+        service.log.debug("waiting for \(service.name, privacy: .public)'s answer on port \(port)")
+        return LoopbackReceiver(service: service, listener: listener, port: port, verdicts: verdicts)
     }
 
-    /// The code Google sends, once it does. Cancelling the task stops the wait.
-    func code(timeout: Duration) async throws -> String {
-        let verdicts = verdicts
+    /// The code the service sends, once it does. Cancelling the task stops the wait.
+    package func code(timeout: Duration) async throws -> String {
+        let (verdicts, service) = (verdicts, service)
         let verdict = try await withThrowingTaskGroup(of: Verdict?.self) { group in
             group.addTask { await verdicts.first { _ in true } }
             group.addTask {
                 try await Task.sleep(for: timeout)
-                throw SignInError.timedOut
+                throw service.timedOut
             }
             defer { group.cancelAll() }
             return try await group.next() ?? nil
@@ -111,19 +136,20 @@ final class LoopbackReceiver: Sendable {
         try Task.checkCancellation()
         switch verdict {
         case .code(let code): return code
-        case .refused("access_denied"): throw SignInError.declined
-        case .refused(let error): throw SignInError("Google refused the sign-in (\(error)).")
-        case .notOurs, nil: throw SignInError.timedOut
+        case .refused("access_denied"): throw SignInError(service.declined)
+        case .refused(let error): throw SignInError("\(service.name) refused the sign-in (\(error)).")
+        case .notOurs, nil: throw service.timedOut
         }
     }
 
     // MARK: - Reading the request
 
     /// What the request with this head (request line and headers) says.
-    static func verdict(on head: String, state: String) -> Verdict {
+    static func verdict(on head: String, state: String, path: String = "/") -> Verdict {
         let parts = head.prefix { $0 != "\r\n" && $0 != "\n" }.split(separator: " ")
         guard parts.count == 3, parts[0] == "GET", parts[2].hasPrefix("HTTP/1."),
-            let url = URLComponents(string: "http://127.0.0.1\(parts[1])"), url.path == "/" || url.path.isEmpty
+            let url = URLComponents(string: "http://127.0.0.1\(parts[1])"),
+            url.path == path || (path == "/" && url.path.isEmpty)
         else { return .notOurs }
         func value(_ name: String) -> String? { url.queryItems?.first { $0.name == name }?.value }
         guard let answered = value("state"), answered.exactlyEquals(state) else { return .notOurs }
@@ -151,10 +177,10 @@ final class LoopbackReceiver: Sendable {
 
     // MARK: - The page the browser ends on
 
-    private static func respond(to connection: NWConnection, _ verdict: Verdict) {
+    private static func respond(to connection: NWConnection, _ verdict: Verdict, _ service: SignInService) {
         let (status, title, text) =
             switch verdict {
-            case .code: ("200 OK", "Back to Sonic", "Google has answered. You can close this tab.")
+            case .code: ("200 OK", "Back to Sonic", "\(service.name) has answered. You can close this tab.")
             case .refused: ("200 OK", "Not connected", "Sonic was not given access. You can close this tab.")
             case .notOurs: ("404 Not Found", "Nothing here", "This page is only for signing in to Sonic.")
             }
@@ -181,8 +207,9 @@ final class LoopbackReceiver: Sendable {
             completion: .contentProcessed { _ in connection.cancel() })
     }
 
-    private static func cannotListen(_ error: any Error) -> SignInError {
-        SonicLog.drive.error("could not listen for Google's answer: \(String(describing: error), privacy: .public)")
-        return SignInError("Sonic could not wait for Google’s answer on this Mac (\(error.localizedDescription)).")
+    private static func cannotListen(_ error: any Error, _ service: SignInService) -> SignInError {
+        service.log.error("could not listen for the sign-in's answer: \(String(describing: error), privacy: .public)")
+        return SignInError(
+            "Sonic could not wait for \(service.name)’s answer on this Mac (\(error.localizedDescription)).")
     }
 }

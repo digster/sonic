@@ -3,40 +3,10 @@ import SonicDrive
 import SonicDriveTestSupport
 import SonicModel
 import SonicSync
+import SonicWebTestSupport
 import Synchronization
 
-/// A request as the fake servers see it.
-struct SeenRequest: Sendable {
-    let method: String
-    let url: URL
-    let headers: [String: String]
-    let body: [UInt8]
-
-    var path: [String] { url.pathComponents.filter { $0 != "/" } }
-
-    func query(_ name: String) -> String? {
-        URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == name }?.value
-    }
-
-    /// A form field of an `application/x-www-form-urlencoded` body.
-    func form(_ name: String) -> String? {
-        var components = URLComponents()
-        components.percentEncodedQuery = String(decoding: body, as: UTF8.self)
-        return components.queryItems?.first { $0.name == name }?.value
-    }
-}
-
-struct FakeAnswer: Sendable {
-    var status = 200
-    var headers: [String: String] = [:]
-    var body: [UInt8] = []
-
-    static func json(_ object: JSONObject, status: Int = 200) -> FakeAnswer {
-        FakeAnswer(
-            status: status, headers: ["Content-Type": "application/json; charset=UTF-8"],
-            body: Array(CanonicalJSON.write(object).utf8))
-    }
-
+extension FakeAnswer {
     /// Drive's error shape.
     static func error(_ status: Int, _ reason: String, _ message: String) -> FakeAnswer {
         json(
@@ -50,80 +20,6 @@ struct FakeAnswer: Sendable {
                         ]))
                 )
             ]), status: status)
-    }
-}
-
-/// Hands `URLSession` requests to a handler, so the real client runs with no
-/// network. Tests run in parallel, so each server has a host of its own.
-final class HandlerURLProtocol: URLProtocol {
-    typealias Handler = @Sendable (SeenRequest) async throws -> FakeAnswer
-
-    private static let handlers = Mutex<[String: Handler]>([:])
-
-    /// Serves a new host with `handler` and returns its address.
-    static func serve(_ handler: @escaping Handler) -> URL {
-        let host = "\(UUID().uuidString.lowercased()).example.com"
-        handlers.withLock { $0[host] = handler }
-        return URL(string: "https://\(host)")!
-    }
-
-    static func configuration() -> URLSessionConfiguration {
-        let configuration = URLSessionConfiguration.ephemeral
-        configuration.httpAdditionalHeaders = ["User-Agent": UserAgent.sonic]
-        configuration.protocolClasses = [HandlerURLProtocol.self]
-        return configuration
-    }
-
-    override class func canInit(with request: URLRequest) -> Bool { true }
-    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
-
-    override func startLoading() {
-        let url = request.url!
-        let seen = SeenRequest(
-            method: request.httpMethod ?? "GET", url: url, headers: request.allHTTPHeaderFields ?? [:], body: body())
-        let handler = Self.handlers.withLock { $0[url.host()!] }
-        // The handler may await (the in-memory Drive does); the protocol's own
-        // thread waits for it, as a socket would.
-        let box = Mutex<Result<FakeAnswer, any Error>?>(nil)
-        let done = DispatchSemaphore(value: 0)
-        Task.detached {
-            let result: Result<FakeAnswer, any Error>
-            do {
-                guard let handler else { throw URLError(.cannotFindHost) }
-                result = .success(try await handler(seen))
-            } catch {
-                result = .failure(error)
-            }
-            box.withLock { $0 = result }
-            done.signal()
-        }
-        done.wait()
-        switch box.withLock({ $0 })! {
-        case .success(let answer):
-            let response = HTTPURLResponse(
-                url: url, statusCode: answer.status, httpVersion: "HTTP/1.1", headerFields: answer.headers)!
-            client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
-            client?.urlProtocol(self, didLoad: Data(answer.body))
-            client?.urlProtocolDidFinishLoading(self)
-        case .failure(let error):
-            client?.urlProtocol(self, didFailWithError: error)
-        }
-    }
-
-    override func stopLoading() {}
-
-    /// `URLSession` hands a protocol the body as a stream.
-    private func body() -> [UInt8] {
-        if let data = request.httpBody { return Array(data) }
-        guard let stream = request.httpBodyStream else { return [] }
-        stream.open()
-        defer { stream.close() }
-        var bytes: [UInt8] = []
-        var buffer = [UInt8](repeating: 0, count: 16 << 10)
-        while case let count = stream.read(&buffer, maxLength: buffer.count), count > 0 {
-            bytes += buffer[..<count]
-        }
-        return bytes
     }
 }
 

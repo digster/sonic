@@ -33,14 +33,18 @@ let package = Package(
         .target(name: "SonicSync", dependencies: ["SonicModel"]),
         // The feed reader of fixtures/feeds/README.md.
         .target(name: "SonicFeed", dependencies: ["SonicModel"]),
+        // Signing in to a service through the browser (PKCE, a loopback redirect) and
+        // keeping what it gives in the Keychain: Google's and Spotify's.
+        .target(name: "SonicSignIn", dependencies: ["SonicModel"]),
         // The owner's Google Drive: its REST API and signing in to Google. It
         // moves bytes; what the files mean is SonicSync's, and syncing them SonicLibrary's.
-        .target(name: "SonicDrive", dependencies: ["SonicModel", "SonicSync"]),
+        .target(name: "SonicDrive", dependencies: ["SonicModel", "SonicSignIn", "SonicSync"]),
         // The library: shows, episodes, progress and removal markers in SwiftData,
         // saved episodes and playlists, following and refreshing feeds, OPML and
         // playlist-file import (read with SonicSync's validator), Drive sync, and how
         // lists present them.
-        .target(name: "SonicLibrary", dependencies: ["SonicModel", "SonicFeed", "SonicSync", "SonicDrive"]),
+        .target(
+            name: "SonicLibrary", dependencies: ["SonicModel", "SonicFeed", "SonicSync", "SonicDrive", "SonicSignIn"]),
         // Finding shows: the podcast directory, pasted links and Spotify pages
         // (fixtures/directory/README.md). It reads answers with SonicSync's strict JSON reader.
         .target(name: "SonicDirectory", dependencies: ["SonicModel", "SonicSync"]),
@@ -50,6 +54,10 @@ let package = Package(
 
         // Finds the repository root, so tests read the shared fixtures in place.
         .target(name: "SonicTestSupport", path: "Tests/SonicTestSupport"),
+        // A web server inside `URLSession` and a Keychain in memory, for the clients' tests.
+        .target(
+            name: "SonicWebTestSupport", dependencies: ["SonicModel", "SonicSignIn", "SonicSync"],
+            path: "Tests/SonicWebTestSupport"),
         // A Drive in memory, shared by the Drive client's and the sync engine's tests.
         .target(
             name: "SonicDriveTestSupport", dependencies: ["SonicDrive", "SonicModel"],
@@ -60,11 +68,15 @@ let package = Package(
         .testTarget(
             name: "SonicLibraryTests",
             dependencies: [
-                "SonicLibrary", "SonicFeed", "SonicSync", "SonicDrive", "SonicDriveTestSupport", "SonicTestSupport",
+                "SonicLibrary", "SonicFeed", "SonicSync", "SonicDrive", "SonicDriveTestSupport", "SonicSignIn",
+                "SonicTestSupport",
             ]),
         .testTarget(
             name: "SonicDriveTests",
-            dependencies: ["SonicDrive", "SonicDriveTestSupport", "SonicSync", "SonicModel"]),
+            dependencies: [
+                "SonicDrive", "SonicDriveTestSupport", "SonicSignIn", "SonicSync", "SonicModel", "SonicWebTestSupport",
+            ]),
+        .testTarget(name: "SonicSignInTests", dependencies: ["SonicSignIn"]),
         .testTarget(
             name: "SonicDirectoryTests",
             dependencies: ["SonicDirectory", "SonicSync", "SonicModel", "SonicTestSupport"]),
