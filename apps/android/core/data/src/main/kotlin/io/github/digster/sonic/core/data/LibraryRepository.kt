@@ -16,6 +16,7 @@ import io.github.digster.sonic.core.feed.FeedReadException
 import io.github.digster.sonic.core.feed.FeedReader
 import io.github.digster.sonic.core.model.EpisodeRef
 import io.github.digster.sonic.core.model.FeedAddress
+import io.github.digster.sonic.core.model.ShowFolder
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -350,6 +351,60 @@ class LibraryRepository(
             setShowSettings(podcastId, ShowSettings(podcast).copy(playbackSpeed = speed))
             true
         }
+
+    /**
+     * Puts shows in the folder called [name], or in none (null). A name that reads
+     * as a folder already there means that one ([ShowFolder]). Returns the name
+     * used; null when [name] is null or no name, and then a name that is no name
+     * changes nothing.
+     */
+    suspend fun moveToFolder(
+        podcastIds: Collection<String>,
+        name: String?,
+    ): String? =
+        db.withTransaction {
+            val shows = db.podcasts().all()
+            val folder = name?.let { ShowFolder.named(it, shows.mapNotNull(PodcastEntity::folder)) }
+            if (name != null && folder == null) return@withTransaction null
+            putInFolder(shows.filter { it.id in podcastIds }, folder)
+            folder
+        }
+
+    /**
+     * Makes the folder called [name] hold exactly [members]: a new one, or the one
+     * called [original], renamed when the names differ. A name that reads as
+     * another folder joins it, whose shows stay. With no members the folder is
+     * gone, as an empty one is none. Returns the name used, null for no name.
+     */
+    suspend fun saveFolder(
+        original: String?,
+        name: String,
+        members: Set<String>,
+    ): String? =
+        db.withTransaction {
+            val shows = db.podcasts().all()
+            // Its own name is no other folder: "news" can become "News".
+            val others = shows.mapNotNull(PodcastEntity::folder).filter { it != original }
+            val folder = ShowFolder.named(name, others) ?: return@withTransaction null
+            putInFolder(shows.filter { it.folder == original && original != null && it.id !in members }, null)
+            putInFolder(shows.filter { it.id in members }, folder)
+            folder
+        }
+
+    /** Takes every show out of a folder, which ends it. The shows stay followed. */
+    suspend fun removeFolder(name: String) =
+        db.withTransaction { putInFolder(db.podcasts().all().filter { it.folder == name }, null) }
+
+    /** A show's folder syncs with its subscription, so moving stamps it; staying where it is does not. */
+    private suspend fun putInFolder(
+        shows: List<PodcastEntity>,
+        folder: String?,
+    ) {
+        val now = clock.nowMillis()
+        shows.filter { it.folder != folder }.forEach { show ->
+            db.podcasts().upsert(show.copy(folder = folder, changedAt = now))
+        }
+    }
 
     /**
      * Stamps every followed show as changed now. When Drive's list would unfollow
