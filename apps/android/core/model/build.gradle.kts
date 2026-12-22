@@ -22,7 +22,8 @@ dependencies {
 }
 
 tasks.test {
-    // The shared contract fixtures live in schema/ at the repository root, two levels up.
+    // The shared cases live in schema/ and fixtures/ at the repository root, two levels up.
     systemProperty("sonic.repoRoot", rootDir.resolve("../..").canonicalPath)
     inputs.dir(rootDir.resolve("../../schema/fixtures")).withPropertyName("contractFixtures")
+    inputs.dir(rootDir.resolve("../../fixtures/library-search")).withPropertyName("librarySearchFixtures")
 }
