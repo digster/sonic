@@ -7,7 +7,7 @@ built yet, lives in the "Architecture" chapter of [docs/plan.html](docs/plan.htm
 
 - Two native apps with no shared code: `apps/android` (Kotlin/Compose, phase 1
   built) and `apps/apple` (Swift/SwiftUI, phase 2 under way: the contracts are
-  ported, and the library, following, refreshing and the first screens work). No backend: each app fetches
+  ported, and everything but the Spotify import works). No backend: each app fetches
   feeds and audio itself and keeps its data in its own database.
 - One store between devices: a private `Sonic` folder in the owner's Google
   Drive holding five kinds of JSON file (`subscriptions.json`, `saved.json`,
@@ -446,8 +446,8 @@ the macOS in use). Two parts:
 
 | Part | Kind | Role |
 | --- | --- | --- |
-| `SonicKit/` | Swift package (tools 6.0, macOS 15 / iOS 18 minimum, so CI and a later iOS target can use it) | Everything that is not UI. `SonicModel`: `PodcastID`, `Instant`, `ExactString`, `FeedAddress`, `UserAgent`, `SonicLog`, and `package` text helpers (`UnicodeText`: trimming and collapsing by Unicode `White_Space`). `SonicSync`: the Drive file rules (strict JSON, canonical writer, `Timestamps`, `Kind`, `Normalise`, `Shapes`/`Schemas`, `Validator`, `Merge`), a port of `:core:sync`. `SonicFeed`: the feed reader (`FeedText` decoding, `FeedXML` on Foundation's `XMLParser`, `FeedValues`, `FeedReader`), a port of `:core:feed`. `SonicLibrary`: the library in SwiftData (`Schema`, `LibraryStore`, `Library`, `Queries`), `URLSessionFeedFetcher`, `OPML`, `FeedPreview` (a show read without following it), `Refresher`, and what lists show (`Presentation/`: `EpisodeState`, `EpisodeSummary` and `EpisodeIndex`, `ShowGroups`, `Formatting`, `ShowNotes`). `SonicDirectory`: search (`DirectoryAnswer`, `SearchInput`, `SpotifyPage`: the readers of `fixtures/directory/`; `ItunesDirectory`, `WebSpotifyPages`, `URLSessionWebClient`, `ShowFinder`). `SonicPlayback`: the player (`Player`, `PlayerEngine` and `AVPlayerEngine`, `ListeningRecorder`, `PlaybackSettings`, `SleepTimer`, `NowPlaying`). `SonicTestSupport` finds the repository root for the tests |
-| `Sonic.xcodeproj` + `Sonic/` + `SonicTests/` | App target and hosted Swift Testing target | `SonicApp` (scenes: the library `Window`, the `MenuBarExtra`, Settings; `SonicCommands`, `PlaybackCommands`, `AppDelegate`), `AppModel` (the shared state), `RootView` (`NavigationSplitView`: `Sidebar`, a `NavigationStack` in the detail pane, the player bar below both), `HomeView` (`HomeRows`, `ShowGroupHeader`), `ShowView`, `EpisodeView`, `UpNextView`, `SavedView`, `DownloadsView`, `Playlists/` (`PlaylistView`, `PlaylistsSection`, `AddToPlaylistMenu`, `PlaylistNameSheet`), `FollowSheet`, `SettingsView`, `Player/` (`PlayerBar`, `MiniPlayer`, `PlayerControls`: transport, scrubber, chapter, speed and sleep menus), `Search/` (`SearchModel`, `FollowedShows`, `SearchView`, `DirectoryShowRow`, `FollowButton`, `ShowPreviewView`), `Components/` (`Artwork` with `ArtworkLoader`, `EpisodeRow`, `EpisodeListRow`, `EpisodeStateMark`, `EpisodeLookup`, `EpisodeActions`: `PlayButton`, `EpisodeMenu`), `AppInfo` (version and the `generatedBy` header, `sonic-mac/<version>`) |
+| `SonicKit/` | Swift package (tools 6.0, macOS 15 / iOS 18 minimum, so CI and a later iOS target can use it) | Everything that is not UI. `SonicModel`: `PodcastID`, `Instant`, `ExactString`, `FeedAddress`, `UserAgent`, `SonicLog`, and `package` text helpers (`UnicodeText`: trimming and collapsing by Unicode `White_Space`). `SonicSync`: the Drive file rules (strict JSON, canonical writer, `Timestamps`, `Kind`, `Normalise`, `Shapes`/`Schemas`, `Validator`, `Merge`), a port of `:core:sync`. `SonicFeed`: the feed reader (`FeedText` decoding, `FeedXML` on Foundation's `XMLParser`, `FeedValues`, `FeedReader`), a port of `:core:feed`. `SonicLibrary`: the library in SwiftData (`Schema`, `LibraryStore`, `Library`, `Queries`), `URLSessionFeedFetcher`, `OPML`, `FeedPreview` (a show read without following it), `Refresher`, and what lists show (`Presentation/`: `EpisodeState`, `EpisodeSummary` and `EpisodeIndex`, `ShowGroups`, `Formatting`, `ShowNotes`). `SonicDirectory`: search (`DirectoryAnswer`, `SearchInput`, `SpotifyPage`: the readers of `fixtures/directory/`; `ItunesDirectory`, `WebSpotifyPages`, `URLSessionWebClient`, `ShowFinder`). `SonicPlayback`: the player (`Player`, `PlayerEngine` and `AVPlayerEngine`, `ListeningRecorder`, `PlaybackSettings`, `SleepTimer`, `NowPlaying`). `SonicDrive`: Google Drive (`DriveAPI` and `DriveRestClient`, a port of `:core:drive`; `SignIn/`: `GoogleAccess`, `LoopbackReceiver`, `OAuthClient`, `KeychainSecretStore`). `SonicLibrary/Sync/`: `DriveSync`, `LocalSync`, `SyncRecords`, `SyncCache`, `CorrectedClock`, `SyncCoordinator`, `SyncState`. `SonicDriveTestSupport` holds `InMemoryDrive`. `SonicTestSupport` finds the repository root for the tests |
+| `Sonic.xcodeproj` + `Sonic/` + `SonicTests/` | App target and hosted Swift Testing target | `SonicApp` (scenes: the library `Window`, the `MenuBarExtra`, Settings; `SonicCommands`, `PlaybackCommands`, `AppDelegate`), `AppModel` (the shared state), `RootView` (`NavigationSplitView`: `Sidebar`, a `NavigationStack` in the detail pane, the player bar below both), `HomeView` (`HomeRows`, `ShowGroupHeader`), `ShowView`, `EpisodeView`, `UpNextView`, `SavedView`, `DownloadsView`, `Playlists/` (`PlaylistView`, `PlaylistsSection`, `AddToPlaylistMenu`, `PlaylistNameSheet`), `FollowSheet`, `SettingsView`, `Player/` (`PlayerBar`, `MiniPlayer`, `PlayerControls`: transport, scrubber, chapter, speed and sleep menus), `Search/` (`SearchModel`, `FollowedShows`, `SearchView`, `DirectoryShowRow`, `FollowButton`, `ShowPreviewView`), `Sync/` (`SyncSetup`, `DriveSyncSection` in Settings, `SyncNotice` on Home, `SyncText`), `Components/` (`Artwork` with `ArtworkLoader`, `EpisodeRow`, `EpisodeListRow`, `EpisodeStateMark`, `EpisodeLookup`, `EpisodeActions`: `PlayButton`, `EpisodeMenu`), `AppInfo` (version and the `generatedBy` header, `sonic-mac/<version>`) |
 
 Points that differ from common practice:
 
@@ -481,8 +481,8 @@ Points that differ from common practice:
   MainActor`, approachable concurrency). Static `Regex` values are
   `nonisolated(unsafe)` (they are immutable).
 - **Signing:** "Sign to Run Locally" (`CODE_SIGN_IDENTITY = -`), no team, App
-  Sandbox with outgoing connections and read-only user-selected files,
-  hardened runtime. Entitlements come from build settings
+  Sandbox with outgoing and incoming connections (incoming only for Google's
+  answer on 127.0.0.1) and read-only user-selected files, hardened runtime. Entitlements come from build settings
   (`ENABLE_APP_SANDBOX` …), not an `.entitlements` file.
 - **Contract tests** are parameterised Swift Testing tests over the
   manifests (one test case per fixture), reading `schema/fixtures` and
@@ -602,7 +602,8 @@ rules, so Drive sync can map one database onto the other field by field.
   time (a second request is dropped), the interval and the last check in
   `UserDefaults` (the Mac's own), a periodic check through
   `NSBackgroundActivityScheduler` while Sonic runs, and a check at launch when
-  the last one is over 30 minutes old.
+  the last one is over 30 minutes old. `beforeCheck` syncs with Drive first,
+  so shows followed on the phone are checked too.
 - **Show notes** (`ShowNotes`) are read by a small forgiving HTML reader into
   an `AttributedString` (paragraphs, breaks, lists, bold and italics as
   `inlinePresentationIntent`, links), not by WebKit's HTML import, which is
@@ -662,8 +663,8 @@ menu bar and Now Playing talk to.
   that a `play` waits for. Tests drive `FakeEngine` instead.
 - **`ListeningRecorder`** is the phone's `PlaybackRecorder` as a value type:
   each call returns the writes it wants (`ListeningEffect`): progress every
-  15 s while sound plays, on pause, on every seek and when the episode is
-  left; played at the end; one history entry per stretch of 10 s or more.
+  15 s while sound plays, on pause, on every seek and when an episode still
+  playing is left; played at the end; one history entry per stretch of 10 s or more.
   The stop the engine reports at the very end belongs to the end (it never
   saves the episode back as unplayed). `Player` hands the writes to the
   library through `SerialWork`, a queue that runs them in order off the main
@@ -700,6 +701,55 @@ menu bar and Now Playing talk to.
   `MPRemoteCommandCenter` handlers (`@Sendable`, each hops to the main actor)
   play, pause, skip by the lengths in Settings (also for next and previous
   track: the F7 and F9 keys and headphone presses), seek and change speed.
+
+### Drive sync (`SonicDrive`, `SonicLibrary/Sync/`)
+
+The phone's design ("Drive sync flow" and the rules under it, above) with the
+same names, so the two read side by side: `DriveSync` owns one run,
+`LocalSync.swift` (extensions of `LibraryStore`) the snapshots and applying,
+`SyncRecords` the mapping, `SyncCoordinator` when and whether. What differs:
+
+- **One actor turn applies a merge.** `applySync` reads the whole table again,
+  compares it with the snapshot (skipping what changed meanwhile), looks up
+  every row it will touch, then writes, in one save. All look-ups come before
+  the first write: a fetch over a context full of unsaved rows goes through
+  them all, which made a first download of 5,000 records take 7 s, now 1.7 s.
+- **Changes are heard at the source.** Every write goes through
+  `LibraryStore.saving`, which rings `syncedChanges` (a `ChangeBell`) when a
+  synced table was touched; sync's own saves pass `fromSync` and do not ring.
+- **The bell also counts.** A run compares the count before it with the count
+  after its fingerprint is taken; if it moved, something changed during the
+  run and may not have been sent, so no fingerprint is kept and another sync
+  follows. A fingerprint alone would take that change for sent.
+- **Text is compared as bytes** (`ExactString` in `KeyState`; `assign` has
+  overloads for `String`), or a decomposed "é" would never replace a composed one.
+- **When it runs:** `AppModel.start` (`.launch`), `Refresher.beforeCheck`
+  (`.refresh`), 30 s after the last change, on coming back to the front when
+  the last attempt is over 5 minutes old (a Mac app stays open for days), and
+  before quitting. Nothing runs for a Mac app that has quit, so
+  `AppModel.prepareToQuit` saves the player's place, then
+  `SyncCoordinator.prepareToQuit` sends what is unsent, within 5 s; the windows
+  hide at once. Failures that may pass retry after 1, 2, 4… minutes, up to an
+  hour. A problem only the owner can solve (`SyncProblem.needsOwner`) stops
+  everything but `.launch` and `.manual`.
+- **Sign-in** (`GoogleAccess`, an actor): the owner's Desktop client file gives
+  the id and secret (nothing else in it is trusted, its addresses included);
+  the browser opens at Google with PKCE; `LoopbackReceiver` (an `NWListener` on
+  127.0.0.1, any free port) takes the one request that carries this sign-in's
+  `state` and answers every other with a 404. The client and refresh token are
+  one item in the login Keychain, read when first needed; access tokens stay in
+  memory, and one renewal serves every request waiting. An `invalid_grant`
+  forgets the refresh token.
+- **Disconnecting never revokes** the access at Google: revoking one client's
+  token ends every client's in the project, the phone's included.
+- **The player follows sync** (`Player.catchUpWithLibrary`, from `onSynced`): a
+  paused episode moves to the library's place, without recording that as a
+  change. For the same reason `ListeningRecorder.leaving` saves only an episode
+  that was playing (the phone's still saves always).
+- **Tests:** `DriveSyncTests` runs two devices over one `InMemoryDrive`;
+  `DriveRestClientTests` and `GoogleAccessTests` run the real clients over a
+  stub `URLProtocol` (`HandlerURLProtocol`), the sign-in through the real
+  loopback port. The app's tests and previews get `SyncCoordinator.offline`.
 
 ### The app's screens (`Sonic/`)
 
@@ -783,8 +833,9 @@ menu bar and Now Playing talk to.
   field (an `NSText` field editor) is first responder, since a plain-space
   menu shortcut would take spaces from the search field.
 - **Quitting** (`AppDelegate.applicationShouldTerminate`) answers
-  `.terminateLater` while an episode is in the player, waits for
-  `Player.prepareToQuit` to save the place, then lets the app go.
+  `.terminateLater` while an episode is in the player or Drive is connected,
+  hides the app, waits for `AppModel.prepareToQuit` to save the place and send
+  it, then lets the app go.
 
 Commands, from `apps/apple/`: `swift format lint --strict --recursive
 SonicKit/Package.swift SonicKit/Sources SonicKit/Tests Sonic SonicTests`

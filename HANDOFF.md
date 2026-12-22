@@ -27,10 +27,9 @@ neither. This file is for you and for any session that continues the work.
   check each app, and find the JDK, SDK, signing key and phone themselves.
   `scripts/android.sh doctor` says what is ready.
 - **Still to do:**
-  - The Google Cloud project exists (the owner created it; said on
-    21 December 2026). Connecting Drive (step 5) and the phase 0 sign-in
-    check are still to do. The owner plans to do the imports and Drive from
-    the Mac app, once it exists.
+  - The Google Cloud project and its Desktop client for the Mac exist
+    (22 December 2026). Connecting Drive (step 5), on the Mac and on the
+    phone, and the phase 0 sign-in check are still to do.
   - New-episode notifications on the phone wait for a real new episode.
 - **Merged.** The branch's pull request, https://github.com/digster/sonic/pull/2,
   was merged into `main` on 19 December 2026; work goes on from `main`.
@@ -77,6 +76,15 @@ neither. This file is for you and for any session that continues the work.
   now. Checked by tests and rendered screens; not yet by hand: dragging a
   playlist's episodes, its context menu and a double click. The library moves
   to schema version 3 at the first launch (adds tables; nothing is lost).
+- **Mac Drive sync is built** (22 December 2026, branch `mac-drive-sync`):
+  Settings, Google Drive, Connect… (it asks for the Desktop client's JSON file
+  the first time, then opens the browser); the phone's merge rules; sync on
+  opening, before checks, after changes, on coming back to Sonic and on
+  quitting. Checked by tests (two devices over one Drive in memory, a fake
+  Drive server, a fake Google with the real loopback port), by rendered
+  screens, and by a throwaway test of the Keychain and the listener inside the
+  app's sandbox. **Not yet run against the real Drive**: that needs the owner
+  to sign in (step 5).
 
 ## Results of the device runs
 
@@ -365,10 +373,12 @@ Follow README.md, "Connecting Google Drive":
 4. Add your own Google address as a test user.
 5. Add the `drive.file` scope.
 6. Create an Android client for `io.github.digster.sonic` with the SHA-1 from
-   step 2 (`scripts/android.sh fingerprint` prints it). The Mac's Desktop
-   client can wait until the Mac app's Drive sync exists.
+   step 2 (`scripts/android.sh fingerprint` prints it), and a Desktop client
+   for the Mac.
 
-Then, in Sonic, Settings, Google Drive, turn on **Drive sync**.
+Then, on the phone: Settings, Google Drive, turn on **Drive sync**. On the Mac:
+Settings (⌘,), Google Drive, **Connect…**, and choose the Desktop client's JSON
+file. Whichever connects second should find the first one's folder.
 
 Checks:
 
@@ -387,6 +397,20 @@ Checks:
 - [ ] After 7 days: Sonic either still syncs, or Settings asks to sign in
       again; after signing in it finds the same folder and nothing is lost.
       This is the phase 0 sign-in check (Testing may end sign-in weekly).
+
+Between the two devices, once both are connected:
+
+- [ ] The second one to connect shows what a merge would add, and has
+      everything after Merge.
+- [ ] Follow a show on one: it reaches the other within minutes (the Mac takes
+      it on coming back to Sonic after five minutes, or with ⇧⌘R).
+- [ ] Pause an episode on the phone, wait half a minute, open the Mac: it
+      resumes at the phone's place. Then the other way round, quitting Sonic on
+      the Mac straight after pausing.
+- [ ] Finish an episode on one: it is played on the other.
+- [ ] Disconnect on the Mac: the phone stays signed in.
+- [ ] Rebuild and open the Mac app: macOS asks about the Keychain at most once
+      (Always Allow).
 
 ## Troubleshooting
 

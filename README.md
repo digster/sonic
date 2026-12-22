@@ -22,7 +22,7 @@ Phase 0 (foundations) is under way; see the roadmap in the plan.
 | Feed corpus for the parsers | Done: [fixtures/feeds](fixtures/feeds/README.md), synthetic cases plus a live check of 37 real feeds |
 | Mac project scaffold | Done: [apps/apple](apps/apple): the Xcode project and the SonicKit package, whose Drive file rules and feed reader in Swift pass every shared fixture, the corpus and all 37 real feeds |
 | Build and install scripts | Done: [scripts/](scripts) `android.sh` and `mac.sh` |
-| Drive sign-in check on both devices | The Google Cloud project exists (21 December 2026); connecting the phone ([steps below](#connecting-google-drive)) is next, and the Mac follows with its sync |
+| Drive sign-in check on both devices | The Google Cloud project exists (21 December 2026); both apps can connect ([steps below](#connecting-google-drive)). Neither has been signed in to the real Drive yet |
 | Confirm the open decisions in the plan | Waiting for the owner |
 
 Phase 2 (the Mac app) has started:
@@ -34,7 +34,7 @@ Phase 2 (the Mac app) has started:
 | Home (grouped by show), the shows in the sidebar, Show and Episode pages, Settings | Done |
 | Search (directory, pasted Spotify or Apple links), with a preview of a show before following it | Done |
 | Spotify import inside the app | To do |
-| Drive sync | To do |
+| Drive sync: sign-in in the browser, first merge, sync on opening, after changes and on quitting, status in Settings (`SonicDrive`, `SonicLibrary/Sync`) | Built and tested against an in-memory Drive, a fake Drive server and a fake Google; not yet run against the real Drive |
 | Playback: player bar, Now Playing, media keys and AirPods, chapters, speed, sleep timer, progress and history | Done |
 | Up Next and the menu-bar mini player | Done |
 | Downloads: by hand and automatic, removed once played | Done |
@@ -396,18 +396,24 @@ by its package name and signature.
 **The Mac client.** Create client, type **Desktop app**, named for example
 `Sonic for Mac`. Google then shows a client id and a client secret: copy both
 at once, or download the JSON, because the full secret is shown only this
-once (a lost one is replaced by adding a new secret to the client). Keep them
-outside the repository, like the Android key. Nothing else is registered: no
-bundle id, fingerprint or redirect address. The Mac app does not use this
-client yet; its Drive sync arrives in phase 2. Google deletes a client that
-has gone unused for six months, after a warning email, so this one can wait
-until the Mac's sync is built.
+once (a lost one is replaced by adding a new secret to the client). The Mac
+app wants the JSON file. Keep it outside the repository, like the Android key
+(git ignores `client_secret*.json` in case one lands there). Nothing else is
+registered: no bundle id, fingerprint or redirect address. Google deletes a
+client that has gone unused for six months, after a warning email.
 
-Then build and install with that key (see above), open Settings (Home, gear
-icon) and turn on **Drive sync**, or choose **Connect Google Drive** in the
-first run. Google asks which account to use, warns that it has not verified
-the app (it is your own: continue), and asks whether Sonic may use its own
-files in your Drive.
+**On the phone:** build and install with that key (see above), open Settings
+(Home, gear icon) and turn on **Drive sync**, or choose **Connect Google
+Drive** in the first run.
+
+**On the Mac:** open Settings (⌘,), Google Drive, and press **Connect…**. The
+first time, Sonic asks for the client's JSON file; it keeps the id and secret
+in the Keychain, so the file is not needed again. Then your browser opens at
+Google, and sends you back to Sonic when you are done.
+
+On both, Google asks which account to use, warns that it has not verified the
+app (it is your own: continue), and asks whether Sonic may use its own files
+in your Drive. Leave that box ticked.
 
 In Testing, Google's documentation says a test user's sign-in expires 7 days
 after consent. If it does, sync stops, Settings shows **Sign in again**, and
@@ -426,38 +432,52 @@ debug key, which has a different fingerprint. If it says the Drive API is
 turned off, step 2 is missing or still taking effect. If Google refuses your
 account, it is missing from the test users (step 4).
 
+The Mac app is signed to run on this Mac only, so macOS sees every new build
+as a new app: after an update it may ask whether Sonic can use "Sonic: Google
+Drive" in the Keychain. Choose **Always Allow**.
+
 How sync behaves:
 
 - **When:** on opening the app, before every check for new episodes (pull to
   refresh, Check now and the background check), about 30 seconds after you
   change something (playback pausing included), and with Sync now. Without a
-  network it waits and retries.
-- **First connect:** an empty folder takes this phone's library; a phone with
-  nothing takes the folder's. When both have a library and the merge would
+  network it waits and retries. The Mac also syncs when you come back to
+  Sonic after more than five minutes, and quitting sends the last changes
+  first (for five seconds at most); View, Sync with Google Drive is ⇧⌘R.
+- **Picking up where you left off:** an episode paused in the Mac's player
+  moves to the place another device left it at. One playing is left alone.
+- **First connect:** an empty folder takes this device's library; a device
+  with nothing takes the folder's. When both have a library and the merge would
   add to either, Sonic shows what each side would gain and merges only if
   you agree; when they already match (turning sync off and on again, say), it
   just connects. Nothing is removed on a first connect.
 - **Merging** is per record: the newest change wins, and an unfollow or
   unsave on one device reaches the other. Listening history only grows.
 - **What it asks you:** if Drive's list would unfollow every show on the
-  phone, Settings asks whether to unfollow them or keep them; if a file in
-  Drive cannot be read, it offers to replace it with the phone's copy; a file
-  from a newer Sonic is left alone until you update. Home shows a card when
-  sync needs you.
-- **Turning it off** stops syncing and withdraws Google's permission. Your
-  library stays on the phone and in Drive. Deleting the `Sonic` folder in
-  Drive also stops sync; turning it on again starts a new folder.
+  device, Settings asks whether to unfollow them or keep them; if a file in
+  Drive cannot be read, it offers to replace it with the device's copy; a file
+  from a newer Sonic is left alone until you update. Home says so when sync
+  needs you.
+- **Turning it off** stops syncing. Your library stays on the device and in
+  Drive. The Mac's Disconnect forgets only the Mac's own sign-in. The phone
+  withdraws Google's permission, which Google applies to the whole project,
+  so the Mac then asks to sign in again. To withdraw it yourself, remove
+  Sonic at myaccount.google.com/connections. Deleting the `Sonic` folder in
+  Drive also stops sync; connecting again starts a new folder.
 
 ## Mac app
 
 The Xcode project and the SonicKit Swift package, which holds the Drive file
 rules (`SonicSync`), the feed reader (`SonicFeed`), the library
-(`SonicLibrary`: SwiftData, following, refreshing, OPML, Up Next, history),
+(`SonicLibrary`: SwiftData, following, refreshing, OPML, Up Next, history,
+Drive sync),
 search (`SonicDirectory`: the podcast directory, pasted links, Spotify pages),
-playback (`SonicPlayback`: the player, Now Playing, chapters, the sleep timer)
+playback (`SonicPlayback`: the player, Now Playing, chapters, the sleep timer),
+Google Drive (`SonicDrive`: its REST API and signing in to Google)
 and the shared value types and loggers (`SonicModel`). The window finds and
 follows shows, lists their episodes, plays, saves and downloads them, and
-keeps playlists; the Spotify import and Drive sync arrive later in phase 2.
+keeps playlists and syncs with the phone; the Spotify import arrives later in
+phase 2.
 
 Needs Xcode 27 on macOS 27 (the app targets the macOS in use). No Apple
 developer account is needed: the app is signed to run on this Mac only.
@@ -572,14 +592,20 @@ to keep it, or use `scripts/mac.sh install`.
   (the newest of each show, or all from the last week) and removes a
   download once its episode has been played (on unless changed). A show's
   own choice, once sync brings one, wins over Settings.
+- **Sync with your phone:** Settings, Google Drive, Connect…; see
+  [Connecting Google Drive](#connecting-google-drive) for the setup and how it
+  behaves.
 - **The menu-bar player:** the headphones in the menu bar (a waveform while
   playing) open a small player with the same controls, what is up next, and
   Open Sonic. Settings, Playback turns it off. Quitting Sonic first saves
-  where the episode was; it comes back, paused, the next time Sonic opens.
+  where the episode was and sends it to Drive; it comes back, paused, the next
+  time Sonic opens.
 
 The library lives in `~/Library/Containers/io.github.digster.sonic/Data/Library/Application Support/Sonic.store`
 (the app is sandboxed), downloads in `Application Support/Downloads` beside it;
-artwork is cached in the container's `Library/Caches/Artwork`.
+artwork is cached in the container's `Library/Caches/Artwork`. Sync's copies of
+Drive's files are in `Application Support/drive-sync`; the Google client and
+sign-in are one Keychain item, "Sonic: Google Drive".
 
 ### Checks
 
