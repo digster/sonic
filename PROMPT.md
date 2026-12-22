@@ -170,3 +170,5 @@
 - Start it (the Spotify import in the Mac app)
 
 - Yes start 1, and I have already connected Google Drive on both devices.
+
+- Open both PRs (the app icons into main, the Mac Spotify import stacked on it)
