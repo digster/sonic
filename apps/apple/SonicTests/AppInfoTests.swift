@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import Testing
 
@@ -34,5 +35,13 @@ struct AppInfoTests {
     @Test("the version comes from the bundle")
     func version() {
         #expect(AppInfo.version != "0.0.0")
+    }
+
+    /// Xcode builds an app without an icon and says nothing; Sonic shipped that way at first.
+    @Test("the bundle has its icon, for Finder and the Dock")
+    func icon() throws {
+        let name = try #require(Bundle.main.object(forInfoDictionaryKey: "CFBundleIconName") as? String)
+        #expect(name == "AppIcon")
+        #expect(Bundle.main.image(forResource: name) != nil)
     }
 }

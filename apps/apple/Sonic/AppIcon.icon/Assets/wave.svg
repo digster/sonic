@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- The sound wave without its middle bar.
+       The same shapes as Android's ic_launcher_foreground.xml, at 14 px to the dp: change both.
+       Flat and white: icon.json colours them, and macOS adds the glass. -->
+  <rect x="183" y="414" width="98" height="196" rx="49" fill="#fff"/>
+  <rect x="323" y="309" width="98" height="406" rx="49" fill="#fff"/>
+  <rect x="603" y="358" width="98" height="308" rx="49" fill="#fff"/>
+  <rect x="743" y="435" width="98" height="154" rx="49" fill="#fff"/>
+</svg>
