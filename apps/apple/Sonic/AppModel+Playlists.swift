@@ -107,6 +107,11 @@ extension AppModel {
         listen("could not take episodes out of playlist \(id)") { try await $0.removeFromPlaylist(id, refs) }
     }
 
+    /// Keeps every episode of a playlist in Saved.
+    func savePlaylistEpisodes(_ id: String) {
+        listen("could not save the episodes of playlist \(id)") { try await $0.savePlaylistEpisodes(id) }
+    }
+
     /// Puts a playlist in `order`, its whole list after a drag.
     func reorderPlaylist(_ id: String, as order: [EpisodeRef]) {
         listen("could not reorder playlist \(id)") { try await $0.reorderPlaylist(id, as: order) }
@@ -147,6 +152,19 @@ extension AppModel {
 enum PlaylistText {
     static func count(_ episodes: Int) -> String {
         episodes == 1 ? "1 episode" : "\(episodes) episodes"
+    }
+
+    /// The playlist page's button that saves: what it would save, all of the
+    /// playlist or the `selected` rows, and whether there is anything left to.
+    static func save(selected: Int, unsaved: Int) -> String {
+        switch (selected, unsaved) {
+        case (0, 0): "All Saved"
+        case (0, _): "Save All"
+        case (1, 0): "Selection Saved"
+        case (_, 0): "\(selected) Saved"
+        case (1, _): "Save Selected"
+        default: "Save \(selected) Selected"
+        }
     }
 
     /// "spotify" → "Spotify": the contract's source tags are lowercase words

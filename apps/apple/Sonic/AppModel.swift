@@ -439,7 +439,12 @@ final class AppModel {
 
     /// Saves an episode, or takes it out of Saved.
     func setSaved(_ ref: EpisodeRef, _ saved: Bool) {
-        listen("could not \(saved ? "save" : "unsave") \(ref)") { try await $0.setSaved(ref, saved) }
+        setSaved([ref], saved)
+    }
+
+    /// Saves episodes together, the first of them on top, or takes them out of Saved.
+    func setSaved(_ refs: [EpisodeRef], _ saved: Bool) {
+        listen("could not \(saved ? "save" : "unsave") \(refs.count) episodes") { try await $0.setSaved(refs, saved) }
     }
 
     /// Marks an episode played or unplayed.

@@ -74,6 +74,25 @@ struct PlaylistModelTests {
         #expect(model.notice == nil)
     }
 
+    @Test("the page's save button says what it would save")
+    func saveButton() {
+        #expect(PlaylistText.save(selected: 0, unsaved: 12) == "Save All")
+        #expect(PlaylistText.save(selected: 0, unsaved: 0) == "All Saved")
+        #expect(PlaylistText.save(selected: 3, unsaved: 2) == "Save 3 Selected")
+        #expect(PlaylistText.save(selected: 3, unsaved: 0) == "3 Saved")
+        #expect(PlaylistText.save(selected: 1, unsaved: 1) == "Save Selected")
+        #expect(PlaylistText.save(selected: 1, unsaved: 0) == "Selection Saved")
+    }
+
+    @Test("an episode's page opens above its playlist, and Back returns there")
+    func openFromPlaylist() async throws {
+        await model.confirmName("Commute", for: .create(adding: []))
+        let playlist = try #require(try playlists().first)
+        model.openEpisodePage(episode)
+        #expect(model.selection == .playlist(playlist.playlistID))
+        #expect(model.path == [.episode(showID: episode.showID, guid: episode.guid)])
+    }
+
     @Test("renaming keeps the page open; a refused name says why")
     func rename() async throws {
         await model.confirmName("Commute", for: .create(adding: []))

@@ -279,6 +279,11 @@ extension LibraryStore {
         try modelContext.fetch(PlaylistItem.ofPlaylist(id))
     }
 
+    /// A playlist's episodes, in order.
+    func playlistRefs(_ id: String) throws -> [EpisodeRef] {
+        try playlistItems(id).map(\.ref)
+    }
+
     @discardableResult
     private func insertItem(
         _ ref: EpisodeRef, _ details: EpisodeCache, in id: String, at position: Int

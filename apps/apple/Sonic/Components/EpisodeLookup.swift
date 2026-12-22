@@ -53,6 +53,10 @@ struct KeyedEpisodeRow: View {
     let ref: EpisodeRef
     /// Nil when nothing knows the episode any more.
     let episode: EpisodeSummary?
+    /// Marks the episode as one of Saved's, where that is worth knowing.
+    var isSaved = false
+    /// Adds a button for the episode's page, in a list where clicking the row does not open it.
+    var opensPage = false
     var play: (() -> Void)?
 
     var body: some View {
@@ -62,6 +66,14 @@ struct KeyedEpisodeRow: View {
             if let episode {
                 EpisodeRow(episode: episode, showsArtwork: true)
                 Spacer(minLength: 8)
+                if isSaved {
+                    Image(systemName: "bookmark.fill")
+                        .font(.caption)
+                        .foregroundStyle(.tertiary)
+                        .help("Saved")
+                        .accessibilityLabel("Saved")
+                }
+                if opensPage { OpenEpisodeButton(ref: ref) }
                 PlayButton(ref: ref, play: play)
                     .disabled(!episode.hasAudio)
             } else {
