@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- The wave's middle bar: the place you are at.
+       The same shapes as Android's ic_launcher_foreground.xml, at 14 px to the dp: change both.
+       Flat and white: icon.json colours them, and macOS adds the glass. -->
+  <rect x="463" y="197" width="98" height="630" rx="49" fill="#fff"/>
+</svg>

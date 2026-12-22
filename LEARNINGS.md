@@ -476,6 +476,17 @@ Things that cost time once. Read before working in the area.
 - **`cacheDisplay` draws an alert black** (its panel is translucent): read the
   text of the `NSTextField`s and `NSButton`s in `window.attachedSheet`.
 
+- **An empty `AppIcon` set builds without a warning**, and the app gets
+  macOS's blank placeholder: its Info.plist simply has no `CFBundleIconName`.
+  `AppInfoTests` now looks for it.
+- **An `.icon` document needs no project entry**: in the synchronised `Sonic/`
+  folder it is picked up by its name, `AppIcon`
+  (`ASSETCATALOG_COMPILER_APPICON_NAME`), and Xcode also makes the `.icns`.
+- **Clear and tinted icons keep only brightness**, so a coral shape beside white
+  ones turns into the dimmer of the two. Give such layers a `tinted` fill.
+- **`ictool` writes Display P3 PNGs.** Read as sRGB they look washed out;
+  convert before judging colours (`magick in.png -profile "sRGB Profile.icc"`).
+
 ## Testing playback
 
 - **A `SimpleBasePlayer` fake reads its first state lazily**, on the first

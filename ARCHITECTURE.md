@@ -94,6 +94,32 @@ with its own cases:
 White space in these rules is Unicode's `White_Space` property, spelt out in
 the reference because Python's `str.strip` counts four more characters.
 
+## The app icon
+
+One mark on both platforms: a sound wave whose tallest bar, in coral, is the
+place you are at, on the Tide palette's teal. Five pills, 7 dp wide and 10 dp
+apart, 14, 29, 45, 22 and 11 dp tall, centred on Android's 108 dp canvas; the
+Mac's 1024 px canvas has them at 14 px to the dp. Three places draw it, by
+hand, and change together:
+
+- **Mac:** `apps/apple/Sonic/AppIcon.icon`, an Icon Composer document: two flat
+  white SVGs and `icon.json`, which colours them. macOS adds the glass and makes
+  the dark, clear and tinted looks; `icon.json` sets a dark background, and for
+  the last two dims the wave so that the playhead still leads. There is no
+  `AppIcon` in the asset catalog. `AppInfoTests` checks that the built app has it.
+- **Android launcher:** `ic_launcher_foreground.xml` (also the themed icon) and
+  `ic_launcher_background.xml`, joined in `mipmap-anydpi/ic_launcher.xml`. The
+  launch screen uses it too.
+- **Android status bar:** `ic_notification.xml`, the same bars in one colour.
+
+To see a change without building, render it with the tool inside Icon Composer
+(renditions `Default`, `Dark`, `ClearLight`, `ClearDark`, `TintedLight`,
+`TintedDark`):
+
+```bash
+"$(xcode-select -p)/../Applications/Icon Composer.app/Contents/Executables/ictool" apps/apple/Sonic/AppIcon.icon --export-image --output-file /tmp/sonic-icon.png --platform macOS --rendition Default --width 256 --height 256 --scale 2
+```
+
 ## Tools (`tools/`)
 
 A uv-managed package, `sonic-tools` (Python 3.13), one CLI with subcommands.
