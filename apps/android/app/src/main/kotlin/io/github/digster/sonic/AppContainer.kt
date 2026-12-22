@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.Environment
 import androidx.work.WorkManager
 import io.github.digster.sonic.battery.BackgroundAccess
+import io.github.digster.sonic.core.data.BookmarkRepository
 import io.github.digster.sonic.core.data.LibraryRepository
 import io.github.digster.sonic.core.data.ListeningRepository
 import io.github.digster.sonic.core.data.PlaylistRepository
@@ -86,6 +87,7 @@ class AppContainer(
     val chapters: ChaptersRepository by lazy { ChaptersRepository(database) }
     val playlists: PlaylistRepository by lazy { PlaylistRepository(database, clock) }
     val saved: SavedRepository by lazy { SavedRepository(database, clock) }
+    val bookmarks: BookmarkRepository by lazy { BookmarkRepository(database, clock) }
 
     val settings: SettingsRepository by lazy { SettingsRepository.create(context) }
 

@@ -302,7 +302,7 @@
     <!-- Drive sync -->
     <string name="settings_drive">Google Drive</string>
     <string name="drive_sync">Drive sync</string>
-    <string name="drive_sync_off_body">Keeps subscriptions, saved episodes, progress, history and playlists in step with your other devices, through a Sonic folder in your Google Drive. Sonic sees only the files it creates there.</string>
+    <string name="drive_sync_off_body">Keeps subscriptions, saved episodes, bookmarks, progress, history and playlists in step with your other devices, through a Sonic folder in your Google Drive. Sonic sees only the files it creates there.</string>
     <string name="drive_signed_in_as">Signed in as %1$s</string>
     <string name="drive_signed_in">Signed in to Google</string>
     <string name="drive_connecting">Connecting to Google Drive…</string>
@@ -312,7 +312,7 @@
     <string name="drive_never_synced">Not synced yet</string>
     <string name="drive_sync_now">Sync now</string>
     <string name="drive_what_syncs">What syncs</string>
-    <string name="drive_what_syncs_body">Subscriptions, saved episodes, progress, history and playlists. Up Next, downloads and settings stay on each device.</string>
+    <string name="drive_what_syncs_body">Subscriptions, saved episodes, bookmarks, progress, history and playlists. Up Next, downloads and settings stay on each device.</string>
     <string name="drive_problem_sign_in">Google sign-in has lapsed, so sync is paused. Your library here keeps working.</string>
     <string name="drive_sign_in_again">Sign in again</string>
     <string name="drive_problem_folder_gone">The Sonic folder is no longer in your Drive, so sync stopped. Turn Drive sync on to start a new folder.</string>
@@ -356,6 +356,10 @@
     <plurals name="sync_playlists">
         <item quantity="one">%d playlist</item>
         <item quantity="other">%d playlists</item>
+    </plurals>
+    <plurals name="sync_bookmarks">
+        <item quantity="one">%d bookmark</item>
+        <item quantity="other">%d bookmarks</item>
     </plurals>
     <plurals name="sync_progress">
         <item quantity="one">progress for %d episode</item>

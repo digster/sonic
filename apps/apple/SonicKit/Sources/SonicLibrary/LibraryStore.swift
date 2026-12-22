@@ -276,7 +276,7 @@ actor LibraryStore {
         func isSynced(_ model: any PersistentModel) -> Bool {
             switch model {
             case is Show, is ListeningProgress, is Removal, is HistoryEntry, is SavedEpisode, is Playlist,
-                is PlaylistItem:
+                is PlaylistItem, is Bookmark:
                 true
             default: false
             }

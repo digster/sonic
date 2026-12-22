@@ -270,6 +270,14 @@ class LocalSyncData(
                     .map { SyncRecords.playlist(it, items[it.id].orEmpty()) }
             }
 
+            Kind.BOOKMARKS -> {
+                db
+                    .bookmarks()
+                    .all()
+                    .filter { SyncRecords.validId(it.id) && SyncRecords.validEpisodeKey(it.podcastId, it.episodeGuid) }
+                    .map(SyncRecords::bookmark)
+            }
+
             Kind.HISTORY -> {
                 error("history is read by year")
             }
@@ -300,6 +308,10 @@ class LocalSyncData(
                         .get(
                             key[0],
                         )?.let { SyncRecords.playlist(it, db.playlists().items(it.id)) }
+                }
+
+                Kind.BOOKMARKS -> {
+                    db.bookmarks().get(key[0])?.let(SyncRecords::bookmark)
                 }
 
                 Kind.HISTORY -> {
@@ -369,6 +381,14 @@ class LocalSyncData(
                 }
             }
 
+            Kind.BOOKMARKS -> {
+                if (record == null) {
+                    db.bookmarks().delete(key[0])
+                } else {
+                    db.bookmarks().upsert(SyncRecords.toBookmark(record))
+                }
+            }
+
             Kind.HISTORY -> {
                 error("history is add-only")
             }
@@ -409,6 +429,6 @@ class LocalSyncData(
             MessageDigest.getInstance("SHA-256").digest(text.toByteArray()).joinToString("") { "%02x".format(it) }
 
         private val SYNCED_TABLES =
-            arrayOf("podcasts", "saved", "progress", "playlists", "playlist_items", "history", "removals")
+            arrayOf("podcasts", "saved", "progress", "playlists", "playlist_items", "bookmarks", "history", "removals")
     }
 }

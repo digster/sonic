@@ -1,0 +1,39 @@
+{
+  "description": "A Drive written by apps from before bookmarks has no such file: this device's are uploaded.",
+  "expected": {
+    "document": {
+      "bookmarks": [
+        {
+          "changedAt": "2026-12-20T08:00:00.000Z",
+          "episodeGuid": "e1",
+          "id": "0b6f3f9e-7a51-4c0e-9d0a-2f4f0c1f7a11",
+          "podcastId": "917393e3-1b1e-5cef-ace4-edaa54e1f810",
+          "positionSec": 60
+        }
+      ],
+      "removed": [],
+      "schemaVersion": 1
+    },
+    "guard": null,
+    "uploadNeeded": true
+  },
+  "kind": "bookmarks",
+  "local": {
+    "bookmarks": [
+      {
+        "changedAt": "2026-12-20T08:00:00.000Z",
+        "episodeGuid": "e1",
+        "id": "0b6f3f9e-7a51-4c0e-9d0a-2f4f0c1f7a11",
+        "podcastId": "917393e3-1b1e-5cef-ace4-edaa54e1f810",
+        "positionSec": 60
+      }
+    ],
+    "generatedBy": "sonic-android/0.1.5",
+    "removed": [],
+    "schemaVersion": 1,
+    "updatedAt": "2026-12-22T11:00:00.000Z"
+  },
+  "mode": "sync",
+  "now": "2026-12-22T12:00:00.000Z",
+  "remote": null
+}

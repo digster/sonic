@@ -30,18 +30,21 @@ public struct SyncCounts: Sendable, Equatable {
     public var playlists = 0
     public var progress = 0
     public var historyEntries = 0
+    public var bookmarks = 0
 
     public init(
-        shows: Int = 0, savedEpisodes: Int = 0, playlists: Int = 0, progress: Int = 0, historyEntries: Int = 0
+        shows: Int = 0, savedEpisodes: Int = 0, playlists: Int = 0, progress: Int = 0, historyEntries: Int = 0,
+        bookmarks: Int = 0
     ) {
         self.shows = shows
         self.savedEpisodes = savedEpisodes
         self.playlists = playlists
         self.progress = progress
         self.historyEntries = historyEntries
+        self.bookmarks = bookmarks
     }
 
-    public var total: Int { shows + savedEpisodes + playlists + progress + historyEntries }
+    public var total: Int { shows + savedEpisodes + playlists + progress + historyEntries + bookmarks }
 
     mutating func add(_ count: Int, of kind: Kind) {
         switch kind {
@@ -49,6 +52,7 @@ public struct SyncCounts: Sendable, Equatable {
         case .saved: savedEpisodes += count
         case .playlists: playlists += count
         case .progress: progress += count
+        case .bookmarks: bookmarks += count
         case .history: historyEntries += count
         }
     }

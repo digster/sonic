@@ -137,8 +137,8 @@ struct DriveSyncSection: View {
         VStack(alignment: .leading, spacing: 10) {
             Text(
                 model.sync.state.isConnected
-                    ? "Subscriptions, saved episodes, progress, history and playlists sync. Up Next, downloads and settings stay on this Mac."
-                    : "Keeps your subscriptions, saved episodes, progress, history and playlists in step with your phone, through a Sonic folder in your Google Drive. Sonic sees only the files it creates there."
+                    ? "Subscriptions, saved episodes, bookmarks, progress, history and playlists sync. Up Next, downloads and settings stay on this Mac."
+                    : "Keeps your subscriptions, saved episodes, bookmarks, progress, history and playlists in step with your phone, through a Sonic folder in your Google Drive. Sonic sees only the files it creates there."
             )
             .foregroundStyle(.secondary)
             .multilineTextAlignment(.leading)

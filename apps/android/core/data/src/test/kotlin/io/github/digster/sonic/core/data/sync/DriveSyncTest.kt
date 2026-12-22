@@ -1,5 +1,6 @@
 package io.github.digster.sonic.core.data.sync
 
+import io.github.digster.sonic.core.data.BookmarkRepository
 import io.github.digster.sonic.core.data.Clock
 import io.github.digster.sonic.core.data.LibraryRepository
 import io.github.digster.sonic.core.data.ListeningRepository
@@ -74,6 +75,7 @@ class DriveSyncTest {
         val saved = SavedRepository(db, clock)
         val listening = ListeningRepository(db, clock)
         val playlists = PlaylistRepository(db, clock)
+        val bookmarks = BookmarkRepository(db, clock)
 
         suspend fun follow(
             id: String,
@@ -135,7 +137,14 @@ class DriveSyncTest {
             val report = a.run(MergeMode.FIRST_CONNECT)
 
             assertEquals(
-                setOf("subscriptions.json", "saved.json", "progress.json", "playlists.json", "history-2026.json"),
+                setOf(
+                    "subscriptions.json",
+                    "saved.json",
+                    "progress.json",
+                    "playlists.json",
+                    "bookmarks.json",
+                    "history-2026.json",
+                ),
                 report.uploaded.toSet(),
             )
             assertTrue(report.deviceHadData)
@@ -552,5 +561,50 @@ class DriveSyncTest {
 
             a.saved.save(episode)
             assertFalse(before == a.local.fingerprint())
+        }
+
+    @Test
+    fun `a bookmark, its note and its removal reach the other device`() =
+        runTest {
+            val id = a.bookmarks.add(episode, 754, "Wire")
+            a.run(MergeMode.FIRST_CONNECT)
+            val report = b.run(MergeMode.FIRST_CONNECT)
+            assertEquals(1, report.addedHere.bookmarks)
+            assertEquals(a.db.bookmarks().get(id), b.db.bookmarks().get(id))
+
+            b.now += 1_000
+            b.bookmarks.setNote(id, "Bent wire")
+            b.run()
+            a.run()
+            assertEquals(
+                "Bent wire",
+                a.db
+                    .bookmarks()
+                    .get(id)!!
+                    .note,
+            )
+
+            a.now += 2_000
+            a.bookmarks.remove(id)
+            a.run()
+            b.run()
+            assertNull(b.db.bookmarks().get(id))
+            assertEquals(listOf(id), ids("bookmarks.json", "removed"))
+        }
+
+    @Test
+    fun `what a newer Sonic wrote about a bookmark survives an edit here`() =
+        runTest {
+            val id = a.bookmarks.add(episode, 754)
+            a.run(MergeMode.FIRST_CONNECT)
+            val record = driveFile("bookmarks.json")!!.array("bookmarks")!!.single() as JsonObject
+            val newer = SyncRecords.toBookmark(record.with("colour", JsonBool(true)))
+            a.db.bookmarks().upsert(newer)
+            a.now += 1_000
+            a.bookmarks.setNote(id, "Wire")
+            a.run()
+            val written = driveFile("bookmarks.json")!!.array("bookmarks")!!.single() as JsonObject
+            assertEquals(JsonBool(true), written["colour"])
+            assertEquals("Wire", written.string("note"))
         }
 }

@@ -2,7 +2,7 @@ import Foundation
 import SonicModel
 import SwiftData
 
-/// An episode's details as a saved entry or a playlist item carries them (the
+/// An episode's details as a saved entry, a playlist item or a bookmark carries them (the
 /// contract's `episodeCache`): what lists and the player use for an episode the
 /// library does not have, because its show is not followed.
 public struct EpisodeCache: Sendable, Equatable {
@@ -72,12 +72,13 @@ extension PlaylistItem: CachesEpisode {}
 // MARK: - The store's side
 
 extension LibraryStore {
-    /// The details some playlist or saved entry keeps of an episode, if any
-    /// does. Playlists are asked first, as on the phone.
+    /// The details some playlist, saved entry or bookmark keeps of an episode,
+    /// if any does. Playlists are asked first and bookmarks last, as on the phone.
     func cachedDetails(of ref: EpisodeRef) throws -> EpisodeCache? {
         let items = try modelContext.fetch(PlaylistItem.ofEpisode(ref)).map(\.cache)
         let saved = try modelContext.fetch(SavedEpisode.withKey(ref)).map(\.cache)
-        return EpisodeCache.best(of: items + saved)
+        let bookmarks = try modelContext.fetch(Bookmark.withGuids([ref.guid])).filter { $0.ref == ref }.map(\.cache)
+        return EpisodeCache.best(of: items + saved + bookmarks)
     }
 
     /// The details to keep with a new saved entry or playlist item, so another

@@ -105,6 +105,29 @@ data class SavedEntity(
     val extrasJson: String? = null,
 )
 
+/**
+ * A bookmark: a moment in an episode, with a note if one was written. A record
+ * of bookmarks.json, with the episode's details as a saved episode has them.
+ */
+@Entity(tableName = "bookmarks", indices = [Index("podcastId", "episodeGuid")])
+data class BookmarkEntity(
+    @PrimaryKey val id: String,
+    val podcastId: String,
+    val episodeGuid: String,
+    val positionSec: Long,
+    /** Never empty: null when there is none. */
+    val note: String? = null,
+    val createdAt: Long?,
+    val changedAt: Long,
+    val title: String? = null,
+    val podcastTitle: String? = null,
+    val feedUrl: String? = null,
+    val enclosureUrl: String? = null,
+    val publishedAt: Long? = null,
+    val durationSec: Long? = null,
+    val extrasJson: String? = null,
+)
+
 /** A manual playlist: with its items, one record of playlists.json. */
 @Entity(tableName = "playlists")
 data class PlaylistEntity(
@@ -148,7 +171,7 @@ data class HistoryEntity(
 
 /**
  * A removal marker for any keyed Drive file (schema/README.md, "Merging").
- * [kind] is the file (subscriptions, saved, progress, playlists); [key1] and
+ * [kind] is the file (subscriptions, saved, progress, playlists, bookmarks); [key1] and
  * [key2] are the record's key fields ([key2] is empty for id-keyed files).
  */
 @Entity(tableName = "removals", primaryKeys = ["kind", "key1", "key2"])

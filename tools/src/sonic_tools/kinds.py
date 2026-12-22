@@ -1,6 +1,6 @@
 """What each Drive file looks like: its collections, record keys and sort order.
 
-Every rule that differs between the five files is described here once, so the
+Every rule that differs between the six files is described here once, so the
 canonical writer, the validator and the merge can stay generic.
 """
 
@@ -17,12 +17,13 @@ Key = tuple[str, ...]
 
 
 class Kind(StrEnum):
-    """The five kinds of file in the Sonic Drive folder."""
+    """The six kinds of file in the Sonic Drive folder."""
 
     SUBSCRIPTIONS = "subscriptions"
     SAVED = "saved"
     PROGRESS = "progress"
     PLAYLISTS = "playlists"
+    BOOKMARKS = "bookmarks"
     HISTORY = "history"
 
 
@@ -116,6 +117,15 @@ SPECS: dict[Kind, KindSpec] = {
         time_field="changedAt",
         record_timestamps=frozenset({"changedAt", "createdAt", "publishedAt"}),
     ),
+    Kind.BOOKMARKS: KindSpec(
+        kind=Kind.BOOKMARKS,
+        schema_file="bookmarks.schema.json",
+        records="bookmarks",
+        removed="removed",
+        key=_id_key,
+        time_field="changedAt",
+        record_timestamps=frozenset({"changedAt", "createdAt", "publishedAt"}),
+    ),
     Kind.HISTORY: KindSpec(
         kind=Kind.HISTORY,
         schema_file="history.schema.json",
@@ -128,7 +138,7 @@ SPECS: dict[Kind, KindSpec] = {
     ),
 }
 
-_FILE_NAME = re.compile(r"^(subscriptions|saved|progress|playlists|history)(?:[-.]|$)")
+_FILE_NAME = re.compile(r"^(subscriptions|saved|progress|playlists|bookmarks|history)(?:[-.]|$)")
 
 
 def kind_from_filename(name: str) -> Kind | None:

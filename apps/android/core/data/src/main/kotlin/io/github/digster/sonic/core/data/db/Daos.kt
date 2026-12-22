@@ -523,3 +523,78 @@ interface ChapterDao {
     @Upsert
     suspend fun upsert(set: ChapterSetEntity)
 }
+
+/** A bookmark with what a list shows of its episode. */
+data class BookmarkRow(
+    val id: String,
+    val podcastId: String,
+    val guid: String,
+    val positionSec: Long,
+    val note: String?,
+    /** When it was made; for one that does not say, when it last changed. */
+    val madeAt: Long,
+    val title: String?,
+    val podcastTitle: String?,
+    val imageUrl: String?,
+    val publishedAt: Long?,
+    val durationSec: Long?,
+)
+
+@Dao
+interface BookmarkDao {
+    /** Every bookmark; the library's copy of an episode wins, the bookmark's own fills in. */
+    @Query(
+        """
+        SELECT b.id, b.podcastId, b.episodeGuid AS guid, b.positionSec, b.note,
+               COALESCE(b.createdAt, b.changedAt) AS madeAt,
+               COALESCE(e.title, b.title) AS title,
+               COALESCE(p.title, b.podcastTitle) AS podcastTitle,
+               COALESCE(e.imageUrl, p.imageUrl) AS imageUrl,
+               COALESCE(e.publishedAt, b.publishedAt) AS publishedAt,
+               COALESCE(e.durationSec, b.durationSec) AS durationSec
+        FROM bookmarks b
+        LEFT JOIN episodes e ON e.podcastId = b.podcastId AND e.guid = b.episodeGuid
+        LEFT JOIN podcasts p ON p.id = b.podcastId
+        """,
+    )
+    fun observeRows(): Flow<List<BookmarkRow>>
+
+    @Query("SELECT COUNT(*) FROM bookmarks")
+    fun observeCount(): Flow<Int>
+
+    /** An episode's bookmarks, from its start to its end. */
+    @Query(
+        """
+        SELECT * FROM bookmarks WHERE podcastId = :podcastId AND episodeGuid = :guid
+        ORDER BY positionSec, COALESCE(createdAt, changedAt), id
+        """,
+    )
+    fun observeForEpisode(
+        podcastId: String,
+        guid: String,
+    ): Flow<List<BookmarkEntity>>
+
+    /** One of an episode's bookmarks: a copy that knows the audio address, if any does. */
+    @Query(
+        """
+        SELECT * FROM bookmarks WHERE podcastId = :podcastId AND episodeGuid = :guid
+        ORDER BY enclosureUrl IS NULL, id LIMIT 1
+        """,
+    )
+    suspend fun cached(
+        podcastId: String,
+        guid: String,
+    ): BookmarkEntity?
+
+    @Query("SELECT * FROM bookmarks WHERE id = :id")
+    suspend fun get(id: String): BookmarkEntity?
+
+    @Query("SELECT * FROM bookmarks")
+    suspend fun all(): List<BookmarkEntity>
+
+    @Upsert
+    suspend fun upsert(bookmark: BookmarkEntity)
+
+    @Query("DELETE FROM bookmarks WHERE id = :id")
+    suspend fun delete(id: String)
+}

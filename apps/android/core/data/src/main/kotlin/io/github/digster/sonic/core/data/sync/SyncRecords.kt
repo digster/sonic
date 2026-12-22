@@ -1,5 +1,6 @@
 package io.github.digster.sonic.core.data.sync
 
+import io.github.digster.sonic.core.data.db.BookmarkEntity
 import io.github.digster.sonic.core.data.db.HistoryEntity
 import io.github.digster.sonic.core.data.db.PlaylistEntity
 import io.github.digster.sonic.core.data.db.PlaylistItemEntity
@@ -40,6 +41,8 @@ internal object SyncRecords {
     private val EPISODE_KEY = setOf("podcastId", "episodeGuid")
     private val EPISODE_CACHE = setOf("title", "podcastTitle", "feedUrl", "enclosureUrl", "publishedAt", "durationSec")
     private val SAVED_FIELDS = EPISODE_KEY + EPISODE_CACHE + setOf("changedAt", "savedAt")
+    private val BOOKMARK_FIELDS =
+        EPISODE_KEY + EPISODE_CACHE + setOf("id", "positionSec", "note", "changedAt", "createdAt")
     private val PROGRESS_FIELDS = EPISODE_KEY + setOf("changedAt", "positionSec", "durationSec", "played")
     private val HISTORY_FIELDS = EPISODE_KEY + setOf("id", "startedAt", "listenedSec", "completed", "device")
     private val PLAYLIST_FIELDS = setOf("id", "name", "changedAt", "createdAt", "source", "items")
@@ -85,6 +88,25 @@ internal object SyncRecords {
         val known = episodeKey(row.podcastId, row.episodeGuid)
         known["changedAt"] = time(row.changedAt)
         known["savedAt"] = row.savedAt?.let(::time)
+        episodeCache(
+            known,
+            row.title,
+            row.podcastTitle,
+            row.feedUrl,
+            row.enclosureUrl,
+            row.publishedAt,
+            row.durationSec,
+        )
+        return overlay(extras(row.extrasJson), known.toObject())
+    }
+
+    fun bookmark(row: BookmarkEntity): JsonObject {
+        val known = episodeKey(row.podcastId, row.episodeGuid)
+        known["id"] = JsonString(row.id)
+        known["positionSec"] = JsonNumber.of(row.positionSec.coerceIn(0, MAX_SAFE))
+        known["note"] = row.note?.let(::JsonString)
+        known["changedAt"] = time(row.changedAt)
+        known["createdAt"] = row.createdAt?.let(::time)
         episodeCache(
             known,
             row.title,
@@ -221,6 +243,24 @@ internal object SyncRecords {
             publishedAt = millis(record, "publishedAt"),
             durationSec = long(record, "durationSec"),
             extrasJson = extrasOf(record, SAVED_FIELDS),
+        )
+
+    fun toBookmark(record: JsonObject) =
+        BookmarkEntity(
+            id = record.string("id")!!,
+            podcastId = record.string("podcastId")!!,
+            episodeGuid = record.string("episodeGuid")!!,
+            positionSec = long(record, "positionSec") ?: 0,
+            note = record.string("note"),
+            createdAt = millis(record, "createdAt"),
+            changedAt = millis(record, "changedAt")!!,
+            title = record.string("title"),
+            podcastTitle = record.string("podcastTitle"),
+            feedUrl = record.string("feedUrl"),
+            enclosureUrl = record.string("enclosureUrl"),
+            publishedAt = millis(record, "publishedAt"),
+            durationSec = long(record, "durationSec"),
+            extrasJson = extrasOf(record, BOOKMARK_FIELDS),
         )
 
     fun toProgress(record: JsonObject) =

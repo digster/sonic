@@ -68,6 +68,20 @@ class SonicDatabaseMigrationTest {
         db.close()
     }
 
+    @Test
+    fun `version 3 becomes version 4 with a bookmarks table`() {
+        helper.createDatabase(NAME, 3).apply {
+            execSQL("INSERT INTO saved (podcastId, episodeGuid, savedAt, changedAt) VALUES ('p', 'a', 0, 0)")
+            close()
+        }
+        val db = helper.runMigrationsAndValidate(NAME, 4, true)
+        db.query("SELECT (SELECT COUNT(*) FROM saved), (SELECT COUNT(*) FROM bookmarks)").use {
+            it.moveToFirst()
+            assertEquals(1 to 0, it.getInt(0) to it.getInt(1))
+        }
+        db.close()
+    }
+
     private companion object {
         const val NAME = "migration-test"
     }

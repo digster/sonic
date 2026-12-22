@@ -345,6 +345,7 @@ fun countsText(counts: SyncCounts): String {
             counts.shows.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.sync_shows, it, it) },
             counts.savedEpisodes.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.sync_saved, it, it) },
             counts.playlists.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.sync_playlists, it, it) },
+            counts.bookmarks.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.sync_bookmarks, it, it) },
             counts.progress.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.sync_progress, it, it) },
             counts.historyEntries.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.sync_history, it, it) },
         )

@@ -20,12 +20,17 @@ import androidx.room.RoomDatabase
         QueueEntity::class,
         DownloadEntity::class,
         ChapterSetEntity::class,
+        BookmarkEntity::class,
     ],
-    // 2: downloads; 3: chapters. Each version's schema is in core/data/schemas;
+    // 2: downloads; 3: chapters; 4: bookmarks. Each version's schema is in core/data/schemas;
     // AutoMigration derives each step, and SonicDatabaseMigrationTest runs them.
-    version = 3,
+    version = 4,
     exportSchema = true,
-    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)],
+    autoMigrations = [
+        AutoMigration(from = 1, to = 2),
+        AutoMigration(from = 2, to = 3),
+        AutoMigration(from = 3, to = 4),
+    ],
 )
 abstract class SonicDatabase : RoomDatabase() {
     abstract fun podcasts(): PodcastDao
@@ -47,6 +52,8 @@ abstract class SonicDatabase : RoomDatabase() {
     abstract fun downloads(): DownloadDao
 
     abstract fun chapters(): ChapterDao
+
+    abstract fun bookmarks(): BookmarkDao
 
     companion object {
         fun create(context: Context): SonicDatabase =

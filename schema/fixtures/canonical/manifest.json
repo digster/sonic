@@ -35,6 +35,12 @@
       "input": "playlist-items-keep-order.input.json",
       "kind": "playlists",
       "note": "Playlists sort by id, but the items inside each playlist keep their play order."
+    },
+    {
+      "expected": "bookmarks-order.json",
+      "input": "bookmarks-order.input.json",
+      "kind": "bookmarks",
+      "note": "Bookmarks and markers sort by id, not by episode or moment; createdAt is rewritten like changedAt."
     }
   ],
   "description": "Canonical-form fixtures. Reading each input and writing it back must give the expected file byte for byte. See schema/README.md, 'Canonical form'."
