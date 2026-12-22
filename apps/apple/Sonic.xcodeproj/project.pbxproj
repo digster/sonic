@@ -14,6 +14,7 @@
 		5E0000000000000000000074 /* SonicDirectory in Frameworks */ = {isa = PBXBuildFile; productRef = 5E0000000000000000000065 /* SonicDirectory */; };
 		5E0000000000000000000075 /* SonicPlayback in Frameworks */ = {isa = PBXBuildFile; productRef = 5E0000000000000000000066 /* SonicPlayback */; };
 		5E0000000000000000000076 /* SonicDrive in Frameworks */ = {isa = PBXBuildFile; productRef = 5E0000000000000000000067 /* SonicDrive */; };
+		5E0000000000000000000077 /* SonicSpotify in Frameworks */ = {isa = PBXBuildFile; productRef = 5E0000000000000000000068 /* SonicSpotify */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -56,6 +57,7 @@
 				5E0000000000000000000074 /* SonicDirectory in Frameworks */,
 				5E0000000000000000000075 /* SonicPlayback in Frameworks */,
 				5E0000000000000000000076 /* SonicDrive in Frameworks */,
+				5E0000000000000000000077 /* SonicSpotify in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -114,6 +116,7 @@
 				5E0000000000000000000065 /* SonicDirectory */,
 				5E0000000000000000000066 /* SonicPlayback */,
 				5E0000000000000000000067 /* SonicDrive */,
+				5E0000000000000000000068 /* SonicSpotify */,
 			);
 			productName = Sonic;
 			productReference = 5E0000000000000000000010 /* Sonic.app */;
@@ -460,6 +463,10 @@
 		5E0000000000000000000067 /* SonicDrive */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = SonicDrive;
+		};
+		5E0000000000000000000068 /* SonicSpotify */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = SonicSpotify;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

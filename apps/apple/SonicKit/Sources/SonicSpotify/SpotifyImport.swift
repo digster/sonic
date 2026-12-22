@@ -22,6 +22,9 @@ public struct ImportSummary: Sendable, Equatable {
     public internal(set) var playlist: ImportedPlaylist?
     /// Why the playlist could not be made, written to be shown.
     public internal(set) var playlistFailure: String?
+
+    /// Nothing done yet.
+    public init() {}
 }
 
 /// The Spotify import, from reading the owner's Spotify library to following

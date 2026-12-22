@@ -9,6 +9,7 @@ struct HomeView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.openSettings) private var openSettings
+    @Environment(\.openWindow) private var openWindow
     @Query private var recent: [Episode]
     @Query private var inProgress: [ListeningProgress]
     @Query private var shows: [Show]
@@ -91,18 +92,23 @@ struct HomeView: View {
                 Label("Follow your first show", systemImage: "dot.radiowaves.left.and.right")
             } description: {
                 Text(
-                    "Paste a show's feed address, import the OPML list another app exported, or take your library from another device through Google Drive."
+                    "Bring your shows over from Spotify, import the OPML list another app exported, paste a show's feed address, or take your library from another device through Google Drive."
                 )
             } actions: {
-                HStack {
-                    Button("Follow a Show…") { model.isFollowSheetShown = true }
-                        .buttonStyle(.borderedProminent)
-                    Button("Import OPML…") { model.chooseFile(for: .opml) }
-                    if model.sync.state.folderID == nil {
-                        Button("Connect Google Drive…") { openSettings() }
+                Grid {
+                    GridRow {
+                        Button("Follow a Show…") { model.isFollowSheetShown = true }
+                            .buttonStyle(.borderedProminent)
+                        Button("Import from Spotify…") { openWindow(id: SpotifyImportModel.window) }
+                    }
+                    GridRow {
+                        Button("Import OPML…") { model.chooseFile(for: .opml) }
+                        if model.sync.state.folderID == nil {
+                            Button("Connect Google Drive…") { openSettings() }
+                        }
                     }
                 }
-                .fixedSize()  // The text above it is narrower than the three buttons.
+                .fixedSize()
             }
         } else {
             ContentUnavailableView(
