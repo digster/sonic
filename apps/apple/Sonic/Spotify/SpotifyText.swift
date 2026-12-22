@@ -42,6 +42,7 @@ enum SpotifyText {
         case .noneWanted: return "Without a feed"
         case .feed(let feed):
             if !feed.hasSameTitle, let title = feed.title { return "Found as “\(title)”" }
+            if feed.isByAnother, let author = feed.author { return "Found, but by \(author)" }
             return feed.author ?? show.show.publisher ?? "Found"
         }
     }

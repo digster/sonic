@@ -46,6 +46,11 @@ public struct ShowCandidate: Sendable, Hashable, Identifiable {
     public let score: Double
     /// How alike the two titles are, from 0 to 1.
     public let titleSimilarity: Double
+    /// How alike the publishers are; nil when either is not known.
+    let publisherSimilarity: Double?
+
+    /// Whether both publishers are known and are not one written two ways.
+    var isByAnother: Bool { publisherSimilarity.map { $0 < Matching.publisherThreshold } ?? false }
 
     public var id: Int64 { result.id }
 }
@@ -57,6 +62,8 @@ public struct ShowCandidate: Sendable, Hashable, Identifiable {
 enum Matching {
     /// Below this title similarity a show is not taken without asking.
     static let showThreshold = 0.85
+    /// Publishers at least this similar are taken for the same one.
+    static let publisherThreshold = 0.5
     /// Episode titles must be at least this similar.
     static let episodeThreshold = 0.9
     /// How far a feed's date may be from Spotify's release day, in days.
@@ -72,11 +79,15 @@ enum Matching {
         let publisher = show.publisher.map(FoldedTitle.init)
         let candidates = results.map { result in
             let title = name.similarity(to: FoldedTitle(result.title ?? ""))
-            var score = title
-            if let publisher, let author = result.author {
-                score += 0.1 * publisher.similarity(to: FoldedTitle(author))
+            var byPublisher: Double?
+            if let publisher, let author = result.author.map(FoldedTitle.init), !publisher.scalars.isEmpty,
+                !author.scalars.isEmpty
+            {
+                byPublisher = publisher.similarity(to: author)
             }
-            return ShowCandidate(result: result, score: rounded(score), titleSimilarity: title)
+            return ShowCandidate(
+                result: result, score: rounded(title + 0.1 * (byPublisher ?? 0)), titleSimilarity: title,
+                publisherSimilarity: byPublisher)
         }
         // By offset too, since `sorted` does not promise to keep the order of equals.
         return candidates.enumerated()
@@ -84,9 +95,11 @@ enum Matching {
             .map(\.element)
     }
 
-    /// The best result whose title alone is close enough to take without asking.
+    /// The best result close enough to take without asking: one with the show's
+    /// title, or with one close to it unless it is by another publisher. A few
+    /// letters may be all that parts two shows.
     static func taken(from ranked: [ShowCandidate]) -> ShowCandidate? {
-        ranked.first { $0.titleSimilarity >= showThreshold }
+        ranked.first { $0.titleSimilarity == 1 || ($0.titleSimilarity >= showThreshold && !$0.isByAnother) }
     }
 
     /// Three decimals of the double's exact value, halves to even, which is what

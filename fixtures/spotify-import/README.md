@@ -70,8 +70,12 @@ without asking, or `null`. A `null` title or author is an empty one.
   is rounded to three decimals: the double's exact value, halves to even.
 - **Ranked**: by score, highest first. Equal scores keep the directory's order.
 - **Taken**: the first in that ranking whose title alone has a similarity of 0.85
-  or more. The publisher decides between shows of one name; it never makes up for
-  a name that is too far off.
+  or more and, unless that similarity is 1, whose author has a similarity to the
+  publisher of 0.5 or more. The second condition holds only when both are known:
+  one that is `null`, or folds to nothing, is no objection. A few letters may be
+  all that parts two shows (the real directory answered "Hardcore History" with
+  "Hardcore Historians", by someone else). The publisher never makes up for a
+  name that is too far off.
 
 ## Saved episodes
 

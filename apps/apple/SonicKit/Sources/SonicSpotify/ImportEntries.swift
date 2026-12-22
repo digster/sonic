@@ -21,6 +21,8 @@ public struct ChosenFeed: Sendable, Equatable {
     public let source: Source
     /// Whether the feed's title is the Spotify show's, but for case, accents and punctuation.
     public let hasSameTitle: Bool
+    /// Whether it is by someone else than the show on Spotify, as far as the names tell.
+    public let isByAnother: Bool
 
     init(_ candidate: ShowCandidate, source: Source) {
         url = candidate.result.feedURL
@@ -29,6 +31,7 @@ public struct ChosenFeed: Sendable, Equatable {
         artworkURL = candidate.result.artworkURL
         self.source = source
         hasSameTitle = candidate.titleSimilarity == 1
+        isByAnother = candidate.isByAnother
     }
 
     init(pasted preview: FeedPreview) {
@@ -37,7 +40,9 @@ public struct ChosenFeed: Sendable, Equatable {
         author = preview.author
         artworkURL = preview.imageURL
         source = .pasted
-        hasSameTitle = true  // The owner's word is as good.
+        // The owner's word is as good.
+        hasSameTitle = true
+        isByAnother = false
     }
 }
 
@@ -100,12 +105,13 @@ public final class ImportShow: Identifiable {
         }
     }
 
-    /// Worth the owner's eye: no feed was found, or one of another name was taken.
+    /// Worth the owner's eye: no feed was found, or one of another name or by
+    /// another publisher was taken.
     public var needsLook: Bool {
         switch choice {
         case .undecided, .noneWanted: false
         case .noneFound: true
-        case .feed(let feed): feed.source == .directory && !feed.hasSameTitle
+        case .feed(let feed): feed.source == .directory && (!feed.hasSameTitle || feed.isByAnother)
         }
     }
 

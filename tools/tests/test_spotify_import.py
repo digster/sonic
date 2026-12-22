@@ -334,6 +334,21 @@ def test_match_show_rejects_different_titles() -> None:
     assert match_show(SHOW, [DirectoryShow(1, "Mindful Minutes", "X", "https://f/1")]) is None
 
 
+def test_match_show_refuses_a_near_title_by_someone_else() -> None:
+    """Seen in the real directory: a show a few letters off, by another publisher."""
+    show = SpotifyShow("s", "Hardcore History", "Dan Carlin", None)
+    other = DirectoryShow(1, "Hardcore Historians", "Madison Shepherd", "https://f/other")
+    assert match_show(show, [other]) is None
+    # The publisher written another way, or not known, is no objection.
+    close = DirectoryShow(2, "Hardcore Histories", "Dan Carlin Media", "https://f/close")
+    unknown = DirectoryShow(3, "Hardcore Histories", "", "https://f/unknown")
+    assert match_show(show, [other, close]) is not None
+    assert match_show(show, [other, unknown]) is not None
+    # An exact title stands whatever the publisher is called.
+    exact = DirectoryShow(4, "Hardcore History", "Another Name", "https://f/exact")
+    assert match_show(show, [exact]) is not None
+
+
 def item(title: str, day: int | None, guid: str = "g") -> FeedItem:
     published = datetime(2026, 12, day, 5, tzinfo=UTC) if day else None
     return FeedItem(guid, title, published, None, None)

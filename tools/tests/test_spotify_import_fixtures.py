@@ -120,6 +120,13 @@ def test_shows_by_hand() -> None:
     assert lifted["ranked"][0]["result"] == 0
     assert lifted["taken"] == 1
     assert cases["threshold"]["taken"] == 1  # 34 of 40 letters: 0.85
+    # Close names whose score is past the threshold, refused for their publisher alone.
+    other = cases["near-name-other-publisher"]
+    assert similarity(other["show"]["name"], other["results"][0]["title"]) > 0.85
+    assert other["taken"] is None
+    passed_over = cases["near-name-publisher-written-otherwise"]
+    assert [r["result"] for r in passed_over["ranked"]] == [0, 1]
+    assert passed_over["taken"] == 1
     assert [r["score"] for r in cases["rounding"]["ranked"]] == [0.938, 0.812]
 
 

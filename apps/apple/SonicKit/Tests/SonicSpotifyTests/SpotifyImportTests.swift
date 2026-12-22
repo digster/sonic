@@ -252,6 +252,19 @@ struct SpotifyImportTests {
         #expect(podnews.choice == .noneWanted)
     }
 
+    @Test("a show of the same name by someone else is taken, and worth a look")
+    func anotherPublisher() async throws {
+        let session = try await reviewed(try World())
+        let show = ImportShow(
+            SpotifyShow(id: "x", name: "Curious Minds", publisher: "Hatstand Films"), isFollowed: true)
+        await session.search("Curious Minds", for: show)
+        #expect(show.feed?.hasSameTitle == true)
+        #expect(show.feed?.isByAnother == true)
+        #expect(show.needsLook)
+        session.choose(show.candidates[0], for: show)
+        #expect(!show.needsLook)  // The owner has looked.
+    }
+
     @Test("one field takes other words, a feed address or an Apple Podcasts link")
     func find() async throws {
         let session = try await reviewed(try World())

@@ -23,6 +23,8 @@ from sonic_tools.spotify_import.spotify import SpotifyEpisode, SpotifyShow
 
 #: Below this title similarity a show is not considered a match at all.
 SHOW_THRESHOLD = 0.85
+#: A show whose title is close but not the same must be by a publisher at least this similar.
+PUBLISHER_THRESHOLD = 0.5
 #: Episode titles must be at least this similar.
 EPISODE_THRESHOLD = 0.9
 #: How far a feed's date may be from Spotify's release date, in days.
@@ -103,9 +105,26 @@ def _scores(show: SpotifyShow, candidate: DirectoryShow) -> tuple[float, float]:
     return title_score, round(score, 3)
 
 
+def _may_be(show: SpotifyShow, candidate: DirectoryShow) -> bool:
+    """Whether a result is close enough to take unasked.
+
+    The same title is. A close one is unless both publishers are known and
+    differ: a few letters may be all that parts two shows.
+    """
+    title_score = similarity(show.name, candidate.title)
+    if title_score < SHOW_THRESHOLD:
+        return False
+    known = normalise(show.publisher or "") and normalise(candidate.author)
+    return (
+        title_score == 1.0
+        or not known
+        or similarity(show.publisher or "", candidate.author) >= PUBLISHER_THRESHOLD
+    )
+
+
 def is_confident(match: ShowMatch) -> bool:
-    """Whether the title alone is close enough to take the match unasked."""
-    return similarity(match.show.name, match.result.title) >= SHOW_THRESHOLD
+    """Whether the match is close enough to have been taken unasked."""
+    return _may_be(match.show, match.result)
 
 
 def rank_candidates(show: SpotifyShow, candidates: list[DirectoryShow]) -> list[ShowMatch]:
@@ -121,14 +140,15 @@ def rank_candidates(show: SpotifyShow, candidates: list[DirectoryShow]) -> list[
 def match_show(show: SpotifyShow, candidates: list[DirectoryShow]) -> ShowMatch | None:
     """The best directory result for a Spotify show, if one is close enough.
 
-    The title must be similar; a matching publisher adds weight, so two shows
+    The title must be similar, and one that is not the same needs a publisher
+    that agrees (:func:`_may_be`). A matching publisher adds weight, so two shows
     with the same title resolve to the one from the right publisher.
     """
     best: ShowMatch | None = None
     for candidate in candidates:
-        title_score, score = _scores(show, candidate)
-        if title_score < SHOW_THRESHOLD:
+        if not _may_be(show, candidate):
             continue
+        score = _scores(show, candidate)[1]
         if best is None or score > best.score:
             best = ShowMatch(show, candidate, score)
     return best
