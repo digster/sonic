@@ -417,6 +417,11 @@ struct SyncCoordinatorTests {
 
     @Test("quitting sends what has not been sent, and asks nothing when all was")
     func quitting() async throws {
+        // Long enough for any machine: a sync cut short after its upload is not
+        // known to have been sent, and quitting would rightly ask Drive again.
+        var timing = Mac.timing()
+        timing.quitting = .seconds(60)
+        let mac = try Mac(drive, timing: timing)
         _ = await mac.sync.connect()
         try await mac.device.saveProgress(episode, 75)
         await mac.sync.prepareToQuit()
