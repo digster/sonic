@@ -73,14 +73,17 @@ class SyncCoordinatorTest {
         var consent: AccessRequest = AccessRequest.Granted
 
         // Written on the coordinator's IO thread, read on the test's.
-        val revoked = java.util.concurrent.CopyOnWriteArrayList<String?>()
+        val asked = java.util.concurrent.CopyOnWriteArrayList<String>()
 
-        override suspend fun request() = request
+        override suspend fun request(chooseAccount: Boolean) =
+            request.also {
+                asked += if (chooseAccount) "account" else "access"
+            }
 
         override fun consentResult(data: Intent?) = consent
 
-        override suspend fun revoke(account: String?) {
-            revoked += account
+        override suspend fun forget() {
+            asked += "forget"
         }
 
         override suspend fun token() = "token"
@@ -359,19 +362,37 @@ class SyncCoordinatorTest {
         }
 
     @Test
-    fun `disconnecting forgets the folder, keeps the library and withdraws access`() =
+    fun `disconnecting forgets the folder, keeps the library and leaves Google's permission alone`() =
         runBlocking<Unit> {
             follow(show)
             connectFirst()
 
             sync.disconnect()
-            // The folder is forgotten first and access withdrawn after it, so wait for both.
-            until { it.state.folderId == null && access.revoked.isNotEmpty() }
+            // The folder is forgotten first and the sign-in after it, so wait for both.
+            until { it.state.folderId == null && "forget" in access.asked }
 
             assertNotNull(db.podcasts().get(show))
             assertNotNull(drive.read(folderId(), "subscriptions.json"))
-            assertEquals(listOf<String?>("owner@example.com"), access.revoked.toList())
             assertEquals(Outcome.NOT_CONNECTED, sync.sync(Trigger.MANUAL))
+        }
+
+    @Test
+    fun `turning sync on and signing in again ask for the account, finishing a connect does not`() =
+        runBlocking<Unit> {
+            drive.failNext = DriveException.Unavailable("lost") // after the consent: connecting is cut short
+            assertNull(sync.connect())
+            until { it.connectError != null }
+            drive.before("list") { throw DriveException.Unavailable("lost") }
+            assertNull(sync.connect()) // the folder is known now, the first merge has not run
+            until { it.unfinished && it.connectError != null }
+            connectFirst()
+            assertEquals(listOf("account", "account", "access"), access.asked.toList())
+
+            // Google still remembers the last account, which may not be the one wanted now.
+            drive.failNext = DriveException.SignInRequired()
+            sync.sync(Trigger.MANUAL)
+            connectFirst()
+            assertEquals("account", access.asked.last())
         }
 
     @Test

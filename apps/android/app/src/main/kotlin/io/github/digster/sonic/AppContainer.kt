@@ -128,7 +128,7 @@ class AppContainer(
     }
 
     /** Google's permission for Drive, through Play services. */
-    val driveAccess: DriveAccess by lazy { GoogleDriveAccess(context) }
+    val driveAccess: DriveAccess by lazy { GoogleDriveAccess(context) { syncStore.current().account } }
 
     val syncStore: SyncStore by lazy { SyncStore.create(context) }
 

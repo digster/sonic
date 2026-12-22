@@ -143,10 +143,16 @@ class SyncCoordinator(
      * Starts connecting Drive. Returns the screen to show when Google needs the
      * owner first (choosing an account, agreeing to the access); its answer
      * goes to [consentResult]. Otherwise connecting goes on in the background.
+     *
+     * Turning sync on and signing in again start with the choice of account:
+     * Google still remembers the last one's consent and would reuse it unasked.
+     * Finishing a connect that was cut short does not ask twice.
      */
     suspend fun connect(): PendingIntent? {
         connectError.value = null
-        return when (val request = access.request()) {
+        val state = store.current()
+        val chooseAccount = state.folderId == null || state.problem == SyncProblem.SIGN_IN
+        return when (val request = access.request(chooseAccount)) {
             AccessRequest.Granted -> {
                 scope.launch { continueConnect() }
                 null
@@ -222,19 +228,19 @@ class SyncCoordinator(
     }
 
     /**
-     * Stops syncing: forgets the folder and the cached copies, and withdraws
-     * Google's access. The library stays on this device and in Drive.
+     * Stops syncing: forgets the folder, the cached copies and this phone's
+     * sign-in. The library stays on this device and in Drive, and the other
+     * devices stay connected.
      */
     fun disconnect() {
         scope.launch {
             running.withLock {
-                val account = store.current().account
                 store.disconnect()
                 cache.clear()
                 approvals.value = emptySet()
                 firstMerge.value = null
                 connectError.value = null
-                access.revoke(account)
+                access.forget()
                 log.i("Drive disconnected")
             }
         }

@@ -33,6 +33,19 @@ class InMemoryDrive(
     /** Thrown by every operation until cleared. */
     var failAlways: DriveException? = null
 
+    private val before = mutableMapOf<String, suspend () -> Unit>()
+
+    /**
+     * Runs [action] just before the next operation called [call], once: a change
+     * that lands in the middle of a sync, or a request that takes its time.
+     */
+    fun before(
+        call: String,
+        action: suspend () -> Unit,
+    ) {
+        before[call] = action
+    }
+
     override suspend fun findFolder(name: String): DriveFile? {
         record("findFolder")
         return entries.values
@@ -162,8 +175,9 @@ class InMemoryDrive(
         return file
     }
 
-    private fun record(call: String) {
+    private suspend fun record(call: String) {
         calls += call
+        before.remove(call)?.invoke()
         failAlways?.let { throw it }
         failNext?.let {
             failNext = null
