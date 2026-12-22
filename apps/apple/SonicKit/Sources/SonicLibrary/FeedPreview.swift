@@ -45,12 +45,15 @@ public struct PreviewEpisode: Sendable, Hashable, Identifiable {
     public let title: String?
     public let publishedAt: Instant?
     public let durationSec: Int64?
+    /// The audio's address.
+    public let enclosureURL: String?
 
     init(_ item: FeedItem) {
         id = item.key
         title = item.title
         publishedAt = item.publishedAt
         durationSec = item.durationSec
+        enclosureURL = item.enclosure?.url
     }
 }
 
