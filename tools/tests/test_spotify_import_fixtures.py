@@ -126,6 +126,7 @@ def test_shows_by_hand() -> None:
 def test_episodes_by_hand() -> None:
     cases = named(EPISODE_CASES)
     assert cases["exact-beats-near"]["match"] == 1
+    assert cases["daily-show"]["match"] == 1
     assert cases["other-number"]["match"] is None
     assert cases["week-late"]["match"] == 0
     assert cases["over-a-week"]["match"] is None

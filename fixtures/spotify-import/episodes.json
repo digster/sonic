@@ -154,6 +154,25 @@
     {
       "name": "exact-beats-near",
       "episode": {
+        "title": "The Fall of Rome, Part One",
+        "releaseDate": "2026-12-18"
+      },
+      "items": [
+        {
+          "title": "The Fall of Rome, Part Two",
+          "publishedAt": "2026-12-18T05:00:00.000Z"
+        },
+        {
+          "title": "The Fall of Rome, Part One",
+          "publishedAt": "2026-12-19T00:30:00.000Z"
+        }
+      ],
+      "match": 1,
+      "covers": "The exact title wins although the near one's date is closer"
+    },
+    {
+      "name": "daily-show",
+      "episode": {
         "title": "Morning Brief 102",
         "releaseDate": "2026-12-18"
       },
@@ -168,7 +187,7 @@
         }
       ],
       "match": 1,
-      "covers": "A daily show published late in the day: the exact title wins although its date is further off"
+      "covers": "A daily show published late in the day: yesterday's episode has the closer date and another number"
     },
     {
       "name": "other-number",

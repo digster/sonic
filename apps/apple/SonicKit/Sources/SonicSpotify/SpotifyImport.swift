@@ -257,6 +257,39 @@ public final class SpotifyImport {
         choose(.noneWanted, for: show)
     }
 
+    /// Looks for a show with what the owner typed or pasted: other words, which only
+    /// bring other results to pick from, or a feed address or Apple Podcasts link,
+    /// which is used at once. Returns why it leads nowhere, or nil.
+    public func find(_ input: String, for show: ImportShow) async -> String? {
+        switch SearchInput.classify(input) {
+        case .empty:
+            return nil
+        case .terms(let terms):
+            await search(terms, for: show)
+            return nil
+        case .feed(let address):
+            return await use(address: address, for: show)
+        case .apple(let id):
+            show.choices += 1
+            let current = show.choices
+            do {
+                guard let result = try await directory.lookup(id) else {
+                    return "That show has no public feed, so Sonic cannot follow it."
+                }
+                // Something else was chosen meanwhile.
+                guard current == show.choices else { return nil }
+                let found = Matching.rank([result], for: show.show)
+                show.candidates = found + show.candidates.filter { $0.id != result.id }
+                choose(found[0], for: show)
+                return nil
+            } catch {
+                return error.message
+            }
+        case .spotifyShow, .spotifyEpisode, .unsupported:
+            return "Type a show’s name, or paste a feed address or an Apple Podcasts link."
+        }
+    }
+
     /// Uses a feed address the owner pasted. Returns why it cannot be used, or nil.
     public func use(address: String, for show: ImportShow) async -> String? {
         show.choices += 1

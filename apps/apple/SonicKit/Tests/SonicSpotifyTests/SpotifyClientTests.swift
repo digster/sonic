@@ -1,4 +1,5 @@
 import Foundation
+import SonicSignIn
 import SonicSync
 import SonicWebTestSupport
 import Synchronization
@@ -135,6 +136,17 @@ struct SpotifySignInTests {
             try await spotify.signIn().token(clientID: FakeSpotify.clientID)
         }
         #expect(error?.kind == .signIn)
+    }
+
+    @Test("the client id is kept, and a Keychain that refuses says why")
+    func clientStore() async throws {
+        let secrets = MemorySecretStore()
+        let store = SpotifyClientStore(secrets: secrets)
+        #expect(try await store.read() == nil)
+        try await store.save(FakeSpotify.clientID)
+        #expect(try await SpotifyClientStore(secrets: secrets).read() == FakeSpotify.clientID)
+        secrets.fail(with: KeychainError("No."))
+        await #expect(throws: SpotifyError(.failed, "No.")) { try await store.read() }
     }
 
     @Test("cancelling stops the wait")

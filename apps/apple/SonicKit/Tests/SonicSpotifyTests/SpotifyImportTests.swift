@@ -27,6 +27,8 @@ private final class World: SpotifyLibrary, PodcastDirectory, FeedTransport {
         var pauses: [Duration] = []
         /// Holds searches until it is false.
         var isDirectoryHeld = false
+        /// Holds feeds until it is false.
+        var areFeedsHeld = false
     }
 
     static let curious = SpotifyShow(id: "s-curious", name: "Curious Minds", publisher: "Example Media")
@@ -98,9 +100,12 @@ private final class World: SpotifyLibrary, PodcastDirectory, FeedTransport {
         }
     }
 
-    func lookup(_ id: Int64) async throws(DirectoryError) -> DirectoryShow? { nil }
+    func lookup(_ id: Int64) async throws(DirectoryError) -> DirectoryShow? {
+        id == 30 ? DirectoryShow(id: 30, feedURL: Self.owlFeed, title: "Night Owl Radio", author: "Owl Audio") : nil
+    }
 
     func fetch(_ url: String, etag: String?, lastModified: String?) async throws(FeedFetchError) -> FetchResult {
+        while state.withLock({ $0.areFeedsHeld }) { try? await Task.sleep(for: .milliseconds(2)) }
         let isBroken = state.withLock { state in
             state.fetched.append(url)
             return state.brokenFeeds.contains(url)
@@ -247,6 +252,27 @@ struct SpotifyImportTests {
         #expect(podnews.choice == .noneWanted)
     }
 
+    @Test("one field takes other words, a feed address or an Apple Podcasts link")
+    func find() async throws {
+        let session = try await reviewed(try World())
+        let exclusive = try show(session, World.exclusive)
+        #expect(await session.find("  ", for: exclusive) == nil)
+        #expect(await session.find("Night  Owls", for: exclusive) == nil)
+        #expect(exclusive.candidates.map(\.result.id) == [31, 30])
+        #expect(exclusive.choice == .noneFound)
+
+        #expect(await session.find("https://podcasts.apple.com/us/podcast/night/id30", for: exclusive) == nil)
+        #expect(exclusive.feed?.url == World.owlFeed)
+        #expect(exclusive.feed?.source == .picked)
+        #expect(exclusive.candidates.map(\.result.id) == [30, 31])  // Offered once.
+        #expect(await session.find("https://podcasts.apple.com/us/podcast/x/id99", for: exclusive) != nil)
+        #expect(await session.find("https://open.spotify.com/show/2mTUnDkuKUkhiueKcVWoP0", for: exclusive) != nil)
+        #expect(exclusive.feed?.url == World.owlFeed)
+
+        #expect(await session.find("exclusive.example.org/feed", for: exclusive) == nil)
+        #expect(exclusive.feed?.source == .pasted)
+    }
+
     @Test("an answer that comes after the owner chose changes only the results on offer")
     func lateAnswer() async throws {
         let world = try World()
@@ -264,6 +290,20 @@ struct SpotifyImportTests {
         #expect(curious.feed?.url == World.pastedFeed)
         #expect(curious.candidates.count == 2)
         #expect(!world.state.withLock { $0.searched.contains("Podnews") })
+    }
+
+    @Test("a pasted feed that is slow to read does not undo what the owner chose meanwhile")
+    func latePaste() async throws {
+        let world = try World()
+        let session = try await reviewed(world)
+        let exclusive = try show(session, World.exclusive)
+        world.change { $0.areFeedsHeld = true }
+        async let pasted = session.use(address: World.pastedFeed, for: exclusive)
+        try await Task.sleep(for: .milliseconds(30))
+        session.chooseNone(for: exclusive)
+        world.change { $0.areFeedsHeld = false }
+        #expect(await pasted == nil)
+        #expect(exclusive.choice == .noneWanted)
     }
 
     @Test("importing follows the shows and makes one playlist, in Spotify's order, with every detail")
