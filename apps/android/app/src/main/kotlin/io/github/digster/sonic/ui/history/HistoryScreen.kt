@@ -29,6 +29,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -45,7 +46,6 @@ import io.github.digster.sonic.ui.components.Formatting
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Date
-import java.util.Locale
 
 /**
  * What was listened to, by day, on every device that syncs: each episode with
@@ -127,7 +127,7 @@ private fun dayName(
         }
 
         else -> {
-            val locale = Locale.getDefault()
+            val locale = LocalLocale.current.platformLocale
             // The locale's own order: "Monday 14 December", "Monday, December 14".
             val fields = if (date.year == today.year) "EEEEdMMMM" else "EEEEdMMMMyyyy"
             remember(date, fields, locale) {

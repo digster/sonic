@@ -1,5 +1,8 @@
 package io.github.digster.sonic
 
+import android.content.res.Configuration
+import android.view.View
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasScrollToNodeAction
@@ -24,6 +27,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.time.LocalDate
+import java.util.Locale
 
 /** Listening history: its days, what an episode's row says, and reading further back. */
 @RunWith(RobolectricTestRunner::class)
@@ -84,6 +88,34 @@ class HistoryScreenTest {
         compose.onNodeWithText("14 December", substring = true).assertIsDisplayed()
         compose.onNodeWithText("31 December 2025", substring = true).assertIsDisplayed()
         assertEquals(0, asked)
+    }
+
+    @Test
+    fun `the days are named anew when the phone's language changes`() {
+        lateinit var view: View
+        val day = ListeningDay(LocalDate.parse("2026-12-14"), listOf(heard("a", 60)))
+        compose.setContent {
+            view = LocalView.current
+            SonicTheme(dynamicColor = false) {
+                HistoryScreen(
+                    ListeningHistory(listOf(day), emptyMap(), more = false),
+                    {},
+                    {},
+                    {},
+                    {},
+                    {},
+                    today = today,
+                )
+            }
+        }
+        compose.onNodeWithText("14 December", substring = true).assertIsDisplayed()
+        // As Android tells a window of it.
+        compose.runOnUiThread {
+            view.dispatchConfigurationChanged(
+                Configuration(view.resources.configuration).apply { setLocale(Locale.FRANCE) },
+            )
+        }
+        compose.onNodeWithText("lundi 14 décembre").assertIsDisplayed()
     }
 
     @Test
