@@ -67,4 +67,18 @@ class VoiceBoostProcessorTest {
         processor.enabled = true
         assertTrue(processor.run(quiet, 1_000).takeLast(4_000).maxOf { abs(it.toInt()) } > 1_500)
     }
+
+    @Test
+    fun `a seek keeps the gain, another episode starts without one`() {
+        fun loudest(prepare: VoiceBoostProcessor.() -> Unit): Int {
+            val processor = processor(enabled = true)
+            processor.run(quiet, 1_000)
+            processor.prepare()
+            processor.flush(StreamMetadata.DEFAULT)
+            // The first tenth of a second, in which the gain has no time to move.
+            return processor.run(quiet.copyOf(8_820), 1_000).maxOf { abs(it.toInt()) }
+        }
+        assertTrue(loudest {} > 1_500)
+        assertTrue(loudest { startAnotherEpisode() } < 700)
+    }
 }

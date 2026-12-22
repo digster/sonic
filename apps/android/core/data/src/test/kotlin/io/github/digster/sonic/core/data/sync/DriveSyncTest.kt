@@ -20,7 +20,13 @@ import io.github.digster.sonic.core.sync.Validator
 import io.github.digster.sonic.core.sync.json.JsonBool
 import io.github.digster.sonic.core.sync.json.JsonObject
 import io.github.digster.sonic.core.sync.json.StrictJsonParser
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -606,5 +612,34 @@ class DriveSyncTest {
             val written = driveFile("bookmarks.json")!!.array("bookmarks")!!.single() as JsonObject
             assertEquals(JsonBool(true), written["colour"])
             assertEquals("Wire", written.string("note"))
+        }
+
+    @Test
+    fun `every kind of change that Drive carries is heard of`() =
+        runBlocking<Unit> {
+            a.follow(show)
+            val changes =
+                mapOf<String, suspend () -> Unit>(
+                    "podcasts" to { a.library.moveToFolder(listOf(show), "News") },
+                    "saved" to { a.saved.save(episode) },
+                    "progress" to { a.listening.saveProgress(show, "ep-1", 120, 3600, played = false) },
+                    "playlists" to { a.playlists.create("Road trip") },
+                    "bookmarks" to { a.bookmarks.add(episode, 754) },
+                    "history" to { a.listening.recordListening(show, "ep-1", t0, 120, completed = false) },
+                )
+            for ((table, change) in changes) {
+                val heard =
+                    async(Dispatchers.IO) { withTimeoutOrNull(5_000) { a.local.changes().first { table in it } } }
+                // The flow listens from when it is collected: the change is made again until it is heard.
+                while (heard.isActive) {
+                    change()
+                    a.now += 1_000
+                    if (table == "podcasts") a.library.moveToFolder(listOf(show), null)
+                    if (table == "saved") a.saved.unsave(episode)
+                    if (table == "progress") a.listening.saveProgress(show, "ep-1", a.now, 3600, played = false)
+                    delay(20)
+                }
+                assertNotNull(table, heard.await())
+            }
         }
 }

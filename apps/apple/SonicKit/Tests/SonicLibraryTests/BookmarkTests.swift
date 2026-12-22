@@ -59,6 +59,24 @@ struct BookmarkTests {
         #expect(try fixture.removals().map { [$0.kind, $0.key1] } == [["bookmarks", id]])
     }
 
+    @Test("making, changing and removing one are each a change to send")
+    func changes() async throws {
+        let bell = fixture.library.store.syncedChanges
+        var heard = bell.count
+        func isHeard() -> Bool {
+            defer { heard = bell.count }
+            return bell.count > heard
+        }
+        let id = try await fixture.library.addBookmark(at: 30, in: ref)
+        #expect(isHeard())
+        try await fixture.library.setNote("Wire", ofBookmark: id)
+        #expect(isHeard())
+        try await fixture.library.removeBookmark(id)
+        #expect(isHeard())
+        try await fixture.library.removeBookmark(id)
+        #expect(!isHeard())
+    }
+
     @Test("once its show is unfollowed a bookmark still names its episode, which still plays")
     func unfollowed() async throws {
         try await fixture.library.addBookmark(at: 30, in: ref)
