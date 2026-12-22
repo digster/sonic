@@ -524,6 +524,8 @@ struct DriveSyncTests {
         try await a.saveProgress(Self.episode, 5)
         try await run(a, .firstConnect)
         try await run(b, .firstConnect)
+        // Nor is what sync itself brought a change to send back.
+        #expect(b.store.syncedChanges.count == 0)
         let rings = Counter()
         b.store.syncedChanges.listen { rings.add() }
         try await run(b)

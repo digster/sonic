@@ -114,7 +114,7 @@ extension LibraryStore {
             }
             changes.append((key, target.record != before.record, target.marker != before.marker))
         }
-        try saving {
+        try saving(fromSync: true) {
             // Every look-up comes before the first write: a fetch over a
             // context full of unsaved rows goes through them all.
             let rows = try syncRows(kind, writing: changes.map(\.key))
@@ -135,7 +135,7 @@ extension LibraryStore {
 
     /// History is add-only: the entries this Mac lacks go in; nothing is changed or removed.
     private func addHistory(_ merged: JSONObject, besides held: Set<ExactString>) throws -> AppliedMerge {
-        try saving {
+        try saving(fromSync: true) {
             for record in (merged.array(Kind.history.records) ?? []).compactMap(\.objectValue) {
                 guard let id = record.string("id"), !held.contains(ExactString(id)),
                     let entry = SyncRecords.historyEntry(record)

@@ -31,7 +31,7 @@ struct Validators: Sendable {
 /// what this context saves into it.
 @ModelActor
 actor LibraryStore {
-    /// Rings after every save that touched something Drive carries.
+    /// Rings after every save that touched something Drive carries, except sync's own.
     nonisolated let syncedChanges = ChangeBell()
 
     // MARK: - Reading
@@ -253,12 +253,13 @@ actor LibraryStore {
         if let marker = try removal(kind.rawValue, key1, key2) { modelContext.delete(marker) }
     }
 
-    /// Runs `change` and saves it as one unit, or rolls everything back and rethrows.
-    func saving(_ change: () throws -> Void) throws {
+    /// Runs `change` and saves it as one unit, or rolls everything back and
+    /// rethrows. `fromSync`: the change came from Drive, so it is none to send there.
+    func saving(fromSync: Bool = false, _ change: () throws -> Void) throws {
         do {
             try change()
             guard modelContext.hasChanges else { return }
-            let isSynced = hasSyncedChanges
+            let isSynced = !fromSync && hasSyncedChanges
             try modelContext.save()
             if isSynced { syncedChanges.ring() }
         } catch {
@@ -286,16 +287,22 @@ actor LibraryStore {
     }
 }
 
-/// Tells one listener that something happened, from any thread.
+/// Tells one listener that something happened, from any thread, and counts how often.
 final class ChangeBell: Sendable {
-    private let listener = Mutex<(@Sendable () -> Void)?>(nil)
+    private let state = Mutex<(count: Int, listener: (@Sendable () -> Void)?)>((0, nil))
+
+    /// How many times it has rung.
+    var count: Int { state.withLock { $0.count } }
 
     func listen(_ listener: @escaping @Sendable () -> Void) {
-        self.listener.withLock { $0 = listener }
+        state.withLock { $0.listener = listener }
     }
 
     func ring() {
-        listener.withLock { $0 }?()
+        state.withLock { state in
+            state.count += 1
+            return state.listener
+        }?()
     }
 }
 
