@@ -13,6 +13,7 @@
 		5E0000000000000000000073 /* SonicLibrary in Frameworks */ = {isa = PBXBuildFile; productRef = 5E0000000000000000000064 /* SonicLibrary */; };
 		5E0000000000000000000074 /* SonicDirectory in Frameworks */ = {isa = PBXBuildFile; productRef = 5E0000000000000000000065 /* SonicDirectory */; };
 		5E0000000000000000000075 /* SonicPlayback in Frameworks */ = {isa = PBXBuildFile; productRef = 5E0000000000000000000066 /* SonicPlayback */; };
+		5E0000000000000000000076 /* SonicDrive in Frameworks */ = {isa = PBXBuildFile; productRef = 5E0000000000000000000067 /* SonicDrive */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -54,6 +55,7 @@
 				5E0000000000000000000073 /* SonicLibrary in Frameworks */,
 				5E0000000000000000000074 /* SonicDirectory in Frameworks */,
 				5E0000000000000000000075 /* SonicPlayback in Frameworks */,
+				5E0000000000000000000076 /* SonicDrive in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -111,6 +113,7 @@
 				5E0000000000000000000064 /* SonicLibrary */,
 				5E0000000000000000000065 /* SonicDirectory */,
 				5E0000000000000000000066 /* SonicPlayback */,
+				5E0000000000000000000067 /* SonicDrive */,
 			);
 			productName = Sonic;
 			productReference = 5E0000000000000000000010 /* Sonic.app */;
@@ -301,6 +304,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_INCOMING_NETWORK_CONNECTIONS = YES;
 				ENABLE_OUTGOING_NETWORK_CONNECTIONS = YES;
 				ENABLE_PREVIEWS = YES;
 				ENABLE_USER_SELECTED_FILES = readonly;
@@ -332,6 +336,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_INCOMING_NETWORK_CONNECTIONS = YES;
 				ENABLE_OUTGOING_NETWORK_CONNECTIONS = YES;
 				ENABLE_PREVIEWS = YES;
 				ENABLE_USER_SELECTED_FILES = readonly;
@@ -451,6 +456,10 @@
 		5E0000000000000000000066 /* SonicPlayback */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = SonicPlayback;
+		};
+		5E0000000000000000000067 /* SonicDrive */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = SonicDrive;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};
