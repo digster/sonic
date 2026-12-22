@@ -27,7 +27,12 @@ from sonic_tools.spotify_import.feeds import (
     parse_duration,
     parse_feed,
 )
-from sonic_tools.spotify_import.matching import match_episode, match_show, normalise
+from sonic_tools.spotify_import.matching import (
+    match_episode,
+    match_show,
+    normalise,
+    similarity,
+)
 from sonic_tools.spotify_import.output import (
     OPML_FILE,
     PLAYLIST_FILE,
@@ -367,6 +372,40 @@ def test_match_episode_fuzzy_title_needs_a_close_date() -> None:
     )
     assert near is not None
     assert far is None
+
+
+def test_match_episode_prefers_the_exact_title_to_a_nearer_neighbour() -> None:
+    """A daily show's next episode differs by one digit and may have the nearer date."""
+    items = [
+        FeedItem("102", "Morning Brief 102", datetime(2026, 12, 19, 0, 30, tzinfo=UTC), None, None),
+        FeedItem("101", "Morning Brief 101", datetime(2026, 12, 18, 0, 30, tzinfo=UTC), None, None),
+    ]
+    found = match_episode(episode("Morning Brief 102", date(2026, 12, 18)), items)
+    assert found is not None
+    assert found.guid == "102"
+
+
+@pytest.mark.parametrize(
+    ("saved", "in_feed", "matches"),
+    [
+        ("The Fall of Rome, Part 1", "The Fall of Rome, Part 2", False),
+        ("Morning Brief 101", "Morning Brief 102", False),
+        ("Ep. 07: The paper clip", "Ep. 7: The paper clips", True),  # the same number
+        ("#412: A history of the paper clip", "A history of the paper clip", True),  # one has none
+    ],
+)
+def test_match_episode_near_titles_need_the_same_numbers(
+    saved: str, in_feed: str, matches: bool
+) -> None:
+    found = match_episode(episode(saved, date(2026, 12, 18)), [item(in_feed, 18)])
+    assert (found is not None) == matches
+
+
+def test_similarity_counts_every_letter_of_long_titles() -> None:
+    """difflib leaves out frequent letters past 200 characters unless told not to."""
+    long = "the long history of the paper clip and other small objects that hold it together " * 3
+    # 239 letters in common before the last word, then the "o" of "one" and "two", of 242.
+    assert similarity(long + "one", long + "two") == 240 / 242
 
 
 def test_playlist_name() -> None:
