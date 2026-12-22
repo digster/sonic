@@ -5,10 +5,12 @@ import io.github.digster.sonic.core.data.network.FeedFetcher
 import io.github.digster.sonic.core.data.opml.Opml
 import io.github.digster.sonic.core.data.opml.OpmlException
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import mockwebserver3.Dispatcher
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
+import mockwebserver3.QueueDispatcher
 import mockwebserver3.RecordedRequest
 import okhttp3.OkHttpClient
 import org.junit.After
@@ -212,6 +214,62 @@ class LibraryRepositoryTest {
             assertEquals("not-xml", repo.refresh(id).error)
             assertEquals("not-xml", db.podcasts().get(id)!!.refreshError)
             assertEquals(1, repo.observeEpisodes(id).first().size)
+        }
+
+    /** Answers with [response] once [meanwhile] has run: what else happens while a feed is on its way. */
+    private fun answerAfter(
+        response: MockResponse,
+        meanwhile: suspend () -> Unit,
+    ) {
+        server.dispatcher =
+            object : Dispatcher() {
+                override fun dispatch(request: RecordedRequest): MockResponse {
+                    runBlocking { meanwhile() }
+                    return response
+                }
+            }
+    }
+
+    @Test
+    fun `what is chosen for a show while its feed is being read stays`() =
+        runTest {
+            server.enqueue(ok(feed("a"), etag = "1"))
+            val id = (repo.subscribe(server.url("/feed.xml").toString()) as SubscribeResult.Subscribed).podcastId
+            val answers =
+                listOf(
+                    ok(feed("a", "b")),
+                    MockResponse.Builder().code(304).build(),
+                    MockResponse.Builder().code(500).build(),
+                )
+            answers.forEachIndexed { index, answer ->
+                now += 1000
+                val speed = 1.5 + index / 10.0
+                answerAfter(answer) { repo.setShowSettings(id, ShowSettings(playbackSpeed = speed)) }
+                repo.refresh(id)
+                val show = db.podcasts().get(id)!!
+                assertEquals(speed, show.playbackSpeed!!, 0.0)
+                assertEquals(now, show.changedAt)
+                assertEquals(now, show.lastRefreshAt)
+            }
+        }
+
+    @Test
+    fun `a show unfollowed while its feed is being read stays unfollowed`() =
+        runTest {
+            val answers =
+                listOf(
+                    ok(feed("a", "b")),
+                    MockResponse.Builder().code(304).build(),
+                    MockResponse.Builder().code(500).build(),
+                )
+            for (answer in answers) {
+                server.dispatcher = QueueDispatcher().apply { enqueue(ok(feed("a"))) }
+                val id = (repo.subscribe(server.url("/feed.xml").toString()) as SubscribeResult.Subscribed).podcastId
+                answerAfter(answer) { repo.unsubscribe(id) }
+                assertEquals("not followed", repo.refresh(id).error)
+                assertNull(db.podcasts().get(id))
+                assertNull(db.episodes().get(id, "b"))
+            }
         }
 
     @Test

@@ -205,56 +205,68 @@ class LibraryRepository(
         log.i("unsubscribed from %s", podcastId)
     }
 
-    /** Re-reads one show's feed. Failures are recorded on the show; nothing is removed. */
+    /**
+     * Re-reads one show's feed. Failures are recorded on the show; nothing is removed.
+     *
+     * The feed takes a while to arrive, and the show can change meanwhile (its
+     * settings, its folder, a sync, unfollowing), so what is found is written over
+     * the row as it is then ([updateShow]), not as it was when the request went out.
+     */
     suspend fun refresh(podcastId: String): RefreshResult {
-        val podcast = db.podcasts().get(podcastId) ?: return RefreshResult(podcastId, error = "not followed")
+        val asked = db.podcasts().get(podcastId) ?: return RefreshResult(podcastId, error = NOT_FOLLOWED)
         val now = clock.nowMillis()
         val result =
             try {
-                fetcher.fetch(podcast.feedUrl, podcast.etag, podcast.lastModified)
+                fetcher.fetch(asked.feedUrl, asked.etag, asked.lastModified)
             } catch (error: FeedFetchException) {
-                return failed(podcast, now, error.message ?: "fetch failed")
+                return failed(asked, now, error.message ?: "fetch failed")
             }
         if (result !is FetchResult.Fetched) {
-            db.podcasts().upsert(podcast.copy(lastRefreshAt = now, refreshError = null))
-            return RefreshResult(podcastId)
+            val kept = updateShow(podcastId) { it.copy(lastRefreshAt = now, refreshError = null) }
+            return if (kept) RefreshResult(podcastId) else RefreshResult(podcastId, error = NOT_FOLLOWED)
         }
         val feed =
             try {
-                FeedReader.read(result.bytes, podcast.feedUrl)
+                FeedReader.read(result.bytes, asked.feedUrl)
             } catch (error: FeedReadException) {
-                return failed(podcast, now, error.kind)
+                return failed(asked, now, error.kind)
             }
         // A permanent redirect, or the feed's own itunes:new-feed-url, moves the show.
         val movedTo = (if (result.movedPermanently) result.finalUrl else null) ?: feed.newFeedUrl
-        val newUrl = movedTo?.takeIf { it != podcast.feedUrl }
+        val newUrl = movedTo?.takeIf { it != asked.feedUrl }
         var added = emptyList<String>()
-        db.withTransaction {
-            val updated =
-                feed.toPodcast(podcastId, newUrl ?: podcast.feedUrl, podcast.subscribedAt, podcast.changedAt).copy(
-                    folder = podcast.folder,
-                    itunesId = podcast.itunesId,
-                    podcastIndexId = podcast.podcastIndexId,
-                    spotifyId = podcast.spotifyId,
-                    playbackSpeed = podcast.playbackSpeed,
-                    skipIntroSec = podcast.skipIntroSec,
-                    skipOutroSec = podcast.skipOutroSec,
-                    autoDownload = podcast.autoDownload,
-                    notifyNewEpisodes = podcast.notifyNewEpisodes,
-                    extrasJson = podcast.extrasJson,
-                    changedAt = if (newUrl != null) now else podcast.changedAt,
-                    etag = result.etag,
-                    lastModified = result.lastModified,
-                    lastRefreshAt = now,
-                    refreshError = null,
-                )
-            db.podcasts().upsert(updated)
-            added = storeEpisodes(podcastId, feed, now)
-        }
-        if (newUrl != null) log.i("%s moved to %s", podcast.feedUrl, newUrl)
+        val kept =
+            db.withTransaction {
+                val stored =
+                    updateShow(podcastId) { show ->
+                        show.withDetailsOf(feed).copy(
+                            feedUrl = newUrl ?: show.feedUrl,
+                            changedAt = if (newUrl != null) now else show.changedAt,
+                            etag = result.etag,
+                            lastModified = result.lastModified,
+                            lastRefreshAt = now,
+                            refreshError = null,
+                        )
+                    }
+                if (stored) added = storeEpisodes(podcastId, feed, now)
+                stored
+            }
+        if (!kept) return RefreshResult(podcastId, error = NOT_FOLLOWED)
+        if (newUrl != null) log.i("%s moved to %s", asked.feedUrl, newUrl)
         log.d("refreshed %s: %d new", podcastId, added.size)
         return RefreshResult(podcastId, added)
     }
+
+    /** Changes a followed show as it is in the database now; false when it is no longer followed. */
+    private suspend fun updateShow(
+        podcastId: String,
+        change: (PodcastEntity) -> PodcastEntity,
+    ): Boolean =
+        db.withTransaction {
+            val show = db.podcasts().get(podcastId) ?: return@withTransaction false
+            db.podcasts().upsert(change(show))
+            true
+        }
 
     /** One episode as the library has it; null for an episode of a show not followed. */
     fun observeEpisode(ref: EpisodeRef): Flow<EpisodeEntity?> = db.episodes().observe(ref.podcastId, ref.guid)
@@ -371,8 +383,8 @@ class LibraryRepository(
         reason: String,
     ): RefreshResult {
         log.w("refresh of %s failed: %s", podcast.feedUrl, reason)
-        db.podcasts().upsert(podcast.copy(lastRefreshAt = now, refreshError = reason))
-        return RefreshResult(podcast.id, error = reason)
+        val kept = updateShow(podcast.id) { it.copy(lastRefreshAt = now, refreshError = reason) }
+        return RefreshResult(podcast.id, error = if (kept) reason else NOT_FOLLOWED)
     }
 
     /**
@@ -425,10 +437,13 @@ class LibraryRepository(
         const val RECENT_DAYS = 30L
 
         private const val DAY_MILLIS = 24L * 60 * 60 * 1000
+
+        /** Why a refresh of a show that is not (or no longer) in the library came to nothing. */
+        private const val NOT_FOLLOWED = "not followed"
     }
 }
 
-/** The show's details from its feed; sync fields are set by the caller. */
+/** A newly followed show, from its feed. */
 private fun Feed.toPodcast(
     id: String,
     feedUrl: String,
@@ -448,3 +463,16 @@ private fun Feed.toPodcast(
     subscribedAt = subscribedAt,
     changedAt = changedAt,
 )
+
+/** The show with what its feed says about it; everything the listener chose stays. */
+private fun PodcastEntity.withDetailsOf(feed: Feed) =
+    copy(
+        title = feed.title,
+        author = feed.author,
+        description = feed.description,
+        imageUrl = feed.imageUrl,
+        link = feed.link,
+        language = feed.language,
+        explicit = feed.explicit,
+        type = feed.type,
+    )
