@@ -118,6 +118,8 @@ fun PlayerScreen(
     skipLengths: SkipLengths = SkipLengths(),
     /** Bookmarks the moment of the tap: the episode then in the player, and its place. */
     onBookmark: (ref: EpisodeRef, positionSec: Long) -> Unit = { _, _ -> },
+    /** Opens the playing episode's transcript; null when it has none. */
+    onOpenTranscript: (() -> Unit)? = null,
     nowMillis: () -> Long = System::currentTimeMillis,
 ) {
     var showChapters by rememberSaveable { mutableStateOf(false) }
@@ -136,6 +138,11 @@ fun PlayerScreen(
                     }
                 },
                 actions = {
+                    if (onOpenTranscript != null) {
+                        IconButton(onClick = onOpenTranscript) {
+                            Icon(SonicIcons.Transcript, contentDescription = stringResource(R.string.transcript))
+                        }
+                    }
                     val episode = state.episode
                     IconButton(
                         onClick = { episode?.let { onBookmark(it, state.positionMs / 1000) } },

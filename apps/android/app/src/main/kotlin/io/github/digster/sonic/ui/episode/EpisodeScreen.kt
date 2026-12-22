@@ -24,6 +24,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -94,6 +95,8 @@ data class EpisodeUiState(
     val chapters: List<Chapter> = emptyList(),
     /** From the episode's start to its end. */
     val bookmarks: List<BookmarkEntity> = emptyList(),
+    /** Whether its feed names a transcript. */
+    val hasTranscript: Boolean = false,
 )
 
 /**
@@ -143,6 +146,7 @@ class EpisodeViewModel(
                 playable = playable != null,
                 chapters = chapterList,
                 bookmarks = marks,
+                hasTranscript = episode?.transcriptUrl != null,
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
@@ -173,6 +177,8 @@ interface EpisodeActions : BookmarkActions {
     fun playNext()
 
     fun openShow()
+
+    fun openTranscript()
 
     /** The full actions sheet (Play last, Add to playlist, Mark played…). */
     fun more()
@@ -225,6 +231,19 @@ fun EpisodeScreen(
         ) {
             Header(state, actions)
             Controls(state, playing, actions)
+            if (state.hasTranscript) {
+                OutlinedButton(
+                    onClick = actions::openTranscript,
+                    contentPadding = ButtonDefaults.ButtonWithIconContentPadding,
+                ) {
+                    Icon(
+                        SonicIcons.Transcript,
+                        contentDescription = null,
+                        modifier = Modifier.size(ButtonDefaults.IconSize),
+                    )
+                    Text(stringResource(R.string.transcript), Modifier.padding(start = ButtonDefaults.IconSpacing))
+                }
+            }
             HorizontalDivider()
             if (state.bookmarks.isNotEmpty()) {
                 Column {

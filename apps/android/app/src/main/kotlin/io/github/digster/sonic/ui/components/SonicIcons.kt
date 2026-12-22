@@ -102,6 +102,11 @@ object SonicIcons {
         )
     }
 
+    /** Lines of text: a transcript. */
+    val Transcript: ImageVector by lazy {
+        icon("Transcript", "M14,17H4v2h10v-2zM20,9H4v2h16V9zM4,15h16v-2H4v2zM4,5v2h16V5H4z")
+    }
+
     /** A flag: a moment that was marked (a bookmark; the bookmark's own shape says Saved). */
     val Flag: ImageVector by lazy { icon("Flag", "M14.4,6L14,4H5v17h2v-7h5.6l0.4,2h7V6z") }
 

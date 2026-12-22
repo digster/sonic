@@ -121,6 +121,10 @@ class EpisodeScreenTest {
             calls += "show"
         }
 
+        override fun openTranscript() {
+            calls += "transcript"
+        }
+
         override fun more() {
             calls += "more"
         }

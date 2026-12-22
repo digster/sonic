@@ -27,6 +27,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -59,6 +60,8 @@ import io.github.digster.sonic.core.data.PlaylistImportResult
 import io.github.digster.sonic.core.data.db.BookmarkRow
 import io.github.digster.sonic.core.data.download.AutoDownload
 import io.github.digster.sonic.core.data.sync.SyncIssue
+import io.github.digster.sonic.core.data.transcripts.TranscriptResult
+import io.github.digster.sonic.core.data.transcripts.indexAt
 import io.github.digster.sonic.core.directory.DirectoryShow
 import io.github.digster.sonic.core.model.BookmarkedEpisodes
 import io.github.digster.sonic.core.model.EpisodeRef
@@ -121,6 +124,8 @@ import io.github.digster.sonic.ui.sync.DriveSyncActions
 import io.github.digster.sonic.ui.sync.DriveSyncSection
 import io.github.digster.sonic.ui.sync.FirstMergeDialog
 import io.github.digster.sonic.ui.sync.driveAttention
+import io.github.digster.sonic.ui.transcript.TranscriptScreen
+import io.github.digster.sonic.ui.transcript.TranscriptViewModel
 import io.github.digster.sonic.ui.upnext.UpNextScreen
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -179,6 +184,13 @@ data object BookmarksKey : NavKey
 data class EpisodeKey(
     val podcastId: String,
     val guid: String,
+) : NavKey
+
+@Serializable
+data class TranscriptKey(
+    val podcastId: String,
+    val guid: String,
+    val title: String,
 ) : NavKey
 
 @Serializable
@@ -304,6 +316,9 @@ private fun SonicShell(
     val playingChapters by remember(container, playerState.episode) {
         playerState.episode?.let(container.chapters::observe) ?: flowOf(emptyList())
     }.collectAsStateWithLifecycle(initialValue = emptyList())
+    val hasTranscript by remember(container, playerState.episode) {
+        playerState.episode?.let(container.transcripts::isAvailable) ?: flowOf(false)
+    }.collectAsStateWithLifecycle(initialValue = false)
     val skipLengths by remember(container) {
         container.settings.settings.map { SkipLengths(it.skipBackSec, it.skipForwardSec) }
     }.collectAsStateWithLifecycle(initialValue = SkipLengths())
@@ -408,6 +423,7 @@ private fun SonicShell(
                             onBack = { backStack.removeLastOrNull() },
                             onOpenShow = { backStack.add(ShowKey(it)) },
                             onMore = { sheetFor = it },
+                            onOpenTranscript = { backStack.add(TranscriptKey(key.podcastId, key.guid, it)) },
                         )
                     }
                     entry<SettingsKey> { SettingsRoute(container, onBack = { backStack.removeLastOrNull() }) }
@@ -438,6 +454,14 @@ private fun SonicShell(
                             onOpenEpisode = { playerState.episode?.let { openEpisode(it) } },
                             chapters = playingChapters,
                             skipLengths = skipLengths,
+                            onOpenTranscript =
+                                playerState.episode?.takeIf { hasTranscript }?.let { ref ->
+                                    {
+                                        backStack.add(
+                                            TranscriptKey(ref.podcastId, ref.guid, playerState.title.orEmpty()),
+                                        )
+                                    }
+                                },
                             onBookmark = { ref, positionSec -> bookmarkDraft = BookmarkDraft(ref, positionSec) },
                         )
                     }
@@ -483,6 +507,9 @@ private fun SonicShell(
                                 }
                             },
                         )
+                    }
+                    entry<TranscriptKey> { key ->
+                        TranscriptRoute(container, key, onBack = { backStack.removeLastOrNull() })
                     }
                     entry<PlaylistKey> { key ->
                         PlaylistRoute(
@@ -911,6 +938,33 @@ private class AppBookmarkActions(
     ) = container.player.play(ref, positionSec * 1000)
 
     override fun edit(bookmark: BookmarkDraft) = edit.invoke(bookmark)
+}
+
+@Composable
+private fun TranscriptRoute(
+    container: AppContainer,
+    key: TranscriptKey,
+    onBack: () -> Unit,
+) {
+    val ref = EpisodeRef(key.podcastId, key.guid)
+    val viewModel = viewModel { TranscriptViewModel { container.transcripts.get(ref) } }
+    val result by viewModel.result.collectAsStateWithLifecycle()
+    val playerState = container.player.state.collectAsStateWithLifecycle()
+    // The player reports its place several times a second; the page changes with the paragraph.
+    val current by remember(result) {
+        derivedStateOf {
+            val state = playerState.value
+            (result as? TranscriptResult.Found)?.paragraphs?.takeIf { state.episode == ref }?.indexAt(state.positionMs)
+        }
+    }
+    TranscriptScreen(
+        key.title,
+        result,
+        current,
+        onBack = onBack,
+        onPlayFrom = { container.player.play(ref, it) },
+        onRetry = viewModel::load,
+    )
 }
 
 @Composable
@@ -1366,6 +1420,7 @@ private fun EpisodeRoute(
     onBack: () -> Unit,
     onOpenShow: (String) -> Unit,
     onMore: (EpisodeTarget) -> Unit,
+    onOpenTranscript: (title: String) -> Unit,
 ) {
     val viewModel =
         viewModel(key = "${ref.podcastId}/${ref.guid}") {
@@ -1406,6 +1461,8 @@ private fun EpisodeRoute(
                 }
 
                 override fun openShow() = onOpenShow(ref.podcastId)
+
+                override fun openTranscript() = onOpenTranscript(current?.title.orEmpty())
 
                 override fun more() {
                     val episode = current ?: return

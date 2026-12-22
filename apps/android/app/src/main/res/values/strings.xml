@@ -31,6 +31,11 @@
         <item quantity="one">%d moment</item>
         <item quantity="other">%d moments</item>
     </plurals>
+    <string name="transcript">Transcript</string>
+    <string name="transcript_search">Search the transcript</string>
+    <string name="transcript_follow">Back to now</string>
+    <string name="transcript_none">There is nothing Sonic can read in this episode\'s transcript.</string>
+    <string name="transcript_failed">The transcript could not be downloaded: %1$s</string>
     <string name="history_title">Listening history</string>
     <string name="history_empty">What you listen to appears here, by day.</string>
     <string name="history_today">Today</string>

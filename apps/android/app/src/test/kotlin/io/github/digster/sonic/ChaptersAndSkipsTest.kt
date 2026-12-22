@@ -196,6 +196,8 @@ class ChaptersAndSkipsTest {
 
                 override fun openShow() = Unit
 
+                override fun openTranscript() = Unit
+
                 override fun more() = Unit
 
                 override fun play(
