@@ -202,3 +202,5 @@
 - What is inbox triage?
 
 - (With a screenshot of the options: folders, listening history, trim silence and voice boost, smart playlists, bookmarks, transcripts, inbox triage) work on all these except the smart playlists and inbox triage.
+
+- Create PR (the app's Create PR button, for folders, history, bookmarks, transcripts, trim silence and voice boost, ready for review, against main)
