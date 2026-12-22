@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import io.github.digster.sonic.core.data.LibraryRepository
 import io.github.digster.sonic.core.data.ListeningRepository
 import io.github.digster.sonic.core.data.SavedRepository
+import io.github.digster.sonic.core.data.ShowSettings
 import io.github.digster.sonic.core.data.db.PodcastEntity
 import io.github.digster.sonic.core.data.db.SonicDatabase
 import io.github.digster.sonic.core.data.network.FeedFetcher
@@ -331,7 +332,7 @@ class SyncCoordinatorTest {
             assertEquals(Outcome.SKIPPED, sync.sync(Trigger.CHANGE))
             assertTrue(drive.calls.isEmpty())
 
-            library.setShowChoices(show, notifyNewEpisodes = false, autoDownload = null)
+            library.setShowSettings(show, ShowSettings(notifyNewEpisodes = false, autoDownload = null))
             assertEquals(Outcome.SYNCED, sync.sync(Trigger.CHANGE))
         }
 

@@ -8,6 +8,8 @@ import io.github.digster.sonic.core.data.db.SonicDatabase
 import io.github.digster.sonic.core.data.download.DownloadRepository
 import io.github.digster.sonic.core.model.EpisodeRef
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import timber.log.Timber
 import java.util.UUID
 
@@ -20,11 +22,14 @@ data class PlayableEpisode(
     val audioUrl: String,
     val artworkUrl: String?,
     val durationSec: Long?,
-    /** Where to start: the saved position, or 0 for a new or already played episode. */
+    /** Where it was left: the saved position, or 0 for a new or already played episode. */
     val resumeAtSec: Long,
-    /** The show's default speed, when it has one. */
-    val playbackSpeed: Double?,
-)
+    /** What its show has of its own; for playback, its speed and skips. */
+    val show: ShowSettings,
+) {
+    /** Where it goes on by itself: where it was left, or the end of the show's intro. */
+    val startAtSec: Long get() = show.trim.start(resumeAtSec, durationSec)
+}
 
 /**
  * Listening state: where each episode stands (progress.json) and what was
@@ -66,9 +71,17 @@ class ListeningRepository(
             artworkUrl = episode?.imageUrl ?: podcast?.imageUrl,
             durationSec = progress?.durationSec ?: episode?.durationSec ?: cached?.durationSec,
             resumeAtSec = resume,
-            playbackSpeed = podcast?.playbackSpeed,
+            show = podcast?.let(::ShowSettings) ?: ShowSettings(),
         )
     }
+
+    /** A show's own settings, as they change here or through sync; none for a show that is not followed. */
+    fun observeShowSettings(podcastId: String): Flow<ShowSettings> =
+        db
+            .podcasts()
+            .observe(podcastId)
+            .map { it?.let(::ShowSettings) ?: ShowSettings() }
+            .distinctUntilChanged()
 
     /**
      * The details a playlist or saved entry keeps of an episode, if one does:

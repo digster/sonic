@@ -16,11 +16,17 @@ import timber.log.Timber
 internal class SyncedPlace(
     private val player: Player,
     /**
-     * Where the library says an episode is, in seconds, once the player's own
-     * saves are in it; null when the library does not know the episode.
+     * Where the library says an episode is, once the player's own saves are in
+     * it; null when the library does not know the episode.
      */
-    private val placeOf: suspend (mediaId: String) -> Long?,
+    private val placeOf: suspend (mediaId: String) -> Place?,
 ) {
+    /** Where an episode goes on from, in seconds, and where its show's intro ends. */
+    data class Place(
+        val startSec: Long,
+        val introEndSec: Long = 0,
+    )
+
     private val log get() = Timber.tag("sonic.player")
 
     /** Where [follow] just asked the player to go, until the player reports the jump. */
@@ -29,12 +35,14 @@ internal class SyncedPlace(
     suspend fun follow() {
         val mediaId = player.currentMediaItem?.mediaId ?: return
         if (isInUse()) return
-        val placeSec = placeOf(mediaId) ?: return
+        val place = placeOf(mediaId) ?: return
+        val placeSec = place.startSec
         // Looking it up took a moment: Play may have been pressed, or another episode chosen.
         if (isInUse() || player.currentMediaItem?.mediaId != mediaId) return
         // At its end here, the episode already starts over from 0.
         val hereSec = if (player.playbackState == Player.STATE_ENDED) 0 else player.currentPosition / 1000
-        if (placeSec == hereSec) return
+        // A place within the intro is as good as its end: nothing to move for.
+        if (placeSec == maxOf(hereSec, place.introEndSec)) return
         // An episode that ended still "wants to play": a seek alone would start it, unasked.
         if (player.playWhenReady) player.pause()
         log.i("moved %s from %d s to %d s (synced)", mediaId, hereSec, placeSec)

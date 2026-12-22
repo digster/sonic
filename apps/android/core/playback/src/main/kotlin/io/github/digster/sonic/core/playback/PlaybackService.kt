@@ -2,7 +2,6 @@ package io.github.digster.sonic.core.playback
 
 import android.app.PendingIntent
 import android.content.Intent
-import android.os.Bundle
 import androidx.annotation.OptIn
 import androidx.core.net.toUri
 import androidx.media3.common.AudioAttributes
@@ -22,14 +21,19 @@ import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.SettableFuture
 import io.github.digster.sonic.core.data.ListeningRepository
 import io.github.digster.sonic.core.data.QueueRepository
+import io.github.digster.sonic.core.data.ShowSettings
 import io.github.digster.sonic.core.data.chapters.ChaptersRepository
 import io.github.digster.sonic.core.model.Chapters
 import io.github.digster.sonic.core.model.EpisodeRef
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -43,7 +47,7 @@ import timber.log.Timber
  * lock-screen controls, headset and Bluetooth buttons, audio focus, and a
  * pause when headphones are unplugged. The service adds what is Sonic's:
  * episodes resolved from the library (the app sends only an id), resume
- * positions, the show's speed, the listening recorder, and the sleep timer.
+ * positions, the show's speed and skips, the listening recorder, and the sleep timer.
  */
 class PlaybackService : MediaSessionService() {
     private val scope = MainScope()
@@ -58,6 +62,16 @@ class PlaybackService : MediaSessionService() {
 
     /** The skip lengths in Settings; read by [SkippingPlayer] on each skip. */
     @Volatile private var skips = SkipLengths()
+
+    /** The speed of shows that have none of their own. */
+    @Volatile private var generalSpeed = 1.0
+
+    /** The settings of the show in the player. */
+    @Volatile private var show = ShowSettings()
+    private lateinit var outro: OutroSkip
+
+    /** The show in the player, so its settings are followed while it is there. */
+    private val showId = MutableStateFlow<String?>(null)
 
     /** Where "end of chapter" stops: the next chapter's start; null in the last chapter (it stops at the end). */
     private var chapterStop: Long? = null
@@ -91,13 +105,15 @@ class PlaybackService : MediaSessionService() {
         syncedPlace =
             SyncedPlace(player) { mediaId ->
                 recorder.settle() // a pause just before this is in the library first
-                resolve(mediaId)?.second
+                resolve(mediaId)?.let { SyncedPlace.Place(it.startAtSec, it.introEndSec) }
             }
+        outro = OutroSkip(player, ::finishAtOutro)
         player.addListener(PlayerEvents())
-        player.addListener(MissingFileRecovery(player, scope) { resolve(it)?.first })
+        player.addListener(outro)
+        player.addListener(MissingFileRecovery(player, scope) { resolve(it)?.item })
         session =
             MediaSession
-                .Builder(this, SkippingPlayer(player) { skips })
+                .Builder(this, SkippingPlayer(player, startMs = { introEndMs() }) { skips })
                 .setCallback(SessionCallback())
                 .setMediaButtonPreferences(skipButtons(skips))
                 .apply { sessionActivity()?.let(::setSessionActivity) }
@@ -105,6 +121,15 @@ class PlaybackService : MediaSessionService() {
         scope.launch { tickWhilePlaying() }
         scope.launch { SleepTimer.setting.collect(::applySleep) }
         scope.launch { environment.synced.collect { syncedPlace.follow() } }
+        // Whoever changes them (the player's speed button, the show's page, sync), the
+        // player keeps in step with the general speed and its show's settings.
+        scope.launch {
+            environment.speed.collect {
+                generalSpeed = it
+                take(show)
+            }
+        }
+        scope.launch { followShow() }
         scope.launch {
             environment.skipLengths.collect {
                 skips = it
@@ -241,11 +266,32 @@ class PlaybackService : MediaSessionService() {
 
     private fun Player.durationOrNull(): Long? = duration.takeIf { it != C.TIME_UNSET && it > 0 }
 
-    /** The playable item and its resume position in seconds, or null if it cannot play. */
-    private suspend fun resolve(mediaId: String): Pair<MediaItem, Long>? {
+    @kotlin.OptIn(ExperimentalCoroutinesApi::class)
+    private suspend fun followShow() =
+        showId.flatMapLatest { id -> id?.let(listening::observeShowSettings) ?: emptyFlow() }.collect(::take)
+
+    /** Plays by these settings: the speed now, the skips from here on. */
+    private fun take(settings: ShowSettings) {
+        show = settings
+        outro.trim = settings.trim
+        val speed = (settings.playbackSpeed ?: generalSpeed).toFloat()
+        if (player.playbackParameters.speed != speed) player.setPlaybackSpeed(speed)
+    }
+
+    private fun introEndMs(): Long = show.trim.introEnd(player.durationOrNull()?.div(1000)) * 1000
+
+    /** An episode ready to play. */
+    private class Resolved(
+        val item: MediaItem,
+        val startAtSec: Long,
+        val introEndSec: Long,
+        val show: ShowSettings,
+    )
+
+    /** The playable item, where it starts and its show's settings, or null if it cannot play. */
+    private suspend fun resolve(mediaId: String): Resolved? {
         val ref = MediaIds.decode(mediaId) ?: return null
         val episode = listening.playable(ref.podcastId, ref.guid) ?: return null
-        val extras = Bundle().apply { episode.playbackSpeed?.let { putDouble(EXTRA_SPEED, it) } }
         val metadata =
             MediaMetadata
                 .Builder()
@@ -255,7 +301,6 @@ class PlaybackService : MediaSessionService() {
                 .setArtworkUri(episode.artworkUrl?.toUri())
                 .setDurationMs(episode.durationSec?.times(1000))
                 .setMediaType(MediaMetadata.MEDIA_TYPE_PODCAST_EPISODE)
-                .setExtras(extras)
                 .build()
         val item =
             MediaItem
@@ -264,11 +309,47 @@ class PlaybackService : MediaSessionService() {
                 .setUri(episode.audioUrl)
                 .setMediaMetadata(metadata)
                 .build()
-        return item to episode.resumeAtSec
+        return Resolved(item, episode.startAtSec, episode.show.trim.introEnd(episode.durationSec), episode.show)
     }
 
-    /** Continuous play: the next episode from Up Next, skipping any that cannot play. */
-    private suspend fun playNextFromQueue() {
+    /**
+     * Playing has reached the show's outro: the episode is over. It is not
+     * moved to its real end for that, which for a stream would need the network.
+     */
+    private fun finishAtOutro() {
+        log.i("skipping the outro of %s", player.currentMediaItem?.mediaId)
+        val duration = player.durationOrNull()
+        scope.launch { recorder.ended(duration) } // before the pause below is heard of
+        player.pause()
+        episodeEnded(duration) {
+            // Nothing follows: Play starts the episode over, as at its real end.
+            player.seekTo(introEndMs())
+        }
+    }
+
+    /** Records the end of the episode and goes on to Up Next; [otherwise] runs when nothing plays next. */
+    private fun episodeEnded(
+        duration: Long?,
+        otherwise: () -> Unit = {},
+    ) {
+        // "Sleep at the end of the episode" means stop here, not go on to Up Next.
+        val stopHere =
+            SleepTimer.setting.value.let {
+                it == SleepSetting.EndOfEpisode ||
+                    it == SleepSetting.EndOfChapter
+            }
+        if (stopHere) SleepTimer.set(SleepSetting.Off)
+        scope.launch {
+            recorder.ended(duration)
+            if (stopHere || !playNextFromQueue()) otherwise()
+        }
+    }
+
+    /**
+     * Continuous play: the next episode from Up Next, skipping any that cannot
+     * play. False when there is none.
+     */
+    private suspend fun playNextFromQueue(): Boolean {
         val (next, playable) =
             takeNextPlayable(queue::popNext) { ref ->
                 resolve(MediaIds.encode(ref)).also {
@@ -278,25 +359,23 @@ class PlaybackService : MediaSessionService() {
                         log.w("up next: skipped %s, it cannot play", ref.guid)
                     }
                 }
-            } ?: return
-        val (item, resumeSec) = playable
+            } ?: return false
         log.i("up next: %s", next.guid)
-        player.setMediaItem(item, resumeSec * 1000)
+        player.setMediaItem(playable.item, playable.startAtSec * 1000)
+        take(playable.show)
         player.prepare()
         player.play()
+        return true
     }
 
-    /** Feeds the recorder and applies per-show speed. */
+    /** Feeds the recorder, and says which show is in the player. */
     private inner class PlayerEvents : Player.Listener {
         override fun onMediaItemTransition(
             mediaItem: MediaItem?,
             reason: Int,
         ) {
             val ref = mediaItem?.mediaId?.let(MediaIds::decode) ?: return
-            mediaItem.mediaMetadata.extras
-                ?.getDouble(EXTRA_SPEED, 0.0)
-                ?.takeIf { it > 0 }
-                ?.let { player.setPlaybackSpeed(it.toFloat()) }
+            showId.value = ref.podcastId
             scope.launch { recorder.started(ref) }
             // The chapters file, if the feed names one; the screens show it from the database.
             scope.launch { chapters.ensure(ref) }
@@ -342,18 +421,7 @@ class PlaybackService : MediaSessionService() {
 
         override fun onPlaybackStateChanged(playbackState: Int) {
             if (playbackState != Player.STATE_ENDED) return
-            val duration = player.durationOrNull()
-            // "Sleep at the end of the episode" means stop here, not go on to Up Next.
-            val stopHere =
-                SleepTimer.setting.value.let {
-                    it == SleepSetting.EndOfEpisode ||
-                        it == SleepSetting.EndOfChapter
-                }
-            if (stopHere) SleepTimer.set(SleepSetting.Off)
-            scope.launch {
-                recorder.ended(duration)
-                if (!stopHere) playNextFromQueue()
-            }
+            episodeEnded(player.durationOrNull())
         }
 
         override fun onPlayWhenReadyChanged(
@@ -412,9 +480,11 @@ class PlaybackService : MediaSessionService() {
                     if (startPositionMs != C.TIME_UNSET) {
                         startPositionMs
                     } else {
-                        resolved[index].second * 1000
+                        resolved[index].startAtSec * 1000
                     }
-                future.set(MediaSession.MediaItemsWithStartPosition(resolved.map { it.first }, index, start))
+                // From its first moment at its show's speed, or the general one again.
+                take(resolved[index].show)
+                future.set(MediaSession.MediaItemsWithStartPosition(resolved.map { it.item }, index, start))
             }
             return future
         }
@@ -425,7 +495,7 @@ class PlaybackService : MediaSessionService() {
             mediaItems: MutableList<MediaItem>,
         ): ListenableFuture<MutableList<MediaItem>> {
             val future = SettableFuture.create<MutableList<MediaItem>>()
-            scope.launch { future.set(mediaItems.mapNotNull { resolve(it.mediaId)?.first }.toMutableList()) }
+            scope.launch { future.set(mediaItems.mapNotNull { resolve(it.mediaId)?.item }.toMutableList()) }
             return future
         }
     }
@@ -470,6 +540,5 @@ class PlaybackService : MediaSessionService() {
                 15 to CommandButton.ICON_SKIP_FORWARD_15,
                 30 to CommandButton.ICON_SKIP_FORWARD_30,
             )
-        private const val EXTRA_SPEED = "sonic.speed"
     }
 }

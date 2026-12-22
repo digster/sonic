@@ -199,7 +199,17 @@
     <string name="background_card_allow">Allow</string>
     <string name="background_card_open_list">Open the list</string>
     <string name="not_now">Not now</string>
-    <string name="show_choices">Notifications and downloads</string>
+    <string name="show_settings">Show settings</string>
+    <string name="show_own_speed">Its own speed</string>
+    <string name="show_own_speed_off">Plays at the speed you chose last, now %1$s</string>
+    <string name="show_own_speed_on">Changing the speed while it plays changes it here</string>
+    <string name="show_speed">Speed</string>
+    <string name="show_skip_intro">Skip at the start</string>
+    <string name="show_skip_outro">Skip at the end</string>
+    <string name="show_skip_none">None</string>
+    <!-- For the minus and plus beside a setting: "Less: Skip at the start". -->
+    <string name="step_less">Less: %1$s</string>
+    <string name="step_more">More: %1$s</string>
     <string name="show_choices_notify">New-episode notifications</string>
     <string name="show_choices_download">Download new episodes</string>
     <string name="choice_default">As in Settings</string>

@@ -5,6 +5,7 @@ import io.github.digster.sonic.core.data.LibraryRepository
 import io.github.digster.sonic.core.data.ListeningRepository
 import io.github.digster.sonic.core.data.PlaylistRepository
 import io.github.digster.sonic.core.data.SavedRepository
+import io.github.digster.sonic.core.data.ShowSettings
 import io.github.digster.sonic.core.data.db.PodcastEntity
 import io.github.digster.sonic.core.data.db.SonicDatabase
 import io.github.digster.sonic.core.data.network.FeedFetcher
@@ -265,7 +266,7 @@ class DriveSyncTest {
             )
 
             b.now += 1_000
-            b.library.setShowChoices(show, notifyNewEpisodes = false, autoDownload = "all")
+            b.library.setShowSettings(show, ShowSettings(notifyNewEpisodes = false, autoDownload = "all"))
             b.run()
 
             val file = driveFile("subscriptions.json")!!

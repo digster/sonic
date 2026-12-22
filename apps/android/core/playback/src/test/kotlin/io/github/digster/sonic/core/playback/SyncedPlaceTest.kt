@@ -79,7 +79,7 @@ class SyncedPlaceTest {
     fun `a paused episode moves to the synced place, and the jump is known as no listener's`() =
         runTest {
             val player = HeldPlayer(episode)
-            val place = SyncedPlace(player) { 1800 }
+            val place = SyncedPlace(player) { SyncedPlace.Place(1800) }
             val own = mutableListOf<Boolean>()
             player.addListener(
                 object : Player.Listener {
@@ -106,7 +106,7 @@ class SyncedPlaceTest {
     fun `an episode finished elsewhere goes back to its start, without playing`() =
         runTest {
             val player = HeldPlayer(episode)
-            SyncedPlace(player) { 0 }.follow()
+            SyncedPlace(player) { SyncedPlace.Place(0) }.follow()
             assertEquals(listOf("seek 0"), player.asked)
             assertFalse(player.playWhenReady)
         }
@@ -115,10 +115,10 @@ class SyncedPlaceTest {
     fun `an episode that ended here and went on elsewhere is paused before it moves, so no sound starts`() =
         runTest {
             val player = HeldPlayer(episode, 1_800_000, wantsToPlay = true, state = Player.STATE_ENDED)
-            SyncedPlace(player) { 0 }.follow() // ended here too: it starts over anyway
+            SyncedPlace(player) { SyncedPlace.Place(0) }.follow() // ended here too: it starts over anyway
             assertEquals(emptyList<String>(), player.asked)
 
-            SyncedPlace(player) { 700 }.follow()
+            SyncedPlace(player) { SyncedPlace.Place(700) }.follow()
             assertEquals(listOf("pause", "seek 700000"), player.asked)
         }
 
@@ -127,16 +127,16 @@ class SyncedPlaceTest {
         runTest {
             for (state in listOf(Player.STATE_READY, Player.STATE_BUFFERING)) {
                 val playing = HeldPlayer(episode, wantsToPlay = true, state = state)
-                SyncedPlace(playing) { 1800 }.follow()
+                SyncedPlace(playing) { SyncedPlace.Place(1800) }.follow()
                 assertEquals(emptyList<String>(), playing.asked)
             }
             val there = HeldPlayer(episode, positionMs = 600_900)
-            SyncedPlace(there) { 600 }.follow() // the library keeps whole seconds
+            SyncedPlace(there) { SyncedPlace.Place(600) }.follow() // the library keeps whole seconds
             SyncedPlace(there) { null }.follow()
             assertEquals(emptyList<String>(), there.asked)
 
             val empty = HeldPlayer(null)
-            SyncedPlace(empty) { 1800 }.follow()
+            SyncedPlace(empty) { SyncedPlace.Place(1800) }.follow()
             assertEquals(emptyList<String>(), empty.asked)
         }
 
@@ -146,15 +146,29 @@ class SyncedPlaceTest {
             val player = HeldPlayer(episode)
             SyncedPlace(player) {
                 player.change { wantsToPlay = true }
-                1800
+                SyncedPlace.Place(1800)
             }.follow()
             assertEquals(emptyList<String>(), player.asked)
 
             val changed = HeldPlayer(episode)
             SyncedPlace(changed) {
                 changed.change { mediaId = another }
-                1800
+                SyncedPlace.Place(1800)
             }.follow()
             assertEquals(emptyList<String>(), changed.asked)
+        }
+
+    @Test
+    fun `a place within the show's intro is as good as the intro's end`() =
+        runTest {
+            // Another device never started it: here it waits, or was moved back to hear the intro.
+            for (here in listOf(0L, 10_000L, 30_000L)) {
+                val player = HeldPlayer(episode, positionMs = here)
+                SyncedPlace(player) { SyncedPlace.Place(startSec = 30, introEndSec = 30) }.follow()
+                assertEquals(emptyList<String>(), player.asked)
+            }
+            val further = HeldPlayer(episode, positionMs = 90_000)
+            SyncedPlace(further) { SyncedPlace.Place(startSec = 30, introEndSec = 30) }.follow()
+            assertEquals(listOf("seek 30000"), further.asked)
         }
 }

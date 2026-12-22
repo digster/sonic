@@ -42,6 +42,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.digster.sonic.R
 import io.github.digster.sonic.core.data.LibraryRepository
+import io.github.digster.sonic.core.data.ShowSettings
 import io.github.digster.sonic.core.data.db.EpisodeEntity
 import io.github.digster.sonic.core.data.db.PodcastEntity
 import io.github.digster.sonic.core.data.db.ProgressEntity
@@ -120,8 +121,10 @@ fun ShowScreen(
     onPlay: (EpisodeEntity) -> Unit = {},
     /** The episode playing now, for its pause button; null while nothing plays. */
     nowPlaying: EpisodeRef? = null,
-    /** Saves the show's own notification and automatic-download choices (null: as in Settings). */
-    onShowChoices: (notify: Boolean?, autoDownload: String?) -> Unit = { _, _ -> },
+    /** The speed of shows that have none of their own, which this show's settings start from. */
+    generalSpeed: Double = 1.0,
+    /** Saves the show's own settings. */
+    onSettings: (ShowSettings) -> Unit = {},
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
 ) {
     var menuOpen by remember { mutableStateOf(false) }
@@ -152,7 +155,7 @@ fun ShowScreen(
                             Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.more))
                         }
                         DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                            DropdownMenuItem(text = { Text(stringResource(R.string.show_choices)) }, onClick = {
+                            DropdownMenuItem(text = { Text(stringResource(R.string.show_settings)) }, onClick = {
                                 menuOpen = false
                                 choosing = true
                             })
@@ -204,12 +207,12 @@ fun ShowScreen(
         }
     }
     if (choosing && podcast != null) {
-        ShowChoicesDialog(
-            notify = podcast.notifyNewEpisodes,
-            autoDownload = podcast.autoDownload,
-            onSave = { notify, autoDownload ->
+        ShowSettingsDialog(
+            settings = ShowSettings(podcast),
+            generalSpeed = generalSpeed,
+            onSave = {
                 choosing = false
-                onShowChoices(notify, autoDownload)
+                onSettings(it)
             },
             onDismiss = { choosing = false },
         )

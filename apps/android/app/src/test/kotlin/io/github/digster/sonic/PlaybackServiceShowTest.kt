@@ -1,0 +1,275 @@
+package io.github.digster.sonic
+
+import android.os.Bundle
+import android.os.Looper
+import androidx.annotation.OptIn
+import androidx.media3.common.C
+import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.session.MediaSession
+import io.github.digster.sonic.core.data.QueueRepository
+import io.github.digster.sonic.core.data.db.EpisodeEntity
+import io.github.digster.sonic.core.data.db.PodcastEntity
+import io.github.digster.sonic.core.model.EpisodeRef
+import io.github.digster.sonic.core.playback.PlaybackService
+import io.github.digster.sonic.core.playback.SleepSetting
+import io.github.digster.sonic.core.playback.SleepTimer
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.android.controller.ServiceController
+import org.robolectric.annotation.Config
+import java.io.File
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import java.time.Duration
+
+/**
+ * A show's own speed and skips in the real playback service and player, playing
+ * real files (silence, a few seconds long) from a real database. The arithmetic
+ * of the skips is fixtures/show-skips' (`EpisodeTrimTest`).
+ */
+@OptIn(UnstableApi::class)
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36], application = PlaybackTestApplication::class)
+class PlaybackServiceShowTest {
+    @get:Rule
+    val folder = TemporaryFolder()
+
+    private val app = RuntimeEnvironment.getApplication() as PlaybackTestApplication
+    private val db get() = app.database
+    private val quick = "917393e3-1b1e-5cef-ace4-edaa54e1f810"
+    private val plain = "9b024349-ccf0-5f69-a609-6b82873eab3c"
+    private lateinit var service: ServiceController<PlaybackService>
+    private lateinit var session: MediaSession
+    private lateinit var player: Player
+
+    @Before
+    fun setUp() {
+        SleepTimer.set(SleepSetting.Off)
+        runBlocking {
+            db.podcasts().upsert(podcast(quick).copy(playbackSpeed = 1.5, skipIntroSec = 2, skipOutroSec = 3))
+            db.podcasts().upsert(podcast(plain))
+            db.episodes().upsert(listOf(episode(quick, "a"), episode(quick, "b"), episode(plain, "c")))
+        }
+        service = Robolectric.buildService(PlaybackService::class.java).create()
+        session = service.get().onGetSession(controller())!!
+        player = session.player
+    }
+
+    @After
+    fun tearDown() {
+        service.destroy()
+        SleepTimer.set(SleepSetting.Off)
+        db.close()
+    }
+
+    private fun controller() =
+        MediaSession.ControllerInfo
+            .createTestOnlyControllerInfo(app.packageName, 0, 0, 0, 0, true, Bundle.EMPTY, false)
+
+    /** The service's own callback; Media3 has no way to ask a session for it. */
+    private fun callback(): MediaSession.Callback {
+        val impl =
+            MediaSession::class.java
+                .getDeclaredMethod("getImpl")
+                .apply { isAccessible = true }
+                .invoke(session)!!
+        val field = impl.javaClass.getDeclaredField("callback").apply { isAccessible = true }
+        return field.get(impl) as MediaSession.Callback
+    }
+
+    /**
+     * Runs the service's work until [condition] holds, for a few seconds at most.
+     * Robolectric's clock stands still by itself, and the player's thread waits on
+     * it: every turn moves it on a little.
+     */
+    private fun until(
+        what: String,
+        condition: () -> Boolean,
+    ) {
+        val deadline = System.currentTimeMillis() + 4_000
+        while (!condition()) {
+            check(System.currentTimeMillis() < deadline) {
+                "waited for: $what; at ${player.currentPosition} of ${player.duration}, state ${player.playbackState}"
+            }
+            turn()
+        }
+    }
+
+    private fun turn() {
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(10))
+        Thread.sleep(1)
+    }
+
+    /** Loads an episode as the app does: the service looks up the audio, the place and the show's settings. */
+    private fun load(
+        show: String,
+        guid: String,
+        startAtMs: Long? = null,
+    ) {
+        val item = MediaItem.Builder().setMediaId("$show/$guid").build()
+        val start = startAtMs ?: C.TIME_UNSET
+        val resolved = callback().onSetMediaItems(session, controller(), mutableListOf(item), 0, start)
+        until("the episode to be looked up") { resolved.isDone }
+        val items = resolved.get()
+        player.setMediaItems(items.mediaItems, items.startIndex, items.startPositionMs)
+        player.prepare()
+        until("the audio to be read") { player.playbackState == Player.STATE_READY }
+    }
+
+    private fun played(
+        show: String,
+        guid: String,
+    ) = runBlocking { db.progress().get(show, guid)?.played }
+
+    private val guid get() = player.currentMediaItem?.mediaId?.substringAfter('/')
+
+    @Test
+    fun `an episode starts after its show's intro at its show's speed, and the next show's at the general one`() {
+        load(quick, "a")
+        assertEquals(2_000, player.currentPosition)
+        assertEquals(1.5f, player.playbackParameters.speed)
+
+        load(plain, "c")
+        assertEquals(0, player.currentPosition)
+        assertEquals(1f, player.playbackParameters.speed)
+    }
+
+    @Test
+    fun `a place that was asked for is kept, inside the intro too`() {
+        load(quick, "a", startAtMs = 500)
+        assertEquals(500, player.currentPosition)
+    }
+
+    @Test
+    fun `reaching the outro finishes the episode and goes on to Up Next`() {
+        runBlocking { QueueRepository(db).playLast(EpisodeRef(quick, "b")) }
+        load(quick, "a")
+        player.seekTo(6_500)
+        player.play()
+        until("the next episode") { guid == "b" }
+        until("the played mark") { played(quick, "a") == true }
+        assertTrue(player.playWhenReady)
+        assertTrue(player.currentPosition >= 2_000) // its own intro is skipped too
+        assertEquals(0L, runBlocking { db.progress().get(quick, "a") }?.positionSec)
+    }
+
+    @Test
+    fun `with nothing up next the outro stops the sound, back at the start, and the episode stays played`() {
+        load(quick, "a")
+        player.seekTo(6_500)
+        player.play()
+        until("the end at the outro") { !player.playWhenReady && player.currentPosition == 2_000L }
+        until("the played mark") { played(quick, "a") == true }
+        repeat(20) { turn() }
+        assertEquals("a", guid)
+        assertEquals(true, played(quick, "a"))
+    }
+
+    @Test
+    fun `sleeping at the episode's end stops at the outro`() {
+        runBlocking { QueueRepository(db).playLast(EpisodeRef(quick, "b")) }
+        load(quick, "a")
+        SleepTimer.set(SleepSetting.EndOfEpisode)
+        player.seekTo(6_500)
+        player.play()
+        until("the end at the outro") { !player.playWhenReady }
+        until("the played mark") { played(quick, "a") == true }
+        assertEquals("a", guid)
+        assertEquals(SleepSetting.Off, SleepTimer.setting.value)
+    }
+
+    @Test
+    fun `jumping into the outro plays to the real end`() {
+        load(quick, "a")
+        player.seekTo(8_000)
+        player.play()
+        until("the outro to play") { player.currentPosition > 8_500 }
+        assertTrue(player.isPlaying)
+        assertFalse(played(quick, "a") == true)
+        until("the real end") { player.playbackState == Player.STATE_ENDED }
+        until("the played mark") { played(quick, "a") == true }
+    }
+
+    @Test
+    fun `settings changed while it plays count from then on`() {
+        load(plain, "c")
+        assertNull(played(plain, "c"))
+        runBlocking { db.podcasts().upsert(podcast(plain).copy(playbackSpeed = 2.0, skipOutroSec = 3)) }
+        until("the new speed") { player.playbackParameters.speed == 2f }
+        player.seekTo(6_500)
+        player.play()
+        until("the end at the outro") { played(plain, "c") == true }
+        assertTrue(player.currentPosition < 9_000)
+    }
+
+    /** Ten seconds of silence: 8 kHz, mono, 16 bits. */
+    private fun silence(name: String): File {
+        val bytes = 10 * 8_000 * 2
+        val header = ByteBuffer.allocate(44).order(ByteOrder.LITTLE_ENDIAN)
+        header.put("RIFF".toByteArray()).putInt(36 + bytes).put("WAVEfmt ".toByteArray())
+        header
+            .putInt(16)
+            .putShort(1)
+            .putShort(1)
+            .putInt(8_000)
+            .putInt(16_000)
+            .putShort(2)
+            .putShort(16)
+        header.put("data".toByteArray()).putInt(bytes)
+        return folder.newFile("$name.wav").apply { writeBytes(header.array() + ByteArray(bytes)) }
+    }
+
+    private fun episode(
+        show: String,
+        guid: String,
+    ) = EpisodeEntity(
+        podcastId = show,
+        guid = guid,
+        title = "Episode $guid",
+        publishedAt = null,
+        enclosureUrl = silence(guid).toURI().toString(),
+        enclosureType = null,
+        enclosureLength = null,
+        durationSec = 10,
+        season = null,
+        episode = null,
+        episodeType = null,
+        explicit = null,
+        link = null,
+        imageUrl = null,
+        description = null,
+        chaptersUrl = null,
+        firstSeenAt = 0,
+    )
+
+    private fun podcast(id: String) =
+        PodcastEntity(
+            id = id,
+            feedUrl = "https://feeds.example.com/$id.xml",
+            title = "Show $id",
+            author = null,
+            description = null,
+            imageUrl = null,
+            link = null,
+            language = null,
+            explicit = null,
+            type = null,
+            subscribedAt = 0,
+            changedAt = 0,
+        )
+}

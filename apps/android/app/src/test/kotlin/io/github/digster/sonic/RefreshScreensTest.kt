@@ -14,6 +14,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import io.github.digster.sonic.core.data.ShowSettings
 import io.github.digster.sonic.core.data.download.AutoDownload
 import io.github.digster.sonic.settings.Settings
 import io.github.digster.sonic.ui.settings.SettingsActions
@@ -21,6 +22,8 @@ import io.github.digster.sonic.ui.settings.SettingsScreen
 import io.github.digster.sonic.ui.settings.SettingsStatus
 import io.github.digster.sonic.ui.show.ShowScreen
 import io.github.digster.sonic.ui.show.ShowUiState
+import io.github.digster.sonic.ui.show.skipAbove
+import io.github.digster.sonic.ui.show.skipBelow
 import io.github.digster.sonic.ui.theme.SonicTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -169,7 +172,7 @@ class RefreshScreensTest {
 
     @Test
     fun `a show's choices start from its own and save what is picked`() {
-        var saved: Pair<Boolean?, String?>? = null
+        var saved: ShowSettings? = null
         compose.setContent {
             SonicTheme(dynamicColor = false) {
                 ShowScreen(
@@ -177,16 +180,60 @@ class RefreshScreensTest {
                     onBack = {},
                     onUnfollow = {},
                     onEpisode = {},
-                    onShowChoices = { notify, autoDownload -> saved = notify to autoDownload },
+                    onSettings = { saved = it },
                 )
             }
         }
         compose.onNodeWithContentDescription("More").performClick()
-        compose.onNodeWithText("Notifications and downloads").performClick()
+        compose.onNodeWithText("Show settings").performClick()
         // The show's own "Off" for notifications is already chosen; pick "Newest" for downloads.
-        compose.onNodeWithText("Newest").performClick()
+        compose.onNodeWithText("Newest").performScrollTo().performClick()
         compose.onNodeWithText("Save").performClick()
-        assertEquals(false to "latest", saved)
+        assertEquals(ShowSettings(notifyNewEpisodes = false, autoDownload = "latest"), saved)
+    }
+
+    @Test
+    fun `a show gets a speed and skips of its own, starting from the general speed`() {
+        var saved: ShowSettings? = null
+        compose.setContent {
+            SonicTheme(dynamicColor = false) {
+                ShowScreen(
+                    state = ShowUiState(podcast.copy(skipOutroSec = 60), emptyList()),
+                    onBack = {},
+                    onUnfollow = {},
+                    onEpisode = {},
+                    generalSpeed = 1.5,
+                    onSettings = { saved = it },
+                )
+            }
+        }
+        compose.onNodeWithContentDescription("More").performClick()
+        compose.onNodeWithText("Show settings").performClick()
+        compose.onNodeWithText("1.5×", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Its own speed").performClick()
+        compose.onNodeWithContentDescription("More: Speed").performClick()
+        compose.onNodeWithText("1.6×").assertIsDisplayed()
+        repeat(3) { compose.onNodeWithContentDescription("More: Skip at the start").performScrollTo().performClick() }
+        compose.onNodeWithText("15 s").assertExists()
+        // Steps are longer past a minute, and the same ones going back.
+        compose.onNodeWithContentDescription("More: Skip at the end").performScrollTo().performClick()
+        compose.onNodeWithText("1 min 15 s").assertExists()
+        compose.onNodeWithContentDescription("Less: Skip at the end").performClick().performClick()
+        compose.onNodeWithText("55 s").assertExists()
+        compose.onNodeWithText("Save").performClick()
+        assertEquals(ShowSettings(playbackSpeed = 1.6, skipIntroSec = 15, skipOutroSec = 55), saved)
+    }
+
+    @Test
+    fun `the skip steppers stop at none and at the longest`() {
+        assertEquals(5, skipAbove(null))
+        assertEquals(null, skipBelow(null))
+        assertEquals(0, skipBelow(5)) // none
+        assertEquals(600, skipAbove(570))
+        assertEquals(null, skipAbove(600))
+        // A length from elsewhere goes to the nearest step on that side.
+        assertEquals(45, skipAbove(42))
+        assertEquals(40, skipBelow(42))
     }
 
     @Test
@@ -197,7 +244,7 @@ class RefreshScreensTest {
             }
         }
         compose.onNodeWithContentDescription("More").performClick()
-        compose.onNodeWithText("Notifications and downloads").performClick()
+        compose.onNodeWithText("Show settings").performClick()
         val defaults = compose.onAllNodesWithText("As in Settings")
         defaults[0].assertIsSelected()
         defaults[1].assertIsSelected()
