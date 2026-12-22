@@ -397,7 +397,12 @@ private fun SonicShell(
                         )
                     }
                     entry<PlaylistKey> { key ->
-                        PlaylistRoute(container, key.playlistId, onBack = { backStack.removeLastOrNull() })
+                        PlaylistRoute(
+                            container,
+                            key.playlistId,
+                            onBack = { backStack.removeLastOrNull() },
+                            onOpenEpisode = openEpisode,
+                        )
                     }
                     entry<ShowKey> { key ->
                         ShowRoute(
@@ -453,12 +458,14 @@ private fun PlaylistRoute(
     container: AppContainer,
     playlistId: String,
     onBack: () -> Unit,
+    onOpenEpisode: (EpisodeRef) -> Unit,
 ) {
     val playlist by remember(playlistId) { container.playlists.observe(playlistId) }
         .collectAsStateWithLifecycle(initialValue = null)
     val items by remember(playlistId) { container.playlists.observeItems(playlistId) }
         .collectAsStateWithLifecycle(initialValue = null)
     val currentOnBack by rememberUpdatedState(onBack)
+    val currentOnOpen by rememberUpdatedState(onOpenEpisode)
     val actions =
         remember(container, playlistId) {
             object : PlaylistActions {
@@ -469,6 +476,10 @@ private fun PlaylistRoute(
                     container.player.play(first)
                     container.scope.launch { container.queue.playNextAll(following) }
                 }
+
+                override fun pause() = container.player.togglePlayPause()
+
+                override fun open(ref: EpisodeRef) = currentOnOpen(ref)
 
                 override fun remove(ref: EpisodeRef) {
                     container.scope.launch { container.playlists.remove(playlistId, ref) }
@@ -488,7 +499,7 @@ private fun PlaylistRoute(
                 }
             }
         }
-    PlaylistScreen(playlist, items, actions, onBack = onBack)
+    PlaylistScreen(playlist, items, actions, onBack = onBack, nowPlaying = rememberNowPlaying(container))
 }
 
 @Composable

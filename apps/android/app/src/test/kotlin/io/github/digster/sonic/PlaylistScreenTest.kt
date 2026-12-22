@@ -1,12 +1,15 @@
 package io.github.digster.sonic
 
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -66,6 +69,14 @@ class PlaylistScreenTest {
             calls += "play ${first.guid} then ${following.joinToString(",") { it.guid }}"
         }
 
+        override fun pause() {
+            calls += "pause"
+        }
+
+        override fun open(ref: EpisodeRef) {
+            calls += "open ${ref.guid}"
+        }
+
         override fun remove(ref: EpisodeRef) {
             calls += "remove ${ref.guid}"
         }
@@ -83,10 +94,15 @@ class PlaylistScreenTest {
         }
     }
 
-    private fun show(items: List<PlaylistItemRow>?): Recorder {
+    private fun show(
+        items: List<PlaylistItemRow>?,
+        nowPlaying: EpisodeRef? = null,
+    ): Recorder {
         val actions = Recorder()
         compose.setContent {
-            SonicTheme(dynamicColor = false) { PlaylistScreen(playlist, items, actions, onBack = {}) }
+            SonicTheme(dynamicColor = false) {
+                PlaylistScreen(playlist, items, actions, onBack = {}, nowPlaying = nowPlaying)
+            }
         }
         return actions
     }
@@ -101,13 +117,52 @@ class PlaylistScreenTest {
     }
 
     @Test
-    fun `tapping an episode plays from there, and one without audio says why and does nothing`() {
+    fun `a tap opens an episode, with audio or without`() {
         val actions = show(rows)
         compose.onNodeWithText("Follow the show to play this", substring = true).assertIsDisplayed()
         compose.onNodeWithText("Episode X").performClick()
-        assertEquals(emptyList<String>(), actions.calls)
         compose.onNodeWithText("Episode B").performClick()
+        assertEquals(listOf("open x", "open b"), actions.calls)
+    }
+
+    @Test
+    fun `the round button plays from there, and one without audio has none`() {
+        val actions = show(rows)
+        // Three of the four can play, in screen order: A, B, C.
+        compose.onAllNodesWithContentDescription("Play").assertCountEquals(3)[1].performClick()
         assertEquals(listOf("play b then c"), actions.calls)
+    }
+
+    @Test
+    fun `the episode playing now is paused by its button`() {
+        val actions = show(rows, nowPlaying = ref("b"))
+        compose.onNodeWithContentDescription("Pause").performClick()
+        assertEquals(listOf("pause"), actions.calls)
+    }
+
+    @Test
+    fun `searching a playlist finds episodes that still play on through the whole list`() {
+        val actions = show(listOf(row(0, "a", "Copper"), row(1, "b", "Tin"), row(2, "c", "Zinc")))
+        compose.onNodeWithContentDescription("Search this playlist").performClick()
+        compose.onNode(hasSetTextAction()).performTextInput("tin")
+        compose.onNodeWithText("Tin").assertIsDisplayed()
+        compose.onNodeWithText("Copper").assertDoesNotExist()
+        // Only part of the list is there, so it cannot be put in order.
+        compose.onAllNodesWithContentDescription("Reorder").assertCountEquals(0)
+        compose.onNodeWithContentDescription("Play").performClick()
+        compose.onNodeWithText("Tin").performClick()
+        assertEquals(listOf("play b then c", "open b"), actions.calls)
+    }
+
+    @Test
+    fun `a playlist is searched by its shows' names too`() {
+        show(listOf(row(0, "a", "Episode A"), row(1, "b", "Episode B").copy(podcastTitle = "Copper Hour")))
+        compose.onNodeWithContentDescription("Search this playlist").performClick()
+        compose.onNode(hasSetTextAction()).performTextInput("copper")
+        compose.onNodeWithText("Episode B").assertIsDisplayed()
+        compose.onNodeWithText("Episode A").assertDoesNotExist()
+        compose.onNode(hasSetTextAction()).performTextReplacement("nothing like it")
+        compose.onNodeWithText("Nothing matches “nothing like it”").assertIsDisplayed()
     }
 
     @Test

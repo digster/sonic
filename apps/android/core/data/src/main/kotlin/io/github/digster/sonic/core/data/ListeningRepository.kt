@@ -70,6 +70,12 @@ class ListeningRepository(
         )
     }
 
+    /**
+     * The details a playlist or saved entry keeps of an episode, if one does:
+     * all there is to show of an episode the library does not have.
+     */
+    suspend fun cachedDetails(ref: EpisodeRef): CachedEpisode? = db.cachedEpisode(ref.podcastId, ref.guid)
+
     /** Where one episode stands, as it changes; null before it is first played or marked. */
     fun observeProgress(ref: EpisodeRef): Flow<ProgressEntity?> = db.progress().observe(ref.podcastId, ref.guid)
 

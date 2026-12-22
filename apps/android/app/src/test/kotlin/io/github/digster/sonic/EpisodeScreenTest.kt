@@ -298,6 +298,47 @@ class EpisodeScreenTest {
             Dispatchers.resetMain()
         }
 
+    /** A playlist file may name an episode without its audio; its page is one tap away. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun `an episode whose audio nobody knows still shows its cached name and date`() =
+        runBlocking {
+            Dispatchers.setMain(UnconfinedTestDispatcher())
+            val db = SonicDatabase.inMemory(RuntimeEnvironment.getApplication())
+            val stranger = EpisodeRef("00000000-0000-4000-8000-000000000001", "news-1")
+            db.playlists().upsert(PlaylistEntity("p", "Commute", 0, 0))
+            db.playlists().insertItems(
+                listOf(
+                    PlaylistItemEntity(
+                        "p",
+                        0,
+                        stranger.podcastId,
+                        stranger.guid,
+                        title = "Monday's news",
+                        podcastTitle = "Podnews",
+                        publishedAt = 1_796_000_000_000,
+                    ),
+                ),
+            )
+            val viewModel =
+                EpisodeViewModel(
+                    stranger,
+                    LibraryRepository(db, FeedFetcher(OkHttpClient()), Clock { 0 }),
+                    ListeningRepository(db),
+                    SavedRepository(db),
+                    DownloadRepository(db, folder.newFolder()),
+                    ChaptersRepository(db),
+                )
+            val state = viewModel.state.filterNotNull().first()
+            assertEquals("Monday's news", state.title)
+            assertEquals("Podnews", state.podcastTitle)
+            assertEquals(1_796_000_000_000, state.publishedAt)
+            assertFalse(state.playable)
+            viewModel.viewModelScope.cancel()
+            db.close()
+            Dispatchers.resetMain()
+        }
+
     // Rows
 
     private val row = EpisodeRow(podcast.id, "a", "Episode A", 0, 2640, null, "Harbour Lights", null, null, false)

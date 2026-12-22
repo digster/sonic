@@ -8,7 +8,7 @@ import io.github.digster.sonic.core.model.EpisodeRef
  * contract's episodeCache): what shows and plays an episode the library does
  * not have, because its show is not followed.
  */
-internal data class CachedEpisode(
+data class CachedEpisode(
     val title: String?,
     val podcastTitle: String?,
     /** The show's feed: how it could be followed. */
