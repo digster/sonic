@@ -1,7 +1,5 @@
 package io.github.digster.sonic.core.model
 
-import java.util.Arrays
-
 /**
  * The names of the folders shows are kept in. A folder is no record of its
  * own, only a name its shows carry; the rule and its cases are shared with the
@@ -27,10 +25,6 @@ object ShowFolder {
         if (name in existing) return name
         val reading = SearchTerms.reading(name)
         if (reading.isEmpty()) return name
-        return existing.filter { SearchTerms.reading(it) == reading }.minWithOrNull(byCodePoint) ?: name
+        return existing.filter { SearchTerms.reading(it) == reading }.minWithOrNull(CodePointOrder) ?: name
     }
-
-    /** Code point order, which UTF-8 bytes have and UTF-16 units (`String.compareTo`) do not. */
-    private val byCodePoint =
-        Comparator<String> { a, b -> Arrays.compareUnsigned(a.toByteArray(), b.toByteArray()) }
 }
