@@ -150,6 +150,21 @@ class PlaybackServiceShowTest {
     }
 
     @Test
+    fun `the speed chosen last is there from the first episode on, and a change to it leaves a show's own alone`() {
+        app.speed.value = 1.8
+        load(plain, "c")
+        assertEquals(1.8f, player.playbackParameters.speed)
+        app.speed.value = 1.2
+        until("the new general speed") { player.playbackParameters.speed == 1.2f }
+
+        load(quick, "a")
+        assertEquals(1.5f, player.playbackParameters.speed)
+        app.speed.value = 2.0
+        repeat(20) { turn() }
+        assertEquals(1.5f, player.playbackParameters.speed)
+    }
+
+    @Test
     fun `a place that was asked for is kept, inside the intro too`() {
         load(quick, "a", startAtMs = 500)
         assertEquals(500, player.currentPosition)

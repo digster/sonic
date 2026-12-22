@@ -38,6 +38,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
 /** Chapters in the player and on the episode page, and skip lengths from Settings. */
@@ -275,5 +276,31 @@ class ChaptersAndSkipsTest {
             settings.setSkipForward(60)
             assertEquals(5 to 60, settings.current().let { it.skipBackSec to it.skipForwardSec })
             assertTrue(runCatching { settings.setSkipBack(7) }.isFailure)
+        }
+
+    @Test
+    fun `the speed chosen last is kept, on a tenth`() =
+        runBlocking {
+            val settings = SettingsRepository(PreferenceDataStoreFactory.create { folder.newFile("s.preferences_pb") })
+            assertEquals(1.0, settings.current().playbackSpeed, 0.0)
+            settings.setPlaybackSpeed(1.7f.toDouble())
+            assertEquals(1.7, settings.current().playbackSpeed, 0.0)
+        }
+
+    @Test
+    fun `a speed from the player is kept for the show that has its own, else for all that have none`() =
+        runBlocking {
+            val container = (RuntimeEnvironment.getApplication() as SonicApplication).container
+            val db = container.database
+            db.podcasts().upsert(podcast.copy(id = "own", feedUrl = "https://e.com/own", playbackSpeed = 1.2))
+            db.podcasts().upsert(podcast.copy(id = "none", feedUrl = "https://e.com/none"))
+
+            container.rememberSpeed("own", 2f)
+            assertEquals(2.0, db.podcasts().get("own")!!.playbackSpeed!!, 0.0)
+            assertEquals(1.0, container.settings.current().playbackSpeed, 0.0)
+
+            container.rememberSpeed("none", 1.5f)
+            assertEquals(null, db.podcasts().get("none")!!.playbackSpeed)
+            assertEquals(1.5, container.settings.current().playbackSpeed, 0.0)
         }
 }

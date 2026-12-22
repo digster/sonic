@@ -93,6 +93,18 @@ with its own cases:
 White space in these rules is Unicode's `White_Space` property, spelt out in
 the reference because Python's `str.strip` counts four more characters.
 
+## Two small shared rules (`fixtures/library-search/`, `fixtures/show-skips/`)
+
+Rules both apps need to agree on, too small for a reference in `tools/`: each
+folder has a README with the rule and one `cases.json` that both apps run.
+
+- **`SearchTerms`** (`:core:model`, `SonicModel`): whether something in the
+  library matches what was typed. Both sides are folded (marks, case, apostrophes,
+  dashes) and every word must be found in some field.
+- **`EpisodeTrim`** (`:core:model`, `SonicModel`): where a show's intro ends and its
+  outro begins in an episode of a given length, and where an episode starts by
+  itself. *Noticing* that playing has reached the outro is each player's own.
+
 ## The Spotify import (`fixtures/spotify-import/`)
 
 The import exists twice: `tools/`' `spotify_import/` (a terminal app that writes
@@ -225,13 +237,31 @@ lists up to `SHOW_GROUP_EPISODE_LIMIT` (10) episodes, then "All episodes"
 model and its saved state go when the tab is left, so `SonicShell` keeps the
 set of open show ids (`rememberSaveable`, saved as a list) and passes it down.
 
+Searching a list (`ui/components/PullDownSearch`): `PullDownSearch` wraps a list
+with a search field that is out of sight until the list is pulled past its top, or
+its app-bar button (`PullDownSearchButton`) is tapped. Its nested-scroll connection
+sits between the list and any `PullToRefreshBox` around it, so a pull brings the
+field out first and only what is left refreshes. `rememberSearchedListState` keeps
+the whole list's place apart from the results'. Library (all three tabs at once),
+a show and a playlist use it; what matches is `SearchTerms`. The shell
+(`SonicShell`) consumes the window insets it pads for: a screen's own top bar would
+otherwise leave room for the status bar a second time.
+
 Playback flow: a row's play button, or Play on the episode page, calls
 `PlayerConnection.play(EpisodeRef, startAtMs?)` (a tap on the row itself
-opens the episode page; Up Next and playlists keep tap to play), which sends a
+opens the episode page; Up Next keeps tap to play), which sends a
 media item holding only the encoded id (`MediaIds`: the 36-character show id,
 `/`, the episode key). `PlaybackService`'s session callback resolves it through
 `ListeningRepository.playable`: audio URL, metadata for the notification,
-resume position (0 once played) and the show's speed. Player events feed
+resume position (0 once played, and never within the show's intro) and the show's
+own settings (`ShowSettings`). While a show is in the player the service follows
+its settings and the general speed as flows (`followShow`, `take`), so a change
+from the player, the show's page or sync counts at once; `AppContainer.rememberSpeed`
+decides whether a speed chosen in the player is the show's or the general one.
+`OutroSkip` asks ExoPlayer for a message where the outro begins, which it delivers
+only when playing gets there; the service then finishes the episode as at its end
+(`finishAtOutro`) without seeking there, which for a stream would need the network.
+Player events feed
 `PlaybackRecorder` (pure Kotlin, no Media3 types): position every 15 s, on
 pause, on every seek (a jump made while paused has no later save) and before
 an episode still playing is replaced; played at its end; one history entry
@@ -299,7 +329,7 @@ published in the last week (or undated): they go to automatic downloads and,
 for background checks only, to `NewEpisodeNotifier` (framework
 notifications, one per show tagged by show id, a group summary for two or
 more, tap opens the show through `MainActivity.EXTRA_PODCAST_ID`). A show's
-`notifyNewEpisodes` and `autoDownload` (synced, set from the show page)
+`notifyNewEpisodes` and `autoDownload` (synced, set in the show's settings)
 override the Settings defaults. The notification permission is asked once,
 when the first show is followed (`AskForNotificationsOnce`); after that the
 Settings switch asks again or opens the system page.
@@ -580,7 +610,12 @@ rules, so Drive sync can map one database onto the other field by field.
   `detailsToCache` fills a new copy from the library, else from an earlier
   copy, so the feed address goes along and the show can be followed later.
 - **Saved episodes** (`Saved.swift`, the phone's `SavedRepository`) stamp
-  `savedAt` and `changedAt`; unsaving leaves a `saved` removal marker.
+  `savedAt` and `changedAt`; unsaving leaves a `saved` removal marker. Several are
+  saved in one go, each `savedAt` a millisecond before the one ahead of it, so
+  Saved keeps their order; `changedAt` is the same now for all.
+- **A show's own settings** (`ShowSettings.swift`): a change stamps the
+  subscription, the same settings again do not, and values are brought within the
+  contract's limits, since a file outside them is refused whole.
 - **Playlists** (`Playlists.swift`, the phone's `PlaylistRepository`): one
   playlist is one record for sync, so any change to its name or items stamps
   its `changedAt`, and an edit that changes nothing does not; deleting leaves a
@@ -598,7 +633,7 @@ rules, so Drive sync can map one database onto the other field by field.
   `QueueRepository`): `Library.playable` gives the player a
   `PlayableEpisode` (the downloaded file if it is still on disk, else the
   enclosure; resume at the saved position, at 0 once played; the show's
-  speed), `saveProgress` and `setPlayed` write progress, `recordListening`
+  speed and `EpisodeTrim`), `saveProgress` and `setPlayed` write progress, `recordListening`
   adds a `HistoryEntry` (`device` `mac`, a lowercase random UUID). Up Next
   is `QueueEntry` rows rewritten densely in one save on every change; the
   order rules are pure functions (`QueueOrder`), and `takeNextPlayable` drops
@@ -659,10 +694,14 @@ rules, so Drive sync can map one database onto the other field by field.
   the last one is over 30 minutes old. `beforeCheck` syncs with Drive first,
   so shows followed on the phone are checked too.
 - **Show notes** (`ShowNotes`) are read by a small forgiving HTML reader into
-  an `AttributedString` (paragraphs, breaks, lists, bold and italics as
-  `inlinePresentationIntent`, links), not by WebKit's HTML import, which is
-  main-thread only and may fetch what the notes point at. Only http, https and
-  mailto links are kept; bare addresses are linked.
+  `NoteBlock`s (paragraphs, headings, list items, quotes, and `moment`s: paragraphs
+  that start with a timestamp) of `AttributedString`, not by WebKit's HTML import,
+  which is main-thread only and may fetch what the notes point at. What feeds use
+  as spacing (empty paragraphs, `<br><br>`, a lone `&nbsp;`) makes no block, and a
+  short bold line above something is a heading. Only http, https and mailto links
+  are kept; bare addresses are linked. The episode page draws the blocks with
+  `NotesText`, one `NSTextView` (so a selection can run across paragraphs) laid out
+  by `NotesLayout`; `attributed` joins them for short summaries.
 
 ### Search (`SonicDirectory`)
 
@@ -706,7 +745,11 @@ menu bar and Now Playing talk to.
   A start lookup that loses to a newer one is dropped (a generation count).
   `play(through:)` plays a list: its first episode now, the rest at the front
   of Up Next, queued behind the player's other writes so the first episode's
-  end always finds them.
+  end always finds them. An episode starts at `PlayableEpisode.startAtSec` (past
+  the show's intro); a `time` event that passes the outro's start while playing,
+  with no seek between, ends it as the engine's `ended` does. `setSpeed` keeps the
+  speed for the show when it has its own, else in `PlaybackSettings`;
+  `followShowSettings` takes up settings changed on the show's sheet or by sync.
 - **`PlayerEngine`** is the audio under it: load (paused, at a start
   position), play at a rate, pause, seek, volume, unload, and `EngineEvent`s
   back (status, duration, time twice a second, ended, failed).
@@ -868,7 +911,10 @@ same names, so the two read side by side: `DriveSync` owns one run,
   after the last keystroke, cancels the search before, and drops an answer
   that arrives after a newer search started (a generation count), so the
   list always matches the field; the last answer stays up while the next
-  loads. Following from search (`AppModel.followFound`) stays on the results:
+  loads. The sidebar has a field of its own (`AppModel.librarySearch`, `Sidebar`),
+  which narrows its playlists and shows by `SearchTerms` and leaves the page and the
+  selection alone; `findNewShows` hands its words to the toolbar's search.
+  Following from search (`AppModel.followFound`) stays on the results:
   the button turns to Following. Whether a result is followed is decided by
   `FollowedShows`: the library's feed addresses, plus the ids of shows
   followed from search, whose feed may have moved since. A result opens
@@ -900,9 +946,10 @@ same names, so the two read side by side: `DriveSync` owns one run,
   an episode of a show not followed looks like any other, minus the show notes
   and with an offer to follow.
 - **Playlists on screen** (`Playlists/`, `AppModel+Playlists.swift`): the
-  sidebar's `PlaylistsSection`, `PlaylistView` (its name and Play All are the
-  section header, so they stay put; the context menu and double click come from
-  `contextMenu(forSelectionType:)`), `PlaylistNameSheet` for both creating and
+  sidebar's `PlaylistsSection`, `PlaylistView` (its name, Save All and Play All are
+  the section header, so they stay put; the context menu and double click come from
+  `contextMenu(forSelectionType:)`; a click selects, so rows here, in Up Next and in
+  Downloads have an `OpenEpisodeButton`), `PlaylistNameSheet` for both creating and
   renaming (`PlaylistNameRequest`), and `AddToPlaylistMenu`. A playlist that
   was just made empty, or the only one an import added, opens.
 - **One file picker** (`AppModel.chooseFile(for:)`, `FileImport`) serves OPML

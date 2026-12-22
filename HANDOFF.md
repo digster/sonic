@@ -27,10 +27,11 @@ neither. This file is for you and for any session that continues the work.
   check each app, and find the JDK, SDK, signing key and phone themselves.
   `scripts/android.sh doctor` says what is ready.
 - **Still to do:**
-  - Drive is connected on the Mac and on the phone (22 December 2026). Step 5
-    has what to check between the two, and whether sign-in still holds after 7
-    days, which is the phase 0 sign-in check.
-  - Run the Spotify import on the real Spotify library: step 6.
+  - Drive is connected on the Mac and on the phone, and the two sync with each
+    other (the owner's word, 22 December 2026). Left of step 5: whether sign-in
+    still holds after 7 days, about 29 December, which is the phase 0 check.
+  - Install 0.1.4 on the phone (`scripts/android.sh install`): the compact
+    Library, searching by pulling down, and a show's own speed and skips.
   - New-episode notifications on the phone wait for a real new episode.
 - **Merged.** The branch's pull request, https://github.com/digster/sonic/pull/2,
   was merged into `main` on 19 December 2026; work goes on from `main`.
@@ -102,6 +103,21 @@ neither. This file is for you and for any session that continues the work.
   Spotify library. **Not yet run on a real Spotify library** (step 6). The rules
   both imports match by are shared cases in `fixtures/spotify-import/`; the
   terminal import got stricter from writing them.
+
+- **The owner's feedback, and a show's own settings** (22 December 2026, branch
+  `feedback-and-show-settings`, Android 0.1.4). The Spotify import and the sync
+  between the two devices work for the owner.
+  - Phone: Library and the other tabs lose a gap at the top; search by pulling down
+    in Library, a show and a playlist; a tap in a playlist opens the episode, and
+    its button plays on from there. Checked on the Android 16 emulator; not yet on
+    the phone, which was not connected.
+  - Mac: a search field in the sidebar; descriptions laid out for reading; an info
+    button on playlist rows; Save All, or the selected episodes. Checked by rendered
+    screens with real shows, and by launching a copy of the real app.
+  - Both: a show's own speed, and skips at the start and end of its episodes, which
+    sync. Checked by tests with the real players' rules, and on the emulator with
+    real episodes. By hand on the Mac: dragging and ⌘-clicking playlist rows next to
+    the new button.
 
 ## Results of the device runs
 
@@ -440,7 +456,7 @@ goes; the window shows how to make the Spotify app it needs.
 - [ ] Spotify's page asks only to read your library; agreeing comes back to Sonic.
 - [ ] The number of shows and saved episodes is right.
 - [ ] Look through **Needs a Look**, and a few that need none: the right show?
-- [ ] Import. The shows are in the sidebar, and the playlist opens and plays.
+- [x] Import. The shows are in the sidebar, and the playlist opens and plays. *(Works, 22 December 2026.)*
 - [ ] The last page's list of what stayed behind: is anything there that has a
       feed after all?
 - [ ] A minute later the phone has the shows and the playlist, through Drive.
