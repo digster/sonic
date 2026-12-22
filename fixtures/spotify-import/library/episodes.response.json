@@ -1,0 +1,70 @@
+{
+  "items": [
+    {
+      "added_at": "2026-12-19T08:00:00Z",
+      "episode": {
+        "id": "e1",
+        "name": "The bell that would not ring",
+        "release_date": "2026-12-18",
+        "release_date_precision": "day",
+        "duration_ms": 3120000,
+        "show": {
+          "id": "2mTUnDkuKUkhiueKcVWoP0",
+          "name": "Copper Hour",
+          "publisher": "Wren Audio",
+          "external_urls": {
+            "spotify": "https://open.spotify.com/show/2mTUnDkuKUkhiueKcVWoP0"
+          },
+          "media_type": "audio"
+        },
+        "external_urls": {
+          "spotify": "https://open.spotify.com/episode/e1"
+        }
+      }
+    },
+    {
+      "episode": {
+        "id": "e2",
+        "name": "From the archive",
+        "release_date": "2019-03",
+        "release_date_precision": "month",
+        "duration_ms": 3120000,
+        "show": {
+          "id": "2mTUnDkuKUkhiueKcVWoP0",
+          "name": "Copper Hour",
+          "publisher": "Wren Audio",
+          "external_urls": {
+            "spotify": "https://open.spotify.com/show/2mTUnDkuKUkhiueKcVWoP0"
+          },
+          "media_type": "audio"
+        },
+        "external_urls": {
+          "spotify": "https://open.spotify.com/episode/e2"
+        }
+      }
+    },
+    {
+      "episode": {
+        "id": "e3",
+        "name": "Older still",
+        "release_date": "1999",
+        "release_date_precision": "year",
+        "duration_ms": 3120000,
+        "show": {
+          "id": "2mTUnDkuKUkhiueKcVWoP0",
+          "name": "Copper Hour",
+          "publisher": "Wren Audio",
+          "external_urls": {
+            "spotify": "https://open.spotify.com/show/2mTUnDkuKUkhiueKcVWoP0"
+          },
+          "media_type": "audio"
+        },
+        "external_urls": {
+          "spotify": "https://open.spotify.com/episode/e3"
+        }
+      }
+    }
+  ],
+  "next": null,
+  "total": 3
+}

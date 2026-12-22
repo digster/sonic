@@ -2,6 +2,7 @@ import Foundation
 import Observation
 import SonicDrive
 import SonicModel
+import SonicSignIn
 import SonicSync
 
 /// Drive sync for the app: connecting, every sync whatever asked for it, the

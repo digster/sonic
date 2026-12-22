@@ -1,0 +1,17 @@
+{
+  "next": "https://api.spotify.com/v1/me/shows?offset=50&limit=50",
+  "shows": [
+    {
+      "id": "2mTUnDkuKUkhiueKcVWoP0",
+      "name": "Copper Hour",
+      "publisher": "Wren Audio",
+      "url": "https://open.spotify.com/show/2mTUnDkuKUkhiueKcVWoP0"
+    },
+    {
+      "id": "4rOoJ6Egrf8K2IrywzwOMk",
+      "name": "Tidepool Minutes",
+      "publisher": "Tidepool Media",
+      "url": "https://open.spotify.com/show/4rOoJ6Egrf8K2IrywzwOMk"
+    }
+  ]
+}

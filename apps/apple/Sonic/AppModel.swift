@@ -6,6 +6,7 @@ import SonicDrive
 import SonicLibrary
 import SonicModel
 import SonicPlayback
+import SonicSpotify
 import SwiftData
 
 /// A place in the sidebar: one of the fixed places, a playlist, or a followed show.
@@ -74,8 +75,8 @@ struct PendingUnfollow: Equatable {
 }
 
 /// The app's state shared by its window, menus, the menu-bar player and
-/// Settings: the library and its refresher, the player, Drive sync, where the
-/// window is, and the sheets and alerts it shows.
+/// Settings: the library and its refresher, the player, Drive sync, the Spotify
+/// import, where the window is, and the sheets and alerts it shows.
 ///
 /// Work a person starts (following, importing, unfollowing) runs here rather
 /// than in a view's task, so closing a sheet or leaving a page does not cancel
@@ -94,6 +95,8 @@ final class AppModel {
     let downloads: Downloader
     /// Drive sync.
     let sync: SyncCoordinator
+    /// The Spotify import, in a window of its own.
+    let spotify: SpotifyImportModel
     /// Whether the menu bar shows the player.
     let menuBar: MenuBarSetting
     /// The system's media controls; nil while hosting tests.
@@ -155,11 +158,14 @@ final class AppModel {
         let player = Player(
             library: library, engine: AVPlayerEngine(), settings: PlaybackSettings(defaults: defaults),
             defaults: defaults)
+        let directory = ItunesDirectory()
         let model = AppModel(
             container: container, library: library, refresher: Refresher(library: library, defaults: defaults),
-            search: testing ? .offline() : SearchModel(), player: player,
+            search: testing ? .offline() : SearchModel(finder: ShowFinder(directory: directory)), player: player,
             downloads: Downloader(library: library, folder: folder, settings: DownloadSettings(defaults: defaults)),
             sync: testing ? .offline(library) : .google(library, clock: clock, defaults: defaults),
+            spotify: testing
+                ? .offline(library: library) : .live(library: library, directory: directory, defaults: defaults),
             menuBar: MenuBarSetting(defaults: defaults))
         if testing { SonicLog.app.info("hosting tests: the library is in memory and nothing is checked") }
         return model
@@ -191,7 +197,9 @@ final class AppModel {
 
     init(
         container: ModelContainer, library: Library, refresher: Refresher, search: SearchModel, player: Player,
-        downloads: Downloader, sync: SyncCoordinator, menuBar: MenuBarSetting? = nil, isTestHost: Bool? = nil
+        downloads: Downloader, sync: SyncCoordinator, spotify: SpotifyImportModel? = nil,
+        menuBar: MenuBarSetting? = nil,
+        isTestHost: Bool? = nil
     ) {
         self.container = container
         self.library = library
@@ -200,6 +208,7 @@ final class AppModel {
         self.player = player
         self.downloads = downloads
         self.sync = sync
+        self.spotify = spotify ?? .offline(library: library)
         self.menuBar = menuBar ?? MenuBarSetting(defaults: UserDefaults(suiteName: "sonic-preview") ?? .standard)
         let isTestHost =
             isTestHost ?? (ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil)

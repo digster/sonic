@@ -27,6 +27,32 @@ struct PlaylistTests {
 
     // MARK: - Making and changing playlists
 
+    @Test("a playlist from another app keeps its source and what came with its episodes, each once")
+    func fromAnotherApp() async throws {
+        let fixture = try Fixture()
+        let details = EpisodeCache(
+            title: "The bell", showTitle: "Copper Hour", feedURL: feedURL,
+            enclosureURL: "https://cdn.example.com/a.mp3",
+            publishedAt: 1, durationSec: 60)
+        let episodes = [
+            PlaylistEpisode(EpisodeRef(showID: stranger, guid: "b"), details: details),
+            PlaylistEpisode(EpisodeRef(showID: stranger, guid: "a"), details: EpisodeCache(title: "Another")),
+            PlaylistEpisode(EpisodeRef(showID: stranger, guid: "b"), details: EpisodeCache()),
+        ]
+        let made = try await fixture.library.createPlaylist(named: " Spotify ", source: "spotify", holding: episodes)
+        #expect(made.name == "Spotify")
+        #expect(made.episodeCount == 2)
+        let playlist = try #require(try fixture.playlist(made.id))
+        #expect(playlist.source == "spotify")
+        #expect(playlist.changedAt == TestClock.start.millisecondsSinceEpoch)
+        let items = try fixture.items(made.id)
+        #expect(items.map(\.episodeGuid) == ["b", "a"])
+        #expect(items.first?.cache == details)
+        await #expect(throws: InvalidPlaylistName.self) {
+            try await fixture.library.createPlaylist(named: " ", source: "spotify", holding: episodes)
+        }
+    }
+
     @Test("create, rename and delete, each stamped, with a removal marker on delete")
     func lifecycle() async throws {
         let fixture = try await followed()

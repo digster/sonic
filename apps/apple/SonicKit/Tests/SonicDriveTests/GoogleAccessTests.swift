@@ -1,7 +1,9 @@
 import CryptoKit
 import Foundation
 import SonicDriveTestSupport
+import SonicSignIn
 import SonicSync
+import SonicWebTestSupport
 import Synchronization
 import Testing
 
@@ -164,7 +166,9 @@ struct GoogleAccessTests {
 
     @Test("saying no at Google, or leaving Drive unticked, says so and stores no sign-in")
     func declined() async throws {
-        await #expect(throws: SignInError.declined) { _ = try await signedIn(FakeGoogle(.declines)) }
+        await #expect(throws: SignInError("Sonic was not given access to Google Drive.")) {
+            _ = try await signedIn(FakeGoogle(.declines))
+        }
 
         let google = FakeGoogle()
         google.grant(scope: "openid")
@@ -261,7 +265,7 @@ struct GoogleAccessTests {
     func keychain() async throws {
         let google = FakeGoogle()
         _ = try await signedIn(google)
-        google.secrets.fail(with: .keychain("no"))
+        google.secrets.fail(with: KeychainError("no"))
         let access = google.access()
         await #expect(throws: DriveError.keychain("no")) { try await access.token() }
         google.secrets.fail(with: nil)
@@ -287,25 +291,5 @@ struct GoogleAccessTests {
             let error = #expect(throws: OAuthClient.FileError.self) { try read(text) }
             #expect(error?.message.contains(hint) == true, "\(text)")
         }
-    }
-
-    @Test(
-        "requests to the loopback port are read strictly",
-        arguments: [
-            ("GET /?state=s&code=4%2Fx HTTP/1.1", LoopbackReceiver.Verdict.code("4/x")),
-            ("GET /?code=c&state=s HTTP/1.1", .code("c")),
-            ("GET /?state=s&error=access_denied HTTP/1.1", .refused("access_denied")),
-            ("GET /?state=s HTTP/1.1", .refused("no code")),
-            ("GET /?state=S&code=c HTTP/1.1", .notOurs), ("GET /?code=c HTTP/1.1", .notOurs),
-            ("GET /other?state=s&code=c HTTP/1.1", .notOurs), ("POST /?state=s&code=c HTTP/1.1", .notOurs),
-            ("GET /?state=s&code=c", .notOurs), ("", .notOurs),
-        ])
-    func verdicts(line: String, expected: LoopbackReceiver.Verdict) {
-        #expect(LoopbackReceiver.verdict(on: line + "\r\nHost: 127.0.0.1\r\n\r\n", state: "s") == expected)
-    }
-
-    @Test("form fields are escaped, so a + in a secret stays one")
-    func forms() {
-        #expect(GoogleAccess.formEncoded([("a", "x+y/z=&é"), ("b", "-._~")]) == "a=x%2By%2Fz%3D%26%C3%A9&b=-._~")
     }
 }

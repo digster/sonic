@@ -2,7 +2,16 @@ import Foundation
 import Security
 import SonicModel
 
-/// Where the Google client and sign-in are kept. A protocol, so tests keep them in memory.
+/// macOS did not let Sonic read or write a Keychain item; `message` is written to be shown.
+public struct KeychainError: Error, Sendable, Equatable {
+    public let message: String
+
+    public init(_ message: String) {
+        self.message = message
+    }
+}
+
+/// Where a sign-in is kept. A protocol, so tests keep it in memory.
 public protocol SecretStore: Sendable {
     /// Nil when there is nothing stored.
     func read() async throws -> Data?
@@ -20,10 +29,14 @@ public struct KeychainSecretStore: SecretStore {
 
     private let service: String
     private let account: String
+    private let label: String
 
-    public init(service: String = "io.github.digster.sonic.google-drive", account: String = "Google Drive sign-in") {
+    /// `service` and `account` identify the item: changing either loses what is
+    /// stored. `label` is its name in Keychain Access.
+    public init(service: String, account: String, label: String) {
         self.service = service
         self.account = account
+        self.label = label
     }
 
     public func read() async throws -> Data? {
@@ -47,12 +60,12 @@ public struct KeychainSecretStore: SecretStore {
             if removed != errSecItemNotFound { try check(removed, "replace") }
             var new = item
             new[kSecValueData as String] = data
-            new[kSecAttrLabel as String] = "Sonic: Google Drive"
+            new[kSecAttrLabel as String] = label
             try check(SecItemAdd(new as CFDictionary, nil), "save")
         }
     }
 
-    /// Removes the item (tests; the app keeps the client for the next sign-in).
+    /// Removes the item; having none is no failure.
     public func delete() async throws {
         try await onQueue {
             let status = SecItemDelete(item as CFDictionary)
@@ -70,8 +83,8 @@ public struct KeychainSecretStore: SecretStore {
     private func check(_ status: OSStatus, _ action: String) throws {
         guard status != errSecSuccess else { return }
         let reason = SecCopyErrorMessageString(status, nil) as String? ?? "error \(status)"
-        SonicLog.drive.error("could not \(action, privacy: .public) the Keychain item: \(reason, privacy: .public)")
-        throw DriveError.keychain("macOS did not let Sonic use its Keychain item: \(reason)")
+        SonicLog.app.error("could not \(action, privacy: .public) the Keychain item: \(reason, privacy: .public)")
+        throw KeychainError("macOS did not let Sonic use its Keychain item: \(reason)")
     }
 
     private func onQueue<T: Sendable>(_ body: @escaping @Sendable () throws -> T) async throws -> T {

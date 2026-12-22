@@ -1,0 +1,41 @@
+{
+  "episodes": [
+    {
+      "id": "e1",
+      "name": "The bell that would not ring",
+      "releaseDate": "2026-12-18",
+      "show": {
+        "id": "2mTUnDkuKUkhiueKcVWoP0",
+        "name": "Copper Hour",
+        "publisher": "Wren Audio",
+        "url": "https://open.spotify.com/show/2mTUnDkuKUkhiueKcVWoP0"
+      },
+      "url": "https://open.spotify.com/episode/e1"
+    },
+    {
+      "id": "e2",
+      "name": "From the archive",
+      "releaseDate": null,
+      "show": {
+        "id": "2mTUnDkuKUkhiueKcVWoP0",
+        "name": "Copper Hour",
+        "publisher": "Wren Audio",
+        "url": "https://open.spotify.com/show/2mTUnDkuKUkhiueKcVWoP0"
+      },
+      "url": "https://open.spotify.com/episode/e2"
+    },
+    {
+      "id": "e3",
+      "name": "Older still",
+      "releaseDate": null,
+      "show": {
+        "id": "2mTUnDkuKUkhiueKcVWoP0",
+        "name": "Copper Hour",
+        "publisher": "Wren Audio",
+        "url": "https://open.spotify.com/show/2mTUnDkuKUkhiueKcVWoP0"
+      },
+      "url": "https://open.spotify.com/episode/e3"
+    }
+  ],
+  "next": null
+}

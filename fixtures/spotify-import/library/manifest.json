@@ -1,0 +1,88 @@
+{
+  "cases": [
+    {
+      "name": "shows",
+      "kind": "shows",
+      "response": "shows.response.json",
+      "expected": "shows.expected.json",
+      "covers": "A page of followed shows, with more to come"
+    },
+    {
+      "name": "shows-fields",
+      "kind": "shows",
+      "response": "shows-fields.response.json",
+      "expected": "shows-fields.expected.json",
+      "covers": "Fields missing, empty or of another type; a page address that is not a web address"
+    },
+    {
+      "name": "shows-left-out",
+      "kind": "shows",
+      "response": "shows-left-out.response.json",
+      "expected": "shows-left-out.expected.json",
+      "covers": "Items without a show or its id, and a show listed twice"
+    },
+    {
+      "name": "episodes",
+      "kind": "episodes",
+      "response": "episodes.response.json",
+      "expected": "episodes.expected.json",
+      "covers": "Saved episodes; a release date known only to the month or the year is no day"
+    },
+    {
+      "name": "episodes-left-out",
+      "kind": "episodes",
+      "response": "episodes-left-out.response.json",
+      "expected": "episodes-left-out.expected.json",
+      "covers": "Episodes that are gone from Spotify come back empty; one without a usable show cannot be looked for"
+    },
+    {
+      "name": "episodes-dates",
+      "kind": "episodes",
+      "response": "episodes-dates.response.json",
+      "expected": "episodes-dates.expected.json",
+      "covers": "Only YYYY-MM-DD, and only a day that exists"
+    },
+    {
+      "name": "empty",
+      "kind": "shows",
+      "response": "empty.response.json",
+      "expected": "empty.expected.json",
+      "covers": "An empty library"
+    },
+    {
+      "name": "next-elsewhere",
+      "kind": "shows",
+      "response": "next-elsewhere.response.json",
+      "expected": "next-elsewhere.expected.json",
+      "covers": "The next page is not on Spotify's API: the token must not go there"
+    },
+    {
+      "name": "next-not-text",
+      "kind": "shows",
+      "response": "next-not-text.response.json",
+      "expected": "next-not-text.expected.json",
+      "covers": "The next page is not an address"
+    },
+    {
+      "name": "no-items",
+      "kind": "shows",
+      "response": "no-items.response.json",
+      "expected": "no-items.expected.json",
+      "covers": "No list of items"
+    },
+    {
+      "name": "not-object",
+      "kind": "episodes",
+      "response": "not-object.response.json",
+      "expected": "not-object.expected.json",
+      "covers": "Not an object"
+    },
+    {
+      "name": "not-json",
+      "kind": "shows",
+      "response": "not-json.response.json",
+      "expected": "not-json.expected.json",
+      "covers": "An error page instead of an answer"
+    }
+  ]
+}

@@ -1,0 +1,418 @@
+{
+  "cases": [
+    {
+      "name": "exact",
+      "show": {
+        "name": "Curious Minds",
+        "publisher": "Example Media"
+      },
+      "results": [
+        {
+          "title": "Curious Minds",
+          "author": "Example Media"
+        }
+      ],
+      "ranked": [
+        {
+          "result": 0,
+          "score": 1.1
+        }
+      ],
+      "taken": 0,
+      "covers": "The same name and publisher"
+    },
+    {
+      "name": "right-publisher",
+      "show": {
+        "name": "Copper Hour",
+        "publisher": "Wren Audio"
+      },
+      "results": [
+        {
+          "title": "Copper Hour",
+          "author": "Someone Else"
+        },
+        {
+          "title": "The Copper Hour",
+          "author": "Wren Audio"
+        }
+      ],
+      "ranked": [
+        {
+          "result": 1,
+          "score": 1.1
+        },
+        {
+          "result": 0,
+          "score": 1.027
+        }
+      ],
+      "taken": 1,
+      "covers": "Two shows of one name: the publisher decides"
+    },
+    {
+      "name": "no-publisher",
+      "show": {
+        "name": "Copper Hour",
+        "publisher": null
+      },
+      "results": [
+        {
+          "title": "Copper Hour",
+          "author": "Someone Else"
+        },
+        {
+          "title": "Copper Hour",
+          "author": "Wren Audio"
+        }
+      ],
+      "ranked": [
+        {
+          "result": 0,
+          "score": 1.0
+        },
+        {
+          "result": 1,
+          "score": 1.0
+        }
+      ],
+      "taken": 0,
+      "covers": "Without a publisher to go by, the directory's first"
+    },
+    {
+      "name": "candidate-without-author",
+      "show": {
+        "name": "Copper Hour",
+        "publisher": "Wren Audio"
+      },
+      "results": [
+        {
+          "title": "Copper Hour",
+          "author": null
+        },
+        {
+          "title": "Copper Hour",
+          "author": "Wren"
+        }
+      ],
+      "ranked": [
+        {
+          "result": 1,
+          "score": 1.057
+        },
+        {
+          "result": 0,
+          "score": 1.0
+        }
+      ],
+      "taken": 1,
+      "covers": "A result without an author gets nothing for it"
+    },
+    {
+      "name": "close-name",
+      "show": {
+        "name": "Tidepool Minutes",
+        "publisher": "Tidepool Media"
+      },
+      "results": [
+        {
+          "title": "Tidepool Minute",
+          "author": "Tidepool Media"
+        }
+      ],
+      "ranked": [
+        {
+          "result": 0,
+          "score": 1.068
+        }
+      ],
+      "taken": 0,
+      "covers": "A name close enough to take"
+    },
+    {
+      "name": "too-far",
+      "show": {
+        "name": "Night Owls",
+        "publisher": "Owl Audio"
+      },
+      "results": [
+        {
+          "title": "Night Owl Radio",
+          "author": "Owl Audio"
+        },
+        {
+          "title": "Owls of the Night Shift",
+          "author": "Other"
+        }
+      ],
+      "ranked": [
+        {
+          "result": 0,
+          "score": 0.82
+        },
+        {
+          "result": 1,
+          "score": 0.439
+        }
+      ],
+      "taken": null,
+      "covers": "Nothing close enough; a matching publisher does not make up for the name; all are still ranked"
+    },
+    {
+      "name": "near-name-other-publisher",
+      "show": {
+        "name": "Copper History",
+        "publisher": "Wren Audio"
+      },
+      "results": [
+        {
+          "title": "Copper Histories",
+          "author": "Madison Shepherd"
+        }
+      ],
+      "ranked": [
+        {
+          "result": 0,
+          "score": 0.89
+        }
+      ],
+      "taken": null,
+      "covers": "A few letters may be all that parts two shows: a near name by another publisher is not taken"
+    },
+    {
+      "name": "near-name-publisher-written-otherwise",
+      "show": {
+        "name": "Copper History",
+        "publisher": "Wren Audio"
+      },
+      "results": [
+        {
+          "title": "Copper History 2",
+          "author": "Madison Shepherd"
+        },
+        {
+          "title": "Copper Histories",
+          "author": "Wren"
+        }
+      ],
+      "ranked": [
+        {
+          "result": 0,
+          "score": 0.956
+        },
+        {
+          "result": 1,
+          "score": 0.924
+        }
+      ],
+      "taken": 1,
+      "covers": "The best score is passed over for a name by the right publisher, which need not be written the same: 0.5 or more is enough"
+    },
+    {
+      "name": "near-name-unknown-publisher",
+      "show": {
+        "name": "Copper History",
+        "publisher": "🎧"
+      },
+      "results": [
+        {
+          "title": "Copper Histories",
+          "author": "Wren Audio"
+        }
+      ],
+      "ranked": [
+        {
+          "result": 0,
+          "score": 0.867
+        }
+      ],
+      "taken": 0,
+      "covers": "A publisher that folds to nothing is not known, and is no objection"
+    },
+    {
+      "name": "exact-name-other-publisher",
+      "show": {
+        "name": "Copper Hour",
+        "publisher": "Wren Audio"
+      },
+      "results": [
+        {
+          "title": "Copper Hour",
+          "author": "Madison Shepherd"
+        }
+      ],
+      "ranked": [
+        {
+          "result": 0,
+          "score": 1.023
+        }
+      ],
+      "taken": 0,
+      "covers": "The same name stands whatever the publisher is called"
+    },
+    {
+      "name": "publisher-never-lifts",
+      "show": {
+        "name": "Slow Lathe",
+        "publisher": "Lathe House"
+      },
+      "results": [
+        {
+          "title": "Slow Lathe Pod",
+          "author": "Lathe House"
+        },
+        {
+          "title": "Slow Lathe Hr",
+          "author": null
+        }
+      ],
+      "ranked": [
+        {
+          "result": 0,
+          "score": 0.933
+        },
+        {
+          "result": 1,
+          "score": 0.87
+        }
+      ],
+      "taken": 1,
+      "covers": "The best score is not taken when its name alone is too far"
+    },
+    {
+      "name": "threshold",
+      "show": {
+        "name": "abcdefghijklmnopq",
+        "publisher": null
+      },
+      "results": [
+        {
+          "title": "abcdefghijklmnopqrstuvwx",
+          "author": null
+        },
+        {
+          "title": "abcdefghijklmnopqrstuvw",
+          "author": null
+        }
+      ],
+      "ranked": [
+        {
+          "result": 1,
+          "score": 0.85
+        },
+        {
+          "result": 0,
+          "score": 0.829
+        }
+      ],
+      "taken": 1,
+      "covers": "0.85 exactly is enough; less is not"
+    },
+    {
+      "name": "rounding",
+      "show": {
+        "name": "abcdefghijklmnop",
+        "publisher": null
+      },
+      "results": [
+        {
+          "title": "abcdefghijklm123",
+          "author": null
+        },
+        {
+          "title": "abcdefghijklmno1",
+          "author": null
+        }
+      ],
+      "ranked": [
+        {
+          "result": 1,
+          "score": 0.938
+        },
+        {
+          "result": 0,
+          "score": 0.812
+        }
+      ],
+      "taken": 1,
+      "covers": "Scores halfway between two thousandths (0.8125 and 0.9375) go to the even one"
+    },
+    {
+      "name": "ties",
+      "show": {
+        "name": "Quiet Circuit",
+        "publisher": "QC"
+      },
+      "results": [
+        {
+          "title": "Quiet Circuits",
+          "author": "QC"
+        },
+        {
+          "title": "Quiet Circuit",
+          "author": "Other"
+        },
+        {
+          "title": "Quiet Circuits",
+          "author": "QC"
+        }
+      ],
+      "ranked": [
+        {
+          "result": 0,
+          "score": 1.063
+        },
+        {
+          "result": 2,
+          "score": 1.063
+        },
+        {
+          "result": 1,
+          "score": 1.0
+        }
+      ],
+      "taken": 0,
+      "covers": "Equal scores keep the directory's order"
+    },
+    {
+      "name": "untitled",
+      "show": {
+        "name": "Copper Hour",
+        "publisher": "Wren Audio"
+      },
+      "results": [
+        {
+          "title": null,
+          "author": "Wren Audio"
+        },
+        {
+          "title": "Copper Hour",
+          "author": "Wren Audio"
+        }
+      ],
+      "ranked": [
+        {
+          "result": 1,
+          "score": 1.1
+        },
+        {
+          "result": 0,
+          "score": 0.1
+        }
+      ],
+      "taken": 1,
+      "covers": "A result without a title is like nothing"
+    },
+    {
+      "name": "nothing-found",
+      "show": {
+        "name": "Spotify Exclusive",
+        "publisher": "Spotify Studios"
+      },
+      "results": [],
+      "ranked": [],
+      "taken": null,
+      "covers": "The directory has nothing"
+    }
+  ]
+}

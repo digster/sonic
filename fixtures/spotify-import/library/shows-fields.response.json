@@ -1,0 +1,56 @@
+{
+  "items": [
+    {
+      "show": {
+        "id": "a1",
+        "name": "No publisher",
+        "external_urls": {
+          "spotify": "https://open.spotify.com/show/a1"
+        },
+        "media_type": "audio"
+      }
+    },
+    {
+      "show": {
+        "id": "a2",
+        "name": "Empty publisher",
+        "publisher": "  ",
+        "external_urls": {
+          "spotify": "https://open.spotify.com/show/a2"
+        },
+        "media_type": "audio"
+      }
+    },
+    {
+      "show": {
+        "id": "a3",
+        "name": "  White space around  ",
+        "publisher": " Wren ",
+        "external_urls": {
+          "spotify": "https://open.spotify.com/show/a3"
+        },
+        "media_type": "audio"
+      }
+    },
+    {
+      "show": {
+        "id": "a4",
+        "publisher": "Wren Audio",
+        "media_type": "audio"
+      }
+    },
+    {
+      "show": {
+        "id": "a5",
+        "name": null,
+        "publisher": 7,
+        "external_urls": {
+          "spotify": "javascript:alert(1)"
+        },
+        "media_type": "audio"
+      }
+    }
+  ],
+  "next": null,
+  "total": 5
+}

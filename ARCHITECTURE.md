@@ -6,8 +6,7 @@ built yet, lives in the "Architecture" chapter of [docs/plan.html](docs/plan.htm
 ## The big picture
 
 - Two native apps with no shared code: `apps/android` (Kotlin/Compose, phase 1
-  built) and `apps/apple` (Swift/SwiftUI, phase 2 under way: the contracts are
-  ported, and everything but the Spotify import works). No backend: each app fetches
+  built) and `apps/apple` (Swift/SwiftUI, phase 2 built). No backend: each app fetches
   feeds and audio itself and keeps its data in its own database.
 - One store between devices: a private `Sonic` folder in the owner's Google
   Drive holding five kinds of JSON file (`subscriptions.json`, `saved.json`,
@@ -93,6 +92,21 @@ with its own cases:
 
 White space in these rules is Unicode's `White_Space` property, spelt out in
 the reference because Python's `str.strip` counts four more characters.
+
+## The Spotify import (`fixtures/spotify-import/`)
+
+The import exists twice: `tools/`' `spotify_import/` (a terminal app that writes
+files) and the Mac app's `SonicSpotify` (which writes to the library). What they
+must agree on is a contract with cases, as for feeds: how titles fold and how
+alike two are (`titles.json`), which directory result a show is (`shows.json`),
+which feed item a saved episode is (`episodes.json`), and how a page of the
+Spotify library is read (`library/`). The Python matching is the reference.
+
+Three decisions behind the rules: a wrong match is worse than none, so an exact
+title always beats a near one and near titles must have the same numbers ("Part
+1" is not "Part 2"); case folds letter by letter, since no two platforms' case
+folding functions agree; and similarity is `difflib`'s with `autojunk` off, which
+is simple enough to port exactly.
 
 ## The app icon
 
@@ -486,8 +500,8 @@ the macOS in use). Two parts:
 
 | Part | Kind | Role |
 | --- | --- | --- |
-| `SonicKit/` | Swift package (tools 6.0, macOS 15 / iOS 18 minimum, so CI and a later iOS target can use it) | Everything that is not UI. `SonicModel`: `PodcastID`, `Instant`, `ExactString`, `FeedAddress`, `UserAgent`, `SonicLog`, and `package` text helpers (`UnicodeText`: trimming and collapsing by Unicode `White_Space`). `SonicSync`: the Drive file rules (strict JSON, canonical writer, `Timestamps`, `Kind`, `Normalise`, `Shapes`/`Schemas`, `Validator`, `Merge`), a port of `:core:sync`. `SonicFeed`: the feed reader (`FeedText` decoding, `FeedXML` on Foundation's `XMLParser`, `FeedValues`, `FeedReader`), a port of `:core:feed`. `SonicLibrary`: the library in SwiftData (`Schema`, `LibraryStore`, `Library`, `Queries`), `URLSessionFeedFetcher`, `OPML`, `FeedPreview` (a show read without following it), `Refresher`, and what lists show (`Presentation/`: `EpisodeState`, `EpisodeSummary` and `EpisodeIndex`, `ShowGroups`, `Formatting`, `ShowNotes`). `SonicDirectory`: search (`DirectoryAnswer`, `SearchInput`, `SpotifyPage`: the readers of `fixtures/directory/`; `ItunesDirectory`, `WebSpotifyPages`, `URLSessionWebClient`, `ShowFinder`). `SonicPlayback`: the player (`Player`, `PlayerEngine` and `AVPlayerEngine`, `ListeningRecorder`, `PlaybackSettings`, `SleepTimer`, `NowPlaying`). `SonicDrive`: Google Drive (`DriveAPI` and `DriveRestClient`, a port of `:core:drive`; `SignIn/`: `GoogleAccess`, `LoopbackReceiver`, `OAuthClient`, `KeychainSecretStore`). `SonicLibrary/Sync/`: `DriveSync`, `LocalSync`, `SyncRecords`, `SyncCache`, `CorrectedClock`, `SyncCoordinator`, `SyncState`. `SonicDriveTestSupport` holds `InMemoryDrive`. `SonicTestSupport` finds the repository root for the tests |
-| `Sonic.xcodeproj` + `Sonic/` + `SonicTests/` | App target and hosted Swift Testing target | `SonicApp` (scenes: the library `Window`, the `MenuBarExtra`, Settings; `SonicCommands`, `PlaybackCommands`, `AppDelegate`), `AppModel` (the shared state), `RootView` (`NavigationSplitView`: `Sidebar`, a `NavigationStack` in the detail pane, the player bar below both), `HomeView` (`HomeRows`, `ShowGroupHeader`), `ShowView`, `EpisodeView`, `UpNextView`, `SavedView`, `DownloadsView`, `Playlists/` (`PlaylistView`, `PlaylistsSection`, `AddToPlaylistMenu`, `PlaylistNameSheet`), `FollowSheet`, `SettingsView`, `Player/` (`PlayerBar`, `MiniPlayer`, `PlayerControls`: transport, scrubber, chapter, speed and sleep menus), `Search/` (`SearchModel`, `FollowedShows`, `SearchView`, `DirectoryShowRow`, `FollowButton`, `ShowPreviewView`), `Sync/` (`SyncSetup`, `DriveSyncSection` in Settings, `SyncNotice` on Home, `SyncText`), `Components/` (`Artwork` with `ArtworkLoader`, `EpisodeRow`, `EpisodeListRow`, `EpisodeStateMark`, `EpisodeLookup`, `EpisodeActions`: `PlayButton`, `EpisodeMenu`), `AppInfo` (version and the `generatedBy` header, `sonic-mac/<version>`) |
+| `SonicKit/` | Swift package (tools 6.0, macOS 15 / iOS 18 minimum, so CI and a later iOS target can use it) | Everything that is not UI. `SonicModel`: `PodcastID`, `Instant`, `ExactString`, `FeedAddress`, `UserAgent`, `SonicLog`, and `package` text helpers (`UnicodeText`: trimming and collapsing by Unicode `White_Space`). `SonicSync`: the Drive file rules (strict JSON, canonical writer, `Timestamps`, `Kind`, `Normalise`, `Shapes`/`Schemas`, `Validator`, `Merge`), a port of `:core:sync`. `SonicFeed`: the feed reader (`FeedText` decoding, `FeedXML` on Foundation's `XMLParser`, `FeedValues`, `FeedReader`), a port of `:core:feed`. `SonicLibrary`: the library in SwiftData (`Schema`, `LibraryStore`, `Library`, `Queries`), `URLSessionFeedFetcher`, `OPML`, `FeedPreview` (a show read without following it), `Refresher`, and what lists show (`Presentation/`: `EpisodeState`, `EpisodeSummary` and `EpisodeIndex`, `ShowGroups`, `Formatting`, `ShowNotes`). `SonicDirectory`: search (`DirectoryAnswer`, `SearchInput`, `SpotifyPage`: the readers of `fixtures/directory/`; `ItunesDirectory`, `WebSpotifyPages`, `URLSessionWebClient`, `ShowFinder`). `SonicPlayback`: the player (`Player`, `PlayerEngine` and `AVPlayerEngine`, `ListeningRecorder`, `PlaybackSettings`, `SleepTimer`, `NowPlaying`). `SonicDrive`: Google Drive (`DriveAPI` and `DriveRestClient`, a port of `:core:drive`; `SignIn/`: `GoogleAccess`, `OAuthClient`). `SonicSignIn`: what signing in through the browser takes, whatever the service (`LoopbackReceiver` told by a `SignInService`, `ProofKey`, `FormEncoding`, `KeychainSecretStore`). `SonicSpotify`: the Spotify import (`FoldedTitle`, `Matching`, `LibraryPage`: the readers of `fixtures/spotify-import/`; `SpotifySignIn`, `SpotifyClient`, `SpotifyClientStore`, `SpotifyImport` with its `ImportShow`s and `ImportEpisode`s). `SonicLibrary/Sync/`: `DriveSync`, `LocalSync`, `SyncRecords`, `SyncCache`, `CorrectedClock`, `SyncCoordinator`, `SyncState`. `SonicDriveTestSupport` holds `InMemoryDrive`; `SonicWebTestSupport` a web server inside `URLSession` (`HandlerURLProtocol`) and a Keychain in memory. `SonicTestSupport` finds the repository root for the tests |
+| `Sonic.xcodeproj` + `Sonic/` + `SonicTests/` | App target and hosted Swift Testing target | `SonicApp` (scenes: the library `Window`, the Spotify import's `Window`, the `MenuBarExtra`, Settings; `SonicCommands`, `PlaybackCommands`, `AppDelegate`), `AppModel` (the shared state), `RootView` (`NavigationSplitView`: `Sidebar`, a `NavigationStack` in the detail pane, the player bar below both), `HomeView` (`HomeRows`, `ShowGroupHeader`), `ShowView`, `EpisodeView`, `UpNextView`, `SavedView`, `DownloadsView`, `Playlists/` (`PlaylistView`, `PlaylistsSection`, `AddToPlaylistMenu`, `PlaylistNameSheet`), `FollowSheet`, `SettingsView`, `Player/` (`PlayerBar`, `MiniPlayer`, `PlayerControls`: transport, scrubber, chapter, speed and sleep menus), `Search/` (`SearchModel`, `FollowedShows`, `SearchView`, `DirectoryShowRow`, `FollowButton`, `ShowPreviewView`), `Sync/` (`SyncSetup`, `DriveSyncSection` in Settings, `SyncNotice` on Home, `SyncText`), `Spotify/` (`SpotifyImportModel`, `SpotifyImportView` with its start page, `SpotifyReviewPage`, `SpotifyResultPage`, `SpotifySettingsSection`, `SpotifyText`), `Components/` (`Artwork` with `ArtworkLoader`, `EpisodeRow`, `EpisodeListRow`, `EpisodeStateMark`, `EpisodeLookup`, `EpisodeActions`: `PlayButton`, `EpisodeMenu`), `AppInfo` (version and the `generatedBy` header, `sonic-mac/<version>`) |
 
 Points that differ from common practice:
 
@@ -522,7 +536,7 @@ Points that differ from common practice:
   `nonisolated(unsafe)` (they are immutable).
 - **Signing:** "Sign to Run Locally" (`CODE_SIGN_IDENTITY = -`), no team, App
   Sandbox with outgoing and incoming connections (incoming only for Google's
-  answer on 127.0.0.1) and read-only user-selected files, hardened runtime. Entitlements come from build settings
+  and Spotify's answers on 127.0.0.1) and read-only user-selected files, hardened runtime. Entitlements come from build settings
   (`ENABLE_APP_SANDBOX` …), not an `.entitlements` file.
 - **Contract tests** are parameterised Swift Testing tests over the
   manifests (one test case per fixture), reading `schema/fixtures` and
@@ -791,6 +805,35 @@ same names, so the two read side by side: `DriveSync` owns one run,
   stub `URLProtocol` (`HandlerURLProtocol`), the sign-in through the real
   loopback port. The app's tests and previews get `SyncCoordinator.offline`.
 
+### The Spotify import (`SonicSpotify`)
+
+- **`SpotifyImport`** (`@MainActor @Observable`, as `Player` is) is the port of
+  `session.py`: it reads the library once, then looks each show up in the
+  directory, one after another (the directory's limit makes more at once
+  pointless), and reads the feeds of shows with saved episodes, four at a time.
+  All of it goes on while the owner reviews. `ImportShow` and `ImportEpisode` are
+  observable objects of their own, so a row redraws only for its own news.
+- **Late answers lose.** Each show counts its searches and its choices, and an
+  answer that finds the count moved is dropped: a slow directory never undoes
+  what the owner picked. A search brings results to pick from, and takes a close
+  match only while no feed is chosen.
+- **Nothing reaches the library before `importSelection`**, which follows the
+  shows (`Library.follow`, four at a time) and makes the playlist
+  (`Library.createPlaylist(named:source:holding:)`) with each episode's details,
+  since its show may not be followed. Drive sync hears of both as of any change.
+- **Sign-in** (`SpotifySignIn`): PKCE without a secret, the one scope
+  `user-library-read`, any free port (Spotify compares only the path of a
+  loopback address, so the registration with port 8888 serves the terminal import
+  too). The token is used and forgotten; only the client id is kept, in the
+  Keychain (`SpotifyClientStore`). `next` pages are followed only on Spotify's API
+  and redirects not at all, since requests carry the token.
+- **One directory for the app:** `AppModel.live` gives the search field and the
+  import the same `ItunesDirectory`, so both stay within one limit. The import
+  asks for one show at a time, so a search in between waits a few seconds at most.
+- **The window** is a `Window` scene of its own, closed at launch. Its state
+  (`SpotifyImportModel`) lives in `AppModel`, so closing it in the middle of a
+  review loses nothing.
+
 ### The app's screens (`Sonic/`)
 
 - **`AppModel`** (`@MainActor @Observable`, in the environment) owns the
@@ -873,7 +916,8 @@ same names, so the two read side by side: `DriveSync` owns one run,
 - **Keys**: the Controls menu holds the player's shortcuts; Space is a local
   `NSEvent` monitor in `AppDelegate` that passes the key on while a text
   field (an `NSText` field editor) is first responder, since a plain-space
-  menu shortcut would take spaces from the search field.
+  menu shortcut would take spaces from the search field. The Spotify import's
+  window keeps its Space too: there it ticks the selected show.
 - **Quitting** (`AppDelegate.applicationShouldTerminate`) answers
   `.terminateLater` while an episode is in the player or Drive is connected,
   hides the app, waits for `AppModel.prepareToQuit` to save the place and send

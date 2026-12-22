@@ -24,9 +24,7 @@ def show(sid: str, name: str, publisher: str | None = "Example Media") -> Spotif
 
 
 def episode(eid: str, name: str, released: date, of: SpotifyShow) -> SpotifyEpisode:
-    return SpotifyEpisode(
-        eid, name, released, 1_800_000, of, f"https://open.spotify.com/episode/{eid}"
-    )
+    return SpotifyEpisode(eid, name, released, of, f"https://open.spotify.com/episode/{eid}")
 
 
 def item(guid: str, title: str, published: date) -> FeedItem:

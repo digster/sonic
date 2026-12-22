@@ -22,7 +22,7 @@ Phase 0 (foundations) is under way; see the roadmap in the plan.
 | Feed corpus for the parsers | Done: [fixtures/feeds](fixtures/feeds/README.md), synthetic cases plus a live check of 37 real feeds |
 | Mac project scaffold | Done: [apps/apple](apps/apple): the Xcode project and the SonicKit package, whose Drive file rules and feed reader in Swift pass every shared fixture, the corpus and all 37 real feeds |
 | Build and install scripts | Done: [scripts/](scripts) `android.sh` and `mac.sh` |
-| Drive sign-in check on both devices | The Google Cloud project exists (21 December 2026); both apps can connect ([steps below](#connecting-google-drive)). Neither has been signed in to the real Drive yet |
+| Drive sign-in check on both devices | The Google Cloud project exists (21 December 2026); both apps are connected to the real Drive (22 December 2026; [steps below](#connecting-google-drive)). Left to see: whether sign-in still holds after 7 days, and the [two-device checks](HANDOFF.md#5-connect-google-drive) |
 | Confirm the open decisions in the plan | Waiting for the owner |
 
 Phase 2 (the Mac app) has started:
@@ -33,8 +33,8 @@ Phase 2 (the Mac app) has started:
 | Follow by address, unfollow, refresh, OPML import; refresh interval, Refresh (⌘R) | Done |
 | Home (grouped by show), the shows in the sidebar, Show and Episode pages, Settings | Done |
 | Search (directory, pasted Spotify or Apple links), with a preview of a show before following it | Done |
-| Spotify import inside the app | To do |
-| Drive sync: sign-in in the browser, first merge, sync on opening, after changes and on quitting, status in Settings (`SonicDrive`, `SonicLibrary/Sync`) | Built and tested against an in-memory Drive, a fake Drive server and a fake Google; not yet run against the real Drive |
+| Spotify import inside the app: sign-in in the browser, every show's feed found and open to review, then follows and a playlist (`SonicSpotify`) | Built and tested against a fake Spotify; not yet run on a real Spotify library |
+| Drive sync: sign-in in the browser, first merge, sync on opening, after changes and on quitting, status in Settings (`SonicDrive`, `SonicLibrary/Sync`) | Done; connected to the real Drive |
 | Playback: player bar, Now Playing, media keys and AirPods, chapters, speed, sleep timer, progress and history | Done |
 | Up Next and the menu-bar mini player | Done |
 | Downloads: by hand and automatic, removed once played | Done |
@@ -71,6 +71,7 @@ Phase 1 (the Android app) has started:
 | [schema/README.md](schema/README.md) | The Drive file contract both apps implement: formats, reading checks, canonical form, merge rules, fixtures |
 | [fixtures/feeds/README.md](fixtures/feeds/README.md) | How both apps must read a feed: the rules, the synthetic cases, the survey of real feeds, the live check |
 | [fixtures/directory/README.md](fixtures/directory/README.md) | How search reads the directory's answers, pasted links and Spotify pages: the rules and their cases |
+| [fixtures/spotify-import/README.md](fixtures/spotify-import/README.md) | How the Spotify import reads a Spotify library and matches it to feeds: the rules and their cases |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Architecture of what is built so far, with build and test commands |
 | [LEARNINGS.md](LEARNINGS.md) | Pitfalls met while building, so they are not met twice |
 | [HANDOFF.md](HANDOFF.md) | Running this branch on your own computer: setup, signing key, phone, install, first-run and Drive checklists, troubleshooting |
@@ -88,6 +89,7 @@ apps/apple/      Swift / SwiftUI app for macOS, later iOS (Xcode project + Sonic
 schema/          The Drive file contract: JSON Schemas, rules, fixtures
 fixtures/feeds/  Feed corpus for both parsers: synthetic cases, live-check list
 fixtures/directory/  Search's cases: directory answers, pasted links, Spotify pages
+fixtures/spotify-import/  The Spotify import's cases: titles, shows, saved episodes, library pages
 tools/           uv-managed Python: contract reference implementation, Spotify import
 scripts/         android.sh and mac.sh: build, install and check each app
 docs/            The build plan
@@ -130,11 +132,17 @@ there, listing anything the reader could not use.
 
 ### Importing from Spotify
 
+The Mac app has this built in (File, Import from Spotify; see
+[Using it](#using-it-1)), and it adds shows and episodes to your library with no
+files in between. This is the terminal version, by the same matching rules
+([fixtures/spotify-import](fixtures/spotify-import/README.md)); it writes files
+that either app can import.
+
 Spotify has no OPML export, so the import reads your library through the
 Spotify Web API.
 
 1. Create an app at [developer.spotify.com](https://developer.spotify.com/dashboard)
-   (the Personal tier is enough) and add the redirect URI
+   (the Personal tier is enough; the app's owner needs Spotify Premium) and add the redirect URI
    `http://127.0.0.1:8888/callback`.
 2. Put its client id in `SONIC_SPOTIFY_CLIENT_ID` (see [.env.example](.env.example)).
    No client secret is needed: sign-in uses PKCE.
@@ -172,9 +180,8 @@ first two: on Android, in Library's menu (⋮), choose "Import subscriptions
 (OPML)", then "Import playlists (file)"; on the Mac, choose File, Import
 OPML (⌘O), then File, Import Playlists (⇧⌘O). Running it again makes a new playlist and never overwrites an
 earlier output folder. The report lists the shows and episodes you left out,
-and says which feeds you picked or pasted. The Mac app will have this import
-built in (phase 2 of the plan); Android keeps the file import, and gets the
-rest through Drive.
+and says which feeds you picked or pasted. Android has only the file import, and
+gets what the Mac imported through Drive.
 
 ## Android app
 
@@ -474,11 +481,12 @@ rules (`SonicSync`), the feed reader (`SonicFeed`), the library
 Drive sync),
 search (`SonicDirectory`: the podcast directory, pasted links, Spotify pages),
 playback (`SonicPlayback`: the player, Now Playing, chapters, the sleep timer),
-Google Drive (`SonicDrive`: its REST API and signing in to Google)
+Google Drive (`SonicDrive`: its REST API and signing in to Google),
+the Spotify import (`SonicSpotify`), signing in through the browser
+(`SonicSignIn`)
 and the shared value types and loggers (`SonicModel`). The window finds and
-follows shows, lists their episodes, plays, saves and downloads them, and
-keeps playlists and syncs with the phone; the Spotify import arrives later in
-phase 2.
+follows shows, lists their episodes, plays, saves and downloads them, keeps
+playlists, syncs with the phone, and brings a Spotify library over.
 
 Needs Xcode 27 on macOS 27 (the app targets the macOS in use). No Apple
 developer account is needed: the app is signed to run on this Mac only.
@@ -539,6 +547,25 @@ to keep it, or use `scripts/mac.sh install`.
 - **Follow a show by its feed:** File, Follow a Show (⌘N), or **+** in the
   toolbar, and paste its feed address (`feed://`, `itpc://` and addresses
   without `https://` work too). The show's page opens.
+- **Come over from Spotify:** File, Import from Spotify (⌥⌘O). The first time it
+  asks for the client ID of a Spotify app of your own, and shows how to make one
+  (its owner needs Spotify Premium; the same one serves `sonic-tools`). Then:
+  1. Choose what to bring over, and sign in to Spotify in your browser. Sonic
+     asks only to read your library, and keeps no sign-in afterwards.
+  2. Review. Sonic looks for each show in Apple's directory, which allows about
+     20 searches a minute, so a long list takes a few minutes; you can review
+     meanwhile. **Needs a Look** shows what was not found, or was found under
+     another name. For any show, pick another result, search again, paste a feed
+     address or an Apple Podcasts link, or choose None of these. Untick a show
+     or an episode to leave it out (Space ticks the selected show).
+  3. Import follows the shows and puts the saved episodes in one new playlist,
+     named like "Spotify, 22 Dec 2026". The last page lists everything that
+     stayed behind, with links to it on Spotify; Copy What Stayed Behind takes
+     the list along.
+
+  Nothing changes on Spotify. Importing again makes another playlist. Shows that
+  are only on Spotify have no feed, so no podcast app can follow them. Settings,
+  Spotify changes the client ID.
 - **Import a subscription list:** File, Import OPML (⌘O), for the file
   `sonic-tools spotify-import` writes or another podcast app exports.
 - **New episodes:** Sonic checks when it opens (if the last check is over half
@@ -631,8 +658,8 @@ compare the Swift reader with the reference on every real feed.
 
 Sonic logs to the unified log under the subsystem `io.github.digster.sonic`,
 with the Android app's categories (`sonic.app`, `sonic.sync`, `sonic.feed`,
-`sonic.player`, `sonic.downloads`, `sonic.drive`, `sonic.db`). Watch it in Console or
-with:
+`sonic.player`, `sonic.downloads`, `sonic.drive`, `sonic.db`) and `sonic.spotify`.
+Watch it in Console or with:
 
 ```bash
 log stream --level debug --predicate 'subsystem == "io.github.digster.sonic"'

@@ -27,9 +27,10 @@ neither. This file is for you and for any session that continues the work.
   check each app, and find the JDK, SDK, signing key and phone themselves.
   `scripts/android.sh doctor` says what is ready.
 - **Still to do:**
-  - The Google Cloud project and its Desktop client for the Mac exist
-    (22 December 2026). Connecting Drive (step 5), on the Mac and on the
-    phone, and the phase 0 sign-in check are still to do.
+  - Drive is connected on the Mac and on the phone (22 December 2026). Step 5
+    has what to check between the two, and whether sign-in still holds after 7
+    days, which is the phase 0 sign-in check.
+  - Run the Spotify import on the real Spotify library: step 6.
   - New-episode notifications on the phone wait for a real new episode.
 - **Merged.** The branch's pull request, https://github.com/digster/sonic/pull/2,
   was merged into `main` on 19 December 2026; work goes on from `main`.
@@ -92,6 +93,15 @@ neither. This file is for you and for any session that continues the work.
   moves to it; a change made while a sync runs is sent by the next one. Checked
   by tests, one of them over the real playback service; not on the phone. Install
   0.1.3 before turning sync on there.
+
+- **The Mac's Spotify import is built** (22 December 2026, branch
+  `mac-spotify-import`, built on `app-icons`): File, Import from Spotify (⌥⌘O).
+  Checked by tests (a fake Spotify with the real loopback port, a small library
+  with every way a review can go), by rendered screens, by launching the real app
+  in a copy of its own, and with the real directory and real feeds for a made-up
+  Spotify library. **Not yet run on a real Spotify library** (step 6). The rules
+  both imports match by are shared cases in `fixtures/spotify-import/`; the
+  terminal import got stricter from writing them.
 
 ## Results of the device runs
 
@@ -422,6 +432,19 @@ Between the two devices, once both are connected:
 - [ ] Rebuild and open the Mac app: macOS asks about the Keychain at most once
       (Always Allow).
 
+## 6. Bring your Spotify library over
+
+On the Mac: File, Import from Spotify (⌥⌘O). README, "Using it", says how it
+goes; the window shows how to make the Spotify app it needs.
+
+- [ ] Spotify's page asks only to read your library; agreeing comes back to Sonic.
+- [ ] The number of shows and saved episodes is right.
+- [ ] Look through **Needs a Look**, and a few that need none: the right show?
+- [ ] Import. The shows are in the sidebar, and the playlist opens and plays.
+- [ ] The last page's list of what stayed behind: is anything there that has a
+      feed after all?
+- [ ] A minute later the phone has the shows and the playlist, through Drive.
+
 ## Troubleshooting
 
 | What you see | Likely cause |
@@ -434,6 +457,8 @@ Between the two devices, once both are connected:
 | Settings: "The Drive API is turned off" | Step 2 of the Cloud setup is missing, or still taking effect (a few minutes) |
 | Settings asks to sign in again after about a week | Expected in Testing: sign-in for test users may expire 7 days after consent. Sign in again; to stop it, Publish app (README, "Connecting Google Drive") |
 | Google says the account cannot use the app | The account is missing from the project's test users (Audience, Test users) |
+| Spotify's page says INVALID_CLIENT | The client ID is wrong, or the redirect address in the Spotify app is not exactly `http://127.0.0.1:8888/callback`. Cancel in Sonic, then Change… |
+| "Spotify refused access to your library" | The Spotify app's owner has no Premium, or you signed in with another account: add it under User Management in the app's settings |
 | Background checks stop after a few days | Samsung put Sonic to sleep. Check that Sonic's battery use is Unrestricted (App info, Battery) and Keep Sonic awake is on; add it to Never sleeping apps if Samsung offers it |
 
 ## For a Claude Code session on this computer
@@ -458,8 +483,9 @@ Between the two devices, once both are connected:
   new work from `main` on a branch named for the task.
 - **Things only this computer can do:**
   - Install and watch logcat (`scripts/android.sh install`, `log`).
-  - Run `tools/` (`uv run sonic-tools spotify-import`) against the real
-    Spotify library, the other open phase 0 item.
+  - Run the Spotify import on the real Spotify library, in the Mac app or
+    with `tools/` (`uv run sonic-tools spotify-import`): the other open phase 0
+    item. Either serves.
   - The Mac app, which needs Xcode (27, on this Mac): `apps/apple`, phase 2.
 - **Where to look when something breaks:**
   - Start-up wiring: `app/.../AppContainer.kt`.

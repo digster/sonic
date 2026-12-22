@@ -284,7 +284,7 @@ public final class Library: Sendable {
 
 /// Runs `work` over `items`, at most `limit` at once, and returns the results in
 /// the items' order.
-func inParallel<Item: Sendable, Result: Sendable>(
+package func inParallel<Item: Sendable, Result: Sendable>(
     _ items: [Item], limit: Int, _ work: @escaping @Sendable (Item) async -> Result
 ) async -> [Result] {
     await withTaskGroup(of: (Int, Result).self) { group in

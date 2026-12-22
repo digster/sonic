@@ -166,3 +166,9 @@
 - What's next? Don't start the work yet. Also, make sure that the Mac and the Android app have good icons.
 
 - If you require, you can let me know the prompts that you need for the app icon images and I can give the files back to you.
+
+- Start it (the Spotify import in the Mac app)
+
+- Yes start 1, and I have already connected Google Drive on both devices.
+
+- Open both PRs (the app icons into main, the Mac Spotify import stacked on it)

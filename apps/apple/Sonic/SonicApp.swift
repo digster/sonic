@@ -5,7 +5,7 @@ import SwiftData
 import SwiftUI
 
 /// The Mac app's entry point: one library window, the menu-bar player, the
-/// Settings window, and the menu commands. The screens are built in phase 2
+/// Spotify import's window, the Settings window, and the menu commands. The screens are built in phase 2
 /// (docs/plan.html, "Phase 2: Mac MVP"): the library, following, refreshing,
 /// search, the pages, and playback.
 @main
@@ -55,6 +55,19 @@ struct SonicApp: App {
             }
         }
 
+        // Opened from the File menu, Home or Settings, never by itself.
+        Window("Import from Spotify", id: SpotifyImportModel.window) {
+            if let model {
+                SpotifyImportView()
+                    .environment(model)
+                    .modelContainer(model.container)
+            }
+        }
+        .defaultSize(width: 920, height: 640)
+        .defaultLaunchBehavior(.suppressed)
+        .restorationBehavior(.disabled)
+        .commandsRemoved()
+
         // SwiftUI writes this value back on every pass; `MenuBarSetting` ignores
         // the ones that change nothing. The app's tests run with it in place, so
         // a loop here keeps the test runner from connecting.
@@ -87,6 +100,7 @@ struct SonicApp: App {
 
 /// Every action has a menu item and a shortcut (plan, "the keyboard on the Mac").
 struct SonicCommands: Commands {
+    @Environment(\.openWindow) private var openWindow
     let model: AppModel
 
     var body: some Commands {
@@ -101,6 +115,8 @@ struct SonicCommands: Commands {
                 .keyboardShortcut("o")
             Button("Import Playlists…") { model.chooseFile(for: .playlist) }
                 .keyboardShortcut("o", modifiers: [.command, .shift])
+            Button("Import from Spotify…") { openWindow(id: SpotifyImportModel.window) }
+                .keyboardShortcut("o", modifiers: [.command, .option])
         }
         // Edit › Search Shows: the toolbar's field finds shows by name, feed or link.
         CommandGroup(after: .textEditing) {
@@ -199,11 +215,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var keyMonitor: Any?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        // Space plays and pauses anywhere in Sonic except while typing: a
-        // menu shortcut for a plain space would take it from text fields too.
+        // Space plays and pauses anywhere in Sonic except while typing (a menu
+        // shortcut for a plain space would take it from text fields too) and in the
+        // Spotify import, where it ticks boxes.
         keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
             guard event.keyCode == 49, event.modifierFlags.intersection(.deviceIndependentFlagsMask).isEmpty,
-                !(NSApp.keyWindow?.firstResponder is NSText), let player = Self.model?.player,
+                !(NSApp.keyWindow?.firstResponder is NSText),
+                NSApp.keyWindow?.identifier?.rawValue.hasPrefix(SpotifyImportModel.window) != true,
+                let player = Self.model?.player,
                 player.episode != nil
             else { return event }
             player.playOrPause()

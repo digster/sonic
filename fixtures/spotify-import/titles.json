@@ -1,0 +1,178 @@
+{
+  "folded": [
+    {
+      "text": "The Café & Co.: Ep. 1!",
+      "folded": "cafe and co ep 1",
+      "covers": "Case, accents, an ampersand, punctuation and a leading \"the\""
+    },
+    {
+      "text": "The The Show",
+      "folded": "the show",
+      "covers": "Only one leading \"the\" goes"
+    },
+    {
+      "text": "The",
+      "folded": "the",
+      "covers": "\"the\" with nothing after it stays"
+    },
+    {
+      "text": "Theatre",
+      "folded": "theatre",
+      "covers": "Only the whole word"
+    },
+    {
+      "text": "  Copper  Hour\t",
+      "folded": "copper hour",
+      "covers": "Any white space parts words; the ends are trimmed"
+    },
+    {
+      "text": "Rock&Roll",
+      "folded": "rock and roll",
+      "covers": "An ampersand is a word of its own"
+    },
+    {
+      "text": "don’t stop",
+      "folded": "don t stop",
+      "covers": "An apostrophe parts words"
+    },
+    {
+      "text": "under_score",
+      "folded": "under_score",
+      "covers": "An underscore is kept"
+    },
+    {
+      "text": "Straße STRASSE ẞ",
+      "folded": "strasse strasse ss",
+      "covers": "Sharp s, small and capital, reads as ss"
+    },
+    {
+      "text": "ΟΔΟΣ οδος",
+      "folded": "οδοσ οδοσ",
+      "covers": "The sigma that ends a word is the usual one"
+    },
+    {
+      "text": "İstanbul ISPARTA ılık",
+      "folded": "istanbul isparta ılık",
+      "covers": "Dotted capital I loses its dot; dotless i stays itself"
+    },
+    {
+      "text": "ﬁne ½ Ⅳ ２０２６",
+      "folded": "fine 1 2 iv 2026",
+      "covers": "Compatibility forms: a ligature, a fraction (its slash parts it), a Roman numeral, wide digits"
+    },
+    {
+      "text": "été été",
+      "folded": "ete ete",
+      "covers": "Composed and decomposed accents are the same"
+    },
+    {
+      "text": "हिन्दी बातें",
+      "folded": "ह नद ब त",
+      "covers": "Marks with a combining class go (the virama); vowel signs without one part words"
+    },
+    {
+      "text": "日本語ラジオ・第12回",
+      "folded": "日本語ラシオ 第12回",
+      "covers": "Letters without case; a voicing mark goes like an accent; the middle dot parts words"
+    },
+    {
+      "text": "Ünïcödé Ñandú Åre Łódź Ørsted",
+      "folded": "unicode nandu are łodz ørsted",
+      "covers": "Accents go; letters with a stroke have none to lose"
+    },
+    {
+      "text": "🎧 Podcast №5",
+      "folded": "podcast no5",
+      "covers": "Symbols part words; № is written out"
+    },
+    {
+      "text": "!!! 🎧 …",
+      "folded": "",
+      "covers": "Nothing left"
+    },
+    {
+      "text": "",
+      "folded": "",
+      "covers": "Nothing to begin with"
+    },
+    {
+      "text": "a​b a­b",
+      "folded": "a b a b",
+      "covers": "A zero width space and a soft hyphen part words too"
+    }
+  ],
+  "similarity": [
+    {
+      "a": "Copper Hour",
+      "b": "The Copper Hour!",
+      "similarity": 1.0,
+      "covers": "The same once folded"
+    },
+    {
+      "a": "Night Owls",
+      "b": "Night Owl Radio",
+      "similarity": 0.72,
+      "covers": "Too far for a show"
+    },
+    {
+      "a": "Radiolab",
+      "b": "Radiolab Presents",
+      "similarity": 0.64,
+      "covers": "A longer name of the same family"
+    },
+    {
+      "a": "abxcd",
+      "b": "abcd",
+      "similarity": 0.8888888888888888,
+      "covers": "A letter too many"
+    },
+    {
+      "a": "abcd",
+      "b": "bcde",
+      "similarity": 0.75,
+      "covers": "The longest common run, once"
+    },
+    {
+      "a": "a1b2c3",
+      "b": "1a2b3c",
+      "similarity": 0.5,
+      "covers": "Runs of one letter: the first in the left title, then the first in the right"
+    },
+    {
+      "a": "wikimedia",
+      "b": "wikimania",
+      "similarity": 0.7777777777777778,
+      "covers": "A left and a right part around the longest run"
+    },
+    {
+      "a": "The paper clip",
+      "b": "paper clip, the",
+      "similarity": 0.8333333333333334,
+      "covers": "Order matters"
+    },
+    {
+      "a": "straße",
+      "b": "strasse",
+      "similarity": 1.0,
+      "covers": "The same once folded"
+    },
+    {
+      "a": "🎧",
+      "b": "🎧",
+      "similarity": 0.0,
+      "covers": "Titles that fold to nothing are like nothing, themselves included"
+    },
+    {
+      "a": "Copper Hour",
+      "b": "",
+      "similarity": 0.0,
+      "covers": "Nothing is like an empty title"
+    },
+    {
+      "a": "the long history of the paper clip and other small objects that hold it together the long history of the paper clip and other small objects that hold it together the long history of the paper clip and other small objects that hold it together one",
+      "b": "the long history of the paper clip and other small objects that hold it together the long history of the paper clip and other small objects that hold it together the long history of the paper clip and other small objects that hold it together two",
+      "similarity": 0.9917355371900827,
+      "covers": "Past 200 characters every letter still counts"
+    }
+  ]
+}

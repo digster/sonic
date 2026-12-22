@@ -50,6 +50,18 @@ public struct ImportedPlaylist: Sendable, Equatable {
     }
 }
 
+/// An episode to put in a playlist with the details known of it, for one whose
+/// show may not be in the library.
+public struct PlaylistEpisode: Sendable, Equatable {
+    public let ref: EpisodeRef
+    public let details: EpisodeCache
+
+    public init(_ ref: EpisodeRef, details: EpisodeCache) {
+        self.ref = ref
+        self.details = details
+    }
+}
+
 /// A playlist's order, as a pure function of the list.
 public enum PlaylistOrder {
     /// `items` in the order `wanted` gives. Ones `wanted` leaves out (added
@@ -135,6 +147,26 @@ extension LibraryStore {
                 insertItem(ref, details, in: id, at: position)
             }
         }
+    }
+
+    /// Adds a playlist brought in from elsewhere (`source`), with its episodes'
+    /// details as they came. An episode listed twice is kept once.
+    func createPlaylist(
+        id: String, name: String, source: String, holding episodes: [PlaylistEpisode], now: Int64
+    )
+        throws -> Int
+    {
+        var seen: Set<EpisodeRef> = []
+        let distinct = episodes.filter { seen.insert($0.ref).inserted }
+        try saving {
+            let playlist = Playlist(playlistID: id, name: name, createdAt: now, changedAt: now)
+            playlist.source = source
+            modelContext.insert(playlist)
+            for (position, episode) in distinct.enumerated() {
+                insertItem(episode.ref, episode.details, in: id, at: position)
+            }
+        }
+        return distinct.count
     }
 
     /// Renames a playlist; the same name is no change.
@@ -294,6 +326,21 @@ extension Library {
         try await store.createPlaylist(id: id, name: name, adding: refs, now: clock.now().millisecondsSinceEpoch)
         SonicLog.playlists.info("created playlist \(id, privacy: .public) with \(refs.count) episodes")
         return id
+    }
+
+    /// Creates a playlist brought in from another app, named by the contract's
+    /// tag for it (`source`, such as "spotify"), with what is known of its episodes.
+    /// Throws `InvalidPlaylistName` as `createPlaylist` does.
+    public func createPlaylist(
+        named name: String, source: String, holding episodes: [PlaylistEpisode]
+    ) async throws -> ImportedPlaylist {
+        guard let name = PlaylistName.cleaned(name) else { throw InvalidPlaylistName() }
+        let id = UUID().uuidString.lowercased()
+        let count = try await store.createPlaylist(
+            id: id, name: name, source: source, holding: episodes, now: clock.now().millisecondsSinceEpoch)
+        SonicLog.playlists.info(
+            "created playlist \(id, privacy: .public) from \(source, privacy: .public) with \(count) episodes")
+        return ImportedPlaylist(id: id, name: name, episodeCount: count)
     }
 
     /// Renames a playlist. Throws `InvalidPlaylistName` as `createPlaylist` does.
