@@ -6,8 +6,9 @@ import SwiftData
 /// What asking for an episode's transcript came to.
 public enum TranscriptResult: Sendable, Equatable {
     case found([TranscriptParagraph])
-    /// The feed names none, or nothing in it could be read.
-    case none
+    /// The feed names none, or nothing in it could be read. Not `none`, which an
+    /// optional result would take for nil.
+    case missing
     /// It could not be fetched, for this reason; asking again may work.
     case failed(String)
 }
@@ -99,12 +100,12 @@ extension Library {
     /// An episode's transcript, from the file its feed names. It is fetched when it
     /// is first opened, and kept, so it is there offline and in an instant after that.
     public func transcript(of ref: EpisodeRef) async -> TranscriptResult {
-        guard let known = try? await store.transcript(ref) else { return .none }
+        guard let known = try? await store.transcript(ref) else { return .missing }
         if let paragraphs = known.paragraphs.flatMap(TranscriptCodec.decode) { return .found(paragraphs) }
         let bytes: [UInt8]
         do {
             guard case .fetched(let fetched) = try await transport.fetch(known.url, etag: nil, lastModified: nil)
-            else { return .none }
+            else { return .missing }
             bytes = fetched.bytes
         } catch {
             SonicLog.player.warning(
@@ -113,7 +114,7 @@ extension Library {
         }
         guard let paragraphs = TranscriptReader.read(String(decoding: bytes, as: UTF8.self)) else {
             SonicLog.player.warning("nothing to read in the transcript of \(ref.description, privacy: .public)")
-            return .none
+            return .missing
         }
         if let data = try? TranscriptCodec.encode(paragraphs) {
             try? await store.saveTranscript(data, from: known.url, of: ref)

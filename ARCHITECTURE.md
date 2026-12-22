@@ -126,6 +126,30 @@ folder has a README with the rule and one `cases.json` that both apps run.
   bookmarks by episode and as Markdown. A note is the owner's own Markdown and is
   written as it is; titles are escaped.
 
+## Transcripts (`fixtures/transcripts/`)
+
+Which of an episode's files is read, and what any of them says, as paragraphs with
+maybe a start and a speaker: `TranscriptReader` in `:core:data` and `SonicLibrary`,
+held to shared cases. The cases are made up, the rules come from real files (the
+README lists what those do), and both ports were compared once on 13 real files, with
+the same result to the byte. Points that differ from what one would expect:
+
+- **A file's own content says what it is**, since its type is often wrong.
+- **Captions are preferred to JSON**, which hosts write word by word, ten times the size.
+- **Captions are joined into paragraphs**, since they are cut to fit a screen.
+- **JSON is read with the Drive contract's strict reader**, so that both platforms agree
+  on what is JSON at all ("[Music]" starts plain text).
+
+The feed reader already gave every item's transcripts. What each app keeps is the
+address of the one to read (`EpisodeEntity.transcriptUrl`; on the Mac a row of
+`EpisodeTranscript`, as a new property on `Episode` would mean new versions of every
+model related to it), and the paragraphs once it has been opened.
+
+**Keeping something more of a feed** needs every feed read whole once, since a server
+that answers "not modified" gives nothing to read. The phone's migration clears the
+validators (`SonicDatabase.ReadFeedsAgain`); on the Mac `Refresher.feedVersion` does, so
+that its migration stays additive. Raise either when the next such field comes.
+
 ## The Spotify import (`fixtures/spotify-import/`)
 
 The import exists twice: `tools/`' `spotify_import/` (a terminal app that writes
@@ -328,6 +352,10 @@ by an id of their own, with the episode's details cached as a saved episode has 
 screens hand it a `BookmarkDraft`, which holds the episode and the moment of the tap,
 since the player may be on the next episode by the time the note is written.
 
+Transcripts (`core/data/transcripts`, `ui/transcript`): `TranscriptRepository.get`
+fetches the file when the page is first opened. The page is told the paragraph being
+said, not the position, so it is drawn again only when that changes.
+
 Download flow: `Downloads.download` (in `:app`) records the request
 (`DownloadRepository.request`) and enqueues one unique WorkManager job per
 episode, constrained to an unmetered network when Wi-Fi only is on.
@@ -445,7 +473,7 @@ Rules worth knowing before changing `:core:data`:
 - **A show's choices are a change**: `setShowChoices` stamps the
   subscription's `changedAt` (they sync), unlike a refresh.
 - The Room schema is exported to `core/data/schemas/`: commit every change.
-  Database version 2 added `downloads`, version 3 `chapters` and version 4 `bookmarks`, each by an
+  Database version 2 added `downloads`, version 3 `chapters`, version 4 `bookmarks` and version 5 `transcripts`, each by an
   `AutoMigration`; `SonicDatabaseMigrationTest` runs each step against the
   exported schemas.
 
@@ -615,8 +643,9 @@ rules, so Drive sync can map one database onto the other field by field.
   `Episode`, `ListeningProgress` and `Removal`; `LibrarySchemaV2` adds what
   playback keeps (`HistoryEntry`, `QueueEntry`, `Download`, `ChapterSet`), and
   `LibrarySchemaV3` saved episodes and playlists (`SavedEpisode`, `Playlist`,
-  `PlaylistItem`), and `LibrarySchemaV4` bookmarks (`Bookmark`); each reuses the
-  earlier versions' classes unchanged.
+  `PlaylistItem`), `LibrarySchemaV4` bookmarks (`Bookmark`), and `LibrarySchemaV5`
+  transcripts (`EpisodeTranscript`); each reuses the earlier versions' classes
+  unchanged.
   `LibraryMigrationPlan` lists the versions with a lightweight stage between
   them, so each change is an explicit stage (`ListeningTests` and `SavedTests`
   move real version 1 and 2 files). The store is
@@ -980,6 +1009,9 @@ same names, so the two read side by side: `DriveSync` owns one run,
   menus (`EpisodeMenu`) and the episode page all take an `EpisodeSummary`, so
   an episode of a show not followed looks like any other, minus the show notes
   and with an offer to follow.
+- **The transcript** (`TranscriptView`) hears the player through a view of its own
+  (`CurrentParagraph`), so the page is drawn again when the paragraph changes and not
+  twice a second. Scrolling by hand (`onScrollPhaseChange`) stops it from following.
 - **Playlists on screen** (`Playlists/`, `AppModel+Playlists.swift`): the
   sidebar's `PlaylistsSection`, `PlaylistView` (its name, Save All and Play All are
   the section header, so they stay put; the context menu and double click come from

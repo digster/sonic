@@ -134,6 +134,7 @@ struct EpisodeView: View {
                 Button(episode.state == .played ? "Mark as Unplayed" : "Mark as Played") {
                     model.setPlayed(ref, episode.state != .played)
                 }
+                TranscriptButton(ref: ref)
             }
         }
         .controlSize(.large)

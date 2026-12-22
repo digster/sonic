@@ -60,6 +60,8 @@ struct RootView: View {
                         switch route {
                         case .show(let id): ShowView(showID: id)
                         case .episode(let showID, let guid): EpisodeView(showID: showID, guid: guid)
+                        case .transcript(let showID, let guid):
+                            TranscriptView(ref: EpisodeRef(showID: showID, guid: guid))
                         case .preview(let request): ShowPreviewView(request: request)
                         }
                     }

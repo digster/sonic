@@ -33,6 +33,7 @@ Phase 3 (power listening) has started, on both apps:
 | Folders for shows, synced | Done: tiles in Library | Done: groups in the sidebar |
 | Listening history, by day | Done: the clock on Home | Done: History in the sidebar |
 | Bookmarks with notes, synced, and exported as Markdown | Done: the flag in the player | Done: the flag in the player bar, ⌘B |
+| Transcripts from the feed, which follow the episode, with search and tap-to-seek | Done: in the player and on the episode's page | Done: in the player bar and on the episode's page |
 | Searching what is in the library | Done: Library, a show's episodes, a playlist | Done: the sidebar's shows and playlists |
 
 Phase 2 (the Mac app) is built:
@@ -87,6 +88,7 @@ Phase 1 (the Android app) is built:
 | [fixtures/show-folders/README.md](fixtures/show-folders/README.md) | How a folder for shows is named, and when two names are one folder |
 | [fixtures/listening-days/README.md](fixtures/listening-days/README.md) | How listening history is put into days |
 | [fixtures/bookmarks/README.md](fixtures/bookmarks/README.md) | The order bookmarks are listed in, and what their Markdown looks like |
+| [fixtures/transcripts/README.md](fixtures/transcripts/README.md) | Which transcript of an episode is read, and how the files say who speaks when |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Architecture of what is built so far, with build and test commands |
 | [LEARNINGS.md](LEARNINGS.md) | Pitfalls met while building, so they are not met twice |
 | [HANDOFF.md](HANDOFF.md) | Running this branch on your own computer: setup, signing key, phone, install, first-run and Drive checklists, troubleshooting |
@@ -328,6 +330,13 @@ that opens them all: tap one to play from there, the pencil to change its note o
 remove it. Export writes every bookmark to a Markdown file where you choose. Notes
 are kept as you wrote them, so links and tags for a notes app work there. Bookmarks
 sync, and stay when you unfollow their show.
+
+Many shows publish transcripts. An episode that has one shows it from its page
+(Transcript) and from the player (the lines of text). It follows along while the
+episode plays; tap a paragraph to play from there, or pull down to search. Scroll away
+and it stays where you are, until you tap Back to now. A transcript you have opened is
+kept, so it works offline. After updating to a version that has transcripts, they
+appear for the episodes you already have with the next check for new episodes.
 
 The clock on Home opens your listening history: what you listened to, by day, on
 every device that syncs, with how long you spent on each episode. Scroll down for
@@ -634,6 +643,10 @@ to keep it, or use `scripts/mac.sh install`.
   place (⌘6) lists them by episode, and an episode's page lists its own: click a time
   to play from there, the pencil to change the note or remove it. Its Export menu
   saves or copies them all as Markdown. They sync with the phone.
+- **Transcripts:** an episode whose publisher has one shows Transcript on its page, and
+  a button for it in the player bar. It follows along while the episode plays; click a
+  paragraph to play from there. The field at the top searches it, and the toolbar's
+  button copies it. Scroll away and it stays where you are, until you click Back to Now.
 - **History:** the History place (⌘5) lists what you listened to, by day, on this
   Mac and on the phone, with how long you spent on each episode. Show Earlier, at
   the end of the list, goes further back.

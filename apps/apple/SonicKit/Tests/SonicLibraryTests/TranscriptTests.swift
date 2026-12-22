@@ -69,7 +69,7 @@ struct TranscriptTests {
         fixture.transport.serve(feedURL, feed())
         _ = await fixture.library.refresh(ref.showID)
         #expect(try rows().isEmpty)
-        #expect(await fixture.library.transcript(of: ref) == .none)
+        #expect(await fixture.library.transcript(of: ref) == .missing)
     }
 
     @Test("a server that fails is asked again the next time, an empty file is none")
@@ -77,7 +77,7 @@ struct TranscriptTests {
         let ref = try await follow(feed("https://e.com/a.txt"))
         #expect(await fixture.library.transcript(of: ref) == .failed("the server answered 404"))
         fixture.transport.serve("https://e.com/a.txt", Array("  ".utf8))
-        #expect(await fixture.library.transcript(of: ref) == .none)
+        #expect(await fixture.library.transcript(of: ref) == .missing)
     }
 
     @Test("unfollowing a show lets its transcripts go")

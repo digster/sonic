@@ -44,6 +44,13 @@ Things that cost time once. Read before working in the area.
   episodes, and 5 used bold one-line paragraphs for headings; one used real ones. Read
   notes into blocks and leave the space to the page.
 
+- **Real transcripts are not what the specification shows** (December 2026, 13 files of
+  7 feeds): JSON word by word, or as a bare list with other names; speakers as prefixes in
+  VTT; SRT sent as `text/plain`. Look at the shape of real files (letters masked, so no
+  text is copied) before writing the rules.
+- **A new field of the feed stays empty for a feed that does not change**: conditional
+  requests get "not modified", and nothing is read. Clear the validators once.
+
 ## Porting the contracts to Kotlin
 
 - **Write the port before trusting the reference.** Porting exposed seven
@@ -433,6 +440,11 @@ Things that cost time once. Read before working in the area.
 - **A fetch over a context with unsaved inserts goes through them all.** One
   look-up per record while inserting 5,000 took 7 s, and 1.7 s with every
   look-up done first (`Episode.withGuids`, 500 keys at a time).
+- **A custom migration stage logs "Migration was completed by another client"** for every
+  store it opens, and it is not clear that this is harmless. A change of data that can be
+  made in use, once, is better made there: keep the stages additive.
+- **An enum case named `none` is a trap**: `switch` over an optional of it does not
+  compile, and `result == .none` on an optional compares with nil.
 - **`FetchDescriptor` without a sort gives any order**: sort (or put in
   canonical form) before hashing what it returns.
 - **A `@ModelActor` can hold more stored properties** if they are `nonisolated

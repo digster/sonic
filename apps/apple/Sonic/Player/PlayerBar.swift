@@ -47,6 +47,7 @@ struct PlayerBar: View {
                 }
 
                 HStack(spacing: 12) {
+                    TranscriptButton(ref: episode.ref, iconOnly: true)
                     BookmarkButton()
                     ChaptersMenu()
                     SpeedMenu()
