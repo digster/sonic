@@ -1,0 +1,433 @@
+{
+  "cases": [
+    {
+      "name": "captions are put together",
+      "text": "WEBVTT\n\n00:00:00.500 --> 00:00:02.000\nThe fog came in\n\n00:00:02.000 --> 00:00:04.000\nbefore dawn.\n",
+      "paragraphs": [
+        {
+          "startMs": 500,
+          "speaker": null,
+          "text": "The fog came in before dawn."
+        }
+      ]
+    },
+    {
+      "name": "numbers, notes, styles and headers are left out",
+      "text": "﻿WEBVTT - Fog\nKind: captions\n\nNOTE\nTranscribed by <example.org>\n\nSTYLE\n::cue { color: red }\n\n1\n00:01.000 --> 00:02.000 align:start position:0%\nOne line,\nand another.\n",
+      "paragraphs": [
+        {
+          "startMs": 1000,
+          "speaker": null,
+          "text": "One line, and another."
+        }
+      ]
+    },
+    {
+      "name": "a voice tag gives the speaker",
+      "text": "WEBVTT\n\n0:00:03.070 --> 0:00:05.350\n<v Ada Lamb>Hello, <i>everyone</i>.</v>\n\n0:00:06.000 --> 0:00:07.000\n<v.loud Ben>Hi!\n\n0:00:08.000 --> 0:00:09.000\nStill Ben.\n",
+      "paragraphs": [
+        {
+          "startMs": 3070,
+          "speaker": "Ada Lamb",
+          "text": "Hello, everyone."
+        },
+        {
+          "startMs": 6000,
+          "speaker": "Ben",
+          "text": "Hi! Still Ben."
+        }
+      ]
+    },
+    {
+      "name": "SubRip with commas, CRLF and a number set in",
+      "text": "  1\r\n00:00:00,239 --> 00:00:03,279\r\nAda Lamb: Welcome in,\r\nto the light\r\n\r\n2\r\n00:00:03,279 --> 00:00:07,200\r\nof the harbour.\r\n\r\n3\r\n00:00:07,759 --> 00:00:09,000\r\nBen: Thanks.\r\n\r\n4\r\n00:00:09,100 --> 00:00:10,000\r\nAda Lamb: So.\r\n\r\n5\r\n01:00:00,1 --> 01:00:01,000\r\nBen: Late now.\r\n",
+      "paragraphs": [
+        {
+          "startMs": 239,
+          "speaker": "Ada Lamb",
+          "text": "Welcome in, to the light of the harbour."
+        },
+        {
+          "startMs": 7759,
+          "speaker": "Ben",
+          "text": "Thanks."
+        },
+        {
+          "startMs": 9100,
+          "speaker": "Ada Lamb",
+          "text": "So."
+        },
+        {
+          "startMs": 3600100,
+          "speaker": "Ben",
+          "text": "Late now."
+        }
+      ]
+    },
+    {
+      "name": "a prefix seen once is not a speaker",
+      "text": "1\n00:00:01,000 --> 00:00:02,000\nRemember: be kind.\n",
+      "paragraphs": [
+        {
+          "startMs": 1000,
+          "speaker": null,
+          "text": "Remember: be kind."
+        }
+      ]
+    },
+    {
+      "name": "speakers with a number, and a time of day is none",
+      "text": "1\n00:00:01,000 --> 00:00:02,000\nSpeaker 1: At 12:30 we left.\n\n2\n00:00:02,000 --> 00:00:03,000\nSpeaker 2: Who did?\n\n3\n00:00:03,000 --> 00:00:04,000\nSpeaker 1: We did.\n\n4\n00:00:04,000 --> 00:00:05,000\nSpeaker 2: Oh.\n",
+      "paragraphs": [
+        {
+          "startMs": 1000,
+          "speaker": "Speaker 1",
+          "text": "At 12:30 we left."
+        },
+        {
+          "startMs": 2000,
+          "speaker": "Speaker 2",
+          "text": "Who did?"
+        },
+        {
+          "startMs": 3000,
+          "speaker": "Speaker 1",
+          "text": "We did."
+        },
+        {
+          "startMs": 4000,
+          "speaker": "Speaker 2",
+          "text": "Oh."
+        }
+      ]
+    },
+    {
+      "name": "no speaker: small letters, five words, or more than 40 characters",
+      "text": "a: one\n\na: two\n\nOne Two Three Four Five: one\n\nOne Two Three Four Five: two\n\nAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA: one\n\nAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA: two",
+      "paragraphs": [
+        {
+          "startMs": null,
+          "speaker": null,
+          "text": "a: one"
+        },
+        {
+          "startMs": null,
+          "speaker": null,
+          "text": "a: two"
+        },
+        {
+          "startMs": null,
+          "speaker": null,
+          "text": "One Two Three Four Five: one"
+        },
+        {
+          "startMs": null,
+          "speaker": null,
+          "text": "One Two Three Four Five: two"
+        },
+        {
+          "startMs": null,
+          "speaker": null,
+          "text": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA: one"
+        },
+        {
+          "startMs": null,
+          "speaker": null,
+          "text": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA: two"
+        }
+      ]
+    },
+    {
+      "name": "a speaker alone on a line speaks what follows",
+      "text": "1\n00:00:01,000 --> 00:00:02,000\nÉlodie:\n\n2\n00:00:02,000 --> 00:00:03,000\nOui.\n\n3\n00:00:03,000 --> 00:00:04,000\nBo: No.\n\n4\n00:00:04,000 --> 00:00:05,000\nÉlodie: Si.\n\n5\n00:00:05,000 --> 00:00:06,000\nBo: Fine.\n",
+      "paragraphs": [
+        {
+          "startMs": 2000,
+          "speaker": "Élodie",
+          "text": "Oui."
+        },
+        {
+          "startMs": 3000,
+          "speaker": "Bo",
+          "text": "No."
+        },
+        {
+          "startMs": 4000,
+          "speaker": "Élodie",
+          "text": "Si."
+        },
+        {
+          "startMs": 5000,
+          "speaker": "Bo",
+          "text": "Fine."
+        }
+      ]
+    },
+    {
+      "name": "a paragraph ends with a sentence once it is long",
+      "text": "WEBVTT\n\n00:01.000 --> 00:02.000\nThe harbour was quiet that morning and the keeper had already climbed the stairs twice to look at the lamp which had been smoking since the storm and which nobody on the mainland seemed to be in a hurry to repair at all.\n\n00:03.000 --> 00:04.000\nThen it rained.\n",
+      "paragraphs": [
+        {
+          "startMs": 1000,
+          "speaker": null,
+          "text": "The harbour was quiet that morning and the keeper had already climbed the stairs twice to look at the lamp which had been smoking since the storm and which nobody on the mainland seemed to be in a hurry to repair at all."
+        },
+        {
+          "startMs": 3000,
+          "speaker": null,
+          "text": "Then it rained."
+        }
+      ]
+    },
+    {
+      "name": "quotes after the full stop still end it",
+      "text": "WEBVTT\n\n00:01.000 --> 00:02.000\nThe harbour was quiet that morning and the keeper had already climbed the stairs twice to look at the lamp which had been smoking since the storm and which nobody on the mainland seemed to be in a hurry to repair at all.”)\n\n00:03.000 --> 00:04.000\nThen it rained.\n",
+      "paragraphs": [
+        {
+          "startMs": 1000,
+          "speaker": null,
+          "text": "The harbour was quiet that morning and the keeper had already climbed the stairs twice to look at the lamp which had been smoking since the storm and which nobody on the mainland seemed to be in a hurry to repair at all.”)"
+        },
+        {
+          "startMs": 3000,
+          "speaker": null,
+          "text": "Then it rained."
+        }
+      ]
+    },
+    {
+      "name": "a long paragraph without an end waits for one",
+      "text": "WEBVTT\n\n00:01.000 --> 00:02.000\nThe harbour was quiet that morning and the keeper had already climbed the stairs twice to look at the lamp which had been smoking since the storm and which nobody on the mainland seemed to be in a hurry to repair at all\n\n00:03.000 --> 00:04.000\nand it rained.\n\n00:05.000 --> 00:06.000\nThen it stopped.\n",
+      "paragraphs": [
+        {
+          "startMs": 1000,
+          "speaker": null,
+          "text": "The harbour was quiet that morning and the keeper had already climbed the stairs twice to look at the lamp which had been smoking since the storm and which nobody on the mainland seemed to be in a hurry to repair at all and it rained."
+        },
+        {
+          "startMs": 5000,
+          "speaker": null,
+          "text": "Then it stopped."
+        }
+      ]
+    },
+    {
+      "name": "but not for ever",
+      "text": "WEBVTT\n\n00:01.000 --> 00:02.000\nword word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word\n\n00:03.000 --> 00:04.000\nmore\n",
+      "paragraphs": [
+        {
+          "startMs": 1000,
+          "speaker": null,
+          "text": "word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word"
+        },
+        {
+          "startMs": 3000,
+          "speaker": null,
+          "text": "more"
+        }
+      ]
+    },
+    {
+      "name": "JSON word by word",
+      "text": "{\"version\": \"1.0.0\", \"segments\": [{\"speaker\": \"Ada\", \"startTime\": 0.24, \"endTime\": 0.6, \"body\": \"Welcome\"}, {\"speaker\": \"Ada\", \"startTime\": 0.64, \"body\": \"in\"}, {\"speaker\": \"Ada\", \"startTime\": 0.8, \"body\": \", all\"}, {\"speaker\": \"Ada\", \"startTime\": 1, \"body\": \"!\"}, {\"speaker\": \"Ben\", \"startTime\": 1.0406, \"body\": \"Hi\"}]}",
+      "paragraphs": [
+        {
+          "startMs": 240,
+          "speaker": "Ada",
+          "text": "Welcome in, all!"
+        },
+        {
+          "startMs": 1041,
+          "speaker": "Ben",
+          "text": "Hi"
+        }
+      ]
+    },
+    {
+      "name": "JSON as a bare list",
+      "text": "[{\"start\": 0.06, \"end\": 4.5, \"text\": \"Guten Morgen.\"}, {\"start\": 4.68, \"end\": 5, \"text\": \"  \"}, {\"start\": 5, \"end\": 6, \"text\": \"Hallo.\"}, {\"end\": 7}, \"x\"]",
+      "paragraphs": [
+        {
+          "startMs": 60,
+          "speaker": null,
+          "text": "Guten Morgen. Hallo."
+        }
+      ]
+    },
+    {
+      "name": "JSON's own text is not HTML",
+      "text": "[{\"start\": 1, \"text\": \"a &amp; <b>\"}]",
+      "paragraphs": [
+        {
+          "startMs": 1000,
+          "speaker": null,
+          "text": "a &amp; <b>"
+        }
+      ]
+    },
+    {
+      "name": "JSON of something else is no transcript",
+      "text": "{\"chapters\": [{\"startTime\": 1}]}",
+      "paragraphs": null
+    },
+    {
+      "name": "text in brackets is not JSON",
+      "text": "[MUSIC PLAYING]\n\nHello.",
+      "paragraphs": [
+        {
+          "startMs": null,
+          "speaker": null,
+          "text": "[MUSIC PLAYING]"
+        },
+        {
+          "startMs": null,
+          "speaker": null,
+          "text": "Hello."
+        }
+      ]
+    },
+    {
+      "name": "HTML with cite and time",
+      "text": "\n  <h2 id=\"a\">The start</h2>\n  <cite>Ada Lamb:</cite>\n  <time>0:00</time>\n  <p>\n    Welcome in,<br/>all&hellip;\n  </p>\n  <cite>Ben</cite><time>1:00:07</time><p>Hi &amp; <em>hel</em>lo.</p>\n<!-- <p>no</p> --><script>var a = \"<p>no</p>\";</script>",
+      "paragraphs": [
+        {
+          "startMs": 0,
+          "speaker": "Ada Lamb",
+          "text": "Welcome in, all…"
+        },
+        {
+          "startMs": 3607000,
+          "speaker": "Ben",
+          "text": "Hi & hello."
+        }
+      ]
+    },
+    {
+      "name": "HTML without times keeps its paragraphs",
+      "text": "<!DOCTYPE html><html><head><title>No</title><style>p { }</style></head><body><p>One.</p><p>Two.</p><div>Three</div></body></html>",
+      "paragraphs": [
+        {
+          "startMs": null,
+          "speaker": null,
+          "text": "One."
+        },
+        {
+          "startMs": null,
+          "speaker": null,
+          "text": "Two."
+        },
+        {
+          "startMs": null,
+          "speaker": null,
+          "text": "Three"
+        }
+      ]
+    },
+    {
+      "name": "plain text in blocks",
+      "text": "One line\nand its rest.\n\n\nAnother.\n",
+      "paragraphs": [
+        {
+          "startMs": null,
+          "speaker": null,
+          "text": "One line and its rest."
+        },
+        {
+          "startMs": null,
+          "speaker": null,
+          "text": "Another."
+        }
+      ]
+    },
+    {
+      "name": "plain text in lines",
+      "text": "One.\nTwo.\n",
+      "paragraphs": [
+        {
+          "startMs": null,
+          "speaker": null,
+          "text": "One."
+        },
+        {
+          "startMs": null,
+          "speaker": null,
+          "text": "Two."
+        }
+      ]
+    },
+    {
+      "name": "plain text with a time over each block",
+      "text": "00:00:03\nSpeaker 1: Hello.\n\n00:00:05\nSpeaker 2: Hi there.\n\n[00:10]\nSpeaker 1: Well.\n\n(1:00:11)\nSpeaker 2: Yes.\n",
+      "paragraphs": [
+        {
+          "startMs": 3000,
+          "speaker": "Speaker 1",
+          "text": "Hello."
+        },
+        {
+          "startMs": 5000,
+          "speaker": "Speaker 2",
+          "text": "Hi there."
+        },
+        {
+          "startMs": 10000,
+          "speaker": "Speaker 1",
+          "text": "Well."
+        },
+        {
+          "startMs": 3611000,
+          "speaker": "Speaker 2",
+          "text": "Yes."
+        }
+      ]
+    },
+    {
+      "name": "references are the characters they stand for",
+      "text": "It&#8217;s 5 &lt; 6 &#x26; &quot;fine&quot;&nbsp;&copy; &#0;",
+      "paragraphs": [
+        {
+          "startMs": null,
+          "speaker": null,
+          "text": "It’s 5 < 6 & \"fine\" &copy; �"
+        }
+      ]
+    },
+    {
+      "name": "a sign of less is not a tag",
+      "text": "1\n00:00:01,000 --> 00:00:02,000\n1 < 2 and <00:00:01.500>3 > 2</c>\n",
+      "paragraphs": [
+        {
+          "startMs": 1000,
+          "speaker": null,
+          "text": "1 < 2 and 3 > 2"
+        }
+      ]
+    },
+    {
+      "name": "a cue without text is dropped, and a timing ends the one before",
+      "text": "1\n00:00:01,000 --> 00:00:02,000\n\n2\n00:00:02,000 --> 00:00:03,000\nTwo\n00:00:03,000 --> 00:00:04,000\nthree\n",
+      "paragraphs": [
+        {
+          "startMs": 2000,
+          "speaker": null,
+          "text": "Two three"
+        }
+      ]
+    },
+    {
+      "name": "nothing",
+      "text": "",
+      "paragraphs": null
+    },
+    {
+      "name": "only white space",
+      "text": " \n \n",
+      "paragraphs": null
+    },
+    {
+      "name": "only a header",
+      "text": "WEBVTT\n",
+      "paragraphs": null
+    }
+  ]
+}

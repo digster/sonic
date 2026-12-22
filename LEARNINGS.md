@@ -207,7 +207,7 @@ Things that cost time once. Read before working in the area.
   for its episode when Save was tapped; had Up Next moved on while the note was
   written, the bookmark would have gone to the wrong episode.
 - **To see why a test spins**, `jstack` its "Gradle Test Executor" a few dozen times and
-  count the callers; one minute of that beat an hour of guessing.
+  count the callers, before trying variations of the test.
 - **A row read before a network call is old by the time it is written.** The phone's
   refresh wrote the whole show back as it had been before the fetch: a speed chosen
   meanwhile was lost, and a show unfollowed meanwhile came back. Read again inside

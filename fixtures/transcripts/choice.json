@@ -1,0 +1,147 @@
+{
+  "cases": [
+    {
+      "name": "none",
+      "transcripts": [],
+      "url": null
+    },
+    {
+      "name": "captions before the rest",
+      "transcripts": [
+        {
+          "url": "https://e.com/a",
+          "type": "text/html"
+        },
+        {
+          "url": "https://e.com/b",
+          "type": "application/json"
+        },
+        {
+          "url": "https://e.com/c",
+          "type": "application/x-subrip"
+        },
+        {
+          "url": "https://e.com/d",
+          "type": "text/vtt"
+        }
+      ],
+      "url": "https://e.com/d"
+    },
+    {
+      "name": "SubRip before JSON",
+      "transcripts": [
+        {
+          "url": "https://e.com/b",
+          "type": "application/json"
+        },
+        {
+          "url": "https://e.com/c",
+          "type": "application/srt"
+        }
+      ],
+      "url": "https://e.com/c"
+    },
+    {
+      "name": "JSON before HTML, HTML before text",
+      "transcripts": [
+        {
+          "url": "https://e.com/t",
+          "type": "text/plain"
+        },
+        {
+          "url": "https://e.com/h",
+          "type": "text/html"
+        },
+        {
+          "url": "https://e.com/j",
+          "type": "application/json"
+        }
+      ],
+      "url": "https://e.com/j"
+    },
+    {
+      "name": "the first of a kind",
+      "transcripts": [
+        {
+          "url": "https://e.com/1",
+          "type": "text/vtt"
+        },
+        {
+          "url": "https://e.com/2",
+          "type": "text/vtt"
+        }
+      ],
+      "url": "https://e.com/1"
+    },
+    {
+      "name": "a type in capitals with a parameter",
+      "transcripts": [
+        {
+          "url": "https://e.com/h",
+          "type": "text/html"
+        },
+        {
+          "url": "https://e.com/v",
+          "type": "Text/VTT; charset=utf-8"
+        }
+      ],
+      "url": "https://e.com/v"
+    },
+    {
+      "name": "a type that says nothing: the extension",
+      "transcripts": [
+        {
+          "url": "https://e.com/h",
+          "type": "text/html"
+        },
+        {
+          "url": "https://e.com/v.VTT?x=1.txt#a",
+          "type": "application/octet-stream"
+        },
+        {
+          "url": "https://e.com/s.srt",
+          "type": null
+        }
+      ],
+      "url": "https://e.com/v.VTT?x=1.txt#a"
+    },
+    {
+      "name": "a known type beats the extension",
+      "transcripts": [
+        {
+          "url": "https://e.com/a.vtt",
+          "type": "text/plain"
+        },
+        {
+          "url": "https://e.com/b",
+          "type": "text/html"
+        }
+      ],
+      "url": "https://e.com/b"
+    },
+    {
+      "name": "one that says nothing at all is better than none",
+      "transcripts": [
+        {
+          "url": "https://e.com/transcript",
+          "type": null
+        }
+      ],
+      "url": "https://e.com/transcript"
+    },
+    {
+      "name": "an extension in the host is none",
+      "transcripts": [
+        {
+          "url": "https://e.srt",
+          "type": null
+        },
+        {
+          "url": "https://e.com/a",
+          "type": "text/plain"
+        }
+      ],
+      "url": "https://e.com/a"
+    }
+  ]
+}
