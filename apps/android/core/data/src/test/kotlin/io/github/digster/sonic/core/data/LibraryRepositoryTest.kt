@@ -300,7 +300,7 @@ class LibraryRepositoryTest {
             assertEquals("Dated Show", found.podcastTitle)
             assertNull(found.notify)
 
-            repo.setShowChoices(id, notifyNewEpisodes = false, autoDownload = "latest")
+            repo.setShowSettings(id, ShowSettings(notifyNewEpisodes = false, autoDownload = "latest"))
             val again = repo.newEpisodes(results, publishedSince = since).single()
             assertEquals(false, again.notify)
             assertEquals("latest", again.autoDownload)
@@ -321,12 +321,37 @@ class LibraryRepositoryTest {
             server.enqueue(ok(feed("a")))
             val id = (repo.subscribe(server.url("/feed.xml").toString()) as SubscribeResult.Subscribed).podcastId
             now += 1000
-            repo.setShowChoices(id, notifyNewEpisodes = true, autoDownload = null)
+            repo.setShowSettings(id, ShowSettings(notifyNewEpisodes = true))
             assertEquals(now, db.podcasts().get(id)!!.changedAt)
             assertEquals(true, db.podcasts().get(id)!!.notifyNewEpisodes)
             now += 1000
-            repo.setShowChoices(id, notifyNewEpisodes = true, autoDownload = null)
+            repo.setShowSettings(id, ShowSettings(notifyNewEpisodes = true))
             assertEquals(now - 1000, db.podcasts().get(id)!!.changedAt)
+        }
+
+    @Test
+    fun `a show's settings are kept within the contract's limits`() =
+        runTest {
+            server.enqueue(ok(feed("a")))
+            val id = (repo.subscribe(server.url("/feed.xml").toString()) as SubscribeResult.Subscribed).podcastId
+            repo.setShowSettings(id, ShowSettings(1.7f.toDouble(), skipIntroSec = 0, skipOutroSec = 6000))
+            assertEquals(ShowSettings(1.7, skipOutroSec = 600), ShowSettings(db.podcasts().get(id)!!))
+            repo.setShowSettings(id, ShowSettings(9.0, skipIntroSec = -5))
+            assertEquals(ShowSettings(3.0), ShowSettings(db.podcasts().get(id)!!))
+            repo.setShowSettings("no such show", ShowSettings(2.0))
+        }
+
+    @Test
+    fun `a speed from the player goes to a show with its own, and to no other`() =
+        runTest {
+            server.enqueue(ok(feed("a")))
+            val id = (repo.subscribe(server.url("/feed.xml").toString()) as SubscribeResult.Subscribed).podcastId
+            assertEquals(false, repo.setOwnSpeed(id, 1.5))
+            assertNull(db.podcasts().get(id)!!.playbackSpeed)
+            repo.setShowSettings(id, ShowSettings(1.2, skipIntroSec = 30))
+            assertEquals(true, repo.setOwnSpeed(id, 1.5))
+            assertEquals(ShowSettings(1.5, skipIntroSec = 30), ShowSettings(db.podcasts().get(id)!!))
+            assertEquals(false, repo.setOwnSpeed("no such show", 1.5))
         }
 
     @Test

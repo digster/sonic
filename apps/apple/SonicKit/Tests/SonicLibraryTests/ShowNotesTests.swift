@@ -99,6 +99,81 @@ struct ShowNotesTests {
         #expect(text("<p></p>") == "")
     }
 
+    // MARK: - Blocks
+
+    /// The blocks as "kind: text", which reads well when one is wrong.
+    private func blocks(_ notes: String) -> [String] {
+        ShowNotes.blocks(notes, timestampsUpTo: .max).map { block in
+            let text = String(block.text.characters)
+            return switch block.kind {
+            case .paragraph: "p: \(text)"
+            case .heading(let level): "h\(level): \(text)"
+            case .item(let marker, let depth): "\(String(repeating: ">", count: depth))\(marker) \(text)"
+            case .moment: "t: \(text)"
+            case .quote: "q: \(text)"
+            }
+        }
+    }
+
+    @Test("what feeds use as spacing makes no blocks")
+    func spacing() {
+        // Patterns of real feeds: The Rest Is History, The a16z Show, Huberman Lab, 99% Invisible.
+        #expect(blocks("<p>One</p>\n<p><br></p>\n<p>&nbsp;</p><p> \u{2060} </p><p>Two</p>") == ["p: One", "p: Two"])
+        #expect(blocks("<p><br>Resources:</p><p>After<br></p>") == ["p: Resources:", "p: After"])
+        #expect(
+            blocks("<p>One<br /><br />Two<br>&nbsp;<br>Three<br>Four</p>") == ["p: One", "p: Two", "p: Three\nFour"])
+        #expect(blocks("<p><p>Inner</p></p><br/> <p>Next</p>") == ["p: Inner", "p: Next"])
+        #expect(blocks("<p>One&nbsp;thing&nbsp;</p>") == ["p: One\u{A0}thing"])
+    }
+
+    @Test("a short bold line above something is a heading; bold text elsewhere is not")
+    func boldHeadings() {
+        #expect(
+            blocks("<p><strong>Sponsors:</strong></p><p>Thanks</p><h3>Links</h3><p><b>Bye</b></p>")
+                == ["h4: Sponsors:", "p: Thanks", "h3: Links", "p: Bye"])
+        #expect(blocks("<p><b>Guest</b>:</p><p>Ada</p>") == ["h4: Guest:", "p: Ada"])
+        #expect(blocks("<p><b>Guest:</b> Ada</p><p>Bye</p>") == ["p: Guest: Ada", "p: Bye"])
+        #expect(blocks("<p><b>Transcript:</b><br />here</p><p>Bye</p>") == ["p: Transcript:\nhere", "p: Bye"])
+        // A bold link is something to follow, and a long bold text something to read.
+        #expect(blocks(#"<p><b><a href="https://e.com">Join</a></b></p><p>Bye</p>"#) == ["p: Join", "p: Bye"])
+        let long = String(repeating: "word ", count: 20).trimmingCharacters(in: .whitespaces)
+        #expect(blocks("<p><b>\(long)</b></p><p>Bye</p>") == ["p: \(long)", "p: Bye"])
+        #expect(blocks("<p><b>* * *</b></p><p>Bye</p>") == ["p: * * *", "p: Bye"])
+    }
+
+    @Test("lists keep their markers, their depth and their items' paragraphs")
+    func listBlocks() {
+        #expect(
+            blocks("<ul><li>One</li><li><p>Two</p><p>More of two</p></li><li>Three<ol><li>Inner</li></ol></li></ul>Bye")
+                == [">• One", ">• Two", "> More of two", ">• Three", ">>1. Inner", "p: Bye"])
+        #expect(blocks("<ul><li>A<ul><li>B</li></ul>still A</li></ul>") == [">• A", ">>◦ B", "> still A"])
+        #expect(blocks("<ol><li></li><li>Second</li></ol>") == [">2. Second"])
+        #expect(blocks("<li>Stray</li>") == [">• Stray"])
+    }
+
+    @Test("a paragraph that starts with a timestamp is a moment, one that has it later is not")
+    func moments() {
+        #expect(
+            blocks("<p>(0:00) Intro</p><p>[1:02:03] Letters</p><p>12:34 - Bridges</p><p>At 12:34 we talk</p>")
+                == ["t: (0:00) Intro", "t: [1:02:03] Letters", "t: 12:34 - Bridges", "p: At 12:34 we talk"])
+        let moment = ShowNotes.blocks("<p>(1:30) Bells</p>", timestampsUpTo: .max).first
+        #expect(moment?.text.runs.compactMap(\.link).map(ShowNotes.timestampSeconds) == [90])
+    }
+
+    @Test("quotes are blocks of their own")
+    func quotes() {
+        #expect(
+            blocks("<p>He said</p><blockquote><p>Never</p>again</blockquote><p>Bye</p>")
+                == ["p: He said", "q: Never", "q: again", "p: Bye"])
+    }
+
+    @Test("plain text gets paragraphs from blank lines and items from bullets")
+    func plainBlocks() {
+        #expect(
+            blocks("First\nline\r\n\r\n\n\nTopics:\n- Bells\n•  Rivets\nBye - for now\n-5 degrees")
+                == ["p: First\nline", "p: Topics:", ">• Bells", ">• Rivets", "p: Bye - for now\n-5 degrees"])
+    }
+
     // MARK: - Timestamps
 
     private func stamps(_ text: String) -> [Int64] {

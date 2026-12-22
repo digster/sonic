@@ -19,6 +19,8 @@ class PlaybackEnvironment(
     val skipLengths: Flow<SkipLengths> = flowOf(SkipLengths()),
     /** Fires after each Drive sync, which may have brought another place for the episode in the player. */
     val synced: Flow<Unit> = emptyFlow(),
+    /** The speed chosen last, as it changes: for shows that have none of their own. */
+    val speed: Flow<Double> = flowOf(1.0),
 ) {
     /** Implemented by the Application. */
     interface Provider {

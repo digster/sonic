@@ -18,15 +18,19 @@ struct UpNextView: View {
             List(selection: $selection) {
                 if let playing {
                     Section("Now playing") {
-                        KeyedEpisodeRow(ref: playing, episode: episodes.summary(playing))
+                        KeyedEpisodeRow(ref: playing, episode: episodes.summary(playing), opensPage: true)
                             .listRowBackground(Color.accentColor.opacity(0.08))
                             .selectionDisabled()
                     }
                 }
                 Section("Up Next") {
                     ForEach(entries, id: \.rowID) { entry in
-                        KeyedEpisodeRow(ref: entry.ref, episode: episodes.summary(entry.ref))
+                        KeyedEpisodeRow(ref: entry.ref, episode: episodes.summary(entry.ref), opensPage: true)
                             .contextMenu {
+                                Button("Open Episode", systemImage: "info.circle") {
+                                    model.openEpisodePage(entry.ref)
+                                }
+                                Divider()
                                 Button("Play Now", systemImage: "play") { model.play(entry.ref) }
                                 Button("Remove from Up Next", systemImage: "minus.circle") {
                                     model.removeFromUpNext(entry.ref)

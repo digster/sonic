@@ -46,8 +46,10 @@ data class OrderedEpisode(
     val state: EpisodeState,
     val durationSec: Long?,
     val imageUrl: String?,
-    /** False when its audio is unknown: the row is dimmed and a tap does nothing. */
+    /** False when its audio is unknown: the row is dimmed and it cannot be played. */
     val playable: Boolean = true,
+    /** Its show's name, where [supporting] may say something else. */
+    val show: String? = null,
 ) {
     /** The list key; an episode is in such a list at most once, so its reference is unique. */
     val key: String get() = "${ref.podcastId}/${ref.guid}"
@@ -63,7 +65,9 @@ data class OrderedEpisode(
  * one per row passed. [empty] shows once the last row is gone, without waiting
  * for the database. [header] items sit above the rows and do not move.
  *
- * [onPlay] gets the tapped episode and the playable ones after it, in screen order.
+ * [onPlay] gets the episode to play and the playable ones after it, in screen
+ * order. A tap plays, unless [onOpen] is given: then a tap opens the episode and
+ * a round button plays it, as in the lists that cannot be reordered.
  */
 @Composable
 fun ReorderableEpisodeList(
@@ -73,6 +77,9 @@ fun ReorderableEpisodeList(
     onReorder: (List<EpisodeRef>) -> Unit,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(),
+    onOpen: ((EpisodeRef) -> Unit)? = null,
+    /** The episode playing now, for its pause button; null while nothing plays. */
+    nowPlaying: EpisodeRef? = null,
     empty: @Composable () -> Unit = {},
     header: LazyListScope.() -> Unit = {},
 ) {
@@ -114,6 +121,7 @@ fun ReorderableEpisodeList(
         header()
         itemsIndexed(items, key = { _, episode -> episode.key }) { index, episode ->
             ReorderableItem(reorderState, key = episode.key) { dragging ->
+                val play = { onPlay(episode, items.drop(index + 1).filter { it.playable }) }
                 val elevation by animateDpAsState(if (dragging) 8.dp else 0.dp, label = "drag elevation")
                 val dismissState = rememberSwipeToDismissBoxState()
                 SwipeToDismissBox(
@@ -130,10 +138,14 @@ fun ReorderableEpisodeList(
                             durationSec = episode.durationSec,
                             imageUrl = episode.imageUrl,
                             onClick = {
-                                if (episode.playable) {
-                                    onPlay(episode, items.drop(index + 1).filter { it.playable })
+                                if (onOpen != null) {
+                                    onOpen(episode.ref)
+                                } else if (episode.playable) {
+                                    play()
                                 }
                             },
+                            onPlay = play.takeIf { onOpen != null && episode.playable },
+                            playing = nowPlaying == episode.ref,
                             modifier =
                                 Modifier
                                     .alpha(if (episode.playable) 1f else 0.5f)

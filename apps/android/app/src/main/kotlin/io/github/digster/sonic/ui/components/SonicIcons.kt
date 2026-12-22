@@ -68,6 +68,9 @@ object SonicIcons {
         icon("PlaylistAdd", "M14,10H2v2h12v-2zM14,6H2v2h12V6zM18,14v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zM2,16h8v-2H2v2z")
     }
 
+    /** A minus, to go with Material's plus. */
+    val Remove: ImageVector by lazy { icon("Remove", "M19,13H5v-2h14v2z") }
+
     /** Two bars: the handle a row is dragged by. */
     val DragHandle: ImageVector by lazy { icon("DragHandle", "M20,9H4v2h16V9zM4,15h16v-2H4v2z") }
 

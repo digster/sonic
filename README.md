@@ -22,10 +22,17 @@ Phase 0 (foundations) is under way; see the roadmap in the plan.
 | Feed corpus for the parsers | Done: [fixtures/feeds](fixtures/feeds/README.md), synthetic cases plus a live check of 37 real feeds |
 | Mac project scaffold | Done: [apps/apple](apps/apple): the Xcode project and the SonicKit package, whose Drive file rules and feed reader in Swift pass every shared fixture, the corpus and all 37 real feeds |
 | Build and install scripts | Done: [scripts/](scripts) `android.sh` and `mac.sh` |
-| Drive sign-in check on both devices | The Google Cloud project exists (21 December 2026); both apps are connected to the real Drive (22 December 2026; [steps below](#connecting-google-drive)). Left to see: whether sign-in still holds after 7 days, and the [two-device checks](HANDOFF.md#5-connect-google-drive) |
+| Drive sign-in check on both devices | Both apps are connected to the real Drive and sync with each other (22 December 2026; [steps below](#connecting-google-drive)). Left to see: whether sign-in still holds after 7 days |
 | Confirm the open decisions in the plan | Waiting for the owner |
 
-Phase 2 (the Mac app) has started:
+Phase 3 (power listening) has started, on both apps:
+
+| Phase 3 piece | Android | Mac |
+| --- | --- | --- |
+| A show's own settings, synced: speed, skipping its intro and outro, downloads, notifications | Done | Done, but for notifications, which the Mac app has none of |
+| Searching what is in the library | Done: Library, a show's episodes, a playlist | Done: the sidebar's shows and playlists |
+
+Phase 2 (the Mac app) is built:
 
 | Phase 2 piece | State |
 | --- | --- |
@@ -33,14 +40,14 @@ Phase 2 (the Mac app) has started:
 | Follow by address, unfollow, refresh, OPML import; refresh interval, Refresh (⌘R) | Done |
 | Home (grouped by show), the shows in the sidebar, Show and Episode pages, Settings | Done |
 | Search (directory, pasted Spotify or Apple links), with a preview of a show before following it | Done |
-| Spotify import inside the app: sign-in in the browser, every show's feed found and open to review, then follows and a playlist (`SonicSpotify`) | Built and tested against a fake Spotify; not yet run on a real Spotify library |
+| Spotify import inside the app: sign-in in the browser, every show's feed found and open to review, then follows and a playlist (`SonicSpotify`) | Done; run on the owner's Spotify library (22 December 2026) |
 | Drive sync: sign-in in the browser, first merge, sync on opening, after changes and on quitting, status in Settings (`SonicDrive`, `SonicLibrary/Sync`) | Done; connected to the real Drive |
 | Playback: player bar, Now Playing, media keys and AirPods, chapters, speed, sleep timer, progress and history | Done |
 | Up Next and the menu-bar mini player | Done |
 | Downloads: by hand and automatic, removed once played | Done |
 | Saved episodes and playlists, with playlist-file import | Done |
 
-Phase 1 (the Android app) has started:
+Phase 1 (the Android app) is built:
 
 | Phase 1 piece | State |
 | --- | --- |
@@ -60,7 +67,7 @@ Phase 1 (the Android app) has started:
 | Background refresh with an interval setting, refresh on opening, new-episode notifications | Done |
 | Battery step: Keep Sonic awake, and Samsung's Never sleeping apps | Done |
 | Onboarding: bring shows in (or connect Drive), then notifications and background activity | Done |
-| Drive sync: connect, merge, upload, sync status in Settings (`:core:drive`, `core/data/sync`, `app/sync`) | Built and tested against an in-memory Drive and a fake Drive server; not yet run against the real Drive (needs the Google Cloud setup) |
+| Drive sync: connect, merge, upload, sync status in Settings (`:core:drive`, `core/data/sync`, `app/sync`) | Done; syncs with the Mac through the real Drive |
 | Signed release build installed with `adb install -r` | Done on the S22 Ultra (19 Dec 2026): the first-run checklist passed; the three faults it found are fixed, and version 0.1.1 passed their check on the phone ([HANDOFF.md](HANDOFF.md#results-of-the-device-runs)) |
 
 ## Documents
@@ -72,6 +79,8 @@ Phase 1 (the Android app) has started:
 | [fixtures/feeds/README.md](fixtures/feeds/README.md) | How both apps must read a feed: the rules, the synthetic cases, the survey of real feeds, the live check |
 | [fixtures/directory/README.md](fixtures/directory/README.md) | How search reads the directory's answers, pasted links and Spotify pages: the rules and their cases |
 | [fixtures/spotify-import/README.md](fixtures/spotify-import/README.md) | How the Spotify import reads a Spotify library and matches it to feeds: the rules and their cases |
+| [fixtures/library-search/README.md](fixtures/library-search/README.md) | How both apps match what is typed against shows, episodes and playlists they already have |
+| [fixtures/show-skips/README.md](fixtures/show-skips/README.md) | What a show's intro and outro skips do to an episode |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Architecture of what is built so far, with build and test commands |
 | [LEARNINGS.md](LEARNINGS.md) | Pitfalls met while building, so they are not met twice |
 | [HANDOFF.md](HANDOFF.md) | Running this branch on your own computer: setup, signing key, phone, install, first-run and Drive checklists, troubleshooting |
@@ -90,6 +99,8 @@ schema/          The Drive file contract: JSON Schemas, rules, fixtures
 fixtures/feeds/  Feed corpus for both parsers: synthetic cases, live-check list
 fixtures/directory/  Search's cases: directory answers, pasted links, Spotify pages
 fixtures/spotify-import/  The Spotify import's cases: titles, shows, saved episodes, library pages
+fixtures/library-search/  Searching the library: what matches what was typed
+fixtures/show-skips/  Skipping a show's intro and outro
 tools/           uv-managed Python: contract reference implementation, Spotify import
 scripts/         android.sh and mac.sh: build, install and check each app
 docs/            The build plan
@@ -254,6 +265,13 @@ be followed or previewed as it is. Follow works from the results; tapping a
 show opens a preview, read from its feed, before anything is stored. The
 search stays as it was when you switch tabs.
 
+To search what you already have, pull the list down past its top in Library, on
+a show's page or in a playlist, or tap the magnifier in the bar. Library's field
+narrows Shows, Saved and Playlists at once, and each tab says how many it found;
+a show's searches its episodes by title. Accents, capitals, apostrophes and
+hyphens do not matter, and every word has to be there. Pull further to check for
+new episodes as before; the cross or Back closes the search.
+
 Sonic checks every show for new episodes in the background (every 5 hours
 by default; from every 15 minutes to once a day, or never), when it is
 opened (if the last check is over 30 minutes old), and when you pull down on
@@ -281,8 +299,8 @@ runs, across tabs.
 Tapping an episode anywhere opens its page: Play or Resume, Save, Download,
 Play next, and the show notes, whose links open in the browser and whose
 timestamps (such as 12:34) play the episode from that moment. The round
-button on each row plays it straight away. Saved episodes are in Library,
-under Saved.
+button on each row plays it straight away; in a playlist it plays on from there
+to the end. Saved episodes are in Library, under Saved.
 
 Episodes with chapters show them in the player ("Chapter 3 of 6, …", a
 scrubber cut into chapters, previous and next chapter buttons; tap the
@@ -296,9 +314,15 @@ Downloaded episodes are kept in the app's own folder,
 `Android/data/io.github.digster.sonic/files/Podcasts`: no storage permission
 is needed, and uninstalling the app removes them. Settings has Wi-Fi only
 (on by default), automatic downloads of new episodes (off by default) and
-removal after playing (on by default). Each show can override notifications
-and automatic downloads from its page's menu ("Notifications and
-downloads"); that choice syncs with the subscription.
+removal after playing (on by default).
+
+A show can have settings of its own, in its page's menu (⋮, Show settings): its
+speed, how much to skip at the start and at the end of each episode (up to 10
+minutes), new-episode notifications and automatic downloads. They sync, so they
+hold on the Mac too. An episode ends, and counts as played, where the skip at its
+end begins; jump past that point and it plays to the real end. The speed you
+choose in the player is kept for that show if it has its own, else for every show
+that has none.
 
 ### Signing and installing on the phone
 
@@ -576,13 +600,24 @@ to keep it, or use `scripts/mac.sh install`.
 - **A show:** pick it in the sidebar. Its page has every episode Sonic has
   seen, Check for New Episodes and Unfollow; right-click it in the sidebar for
   the same. Go, Back (⌘[) returns from an episode's page.
+- **Search your library:** the field at the top of the sidebar (Edit, Search Your
+  Library, ⌥⌘F) narrows it to the playlists and shows that match, by name or by
+  who makes the show. Return opens the first; Find New Shows looks for the same
+  words in the podcast directory. Accents, capitals, apostrophes and hyphens do
+  not matter.
+- **A show's own settings:** Settings… on its page, or Show Settings… in its
+  context menu: a speed of its own, seconds to skip at the start and at the end of
+  each episode, and what to download. They sync with the phone. An episode ends,
+  and counts as played, where the skip at its end begins; jump past that point and
+  it plays to the real end.
 - **Play an episode:** the round button at the end of its row, or Play on its
   page. The player bar along the bottom of the window has skip back and
   forward (the lengths in Settings), play and pause, the scrubber with the
   time played, the chapter and the time left, and menus for chapters, speed
   (0.5× to 3×) and the sleep timer (minutes, the end of the episode or of the
   chapter). Click the episode in the bar to open its page. An episode resumes
-  where it stopped; a show's own speed wins over the last one chosen.
+  where it stopped; a show's own speed wins over the last one chosen, and
+  changing the speed while such a show plays changes the show's.
 - **The keyboard and the system's controls:** Space plays and pauses (except
   while typing); the Controls menu has skip back and forward (⌘← and ⌘→),
   previous and next chapter (⇧⌘← and ⇧⌘→), faster and slower (⌥⌘↑ and ⌥⌘↓),
@@ -601,7 +636,10 @@ to keep it, or use `scripts/mac.sh install`.
   sidebar. Fill it with Add to Playlist, on an episode's page or in its context
   menu, which can also start a new playlist with that episode. A playlist's
   page plays from the top (Play All) or from any episode (its round button, a
-  double click or Return) to the end: the rest go to the front of Up Next. Drag
+  double click or Return) to the end: the rest go to the front of Up Next. The
+  **ⓘ** on a row opens the episode's page. Save All keeps every episode in Saved,
+  in the playlist's order; with rows selected (⌘-click, ⇧-click) it saves those,
+  and so does the context menu. A bookmark marks the rows already saved. Drag
   to reorder; Delete or the context menu removes. Rename and Delete Playlist
   are in the page's toolbar menu and the playlist's context menu.
 - **Import a playlist file:** File, Import Playlists (⇧⌘O), for the
@@ -619,7 +657,7 @@ to keep it, or use `scripts/mac.sh install`.
   Show in Finder. Settings, Downloads can fetch new episodes after each check
   (the newest of each show, or all from the last week) and removes a
   download once its episode has been played (on unless changed). A show's
-  own choice, once sync brings one, wins over Settings.
+  own choice, in its settings, wins over these.
 - **Sync with your phone:** Settings, Google Drive, Connect…; see
   [Connecting Google Drive](#connecting-google-drive) for the setup and how it
   behaves.

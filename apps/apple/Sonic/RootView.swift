@@ -81,6 +81,9 @@ struct RootView: View {
         .sheet(item: $model.playlistNameRequest) { request in
             PlaylistNameSheet(request: request)
         }
+        .sheet(item: $model.showSettingsRequest) { request in
+            ShowSettingsSheet(request: request)
+        }
         .fileImporter(
             isPresented: $model.isFilePickerShown,
             allowedContentTypes: model.fileImport == .opml ? Self.opmlTypes : [.json]
@@ -172,10 +175,14 @@ struct RefreshButton: View {
     }
 }
 
-/// The sidebar: Home and the other places, the playlists, then every followed show.
+/// The sidebar: Home and the other places, the playlists, then every followed
+/// show. Its search field (⌥⌘F) narrows it to the playlists and shows that
+/// match, as Spotify's library does; Return opens the first of them.
 struct Sidebar: View {
     @Environment(AppModel.self) private var model
+    @FocusState private var isSearchFocused: Bool
     @Query private var shows: [Show]
+    @Query private var playlists: [Playlist]
     @Query private var recent: [Episode]
     @Query private var queue: [QueueEntry]
     @Query private var downloads: [Download]
@@ -186,32 +193,61 @@ struct Sidebar: View {
 
     var body: some View {
         @Bindable var model = model
+        let terms = SearchTerms(model.librarySearch)
+        let foundPlaylists = Playlist.byName(playlists).filter { terms.matches($0.name) }
+        let foundShows = sortedShows.filter { terms.matches($0.title ?? $0.feedURL, $0.author) }
         List(selection: $model.selection) {
-            Section {
-                ForEach(SidebarItem.allCases) { item in
-                    Label(item.title, systemImage: item.systemImage)
-                        .badge(badge(for: item))
-                        .tag(SidebarSelection.place(item))
+            if terms.isEmpty {
+                Section {
+                    ForEach(SidebarItem.allCases) { item in
+                        Label(item.title, systemImage: item.systemImage)
+                            .badge(badge(for: item))
+                            .tag(SidebarSelection.place(item))
+                    }
                 }
             }
-            PlaylistsSection()
-            Section("Shows") {
-                if shows.isEmpty {
-                    Text("Shows you follow appear here.")
-                        .foregroundStyle(.secondary)
-                        .selectionDisabled()
+            if terms.isEmpty || !foundPlaylists.isEmpty {
+                PlaylistsSection(playlists: foundPlaylists)
+            }
+            if terms.isEmpty || !foundShows.isEmpty {
+                showsSection(foundShows)
+            }
+            if !terms.isEmpty {
+                NewShowsSection(foundNothing: foundPlaylists.isEmpty && foundShows.isEmpty)
+            }
+        }
+        .searchable(text: $model.librarySearch, placement: .sidebar, prompt: Text("Your library"))
+        .searchFocused($isSearchFocused)
+        .onSubmit(of: .search) {
+            guard !terms.isEmpty else { return }
+            if let playlist = foundPlaylists.first {
+                model.selection = .playlist(playlist.playlistID)
+            } else if let show = foundShows.first {
+                model.selection = .show(show.showID)
+            } else {
+                model.findNewShows()
+            }
+        }
+        .onChange(of: model.librarySearchFocusRequests) { isSearchFocused = true }
+    }
+
+    private func showsSection(_ found: [Show]) -> some View {
+        Section("Shows") {
+            if shows.isEmpty {
+                Text("Shows you follow appear here.")
+                    .foregroundStyle(.secondary)
+                    .selectionDisabled()
+            }
+            ForEach(found) { show in
+                Label {
+                    Text(show.title ?? show.feedURL)
+                        .lineLimit(1)
+                } icon: {
+                    Artwork(address: show.imageURL, title: show.title, size: 18)
                 }
-                ForEach(sortedShows) { show in
-                    Label {
-                        Text(show.title ?? show.feedURL)
-                            .lineLimit(1)
-                    } icon: {
-                        Artwork(address: show.imageURL, title: show.title, size: 18)
-                    }
-                    .tag(SidebarSelection.show(show.showID))
-                    .contextMenu {
-                        ShowActions(show: show)
-                    }
+                .tag(SidebarSelection.show(show.showID))
+                .contextMenu {
+                    ShowActions(show: show)
                 }
             }
         }
@@ -234,6 +270,27 @@ struct Sidebar: View {
     }
 }
 
+/// Under what a search of the sidebar found, or in its place: the same words,
+/// looked for among shows that are not followed yet.
+private struct NewShowsSection: View {
+    @Environment(AppModel.self) private var model
+    let foundNothing: Bool
+
+    var body: some View {
+        Section {
+            if foundNothing {
+                Text("Nothing in your library matches.")
+                    .foregroundStyle(.secondary)
+                    .selectionDisabled()
+            }
+            Button("Find New Shows", systemImage: "magnifyingglass") { model.findNewShows() }
+                .buttonStyle(.link)
+                .selectionDisabled()
+                .help("Search the podcast directory for “\(model.librarySearch)”")
+        }
+    }
+}
+
 /// A show's actions, for its context menu and its page.
 struct ShowActions: View {
     @Environment(AppModel.self) private var model
@@ -247,6 +304,7 @@ struct ShowActions: View {
         if let link = show.link.flatMap(URL.init(string:)), ShowNotes.isWebOrMail(show.link ?? "") {
             Link(destination: link) { Label("Open Website", systemImage: "safari") }
         }
+        Button("Show Settings…", systemImage: "slider.horizontal.3") { model.askForSettings(of: show) }
         Divider()
         Button("Unfollow…", systemImage: "minus.circle", role: .destructive) {
             model.askToUnfollow(show)

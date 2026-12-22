@@ -73,6 +73,47 @@ struct SavedTests {
         #expect(try saved(fixture).map(\.episodeGuid) == ["b", "a"])
     }
 
+    @Test("saving several keeps their order, and leaves those already saved alone")
+    func saveSeveral() async throws {
+        let fixture = try await followed()
+        try await fixture.library.setSaved(ref("b"), true)
+        let first = try #require(try saved(fixture).first?.savedAt)
+        fixture.clock.advance(minutes: 1)
+        // Listed twice, one saved already, and one the library never had.
+        try await fixture.library.setSaved([ref("a"), ref("b"), ref("gone"), ref("a")], true)
+
+        let records = try saved(fixture)
+        #expect(records.map(\.episodeGuid) == ["a", "gone", "b"])
+        #expect(records.map(\.savedAt) == [fixture.now, fixture.now - 1, first])
+        // The change is now, whatever the place in the list: an older marker must not win.
+        #expect(records.map(\.changedAt) == [fixture.now, fixture.now, first])
+        #expect(records.first?.title == "Episode a")
+    }
+
+    @Test("unsaving several marks each, and only those that were saved")
+    func unsaveSeveral() async throws {
+        let fixture = try await followed()
+        try await fixture.library.setSaved([ref("a"), ref("b")], true)
+        fixture.clock.advance(minutes: 1)
+        try await fixture.library.setSaved([ref("a"), ref("gone")], false)
+        #expect(try saved(fixture).map(\.episodeGuid) == ["b"])
+        #expect(try fixture.removals().map(\.key2) == ["a"])
+        // Saving them again clears the marker.
+        try await fixture.library.setSaved([ref("a"), ref("b")], true)
+        #expect(try fixture.removals().isEmpty)
+        #expect(try saved(fixture).map(\.episodeGuid) == ["a", "b"])
+    }
+
+    @Test("a playlist's episodes are saved in its order")
+    func savePlaylist() async throws {
+        let fixture = try await followed()
+        let id = try await fixture.library.createPlaylist(named: "Commute", adding: [ref("b"), ref("a")])
+        try await fixture.library.savePlaylistEpisodes(id)
+        #expect(try saved(fixture).map(\.episodeGuid) == ["b", "a"])
+        try await fixture.library.savePlaylistEpisodes("no such playlist")
+        #expect(try saved(fixture).count == 2)
+    }
+
     @Test("a saved episode outlives unfollowing its show: it still plays, from its cached details")
     func unfollowed() async throws {
         let fixture = try await followed()

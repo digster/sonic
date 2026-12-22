@@ -112,12 +112,20 @@ final class AppModel {
     /// Bumped to put the cursor in the search field (⌘F).
     private(set) var searchFocusRequests = 0
 
+    /// What the sidebar's own search field holds: it narrows the sidebar to the
+    /// playlists and shows that match, and finds nothing new.
+    var librarySearch = ""
+    /// Bumped to put the cursor in that field (⌥⌘F).
+    private(set) var librarySearchFocusRequests = 0
+
     var isFollowSheetShown = false
     /// The file picker, and what it is open for: one picker serves every kind of file.
     var isFilePickerShown = false
     private(set) var fileImport = FileImport.opml
     /// The playlist name sheet, when it is open.
     var playlistNameRequest: PlaylistNameRequest?
+    /// The show settings sheet, when it is open.
+    var showSettingsRequest: ShowSettingsRequest?
     /// The playlist deletion waiting for confirmation, if any.
     var pendingPlaylistDeletion: PendingPlaylistDeletion?
     var isPlaylistDeletionShown: Bool {
@@ -232,7 +240,10 @@ final class AppModel {
         let (downloads, player, sync) = (downloads, player, sync)
         refresher.afterCheck = { await downloads.afterRefresh($0) }
         player.onFinished = { ref in Task { await downloads.episodeFinished(ref) } }
-        sync.onSynced = { await player.catchUpWithLibrary() }
+        sync.onSynced = {
+            await player.catchUpWithLibrary()
+            await player.followShowSettings()
+        }
         sync.onSignedIn = { NSApp.activate() }
         await player.restore()
         await downloads.start()
@@ -273,6 +284,19 @@ final class AppModel {
     /// Puts the cursor in the search field.
     func focusSearch() {
         searchFocusRequests += 1
+    }
+
+    /// Puts the cursor in the sidebar's search field.
+    func focusLibrarySearch() {
+        librarySearchFocusRequests += 1
+    }
+
+    /// Looks for new shows with the words the library had no use for.
+    func findNewShows() {
+        let words = librarySearch
+        librarySearch = ""
+        search.text = words
+        search.submit()
     }
 
     // MARK: - Library actions
@@ -332,6 +356,20 @@ final class AppModel {
         } catch {
             SonicLog.app.error("could not read \(url.lastPathComponent, privacy: .public): \(error)")
             notice = Notice(title: "The file could not be imported", message: error.localizedDescription)
+        }
+    }
+
+    /// Opens the sheet with a show's own settings.
+    func askForSettings(of show: Show) {
+        showSettingsRequest = ShowSettingsRequest(show)
+    }
+
+    /// Gives a show its own settings, which the episode playing takes up too.
+    func saveSettings(of showID: String, _ settings: ShowSettings) {
+        let player = player
+        listen("could not save the settings of \(showID)") {
+            try await $0.setSettings(of: showID, settings)
+            await player.followShowSettings()
         }
     }
 
@@ -439,7 +477,12 @@ final class AppModel {
 
     /// Saves an episode, or takes it out of Saved.
     func setSaved(_ ref: EpisodeRef, _ saved: Bool) {
-        listen("could not \(saved ? "save" : "unsave") \(ref)") { try await $0.setSaved(ref, saved) }
+        setSaved([ref], saved)
+    }
+
+    /// Saves episodes together, the first of them on top, or takes them out of Saved.
+    func setSaved(_ refs: [EpisodeRef], _ saved: Bool) {
+        listen("could not \(saved ? "save" : "unsave") \(refs.count) episodes") { try await $0.setSaved(refs, saved) }
     }
 
     /// Marks an episode played or unplayed.

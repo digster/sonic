@@ -78,6 +78,8 @@ private struct ShowHeader: View {
                         .buttonStyle(.link)
                 }
                 HStack {
+                    Button("Settings…") { model.askForSettings(of: show) }
+                        .help("This show’s own speed, skips and downloads")
                     Button("Unfollow…", role: .destructive) { model.askToUnfollow(show) }
                     if model.refreshingShows.contains(show.showID) {
                         ProgressView().controlSize(.small)

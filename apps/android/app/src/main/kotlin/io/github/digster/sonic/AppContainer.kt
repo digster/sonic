@@ -9,6 +9,7 @@ import io.github.digster.sonic.core.data.ListeningRepository
 import io.github.digster.sonic.core.data.PlaylistRepository
 import io.github.digster.sonic.core.data.QueueRepository
 import io.github.digster.sonic.core.data.SavedRepository
+import io.github.digster.sonic.core.data.ShowSettings
 import io.github.digster.sonic.core.data.chapters.ChaptersRepository
 import io.github.digster.sonic.core.data.db.SonicDatabase
 import io.github.digster.sonic.core.data.download.DownloadRepository
@@ -157,6 +158,18 @@ class AppContainer(
 
     val refreshScheduler: RefreshScheduler by lazy { RefreshScheduler({ WorkManager.getInstance(context) }, settings) }
 
+    /**
+     * Keeps a speed chosen in the player while an episode of [podcastId] plays:
+     * for that show when it has a speed of its own, else for every show that has none.
+     */
+    suspend fun rememberSpeed(
+        podcastId: String?,
+        speed: Float,
+    ) {
+        val chosen = ShowSettings.speedOnTenth(speed.toDouble())
+        if (podcastId == null || !library.setOwnSpeed(podcastId, chosen)) settings.setPlaybackSpeed(chosen)
+    }
+
     /** What the playback service needs (it runs in this process and asks the application). */
     val playbackEnvironment: PlaybackEnvironment by lazy {
         PlaybackEnvironment(
@@ -173,6 +186,7 @@ class AppContainer(
                     }.distinctUntilChanged(),
             // Built when the player first listens, not with the environment.
             synced = flow { emitAll(sync.synced) },
+            speed = settings.settings.map { it.playbackSpeed }.distinctUntilChanged(),
         )
     }
 

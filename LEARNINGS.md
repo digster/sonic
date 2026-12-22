@@ -39,6 +39,11 @@ Things that cost time once. Read before working in the area.
   small reader; it now goes through `sonic_tools.feeds.reader`, so the keys it
   writes are the keys the apps will compute.
 
+- **Descriptions use empty paragraphs as spacing.** Of 12 well-known feeds
+  (December 2026), 7 had `<p><br></p>`, `<p>&nbsp;</p>` or `<br><br>` in most
+  episodes, and 5 used bold one-line paragraphs for headings; one used real ones. Read
+  notes into blocks and leave the space to the page.
+
 ## Porting the contracts to Kotlin
 
 - **Write the port before trusting the reference.** Porting exposed seven
@@ -171,6 +176,26 @@ Things that cost time once. Read before working in the area.
   link-coloured `Text` lines up.
 - **Lint fails on an unused string** (`UnusedResources`, warnings as errors):
   a spinner's TalkBack label is a good use for a "Loading…" string.
+
+- **A `Scaffold` pads for the status bar but does not consume it.** Its content
+  padding includes the system bars when it has no top bar, and a screen inside with
+  a top bar of its own leaves room for them again: a status bar's height lost at the
+  top of every screen since the first build, taken for the large title's. Follow `Modifier.padding(padding)`
+  with `.consumeWindowInsets(padding)`; `.imePadding()` after it then adds only what
+  the keyboard covers beyond the bars.
+- **Nested scroll reaches the innermost connection first.** `onPostScroll` (what the
+  list did not use) goes from the list outwards, so a connection placed inside a
+  `PullToRefreshBox` takes a pull before refreshing does. React to
+  `NestedScrollSource.UserInput` alone, or a fling into the top counts as a pull.
+- **A lazy list holds on to its first visible item's key**, so rows that come back
+  above it (a search cleared) leave the list scrolled past them. Give the narrowed
+  list a `LazyListState` of its own.
+- **`shadowOf(Looper).idle()` does not move Robolectric's clock**, and ExoPlayer's own
+  thread waits on it: the player reads the file's length and then buffers for ever.
+  `idleFor(Duration.ofMillis(10))` in the waiting loop plays a real WAV file to its
+  end, faster than real time (`PlaybackServiceShowTest`).
+- **ExoPlayer's `createMessage(…).setPosition(…)`** is delivered when playback gets
+  to a position by playing, never by a seek over it: what an outro skip needs.
 
 ## Android build (AGP 9)
 
@@ -473,6 +498,19 @@ Things that cost time once. Read before working in the area.
   digit or colon" is checked on the scalar before the match
   (`ShowNotes.timestamps`).
 
+- **`TextField(value:format:)` hands its value over only when editing ends**, which a
+  click on a button does not do on the Mac: a number typed just before Save is lost.
+  Bind the text and read the number from it (`SecondsField`).
+- **`Text` ignores paragraph styles**: no hanging indents, no space between
+  paragraphs. An `NSTextView` in an `NSViewRepresentable` has both, and one selection
+  across it all; TextKit 1 built by hand gives an exact height in `sizeThatFits`.
+- **A tap gesture or button on a row's title takes the clicks a `List` needs** for
+  selecting and dragging. In a list with a selection, open things from a button at
+  the row's end.
+- **`.searchable(placement: .sidebar)` on the sidebar's list and another in the
+  toolbar** work side by side, each with its own `searchFocused`. Rows the search
+  hides stay selected: the `selection` binding is not written.
+
 ## Mac app and Xcode
 
 - **GitHub's `xcode-27` runner label** (arm64, macOS 27) carries Xcode 27, so
@@ -673,6 +711,12 @@ Things that cost time once. Read before working in the area.
   `rich.text.Text`: show and episode names can hold `[` and `]`.
 - Headless screenshots: `app.save_screenshot()` writes an SVG; on macOS
   `qlmanage -t -s 1400 -o <dir> <file>.svg` turns it into a PNG to look at.
+
+## Checking a claim
+
+- **Read the state before the step that is under test.** A check of "the speed
+  survives a restart" had never set the speed: the script missed the dialog's Done.
+  Printing the value before the restart, too, is what showed it.
 
 ## Scripts (`scripts/`)
 

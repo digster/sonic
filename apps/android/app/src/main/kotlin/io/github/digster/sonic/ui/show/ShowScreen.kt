@@ -32,6 +32,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.fromHtml
@@ -41,6 +42,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.digster.sonic.R
 import io.github.digster.sonic.core.data.LibraryRepository
+import io.github.digster.sonic.core.data.ShowSettings
 import io.github.digster.sonic.core.data.db.EpisodeEntity
 import io.github.digster.sonic.core.data.db.PodcastEntity
 import io.github.digster.sonic.core.data.db.ProgressEntity
@@ -49,6 +51,11 @@ import io.github.digster.sonic.ui.components.Artwork
 import io.github.digster.sonic.ui.components.EpisodeListItem
 import io.github.digster.sonic.ui.components.EpisodeState
 import io.github.digster.sonic.ui.components.Formatting
+import io.github.digster.sonic.ui.components.NoMatches
+import io.github.digster.sonic.ui.components.PullDownSearch
+import io.github.digster.sonic.ui.components.PullDownSearchButton
+import io.github.digster.sonic.ui.components.rememberPullDownSearchState
+import io.github.digster.sonic.ui.components.rememberSearchedListState
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -97,7 +104,11 @@ class ShowViewModel(
     }
 }
 
-/** A show: its artwork and details, then its episodes, newest first. */
+/**
+ * A show: its artwork and details, then its episodes, newest first. Pulling
+ * down brings out a field that searches the episodes by title; while it holds
+ * anything, what it found takes the whole page.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ShowScreen(
@@ -110,14 +121,21 @@ fun ShowScreen(
     onPlay: (EpisodeEntity) -> Unit = {},
     /** The episode playing now, for its pause button; null while nothing plays. */
     nowPlaying: EpisodeRef? = null,
-    /** Saves the show's own notification and automatic-download choices (null: as in Settings). */
-    onShowChoices: (notify: Boolean?, autoDownload: String?) -> Unit = { _, _ -> },
+    /** The speed of shows that have none of their own, which this show's settings start from. */
+    generalSpeed: Double = 1.0,
+    /** Saves the show's own settings. */
+    onSettings: (ShowSettings) -> Unit = {},
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
 ) {
     var menuOpen by remember { mutableStateOf(false) }
     var confirmUnfollow by rememberSaveable { mutableStateOf(false) }
     var choosing by rememberSaveable { mutableStateOf(false) }
     val podcast = state?.podcast
+    val search = rememberPullDownSearchState()
+    val terms = search.terms
+    val episodes = state?.episodes.orEmpty()
+    val listState = rememberSearchedListState(terms)
+    val shown = remember(episodes, terms) { episodes.filter { terms.matches(it.episode.title) } }
     Scaffold(
         modifier = modifier,
         contentWindowInsets = WindowInsets(0),
@@ -132,11 +150,12 @@ fun ShowScreen(
                 },
                 actions = {
                     if (podcast != null) {
+                        PullDownSearchButton(search, stringResource(R.string.show_search))
                         IconButton(onClick = { menuOpen = true }) {
                             Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.more))
                         }
                         DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                            DropdownMenuItem(text = { Text(stringResource(R.string.show_choices)) }, onClick = {
+                            DropdownMenuItem(text = { Text(stringResource(R.string.show_settings)) }, onClick = {
                                 menuOpen = false
                                 choosing = true
                             })
@@ -151,39 +170,49 @@ fun ShowScreen(
         },
     ) { padding ->
         if (podcast == null) return@Scaffold
-        LazyColumn(Modifier.padding(padding).fillMaxSize()) {
-            item { ShowHeader(podcast) }
-            item {
-                Text(
-                    stringResource(R.string.episodes),
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.padding(start = 16.dp, top = 8.dp, bottom = 4.dp),
-                )
+        PullDownSearch(search, stringResource(R.string.show_search), Modifier.padding(padding).fillMaxSize()) {
+            if (shown.isEmpty() && !terms.isEmpty) {
+                NoMatches(search.text)
+                return@PullDownSearch
             }
-            items(state.episodes, key = { it.episode.guid }) { item ->
-                val (episode, episodeState) = item
-                EpisodeListItem(
-                    title = episode.title ?: episode.guid,
-                    supporting = Formatting.date(episode.publishedAt),
-                    state = episodeState,
-                    durationSec = episode.durationSec,
-                    imageUrl = episode.imageUrl ?: podcast.imageUrl,
-                    onClick = { onEpisode(episode) },
-                    onPlay = { onPlay(episode) },
-                    playing = nowPlaying == EpisodeRef(episode.podcastId, episode.guid),
-                    onMore = { onEpisodeMore(item) },
-                )
-                HorizontalDivider(Modifier.padding(start = 76.dp))
+            LazyColumn(Modifier.fillMaxSize(), state = listState) {
+                if (terms.isEmpty) item(key = "header") { ShowHeader(podcast) }
+                item(key = "title") {
+                    Text(
+                        if (terms.isEmpty) {
+                            stringResource(R.string.episodes)
+                        } else {
+                            pluralStringResource(R.plurals.episode_count, shown.size, shown.size)
+                        },
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.padding(start = 16.dp, top = 8.dp, bottom = 4.dp),
+                    )
+                }
+                items(shown, key = { it.episode.guid }) { item ->
+                    val (episode, episodeState) = item
+                    EpisodeListItem(
+                        title = episode.title ?: episode.guid,
+                        supporting = Formatting.date(episode.publishedAt),
+                        state = episodeState,
+                        durationSec = episode.durationSec,
+                        imageUrl = episode.imageUrl ?: podcast.imageUrl,
+                        onClick = { onEpisode(episode) },
+                        onPlay = { onPlay(episode) },
+                        playing = nowPlaying == EpisodeRef(episode.podcastId, episode.guid),
+                        onMore = { onEpisodeMore(item) },
+                    )
+                    HorizontalDivider(Modifier.padding(start = 76.dp))
+                }
             }
         }
     }
     if (choosing && podcast != null) {
-        ShowChoicesDialog(
-            notify = podcast.notifyNewEpisodes,
-            autoDownload = podcast.autoDownload,
-            onSave = { notify, autoDownload ->
+        ShowSettingsDialog(
+            settings = ShowSettings(podcast),
+            generalSpeed = generalSpeed,
+            onSave = {
                 choosing = false
-                onShowChoices(notify, autoDownload)
+                onSettings(it)
             },
             onDismiss = { choosing = false },
         )

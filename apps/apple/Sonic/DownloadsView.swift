@@ -73,7 +73,10 @@ private struct DownloadRow: View {
             if download.downloadState == .failed {
                 Button("Try Again") { model.download(ref) }
             }
-            if episode != nil { PlayButton(ref: ref) }
+            if episode != nil {
+                OpenEpisodeButton(ref: ref)
+                PlayButton(ref: ref)
+            }
         }
         .padding(.vertical, 3)
         .contextMenu {

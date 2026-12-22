@@ -82,7 +82,7 @@ class ListeningRepositoryTest {
             val fresh = repo.playable("p", "e1")!!
             assertEquals("https://media.example.com/e1.mp3", fresh.audioUrl)
             assertEquals("https://cdn.example.com/show.jpg", fresh.artworkUrl) // the show's, as the episode has none
-            assertEquals(1.3, fresh.playbackSpeed)
+            assertEquals(1.3, fresh.show.playbackSpeed)
             assertEquals(0L, fresh.resumeAtSec)
 
             repo.saveProgress("p", "e1", positionSec = 600, durationSec = 1790, played = false)

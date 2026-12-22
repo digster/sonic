@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.MoreVert
@@ -34,6 +36,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -43,9 +46,15 @@ import io.github.digster.sonic.R
 import io.github.digster.sonic.core.data.db.PlaylistEntity
 import io.github.digster.sonic.core.data.db.PlaylistItemRow
 import io.github.digster.sonic.core.model.EpisodeRef
+import io.github.digster.sonic.ui.components.EpisodeListItem
 import io.github.digster.sonic.ui.components.EpisodeState
+import io.github.digster.sonic.ui.components.NoMatches
 import io.github.digster.sonic.ui.components.OrderedEpisode
+import io.github.digster.sonic.ui.components.PullDownSearch
+import io.github.digster.sonic.ui.components.PullDownSearchButton
+import io.github.digster.sonic.ui.components.PullDownSearchState
 import io.github.digster.sonic.ui.components.ReorderableEpisodeList
+import io.github.digster.sonic.ui.components.rememberPullDownSearchState
 
 /** What the playlist screen can ask for. */
 interface PlaylistActions {
@@ -54,6 +63,12 @@ interface PlaylistActions {
         first: EpisodeRef,
         following: List<EpisodeRef>,
     )
+
+    /** Pauses the episode playing now. */
+    fun pause()
+
+    /** Opens the episode's page. */
+    fun open(ref: EpisodeRef)
 
     fun remove(ref: EpisodeRef)
 
@@ -66,8 +81,11 @@ interface PlaylistActions {
 
 /**
  * One playlist: its episodes in play order, to reorder, prune and play through.
- * "Play all", or a tap on an episode, plays from there to the end: the rest go
- * to the front of Up Next, ahead of anything already queued, which stays.
+ * A tap opens an episode. "Play all", or an episode's round button, plays from
+ * there to the end: the rest go to the front of Up Next, ahead of anything
+ * already queued, which stays. Pulling down brings out a field that searches the
+ * playlist; what it finds plays on through the whole list, but cannot be moved,
+ * since its neighbours are not all there to move it between.
  *
  * [playlist] and [items] are null while loading.
  */
@@ -79,7 +97,10 @@ fun PlaylistScreen(
     actions: PlaylistActions,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    /** The episode playing now, for its pause button; null while nothing plays. */
+    nowPlaying: EpisodeRef? = null,
 ) {
+    val search = rememberPullDownSearchState()
     var menuOpen by remember { mutableStateOf(false) }
     var renaming by rememberSaveable { mutableStateOf(false) }
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
@@ -95,6 +116,7 @@ fun PlaylistScreen(
                     durationSec = it.durationSec,
                     imageUrl = it.imageUrl,
                     playable = it.playable,
+                    show = it.podcastTitle,
                 )
             }
         }
@@ -113,6 +135,7 @@ fun PlaylistScreen(
                 },
                 actions = {
                     if (playlist == null) return@TopAppBar
+                    PullDownSearchButton(search, stringResource(R.string.playlist_search))
                     IconButton(onClick = { menuOpen = true }) {
                         Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.more))
                     }
@@ -131,36 +154,50 @@ fun PlaylistScreen(
         },
     ) { padding ->
         if (playlist == null || items == null) return@Scaffold
-        ReorderableEpisodeList(
-            episodes = episodes,
-            onPlay = { episode, following -> actions.play(episode.ref, following.map { it.ref }) },
-            onRemove = actions::remove,
-            onReorder = actions::reorder,
-            modifier = Modifier.padding(padding),
-            empty = {
-                Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
-                    Text(
-                        stringResource(R.string.playlist_empty),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
-                    )
-                }
-            },
-            header = {
-                item(key = "header") {
-                    PlaylistHeader(
-                        playlist = playlist,
-                        count = episodes.size,
-                        canPlay = episodes.any { it.playable },
-                        onPlayAll = {
-                            val playable = episodes.filter { it.playable }.map { it.ref }
-                            actions.play(playable.first(), playable.drop(1))
-                        },
-                    )
-                }
-            },
-        )
+        val play = { episode: OrderedEpisode, following: List<OrderedEpisode> ->
+            if (episode.ref == nowPlaying) {
+                actions.pause()
+            } else {
+                actions.play(episode.ref, following.map { it.ref })
+            }
+        }
+        PullDownSearch(search, stringResource(R.string.playlist_search), Modifier.padding(padding).fillMaxSize()) {
+            if (!search.terms.isEmpty) {
+                FoundEpisodes(episodes, search, nowPlaying, onOpen = actions::open, onPlay = play)
+                return@PullDownSearch
+            }
+            ReorderableEpisodeList(
+                episodes = episodes,
+                onPlay = play,
+                onRemove = actions::remove,
+                onReorder = actions::reorder,
+                onOpen = actions::open,
+                nowPlaying = nowPlaying,
+                empty = {
+                    Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
+                        Text(
+                            stringResource(R.string.playlist_empty),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                        )
+                    }
+                },
+                header = {
+                    item(key = "header") {
+                        PlaylistHeader(
+                            playlist = playlist,
+                            count = episodes.size,
+                            canPlay = episodes.any { it.playable },
+                            onPlayAll = {
+                                val playable = episodes.filter { it.playable }.map { it.ref }
+                                actions.play(playable.first(), playable.drop(1))
+                            },
+                        )
+                    }
+                },
+            )
+        }
     }
 
     if (renaming && playlist != null) {
@@ -190,6 +227,42 @@ fun PlaylistScreen(
                 TextButton(onClick = { confirmDelete = false }) { Text(stringResource(R.string.cancel)) }
             },
         )
+    }
+}
+
+/** The playlist's episodes that match the search, by their title or their show's. */
+@Composable
+private fun FoundEpisodes(
+    episodes: List<OrderedEpisode>,
+    search: PullDownSearchState,
+    nowPlaying: EpisodeRef?,
+    onOpen: (EpisodeRef) -> Unit,
+    onPlay: (episode: OrderedEpisode, following: List<OrderedEpisode>) -> Unit,
+) {
+    val terms = search.terms
+    val found = remember(episodes, terms) { episodes.filter { terms.matches(it.title, it.show) } }
+    if (found.isEmpty()) {
+        NoMatches(search.text)
+        return
+    }
+    LazyColumn(Modifier.fillMaxSize()) {
+        items(found, key = { it.key }) { episode ->
+            val play = {
+                val after = episodes.dropWhile { it.ref != episode.ref }.drop(1)
+                onPlay(episode, after.filter { it.playable })
+            }
+            EpisodeListItem(
+                title = episode.title,
+                supporting = episode.supporting,
+                state = episode.state,
+                durationSec = episode.durationSec,
+                imageUrl = episode.imageUrl,
+                onClick = { onOpen(episode.ref) },
+                onPlay = play.takeIf { episode.playable },
+                playing = nowPlaying == episode.ref,
+                modifier = Modifier.alpha(if (episode.playable) 1f else 0.5f),
+            )
+        }
     }
 }
 

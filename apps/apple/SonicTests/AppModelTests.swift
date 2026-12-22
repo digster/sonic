@@ -209,4 +209,33 @@ struct AppModelTests {
         }
         Issue.record("the condition never held")
     }
+
+    @Test("words the library has no use for go to the search for new shows, and leave the sidebar")
+    func findNewShows() async throws {
+        model.librarySearch = "copper hour"
+        #expect(!model.search.isActive)  // narrowing the sidebar searches nothing else
+        model.findNewShows()
+        #expect(model.librarySearch.isEmpty)
+        #expect(model.search.text == "copper hour")
+        #expect(model.search.isActive)
+    }
+
+    @Test("a search of the sidebar leaves the page where it is")
+    func librarySearchKeepsPlace() async throws {
+        model.selection = .show("a-show")
+        model.open(.episode(showID: "a-show", guid: "a"))
+        model.librarySearch = "something else"
+        #expect(model.selection == .show("a-show"))
+        #expect(model.path == [.episode(showID: "a-show", guid: "a")])
+    }
+
+    @Test("seconds are read as they are typed")
+    func typedSeconds() {
+        #expect(SecondsField.seconds(typed: "45") == 45)
+        #expect(SecondsField.seconds(typed: "4 5s") == 45)
+        #expect(SecondsField.seconds(typed: "") == nil)
+        #expect(SecondsField.seconds(typed: "0") == nil)
+        #expect(SecondsField.seconds(typed: "601") == 600)
+        #expect(SecondsField.seconds(typed: "99999999999999999999") == 600)
+    }
 }

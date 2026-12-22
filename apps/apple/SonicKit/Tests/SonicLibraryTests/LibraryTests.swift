@@ -367,4 +367,56 @@ struct LibraryTests {
         }
         #expect(followed >= 20)
     }
+
+    // MARK: - A show's own settings
+
+    @Test("a show's settings are kept within the contract's limits, and only a change is stamped")
+    func showSettings() async throws {
+        let fixture = try Fixture()
+        fixture.transport.serve(feedURL, rss(items: [Item("a")]))
+        _ = await fixture.library.follow(feedURL)
+        let showID = PodcastID.of(feedURL: feedURL).value
+        func show() throws -> (settings: ShowSettings, changedAt: Int64) {
+            try fixture.read {
+                let show = try #require(try $0.fetch(Show.withID(showID)).first)
+                return (ShowSettings(show), show.changedAt)
+            }
+        }
+        let followed = try show().changedAt
+
+        fixture.clock.advance(minutes: 1)
+        try await fixture.library.setSettings(of: showID, ShowSettings(skipIntroSec: 0, skipOutroSec: -5))
+        #expect(try show().settings == ShowSettings())
+        #expect(try show().changedAt == followed)  // skips of nothing are no change
+
+        let wanted = ShowSettings(
+            playbackSpeed: 1.7000000476837158, skipIntroSec: 30, skipOutroSec: 6000, autoDownload: "latest",
+            notifyNewEpisodes: false)
+        try await fixture.library.setSettings(of: showID, wanted)
+        let kept = ShowSettings(
+            playbackSpeed: 1.7, skipIntroSec: 30, skipOutroSec: 600, autoDownload: "latest", notifyNewEpisodes: false)
+        #expect(try show().settings == kept)
+        #expect(try show().changedAt == fixture.now)
+
+        fixture.clock.advance(minutes: 1)
+        try await fixture.library.setSettings(of: showID, wanted)
+        #expect(try show().changedAt == fixture.now - 60_000)
+        try await fixture.library.setSettings(of: "no such show", wanted)
+    }
+
+    @Test("a speed from the player goes to a show with its own, and to no other")
+    func ownSpeed() async throws {
+        let fixture = try Fixture()
+        fixture.transport.serve(feedURL, rss(items: [Item("a")]))
+        _ = await fixture.library.follow(feedURL)
+        let showID = PodcastID.of(feedURL: feedURL).value
+        func speed() throws -> Double? {
+            try fixture.read { try #require(try $0.fetch(Show.withID(showID)).first).playbackSpeed }
+        }
+        try await fixture.library.setOwnSpeed(of: showID, 1.5)
+        #expect(try speed() == nil)
+        try await fixture.library.setSettings(of: showID, ShowSettings(playbackSpeed: 1.2))
+        try await fixture.library.setOwnSpeed(of: showID, 1.5)
+        #expect(try speed() == 1.5)
+    }
 }

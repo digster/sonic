@@ -10,6 +10,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
@@ -56,7 +58,6 @@ import io.github.digster.sonic.core.data.download.AutoDownload
 import io.github.digster.sonic.core.data.sync.SyncIssue
 import io.github.digster.sonic.core.directory.DirectoryShow
 import io.github.digster.sonic.core.model.EpisodeRef
-import io.github.digster.sonic.core.playback.PlayerConnection
 import io.github.digster.sonic.core.playback.SkipLengths
 import io.github.digster.sonic.core.playback.SleepSetting
 import io.github.digster.sonic.core.playback.SleepTimer
@@ -244,7 +245,7 @@ private fun SonicShell(
     val root = backStack.firstOrNull()
     val playerState by container.player.state.collectAsStateWithLifecycle()
     val sleep by SleepTimer.setting.collectAsStateWithLifecycle()
-    val actions = remember(container) { ConnectionActions(container.player) }
+    val actions = remember(container) { ConnectionActions(container) }
     // App-wide messages ("Will play next") sit above the mini player and tabs.
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -313,7 +314,9 @@ private fun SonicShell(
         NavDisplay(
             backStack = backStack,
             onBack = { if (backStack.size > 1) backStack.removeLastOrNull() },
-            modifier = Modifier.padding(padding),
+            // The bars are dealt with here. Saying so (consume) keeps every screen's own top
+            // bar from leaving room for the status bar again; what remains is the keyboard's.
+            modifier = Modifier.padding(padding).consumeWindowInsets(padding).imePadding(),
             entryDecorators =
                 listOf(
                     rememberSaveableStateHolderNavEntryDecorator(),
@@ -385,10 +388,20 @@ private fun SonicShell(
                             onOpenPlaylist = { backStack.add(PlaylistKey(it)) },
                             onOpenEpisode = openEpisode,
                             onEpisodeMore = { sheetFor = it },
+                            onSearchDirectory = { text ->
+                                searchText = text
+                                backStack.clear()
+                                backStack.add(SearchKey)
+                            },
                         )
                     }
                     entry<PlaylistKey> { key ->
-                        PlaylistRoute(container, key.playlistId, onBack = { backStack.removeLastOrNull() })
+                        PlaylistRoute(
+                            container,
+                            key.playlistId,
+                            onBack = { backStack.removeLastOrNull() },
+                            onOpenEpisode = openEpisode,
+                        )
                     }
                     entry<ShowKey> { key ->
                         ShowRoute(
@@ -444,12 +457,14 @@ private fun PlaylistRoute(
     container: AppContainer,
     playlistId: String,
     onBack: () -> Unit,
+    onOpenEpisode: (EpisodeRef) -> Unit,
 ) {
     val playlist by remember(playlistId) { container.playlists.observe(playlistId) }
         .collectAsStateWithLifecycle(initialValue = null)
     val items by remember(playlistId) { container.playlists.observeItems(playlistId) }
         .collectAsStateWithLifecycle(initialValue = null)
     val currentOnBack by rememberUpdatedState(onBack)
+    val currentOnOpen by rememberUpdatedState(onOpenEpisode)
     val actions =
         remember(container, playlistId) {
             object : PlaylistActions {
@@ -460,6 +475,10 @@ private fun PlaylistRoute(
                     container.player.play(first)
                     container.scope.launch { container.queue.playNextAll(following) }
                 }
+
+                override fun pause() = container.player.togglePlayPause()
+
+                override fun open(ref: EpisodeRef) = currentOnOpen(ref)
 
                 override fun remove(ref: EpisodeRef) {
                     container.scope.launch { container.playlists.remove(playlistId, ref) }
@@ -479,7 +498,7 @@ private fun PlaylistRoute(
                 }
             }
         }
-    PlaylistScreen(playlist, items, actions, onBack = onBack)
+    PlaylistScreen(playlist, items, actions, onBack = onBack, nowPlaying = rememberNowPlaying(container))
 }
 
 @Composable
@@ -870,8 +889,10 @@ private class AppEpisodeActions(
 
 /** The player screen's actions, sent to the playback service. */
 private class ConnectionActions(
-    private val player: PlayerConnection,
+    private val container: AppContainer,
 ) : PlayerActions {
+    private val player = container.player
+
     override fun togglePlayPause() = player.togglePlayPause()
 
     override fun seekBack() = player.seekBack()
@@ -880,7 +901,13 @@ private class ConnectionActions(
 
     override fun seekTo(positionMs: Long) = player.seekTo(positionMs)
 
-    override fun setSpeed(speed: Float) = player.setSpeed(speed)
+    override fun setSpeed(speed: Float) {
+        player.setSpeed(speed)
+        val show =
+            player.state.value.episode
+                ?.podcastId
+        container.scope.launch { container.rememberSpeed(show, speed) }
+    }
 
     override fun setSleep(setting: SleepSetting) = SleepTimer.set(setting)
 }
@@ -892,6 +919,7 @@ private fun LibraryRoute(
     onOpenPlaylist: (String) -> Unit,
     onOpenEpisode: (EpisodeRef) -> Unit,
     onEpisodeMore: (EpisodeTarget) -> Unit,
+    onSearchDirectory: (String) -> Unit,
 ) {
     val saved by remember(container) { container.saved.observeAll() }.collectAsStateWithLifecycle(initialValue = null)
     val viewModel =
@@ -973,6 +1001,7 @@ private fun LibraryRoute(
             onEpisodeMore(EpisodeTarget(EpisodeRef(row.podcastId, row.guid), row.title ?: row.guid, row.played == true))
         },
         nowPlaying = rememberNowPlaying(container),
+        onSearchDirectory = onSearchDirectory,
         snackbarHostState = snackbar,
     )
 }
@@ -987,13 +1016,13 @@ private fun ShowRoute(
 ) {
     val viewModel = viewModel(key = podcastId) { ShowViewModel(podcastId, container.library) }
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val settings by remember(container) { container.settings.settings }.collectAsStateWithLifecycle(initialValue = null)
     ShowScreen(
         state = state,
         onBack = onBack,
         onUnfollow = { viewModel.unfollow(onDone = onBack) },
-        onShowChoices = { notify, autoDownload ->
-            container.scope.launch { container.library.setShowChoices(podcastId, notify, autoDownload) }
-        },
+        generalSpeed = settings?.playbackSpeed ?: 1.0,
+        onSettings = { container.scope.launch { container.library.setShowSettings(podcastId, it) } },
         onEpisode = { onOpenEpisode(EpisodeRef(it.podcastId, it.guid)) },
         onPlay = { container.playOrPause(EpisodeRef(it.podcastId, it.guid)) },
         nowPlaying = rememberNowPlaying(container),

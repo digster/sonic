@@ -114,17 +114,18 @@ class EpisodeViewModel(
             listening.observeProgress(ref),
             saved.isSaved(ref),
             combine(downloads.observe(ref), chapters.observe(ref), ::Pair),
-            // What playback would use: also the fallback for an episode outside the library.
-            flow { emit(listening.playable(ref.podcastId, ref.guid)) },
-        ) { (episode, podcast), progress, isSaved, (download, chapterList), playable ->
+            // What playback would use, and what a playlist or saved entry knows of an
+            // episode outside the library: its title, say, even when not its audio.
+            flow { emit(listening.playable(ref.podcastId, ref.guid) to listening.cachedDetails(ref)) },
+        ) { (episode, podcast), progress, isSaved, (download, chapterList), (playable, cached) ->
             EpisodeUiState(
                 ref = ref,
-                title = episode?.title ?: playable?.title ?: ref.guid,
-                podcastTitle = podcast?.title ?: playable?.podcastTitle,
+                title = episode?.title ?: cached?.title ?: ref.guid,
+                podcastTitle = podcast?.title ?: cached?.podcastTitle,
                 followed = podcast != null,
                 imageUrl = episode?.imageUrl ?: podcast?.imageUrl,
-                publishedAt = episode?.publishedAt,
-                durationSec = progress?.durationSec ?: episode?.durationSec ?: playable?.durationSec,
+                publishedAt = episode?.publishedAt ?: cached?.publishedAt,
+                durationSec = progress?.durationSec ?: episode?.durationSec ?: cached?.durationSec,
                 numbering = episode?.let(::numbering),
                 notes = episode?.description,
                 link = episode?.link,

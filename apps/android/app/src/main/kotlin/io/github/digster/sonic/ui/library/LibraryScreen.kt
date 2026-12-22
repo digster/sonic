@@ -10,10 +10,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
@@ -26,10 +28,8 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -40,7 +40,10 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -57,21 +60,31 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import io.github.digster.sonic.R
 import io.github.digster.sonic.core.data.db.EpisodeRow
 import io.github.digster.sonic.core.data.db.PlaylistSummary
 import io.github.digster.sonic.core.data.db.PodcastEntity
 import io.github.digster.sonic.core.model.EpisodeRef
+import io.github.digster.sonic.core.model.SearchTerms
 import io.github.digster.sonic.ui.components.Artwork
 import io.github.digster.sonic.ui.components.EpisodeRowItem
+import io.github.digster.sonic.ui.components.NoMatches
+import io.github.digster.sonic.ui.components.PullDownSearch
+import io.github.digster.sonic.ui.components.PullDownSearchButton
 import io.github.digster.sonic.ui.components.SonicIcons
+import io.github.digster.sonic.ui.components.rememberPullDownSearchState
+import io.github.digster.sonic.ui.components.rememberSearchedGridState
 import io.github.digster.sonic.ui.playlist.PlaylistNameDialog
 import io.github.digster.sonic.ui.playlist.sourceLabel
 
 /**
  * The library, in three tabs: every followed show as artwork in a grid, the
- * saved episodes, and the playlists. The plus adds a show by its address or makes a playlist, by tab.
+ * saved episodes, and the playlists. The plus adds a show by its address or
+ * makes a playlist, by tab. The bar and the tabs are all that sits above the
+ * content; the search field comes down when the list is pulled past its top,
+ * and narrows all three tabs at once.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -96,19 +109,40 @@ fun LibraryScreen(
     onEpisodeMore: (EpisodeRow) -> Unit = {},
     /** The episode playing now, for its pause button; null while nothing plays. */
     nowPlaying: EpisodeRef? = null,
+    /** Looks for new shows with what was typed here, when the library has none by that name. */
+    onSearchDirectory: (String) -> Unit = {},
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
 ) {
     var menuOpen by remember { mutableStateOf(false) }
     var tab by rememberSaveable { mutableIntStateOf(TAB_SHOWS) }
     var newPlaylist by rememberSaveable { mutableStateOf(false) }
+    val search = rememberPullDownSearchState()
+    val terms = search.terms
+    val gridState = rememberSearchedGridState(terms)
+    val shownPodcasts =
+        remember(podcasts, terms) { podcasts?.filter { terms.matches(it.title ?: it.feedUrl, it.author) } }
+    val shownSaved = remember(saved, terms) { saved?.filter { terms.matches(it.title, it.podcastTitle) } }
+    val shownPlaylists = remember(playlists, terms) { playlists?.filter { terms.matches(it.name) } }
     Scaffold(
         modifier = modifier,
         contentWindowInsets = WindowInsets(0),
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
-            LargeTopAppBar(
+            TopAppBar(
                 title = { Text(stringResource(R.string.library_title)) },
                 actions = {
+                    PullDownSearchButton(search, stringResource(R.string.library_search))
+                    // Saved episodes are added from an episode, not here.
+                    if (tab != TAB_SAVED) {
+                        val shows = tab == TAB_SHOWS
+                        IconButton(onClick = { if (shows) onOpenAddShow() else newPlaylist = true }) {
+                            Icon(
+                                Icons.Filled.Add,
+                                contentDescription =
+                                    stringResource(if (shows) R.string.add_show else R.string.new_playlist),
+                            )
+                        }
+                    }
                     IconButton(onClick = { menuOpen = true }) {
                         Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.more))
                     }
@@ -125,77 +159,68 @@ fun LibraryScreen(
                 },
             )
         },
-        floatingActionButton = {
-            when (tab) {
-                TAB_SHOWS -> {
-                    FloatingActionButton(onClick = onOpenAddShow) {
-                        Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.add_show))
-                    }
-                }
-
-                TAB_PLAYLISTS -> {
-                    FloatingActionButton(onClick = { newPlaylist = true }) {
-                        Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.new_playlist))
-                    }
-                }
-
-                else -> {
-                    // saved episodes are added from an episode, not here
-                }
-            }
-        },
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize()) {
             PrimaryTabRow(selectedTabIndex = tab) {
-                Tab(
-                    selected = tab == TAB_SHOWS,
-                    onClick = { tab = TAB_SHOWS },
-                    text = { Text(stringResource(R.string.tab_shows)) },
-                )
-                Tab(
-                    selected = tab == TAB_SAVED,
-                    onClick = { tab = TAB_SAVED },
-                    text = { Text(stringResource(R.string.tab_saved)) },
-                )
-                Tab(
-                    selected = tab == TAB_PLAYLISTS,
-                    onClick = { tab = TAB_PLAYLISTS },
-                    text = { Text(stringResource(R.string.tab_playlists)) },
-                )
+                // While searching, each tab says how much it found, so a match in another one is not missed.
+                LibraryTab(R.string.tab_shows, shownPodcasts?.size, terms, tab == TAB_SHOWS) { tab = TAB_SHOWS }
+                LibraryTab(R.string.tab_saved, shownSaved?.size, terms, tab == TAB_SAVED) { tab = TAB_SAVED }
+                LibraryTab(R.string.tab_playlists, shownPlaylists?.size, terms, tab == TAB_PLAYLISTS) {
+                    tab = TAB_PLAYLISTS
+                }
             }
-            if (tab == TAB_PLAYLISTS) {
-                PlaylistList(playlists, onOpenPlaylist)
-                return@Column
-            }
-            if (tab == TAB_SAVED) {
-                SavedList(saved, nowPlaying, onOpenEpisode, onPlayEpisode, onEpisodeMore)
-                return@Column
-            }
+            val refreshState = rememberPullToRefreshState()
             PullToRefreshBox(
                 isRefreshing = refreshing,
                 onRefresh = onRefresh,
+                state = refreshState,
+                indicator = {
+                    // Below the search field, which a pull brings out first.
+                    PullToRefreshDefaults.Indicator(
+                        state = refreshState,
+                        isRefreshing = refreshing,
+                        modifier = Modifier.align(Alignment.TopCenter).offset { IntOffset(0, search.shownPx) },
+                    )
+                },
                 modifier = Modifier.fillMaxSize(),
             ) {
-                when {
-                    podcasts == null -> {
-                        // still loading: show nothing rather than a flash of the empty state
-                    }
+                PullDownSearch(search, stringResource(R.string.library_search)) {
+                    val noMatches: @Composable () -> Unit = { NoMatches(search.text) }
+                    when (tab) {
+                        TAB_PLAYLISTS -> {
+                            PlaylistList(
+                                shownPlaylists,
+                                onOpenPlaylist,
+                                noMatches.takeIf { !playlists.isNullOrEmpty() },
+                            )
+                        }
 
-                    podcasts.isEmpty() -> {
-                        EmptyLibrary()
-                    }
+                        TAB_SAVED -> {
+                            SavedList(
+                                shownSaved,
+                                nowPlaying,
+                                onOpenEpisode,
+                                onPlayEpisode,
+                                onEpisodeMore,
+                                noMatches.takeIf { !saved.isNullOrEmpty() },
+                            )
+                        }
 
-                    else -> {
-                        LazyVerticalGrid(
-                            columns = GridCells.Adaptive(minSize = 104.dp),
-                            contentPadding = PaddingValues(16.dp),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            verticalArrangement = Arrangement.spacedBy(16.dp),
-                        ) {
-                            items(
-                                podcasts,
-                                key = { it.id },
-                            ) { podcast -> ShowTile(podcast, onClick = { onOpenShow(podcast.id) }) }
+                        else -> {
+                            ShowGrid(shownPodcasts, gridState, onOpenShow) {
+                                if (podcasts.isNullOrEmpty()) {
+                                    EmptyLibrary()
+                                } else {
+                                    NoMatches(search.text) {
+                                        TextButton(onClick = { onSearchDirectory(search.text.trim()) }) {
+                                            Text(
+                                                stringResource(R.string.library_search_directory, search.text.trim()),
+                                                textAlign = TextAlign.Center,
+                                            )
+                                        }
+                                    }
+                                }
+                            }
                         }
                     }
                 }
@@ -221,7 +246,56 @@ private const val TAB_SHOWS = 0
 private const val TAB_SAVED = 1
 private const val TAB_PLAYLISTS = 2
 
-/** Saved episodes, most recently saved first. */
+/** A tab, with how many of its items match while [terms] has any. */
+@Composable
+private fun LibraryTab(
+    label: Int,
+    count: Int?,
+    terms: SearchTerms,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    val name = stringResource(label)
+    Tab(
+        selected = selected,
+        onClick = onClick,
+        text = { Text(if (terms.isEmpty || count == null) name else "$name · $count", maxLines = 1) },
+    )
+}
+
+/** Every show as a tile; [empty] when there is none to show. */
+@Composable
+private fun ShowGrid(
+    podcasts: List<PodcastEntity>?,
+    state: LazyGridState,
+    onOpenShow: (String) -> Unit,
+    empty: @Composable () -> Unit,
+) {
+    when {
+        podcasts == null -> {
+            // still loading: show nothing rather than a flash of the empty state
+        }
+
+        podcasts.isEmpty() -> {
+            empty()
+        }
+
+        else -> {
+            LazyVerticalGrid(
+                columns = GridCells.Adaptive(minSize = 104.dp),
+                state = state,
+                contentPadding = PaddingValues(16.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+                modifier = Modifier.fillMaxSize(),
+            ) {
+                items(podcasts, key = { it.id }) { podcast -> ShowTile(podcast, onClick = { onOpenShow(podcast.id) }) }
+            }
+        }
+    }
+}
+
+/** Saved episodes, most recently saved first; [noMatches] when there are some, but none to show. */
 @Composable
 private fun SavedList(
     saved: List<EpisodeRow>?,
@@ -229,10 +303,15 @@ private fun SavedList(
     onOpen: (EpisodeRow) -> Unit,
     onPlay: (EpisodeRow) -> Unit,
     onMore: (EpisodeRow) -> Unit,
+    noMatches: (@Composable () -> Unit)?,
 ) {
     when {
         saved == null -> {
             // still loading
+        }
+
+        saved.isEmpty() && noMatches != null -> {
+            noMatches()
         }
 
         saved.isEmpty() -> {
@@ -256,15 +335,20 @@ private fun SavedList(
     }
 }
 
-/** Playlists by name, each with its size and where it came from. */
+/** Playlists by name, each with its size and where it came from; [noMatches] as for [SavedList]. */
 @Composable
 private fun PlaylistList(
     playlists: List<PlaylistSummary>?,
     onOpen: (String) -> Unit,
+    noMatches: (@Composable () -> Unit)?,
 ) {
     when {
         playlists == null -> {
             // still loading
+        }
+
+        playlists.isEmpty() && noMatches != null -> {
+            noMatches()
         }
 
         playlists.isEmpty() -> {

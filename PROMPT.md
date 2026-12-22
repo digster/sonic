@@ -176,3 +176,23 @@
 - The new Spotify icon is reflected in Finder, but in Spotlight and Dash it still shows like this [the blank placeholder icon]. Also, the PR changes have been merged into main.
 
 - Yes, open it (the test fix, and the pull request for `mac-install-refresh`)
+
+- What's next? Don't start the work yet.
+
+- What else would be next? Try and take up more work for this session. Also, the Spotify import is working, the 2 device sync is working. Also work on the following feedback -
+
+  mac app feedback -
+  - search in the sidebar like spotify
+  - better formatting of episode descriptions.
+  - can't go to the episode's description page from a playlist
+  - allow adding selected or all the episodes from a playlist to the app's saved episodes.
+
+  android app feedback -
+  - A lot of real estate is being wasted on the library page. Fix it.
+  - Also add search in the library.
+  - also add search in the episode lists of a show.
+  - Whichever page supports search should show it on pulling down on that page, like Spotify.
+
+  (with a screenshot of the phone's Library)
+
+- Create PR (the app's Create PR button, for the feedback and show settings, ready for review, against main)

@@ -4,8 +4,10 @@ import SwiftData
 import SwiftUI
 
 /// A playlist's page: its episodes in play order. Play All, a row's play
-/// button, a double click or Return plays from there to the end. Drag to
-/// reorder; remove from the context menu or with the Delete key.
+/// button, a double click or Return plays from there to the end; a row's info
+/// button opens the episode. Drag to reorder; remove from the context menu or
+/// with the Delete key. Save All keeps the episodes in Saved, or only the
+/// selected ones while there is a selection.
 struct PlaylistView: View {
     @Environment(AppModel.self) private var model
     @Query private var matches: [Playlist]
@@ -26,7 +28,10 @@ struct PlaylistView: View {
                 List(selection: $selection) {
                     Section {
                         ForEach(refs, id: \.self) { ref in
-                            KeyedEpisodeRow(ref: ref, episode: episodes.summary(ref)) {
+                            KeyedEpisodeRow(
+                                ref: ref, episode: episodes.summary(ref), isSaved: episodes.isSaved(ref),
+                                opensPage: true
+                            ) {
                                 model.playPlaylist(playlistID, from: ref)
                             }
                         }
@@ -38,13 +43,14 @@ struct PlaylistView: View {
                             model.removeFromPlaylist(playlistID, offsets.map { refs[$0] })
                         }
                     } header: {
-                        header(playlist)
+                        header(playlist, toSave: selection.isEmpty ? refs : refs.filter(selection.contains), episodes)
                     }
                 }
                 .contextMenu(forSelectionType: EpisodeRef.self) { chosen in
                     let chosen = refs.filter(chosen.contains)
                     PlaylistItemsMenu(
-                        playlistID: playlistID, chosen: chosen, episode: chosen.first.flatMap(episodes.summary))
+                        playlistID: playlistID, chosen: chosen, unsaved: chosen.filter { !episodes.isSaved($0) },
+                        episode: chosen.first.flatMap(episodes.summary))
                 } primaryAction: { chosen in
                     // Several rows: from the first of them.
                     if let first = refs.first(where: chosen.contains) { model.playPlaylist(playlistID, from: first) }
@@ -79,10 +85,12 @@ struct PlaylistView: View {
         }
     }
 
-    /// The name, size and origin, and Play All. A section header, so it stays
-    /// put while the list scrolls and is not a row to select or drag over.
-    private func header(_ playlist: Playlist) -> some View {
-        HStack(spacing: 16) {
+    /// The name, size and origin, Save All and Play All. A section header, so it
+    /// stays put while the list scrolls and is not a row to select or drag over.
+    /// `toSave` is what Save would keep: the whole playlist, or the selection.
+    private func header(_ playlist: Playlist, toSave: [EpisodeRef], _ episodes: EpisodeIndex) -> some View {
+        let unsaved = toSave.filter { !episodes.isSaved($0) }
+        return HStack(spacing: 16) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(playlist.name)
                     .font(.title.weight(.bold))
@@ -93,6 +101,17 @@ struct PlaylistView: View {
                     .foregroundStyle(.secondary)
             }
             Spacer(minLength: 8)
+            Button(
+                PlaylistText.save(selected: selection.isEmpty ? 0 : toSave.count, unsaved: unsaved.count),
+                systemImage: unsaved.isEmpty && !items.isEmpty ? "bookmark.fill" : "bookmark"
+            ) {
+                model.setSaved(unsaved, true)
+            }
+            .controlSize(.large)
+            .disabled(unsaved.isEmpty)
+            .help(
+                selection.isEmpty
+                    ? "Keep all of these episodes in Saved" : "Keep the selected episodes in Saved")
             Button("Play All", systemImage: "play.fill") { model.playPlaylist(playlistID) }
                 .buttonStyle(.borderedProminent)
                 .controlSize(.large)
@@ -104,24 +123,36 @@ struct PlaylistView: View {
 }
 
 /// The context menu of a playlist's rows: one episode has all its actions,
-/// several can be queued or removed together.
+/// several can be saved or removed together.
 private struct PlaylistItemsMenu: View {
     @Environment(AppModel.self) private var model
     let playlistID: String
     /// The rows clicked, in play order; none on the empty part of the list.
     let chosen: [EpisodeRef]
+    /// Those of them that are not in Saved.
+    let unsaved: [EpisodeRef]
     /// The first of them.
     let episode: EpisodeSummary?
 
     var body: some View {
         if let ref = chosen.first {
             if chosen.count == 1 {
+                Button("Open Episode", systemImage: "info.circle") { model.openEpisodePage(ref) }
+                Divider()
                 Button("Play from Here", systemImage: "play.square.stack") {
                     model.playPlaylist(playlistID, from: ref)
                 }
                 .disabled(episode?.hasAudio != true)
                 if let episode { EpisodeMenu(episode: episode) }
-                Button("Open Episode", systemImage: "info.circle") { model.openEpisodePage(ref) }
+            } else if unsaved.isEmpty {
+                Button("Remove \(chosen.count) Episodes from Saved", systemImage: "bookmark.slash") {
+                    model.setSaved(chosen, false)
+                }
+            } else {
+                // Those already there stay where they are, so only the others count.
+                Button("Save \(PlaylistText.count(unsaved.count))", systemImage: "bookmark") {
+                    model.setSaved(unsaved, true)
+                }
             }
             Divider()
             Button(
@@ -141,17 +172,19 @@ struct PlaylistActions: View {
 
     var body: some View {
         Button("Play All", systemImage: "play") { model.playPlaylist(playlist.playlistID) }
+        Button("Save All Episodes", systemImage: "bookmark") { model.savePlaylistEpisodes(playlist.playlistID) }
         Divider()
         Button("Rename…", systemImage: "pencil") { model.askToRename(playlist) }
         Button("Delete Playlist…", systemImage: "trash", role: .destructive) { model.askToDelete(playlist) }
     }
 }
 
-/// The sidebar's Playlists section: each playlist by name with its number of
-/// episodes, and a button in the header for a new one.
+/// The sidebar's Playlists section: `playlists` (all of them by name, or those
+/// a search found), each with its number of episodes, and a button in the
+/// header for a new one.
 struct PlaylistsSection: View {
     @Environment(AppModel.self) private var model
-    @Query private var playlists: [Playlist]
+    let playlists: [Playlist]
 
     var body: some View {
         Section {
@@ -160,7 +193,7 @@ struct PlaylistsSection: View {
                     .foregroundStyle(.secondary)
                     .selectionDisabled()
             }
-            ForEach(Playlist.byName(playlists), id: \.playlistID) { playlist in
+            ForEach(playlists, id: \.playlistID) { playlist in
                 PlaylistSidebarRow(playlist: playlist)
                     .tag(SidebarSelection.playlist(playlist.playlistID))
                     .contextMenu { PlaylistActions(playlist: playlist) }

@@ -302,29 +302,42 @@ class LibraryRepository(
             }
 
     /**
-     * A show's own choices, which sync with its subscription: notifications for
-     * its new episodes and what of them to download. Null means "as Settings
-     * say". A change stamps the subscription, so it reaches other devices.
+     * Gives a show its own settings. A change stamps the subscription, so it
+     * reaches other devices; the same settings again are no change.
      */
-    suspend fun setShowChoices(
+    suspend fun setShowSettings(
         podcastId: String,
-        notifyNewEpisodes: Boolean?,
-        autoDownload: String?,
+        settings: ShowSettings,
     ) = db.withTransaction {
         val podcast = db.podcasts().get(podcastId) ?: return@withTransaction
-        if (podcast.notifyNewEpisodes == notifyNewEpisodes &&
-            podcast.autoDownload == autoDownload
-        ) {
-            return@withTransaction
-        }
+        val wanted = settings.normalised()
+        if (ShowSettings(podcast) == wanted) return@withTransaction
         db.podcasts().upsert(
             podcast.copy(
-                notifyNewEpisodes = notifyNewEpisodes,
-                autoDownload = autoDownload,
+                playbackSpeed = wanted.playbackSpeed,
+                skipIntroSec = wanted.skipIntroSec,
+                skipOutroSec = wanted.skipOutroSec,
+                autoDownload = wanted.autoDownload,
+                notifyNewEpisodes = wanted.notifyNewEpisodes,
                 changedAt = clock.nowMillis(),
             ),
         )
     }
+
+    /**
+     * Remembers a speed chosen in the player for a show that has its own.
+     * False when it has none: the speed is then the general one's to remember.
+     */
+    suspend fun setOwnSpeed(
+        podcastId: String,
+        speed: Double,
+    ): Boolean =
+        db.withTransaction {
+            val podcast = db.podcasts().get(podcastId)
+            if (podcast?.playbackSpeed == null) return@withTransaction false
+            setShowSettings(podcastId, ShowSettings(podcast).copy(playbackSpeed = speed))
+            true
+        }
 
     /**
      * Stamps every followed show as changed now. When Drive's list would unfollow

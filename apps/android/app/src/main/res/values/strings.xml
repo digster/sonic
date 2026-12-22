@@ -15,7 +15,10 @@
     <string name="show_group_collapsed">Collapsed</string>
     <string name="show_group_all_episodes">All episodes</string>
     <string name="library_title">Library</string>
-    <string name="library_empty_body">Find shows in Search, tap + and paste a show\'s feed address, or import an OPML subscription list from the menu.</string>
+    <string name="library_search">Search your library</string>
+    <!-- Offered when nothing in the library matches: the same words, in the podcast directory. -->
+    <string name="library_search_directory">Find new shows for “%1$s”</string>
+    <string name="library_empty_body">Find shows in Search, tap + above and paste a show\'s feed address, or import an OPML subscription list from the menu.</string>
     <string name="add_show">Add a show</string>
     <string name="feed_address">Feed address</string>
     <string name="follow">Follow</string>
@@ -79,6 +82,10 @@
     <!-- Search: the directory, pasted links, a show's preview. -->
     <string name="search_field">Shows, or a link</string>
     <string name="search_clear">Clear</string>
+    <string name="show_search">Search episodes</string>
+    <string name="playlist_search">Search this playlist</string>
+    <string name="search_close">Close search</string>
+    <string name="no_matches">Nothing matches “%1$s”</string>
     <string name="search_hint_title">Search for shows</string>
     <string name="search_hint_body">Type a show\'s name, or paste a feed address or a link to a show on Apple Podcasts or Spotify.</string>
     <string name="search_searching">Searching…</string>
@@ -192,7 +199,17 @@
     <string name="background_card_allow">Allow</string>
     <string name="background_card_open_list">Open the list</string>
     <string name="not_now">Not now</string>
-    <string name="show_choices">Notifications and downloads</string>
+    <string name="show_settings">Show settings</string>
+    <string name="show_own_speed">Its own speed</string>
+    <string name="show_own_speed_off">Plays at the speed you chose last, now %1$s</string>
+    <string name="show_own_speed_on">Changing the speed while it plays changes it here</string>
+    <string name="show_speed">Speed</string>
+    <string name="show_skip_intro">Skip at the start</string>
+    <string name="show_skip_outro">Skip at the end</string>
+    <string name="show_skip_none">None</string>
+    <!-- For the minus and plus beside a setting: "Less: Skip at the start". -->
+    <string name="step_less">Less: %1$s</string>
+    <string name="step_more">More: %1$s</string>
     <string name="show_choices_notify">New-episode notifications</string>
     <string name="show_choices_download">Download new episodes</string>
     <string name="choice_default">As in Settings</string>

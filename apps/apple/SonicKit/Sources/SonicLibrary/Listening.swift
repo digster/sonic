@@ -18,16 +18,19 @@ public struct PlayableEpisode: Sendable, Equatable {
     public let artworkURL: String?
     /// The length the feed or an earlier play gave; the player learns the real one.
     public let durationSec: Int64?
-    /// Where to start: the saved position, or 0 when the episode was played or never started.
+    /// Where it was left: the saved position, or 0 when the episode was played or never started.
     public let resumeAtSec: Int64
     /// The show's own speed, when it has one (a synced choice).
-    public let playbackSpeed: Double?
+    public var playbackSpeed: Double?
+    /// The show's skips at both ends.
+    public var trim: EpisodeTrim
     /// The podcast:chapters file the feed names.
     public let chaptersURL: String?
 
     public init(
         ref: EpisodeRef, title: String?, showTitle: String?, audioURL: URL, isDownloaded: Bool, artworkURL: String?,
-        durationSec: Int64?, resumeAtSec: Int64, playbackSpeed: Double?, chaptersURL: String?
+        durationSec: Int64?, resumeAtSec: Int64, playbackSpeed: Double?, trim: EpisodeTrim = EpisodeTrim(),
+        chaptersURL: String?
     ) {
         self.ref = ref
         self.title = title
@@ -38,8 +41,12 @@ public struct PlayableEpisode: Sendable, Equatable {
         self.durationSec = durationSec
         self.resumeAtSec = resumeAtSec
         self.playbackSpeed = playbackSpeed
+        self.trim = trim
         self.chaptersURL = chaptersURL
     }
+
+    /// Where it goes on by itself: where it was left, or the intro's end.
+    public var startAtSec: Int64 { trim.start(leftAtSec: resumeAtSec, durationSec: durationSec) }
 }
 
 /// What the store knows about an episode to play, before the download folder is checked.
@@ -51,6 +58,7 @@ struct PlayableRecord: Sendable {
     let durationSec: Int64?
     let resumeAtSec: Int64
     let playbackSpeed: Double?
+    let trim: EpisodeTrim
     let chaptersURL: String?
     /// The finished download's file name, if any.
     let downloadedFile: String?
@@ -128,6 +136,7 @@ extension LibraryStore {
             durationSec: progress?.durationSec ?? episode?.durationSec ?? cached?.durationSec,
             resumeAtSec: progress.map { $0.played ? 0 : max(0, $0.positionSec) } ?? 0,
             playbackSpeed: show?.playbackSpeed,
+            trim: EpisodeTrim(introSec: show?.skipIntroSec, outroSec: show?.skipOutroSec),
             chaptersURL: episode?.chaptersURL,
             downloadedFile: downloadedFile)
     }
@@ -236,7 +245,7 @@ extension Library {
         return PlayableEpisode(
             ref: ref, title: record.title, showTitle: record.showTitle, audioURL: audio, isDownloaded: local != nil,
             artworkURL: record.artworkURL, durationSec: record.durationSec, resumeAtSec: record.resumeAtSec,
-            playbackSpeed: record.playbackSpeed, chaptersURL: record.chaptersURL)
+            playbackSpeed: record.playbackSpeed, trim: record.trim, chaptersURL: record.chaptersURL)
     }
 
     /// Records one stretch of listening (decision D8: history syncs).

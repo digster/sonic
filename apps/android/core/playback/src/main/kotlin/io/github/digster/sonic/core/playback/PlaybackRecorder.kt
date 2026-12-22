@@ -66,7 +66,8 @@ class PlaybackRecorder(
         if (isPlaying) {
             if (stretchStartedAt == null) stretchStartedAt = nowMillis()
             endedCurrent = false // played again after its end
-        } else {
+        } else if (!endedCurrent) {
+            // The stop that follows the end (at an outro, say) must not make a played episode unplayed.
             closeStretch(ref, completed = false)
             save(ref, positionMs, durationMs, played = false)
         }

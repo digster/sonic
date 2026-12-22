@@ -5,11 +5,13 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.doublePreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStoreFile
+import io.github.digster.sonic.core.data.ShowSettings
 import io.github.digster.sonic.core.data.download.AutoDownload
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -39,6 +41,8 @@ data class Settings(
     /** How far skip back and skip forward jump (plan: "configurable skips"). */
     val skipBackSec: Int = 15,
     val skipForwardSec: Int = 30,
+    /** The speed chosen last: for every show without one of its own. */
+    val playbackSpeed: Double = 1.0,
 ) {
     companion object {
         /** The skip lengths Settings offers, in seconds. */
@@ -73,6 +77,7 @@ class SettingsRepository(
                 skipBackSec = prefs[SKIP_BACK]?.takeIf { it in Settings.SKIP_BACK_OPTIONS } ?: Settings().skipBackSec,
                 skipForwardSec =
                     prefs[SKIP_FORWARD]?.takeIf { it in Settings.SKIP_FORWARD_OPTIONS } ?: Settings().skipForwardSec,
+                playbackSpeed = prefs[SPEED]?.let(ShowSettings::speedOnTenth) ?: Settings().playbackSpeed,
             )
         }
 
@@ -113,6 +118,10 @@ class SettingsRepository(
         store.edit { it[SKIP_FORWARD] = seconds }
     }
 
+    suspend fun setPlaybackSpeed(speed: Double) {
+        store.edit { it[SPEED] = ShowSettings.speedOnTenth(speed) }
+    }
+
     suspend fun setOnboardingDone() {
         store.edit { it[ONBOARDING_DONE] = true }
     }
@@ -147,6 +156,7 @@ class SettingsRepository(
         private val REFRESH_INTERVAL = intPreferencesKey("refresh.intervalMinutes")
         private val SKIP_BACK = intPreferencesKey("playback.skipBackSec")
         private val SKIP_FORWARD = intPreferencesKey("playback.skipForwardSec")
+        private val SPEED = doublePreferencesKey("playback.speed")
         private val CARD_DISMISSED = booleanPreferencesKey("battery.cardDismissed")
         private val ONBOARDING_DONE = booleanPreferencesKey("onboarding.done")
         private val SAMSUNG_STEP_DONE = booleanPreferencesKey("battery.samsungStepDone")

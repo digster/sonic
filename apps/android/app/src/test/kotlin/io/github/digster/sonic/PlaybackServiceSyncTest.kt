@@ -18,6 +18,7 @@ import io.github.digster.sonic.core.data.db.SonicDatabase
 import io.github.digster.sonic.core.playback.PlaybackEnvironment
 import io.github.digster.sonic.core.playback.PlaybackService
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -39,12 +40,16 @@ class PlaybackTestApplication :
 
     /** Buffered, as the coordinator's is: the service listens on the thread the test emits from. */
     val synced = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+
+    /** The speed chosen last, as Settings keeps it. */
+    val speed = MutableStateFlow(1.0)
     override val playbackEnvironment by lazy {
         PlaybackEnvironment(
             ListeningRepository(database),
             QueueRepository(database),
             ChaptersRepository(database),
             synced = synced,
+            speed = speed,
         )
     }
 }
