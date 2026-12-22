@@ -9,7 +9,17 @@ public struct SearchTerms: Sendable, Equatable {
     private let words: [String]
 
     public init(_ query: String) {
-        words = Self.fold(query).unicodeScalars
+        words = Self.words(query)
+    }
+
+    /// How `text` reads once folded: equal for two names that differ in case,
+    /// accents or dashes alone.
+    static func reading(_ text: String) -> String {
+        words(text).joined(separator: " ")
+    }
+
+    private static func words(_ text: String) -> [String] {
+        fold(text).unicodeScalars
             .split { $0.properties.isWhitespace }
             .map { String(String.UnicodeScalarView($0)) }
     }
