@@ -3,8 +3,7 @@
 // SonicKit: everything in the Apple apps that is not UI. It holds the two
 // contracts the apps share with Android (the Drive files in schema/, the feed
 // corpus in fixtures/feeds/ and search's cases in fixtures/directory/), the
-// library (SwiftData), search and playback; sync joins it later
-// in phase 2.
+// library (SwiftData), search, playback and Drive sync.
 //
 // The tools version stays at 6.0 so the package builds on any Xcode 16 or
 // later, including CI's. Warnings are errors through the command line
@@ -25,6 +24,7 @@ let package = Package(
         .library(name: "SonicLibrary", targets: ["SonicLibrary"]),
         .library(name: "SonicDirectory", targets: ["SonicDirectory"]),
         .library(name: "SonicPlayback", targets: ["SonicPlayback"]),
+        .library(name: "SonicDrive", targets: ["SonicDrive"]),
     ],
     targets: [
         // Shared value types: show ids, instants, exact strings, feed addresses, logging.
@@ -33,6 +33,9 @@ let package = Package(
         .target(name: "SonicSync", dependencies: ["SonicModel"]),
         // The feed reader of fixtures/feeds/README.md.
         .target(name: "SonicFeed", dependencies: ["SonicModel"]),
+        // The owner's Google Drive: its REST API and signing in to Google. It
+        // moves bytes; what the files mean is SonicSync's, and syncing them SonicLibrary's.
+        .target(name: "SonicDrive", dependencies: ["SonicModel", "SonicSync"]),
         // The library: shows, episodes, progress and removal markers in SwiftData,
         // saved episodes and playlists, following and refreshing feeds, OPML and
         // playlist-file import (read with SonicSync's validator), and how lists present them.
@@ -46,10 +49,17 @@ let package = Package(
 
         // Finds the repository root, so tests read the shared fixtures in place.
         .target(name: "SonicTestSupport", path: "Tests/SonicTestSupport"),
+        // A Drive in memory, shared by the Drive client's and the sync engine's tests.
+        .target(
+            name: "SonicDriveTestSupport", dependencies: ["SonicDrive", "SonicModel"],
+            path: "Tests/SonicDriveTestSupport"),
         .testTarget(name: "SonicModelTests", dependencies: ["SonicModel", "SonicTestSupport", "SonicSync"]),
         .testTarget(name: "SonicSyncTests", dependencies: ["SonicSync", "SonicTestSupport"]),
         .testTarget(name: "SonicFeedTests", dependencies: ["SonicFeed", "SonicSync", "SonicTestSupport"]),
         .testTarget(name: "SonicLibraryTests", dependencies: ["SonicLibrary", "SonicFeed", "SonicTestSupport"]),
+        .testTarget(
+            name: "SonicDriveTests",
+            dependencies: ["SonicDrive", "SonicDriveTestSupport", "SonicSync", "SonicModel"]),
         .testTarget(
             name: "SonicDirectoryTests",
             dependencies: ["SonicDirectory", "SonicSync", "SonicModel", "SonicTestSupport"]),
