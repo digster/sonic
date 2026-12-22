@@ -6,12 +6,12 @@ import SwiftUI
 /// playback (skip lengths, the menu-bar player), downloads and Drive sync.
 struct SettingsView: View {
     @Environment(AppModel.self) private var model
-    @AppStorage(SettingsKey.menuBarPlayer) private var showsMenuBarPlayer = true
 
     var body: some View {
         let refresher = model.refresher
         let playback = model.player.settings
         let downloads = model.downloads.settings
+        let menuBar = model.menuBar
         Form {
             Section {
                 Picker(
@@ -60,7 +60,9 @@ struct SettingsView: View {
                 ) {
                     ForEach(PlaybackSettings.skipForwardChoices, id: \.self) { Text("\($0) seconds").tag($0) }
                 }
-                Toggle("Show the player in the menu bar", isOn: $showsMenuBarPlayer)
+                Toggle(
+                    "Show the player in the menu bar",
+                    isOn: Binding(get: { menuBar.isShown }, set: { menuBar.setShown($0) }))
             }
             Section {
                 Picker(
