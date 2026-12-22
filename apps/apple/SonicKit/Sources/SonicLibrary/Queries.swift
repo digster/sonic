@@ -55,6 +55,11 @@ extension Show {
         descriptor.fetchLimit = 1
         return descriptor
     }
+
+    /// Shows by title as people read them ("the Slow Lathe" between R and T).
+    public static func byTitle(_ shows: [Show]) -> [Show] {
+        shows.sorted { ($0.title ?? $0.feedURL).localizedStandardCompare($1.title ?? $1.feedURL) == .orderedAscending }
+    }
 }
 
 extension Download {

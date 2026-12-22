@@ -197,6 +197,12 @@ Things that cost time once. Read before working in the area.
 - **ExoPlayer's `createMessage(…).setPosition(…)`** is delivered when playback gets
   to a position by playing, never by a seek over it: what an outro skip needs.
 
+- **A row read before a network call is old by the time it is written.** The phone's
+  refresh wrote the whole show back as it had been before the fetch: a speed chosen
+  meanwhile was lost, and a show unfollowed meanwhile came back. Read again inside
+  the transaction that writes. MockWebServer's `Dispatcher` can make the change while
+  it answers, which reproduces it every time.
+
 ## Android build (AGP 9)
 
 - AGP 9 has **built-in Kotlin**: do not apply `org.jetbrains.kotlin.android`.
@@ -510,6 +516,11 @@ Things that cost time once. Read before working in the area.
 - **`.searchable(placement: .sidebar)` on the sidebar's list and another in the
   toolbar** work side by side, each with its own `searchFocused`. Rows the search
   hides stay selected: the `selection` binding is not written.
+
+- **`.selectionDisabled()` on a sidebar's `DisclosureGroup`** reaches the rows inside
+  it; `.selectionDisabled(false)` on those puts them back. `NSTableView`'s
+  `shouldSelectRow` says true for every row all the same: select a row and read the
+  binding to know.
 
 ## Mac app and Xcode
 

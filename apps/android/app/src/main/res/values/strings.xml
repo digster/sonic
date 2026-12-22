@@ -60,6 +60,7 @@
     <string name="new_folder">New folder</string>
     <string name="edit_folder">Edit folder</string>
     <string name="folder_name">Name</string>
+    <string name="folder_search">Search shows</string>
     <string name="in_folder">In %1$s</string>
     <string name="move_to_folder">Move to folder</string>
     <string name="no_folder">No folder</string>

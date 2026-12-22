@@ -30,6 +30,7 @@ Phase 3 (power listening) has started, on both apps:
 | Phase 3 piece | Android | Mac |
 | --- | --- | --- |
 | A show's own settings, synced: speed, skipping its intro and outro, downloads, notifications | Done | Done, but for notifications, which the Mac app has none of |
+| Folders for shows, synced | Done: tiles in Library | Done: groups in the sidebar |
 | Searching what is in the library | Done: Library, a show's episodes, a playlist | Done: the sidebar's shows and playlists |
 
 Phase 2 (the Mac app) is built:
@@ -81,6 +82,7 @@ Phase 1 (the Android app) is built:
 | [fixtures/spotify-import/README.md](fixtures/spotify-import/README.md) | How the Spotify import reads a Spotify library and matches it to feeds: the rules and their cases |
 | [fixtures/library-search/README.md](fixtures/library-search/README.md) | How both apps match what is typed against shows, episodes and playlists they already have |
 | [fixtures/show-skips/README.md](fixtures/show-skips/README.md) | What a show's intro and outro skips do to an episode |
+| [fixtures/show-folders/README.md](fixtures/show-folders/README.md) | How a folder for shows is named, and when two names are one folder |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Architecture of what is built so far, with build and test commands |
 | [LEARNINGS.md](LEARNINGS.md) | Pitfalls met while building, so they are not met twice |
 | [HANDOFF.md](HANDOFF.md) | Running this branch on your own computer: setup, signing key, phone, install, first-run and Drive checklists, troubleshooting |
@@ -315,6 +317,13 @@ Downloaded episodes are kept in the app's own folder,
 is needed, and uninstalling the app removes them. Settings has Wi-Fi only
 (on by default), automatic downloads of new episodes (off by default) and
 removal after playing (on by default).
+
+Shows can be kept in folders. New folder, in Library's menu (⋮), asks for a name
+and the shows to put in it; Move to folder, in a show's menu, puts that one show in
+a folder or takes it out. Library lists folders first. A folder's own menu edits it
+(its name and its shows) or removes it, and its shows are then back in the main
+list. A folder holds at least one show: when the last one leaves, it is gone.
+Folders sync, and a search finds a show whichever folder it is in.
 
 A show can have settings of its own, in its page's menu (⋮, Show settings): its
 speed, how much to skip at the start and at the end of each episode (up to 10
@@ -605,6 +614,11 @@ to keep it, or use `scripts/mac.sh install`.
   who makes the show. Return opens the first; Find New Shows looks for the same
   words in the podcast directory. Accents, capitals, apostrophes and hyphens do
   not matter.
+- **Folders:** File, New Folder (⌥⌘N) asks for a name and the shows to put in it;
+  Move to Folder, in a show's menus, puts that one show in a folder or takes it
+  out. Click a folder in the sidebar to open or close it; its context menu edits it
+  (its name and its shows) or removes it, which only puts its shows back in the
+  main list. A folder without shows is gone. Folders sync with the phone.
 - **A show's own settings:** Settings… on its page, or Show Settings… in its
   context menu: a speed of its own, seconds to skip at the start and at the end of
   each episode, and what to download. They sync with the phone. An episode ends,

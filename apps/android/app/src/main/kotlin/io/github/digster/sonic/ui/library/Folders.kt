@@ -65,6 +65,11 @@ import io.github.digster.sonic.core.data.db.PodcastEntity
 import io.github.digster.sonic.core.model.SearchTerms
 import io.github.digster.sonic.core.model.ShowFolder
 import io.github.digster.sonic.ui.components.Artwork
+import io.github.digster.sonic.ui.components.NoMatches
+import io.github.digster.sonic.ui.components.PullDownSearch
+import io.github.digster.sonic.ui.components.PullDownSearchButton
+import io.github.digster.sonic.ui.components.rememberPullDownSearchState
+import io.github.digster.sonic.ui.components.rememberSearchedListState
 import java.text.Collator
 
 /** A folder and the shows that carry its name, in the library's order. */
@@ -265,6 +270,10 @@ fun FolderEditorScreen(
             )
         }
         val ready = ShowFolder.clean(name) != null && ticked.isNotEmpty()
+        val search = rememberPullDownSearchState()
+        val terms = search.terms
+        val listState = rememberSearchedListState(terms)
+        val shown = remember(podcasts, terms) { podcasts.filter { terms.matches(it.title ?: it.feedUrl, it.author) } }
         Column(Modifier.padding(padding).fillMaxSize()) {
             TopAppBar(
                 title = {
@@ -276,6 +285,7 @@ fun FolderEditorScreen(
                     }
                 },
                 actions = {
+                    PullDownSearchButton(search, stringResource(R.string.folder_search))
                     TextButton(onClick = { onSave(name, ticked) }, enabled = ready) {
                         Text(stringResource(R.string.save))
                     }
@@ -290,14 +300,20 @@ fun FolderEditorScreen(
                     KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
             )
-            LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
-                items(podcasts, key = { it.id }) { show ->
-                    ShowTick(
-                        show,
-                        elsewhere = show.folder?.takeIf { it != original },
-                        ticked = show.id in ticked,
-                        onTick = { on -> ticked = if (on) ticked + show.id else ticked - show.id },
-                    )
+            PullDownSearch(search, stringResource(R.string.folder_search), Modifier.weight(1f).fillMaxWidth()) {
+                if (shown.isEmpty()) {
+                    NoMatches(search.text)
+                    return@PullDownSearch
+                }
+                LazyColumn(Modifier.fillMaxSize(), state = listState) {
+                    items(shown, key = { it.id }) { show ->
+                        ShowTick(
+                            show,
+                            elsewhere = show.folder?.takeIf { it != original },
+                            ticked = show.id in ticked,
+                            onTick = { on -> ticked = if (on) ticked + show.id else ticked - show.id },
+                        )
+                    }
                 }
             }
         }

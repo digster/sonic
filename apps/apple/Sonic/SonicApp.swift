@@ -110,6 +110,8 @@ struct SonicCommands: Commands {
                 .keyboardShortcut("n")
             Button("New Playlist…") { model.askForNewPlaylist() }
                 .keyboardShortcut("n", modifiers: [.command, .shift])
+            Button("New Folder…") { model.askForNewFolder() }
+                .keyboardShortcut("n", modifiers: [.command, .option])
             Divider()
             Button("Import OPML…") { model.chooseFile(for: .opml) }
                 .keyboardShortcut("o")

@@ -93,7 +93,7 @@ with its own cases:
 White space in these rules is Unicode's `White_Space` property, spelt out in
 the reference because Python's `str.strip` counts four more characters.
 
-## Two small shared rules (`fixtures/library-search/`, `fixtures/show-skips/`)
+## Small shared rules (`fixtures/library-search/`, `show-skips/`, `show-folders/`)
 
 Rules both apps need to agree on, too small for a reference in `tools/`: each
 folder has a README with the rule and one `cases.json` that both apps run.
@@ -104,6 +104,13 @@ folder has a README with the rule and one `cases.json` that both apps run.
 - **`EpisodeTrim`** (`:core:model`, `SonicModel`): where a show's intro ends and its
   outro begins in an episode of a given length, and where an episode starts by
   itself. *Noticing* that playing has reached the outro is each player's own.
+- **`ShowFolder`** (`:core:model`, `SonicModel`): a folder's name as it is kept, and
+  which existing folder a typed name means ("news" joins "News"). A folder is **no
+  record**: it is the `folder` its shows carry in `subscriptions.json`, so it exists
+  while a show has it, and renaming it stamps every show in it. Both apps build the
+  folders from the shows (`ShelvedShows`) and change them with `moveToFolder` /
+  `move(_:toFolder:)`, `saveFolder` and `removeFolder`, which stamp only the shows
+  that move. One editor makes and changes them: its name and its shows together.
 
 ## The Spotify import (`fixtures/spotify-import/`)
 
@@ -400,6 +407,9 @@ Rules worth knowing before changing `:core:data`:
 - **Removal markers** live in one table, `removals` (kind, key1, key2,
   removedAt), for every keyed Drive file. Unfollowing writes one; following
   again deletes it.
+- **A refresh writes over the show as it is, not as it was.** The feed takes a while
+  to arrive, and settings, folder, sync or unfollowing can change the row meanwhile;
+  `LibraryRepository.updateShow` reads it again in the transaction that writes.
 - **Unknown Drive fields** are kept per record in `extrasJson`, ready for sync.
 - **Progress writes skip repeats**: saving the same position and played state
   again writes nothing, so a paused player does not produce changes for sync.

@@ -126,6 +126,14 @@ final class AppModel {
     var playlistNameRequest: PlaylistNameRequest?
     /// The show settings sheet, when it is open.
     var showSettingsRequest: ShowSettingsRequest?
+    /// The folder sheet, when it is open.
+    var folderRequest: FolderRequest?
+    /// The folder whose removal waits for confirmation, if any.
+    var pendingFolderRemoval: String?
+    var isFolderRemovalShown: Bool {
+        get { pendingFolderRemoval != nil }
+        set { if !newValue { pendingFolderRemoval = nil } }
+    }
     /// The playlist deletion waiting for confirmation, if any.
     var pendingPlaylistDeletion: PendingPlaylistDeletion?
     var isPlaylistDeletionShown: Bool {

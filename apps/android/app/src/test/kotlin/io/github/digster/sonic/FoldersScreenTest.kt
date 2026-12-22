@@ -10,6 +10,7 @@ import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -170,6 +171,22 @@ class FoldersScreenTest {
         compose.onNode(hasSetTextAction()).performTextReplacement("The sea")
         compose.onNodeWithText("Save").performClick()
         assertEquals("The sea" to setOf("c", "d"), saved)
+    }
+
+    @Test
+    fun `searching the editor's shows keeps the ticks of those out of sight`() {
+        var saved: Set<String>? = null
+        compose.setContent {
+            SonicTheme(dynamicColor = false) {
+                FolderEditorScreen("Sea", shows, onClose = {}, onSave = { _, members -> saved = members })
+            }
+        }
+        compose.onNodeWithContentDescription("Search shows").performClick()
+        compose.onNode(hasSetTextAction() and isFocused()).performTextInput("lathe")
+        compose.onNodeWithText("Harbour Lights").assertDoesNotExist()
+        compose.onNodeWithText("Slow Lathe").performClick()
+        compose.onNodeWithText("Save").performClick()
+        assertEquals(setOf("a", "c", "d"), saved)
     }
 
     @Test
