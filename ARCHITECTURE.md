@@ -221,9 +221,12 @@ plays its first playable episode and puts the rest at the front of Up Next
 Playlists are records of `playlists.json`: every change, to the name or the
 items, stamps the playlist's `changedAt`; deleting leaves a removal marker.
 Items cache the episode's details (the contract's episodeCache), and
-`ListeningRepository.playable` falls back to that cache (then to saved
-episodes), so an imported playlist plays episodes of shows that are not
-followed. A playlist file is checked with `:core:sync`'s `Validator` and
+`ListeningRepository.playable` falls back to that cache (`cachedEpisode`: a
+copy that knows the audio address first, a playlist's before the saved one),
+so an imported playlist plays episodes of shows that are not followed. What a
+new item or saved entry caches comes from `detailsToCache` (`EpisodeCache.kt`):
+the library's copy, else an earlier one, feed address and date included, so
+such an episode keeps its details in every list it joins. A playlist file is checked with `:core:sync`'s `Validator` and
 imported by id: again changes nothing unless the file is newer; imported
 playlists are stamped with the import time; the file's `removed` list is
 ignored.

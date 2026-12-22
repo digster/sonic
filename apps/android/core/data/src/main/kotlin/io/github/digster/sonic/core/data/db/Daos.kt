@@ -189,14 +189,6 @@ interface SavedDao {
     @Query("SELECT * FROM saved")
     suspend fun all(): List<SavedEntity>
 
-    @Query(
-        "SELECT * FROM saved WHERE podcastId = :podcastId AND episodeGuid = :guid AND enclosureUrl IS NOT NULL",
-    )
-    suspend fun cachedWithAudio(
-        podcastId: String,
-        guid: String,
-    ): SavedEntity?
-
     @Query("DELETE FROM saved WHERE podcastId = :podcastId AND episodeGuid = :guid")
     suspend fun delete(
         podcastId: String,
@@ -269,15 +261,19 @@ interface PlaylistDao {
     )
     fun observeItemRows(playlistId: String): Flow<List<PlaylistItemRow>>
 
-    /** Any playlist's cached copy of an episode that has its audio address. */
+    /**
+     * A playlist's cached copy of an episode: one that has its audio address, if
+     * any does. Always the same one of several, so every reader agrees.
+     */
     @Query(
         """
         SELECT * FROM playlist_items
-        WHERE podcastId = :podcastId AND episodeGuid = :guid AND enclosureUrl IS NOT NULL
+        WHERE podcastId = :podcastId AND episodeGuid = :guid
+        ORDER BY enclosureUrl IS NULL, playlistId
         LIMIT 1
         """,
     )
-    suspend fun cachedWithAudio(
+    suspend fun cachedItem(
         podcastId: String,
         guid: String,
     ): PlaylistItemEntity?

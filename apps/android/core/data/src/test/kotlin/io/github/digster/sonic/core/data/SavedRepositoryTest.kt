@@ -126,7 +126,9 @@ class SavedRepositoryTest {
                         stranger.guid,
                         title = "Monday's news",
                         podcastTitle = "Podnews",
+                        feedUrl = "https://feeds.example.com/news.xml",
                         enclosureUrl = "https://media.example.com/news.mp3",
+                        publishedAt = 7,
                         durationSec = 600,
                     ),
                 ),
@@ -140,5 +142,9 @@ class SavedRepositoryTest {
             assertEquals("Podnews", rows[0].podcastTitle)
             assertEquals(600L, rows[0].durationSec)
             assertEquals("https://cdn.example.com/show.jpg", rows[1].podcastImageUrl)
+            // The date and the show's feed go along too: how it could be followed later.
+            val record = db.saved().get(stranger.podcastId, stranger.guid)!!
+            assertEquals(7L, record.publishedAt)
+            assertEquals("https://feeds.example.com/news.xml", record.feedUrl)
         }
 }
