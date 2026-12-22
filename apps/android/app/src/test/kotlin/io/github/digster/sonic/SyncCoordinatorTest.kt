@@ -26,10 +26,12 @@ import io.github.digster.sonic.sync.SyncProblem
 import io.github.digster.sonic.sync.SyncStatus
 import io.github.digster.sonic.sync.SyncStore
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -47,6 +49,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import java.time.Instant
 import java.time.temporal.ChronoUnit
+import java.util.concurrent.atomic.AtomicInteger
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
@@ -238,6 +241,20 @@ class SyncCoordinatorTest {
 
             assertNull(db.podcasts().get(show))
             assertEquals(before, drive.read(folderId(), "subscriptions.json")!!.toList())
+        }
+
+    @Test
+    fun `every finished sync is announced, for the player, and a failed one is not`() =
+        runBlocking<Unit> {
+            val heard = AtomicInteger()
+            work.launch(start = CoroutineStart.UNDISPATCHED) { sync.synced.collect { heard.incrementAndGet() } }
+            connectFirst()
+            until { heard.get() == 1 }
+
+            drive.failNext = DriveException.Unavailable("offline")
+            sync.sync(Trigger.MANUAL)
+            assertEquals(Outcome.SYNCED, sync.sync(Trigger.MANUAL))
+            until { heard.get() == 2 }
         }
 
     @Test

@@ -17,8 +17,11 @@ import io.github.digster.sonic.logging.LogCategory
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.update
@@ -93,6 +96,11 @@ class SyncCoordinator(
     private val firstMerge = MutableStateFlow<SyncReport?>(null)
     private val connectError = MutableStateFlow<String?>(null)
     private val approvals = MutableStateFlow<Set<Approval>>(emptySet())
+    private val finished =
+        MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+
+    /** Fires after every sync that finished: the player moves to places it brought. */
+    val synced: Flow<Unit> = finished.asSharedFlow()
 
     val status: Flow<SyncStatus> =
         combine(store.state, busy, firstMerge, connectError) { state, busy, merge, error ->
@@ -294,6 +302,7 @@ class SyncCoordinator(
             val offset = drive.serverClockOffsetMillis()
             clock.setServerOffset(offset)
             store.synced(clock.nowMillis(), report.issues, offset, local.fingerprint())
+            finished.tryEmit(Unit)
             if (report.toRefresh.isNotEmpty()) scope.launch { refreshShows(report.toRefresh) }
             // Keys that changed here mid-sync go in the next one.
             if (report.deferred > 0) scheduleSync()
