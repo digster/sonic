@@ -93,7 +93,7 @@ with its own cases:
 White space in these rules is Unicode's `White_Space` property, spelt out in
 the reference because Python's `str.strip` counts four more characters.
 
-## Small shared rules (`fixtures/library-search/`, `show-skips/`, `show-folders/`)
+## Small shared rules (`fixtures/library-search/`, `show-skips/`, `show-folders/`, `listening-days/`)
 
 Rules both apps need to agree on, too small for a reference in `tools/`: each
 folder has a README with the rule and one `cases.json` that both apps run.
@@ -111,6 +111,12 @@ folder has a README with the rule and one `cases.json` that both apps run.
   folders from the shows (`ShelvedShows`) and change them with `moveToFolder` /
   `move(_:toFolder:)`, `saveFolder` and `removeFolder`, which stamp only the shows
   that move. One editor makes and changes them: its name and its shows together.
+- **`ListeningDays`** (`:core:model`; `ListeningDay.days` in `SonicModel`): the
+  stretches of `history-<year>.json` as days in the device's time zone, an episode
+  once a day. The history page reads the latest 200 stretches and more on demand
+  (`observeHistory`, `HistoryEntry.latest`), one more than it shows, to know whether
+  the oldest day is whole. History keeps no titles, so an episode of a show no
+  longer followed is named from a playlist or saved entry, or not at all.
 
 ## The Spotify import (`fixtures/spotify-import/`)
 

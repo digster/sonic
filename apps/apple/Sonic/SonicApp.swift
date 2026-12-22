@@ -146,6 +146,8 @@ struct SonicCommands: Commands {
                 .keyboardShortcut("3")
             Button("Downloads") { model.selection = .place(.downloads) }
                 .keyboardShortcut("4")
+            Button("History") { model.selection = .place(.history) }
+                .keyboardShortcut("5")
             Divider()
             Button("Current Episode") {
                 if let ref = model.player.episode?.ref { model.openEpisodePage(ref) }

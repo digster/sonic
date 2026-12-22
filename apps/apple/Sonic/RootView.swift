@@ -11,6 +11,7 @@ enum SidebarItem: String, CaseIterable, Identifiable {
     case upNext
     case saved
     case downloads
+    case history
 
     var id: Self { self }
 
@@ -20,6 +21,7 @@ enum SidebarItem: String, CaseIterable, Identifiable {
         case .upNext: "Up Next"
         case .saved: "Saved"
         case .downloads: "Downloads"
+        case .history: "History"
         }
     }
 
@@ -29,6 +31,7 @@ enum SidebarItem: String, CaseIterable, Identifiable {
         case .upNext: "text.line.first.and.arrowtriangle.forward"
         case .saved: "bookmark"
         case .downloads: "arrow.down.circle"
+        case .history: "clock.arrow.circlepath"
         }
     }
 }
@@ -151,6 +154,8 @@ struct RootView: View {
             DownloadsView()
         case .place(.saved):
             SavedView()
+        case .place(.history):
+            HistoryView()
         case .playlist(let id):
             PlaylistView(playlistID: id)
                 .id(id)
@@ -261,13 +266,13 @@ struct Sidebar: View {
     }
 
     /// Home counts unplayed new episodes, Up Next its episodes, Downloads the
-    /// finished ones; Saved has no badge.
+    /// finished ones; the others have no badge.
     private func badge(for item: SidebarItem) -> Int {
         switch item {
         case .home: recent.count { $0.state == .unplayed }
         case .upNext: queue.count
         case .downloads: downloads.count { $0.downloadState == .done }
-        case .saved: 0
+        case .saved, .history: 0
         }
     }
 }

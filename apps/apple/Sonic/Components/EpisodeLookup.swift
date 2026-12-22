@@ -57,6 +57,8 @@ struct KeyedEpisodeRow: View {
     var isSaved = false
     /// Adds a button for the episode's page, in a list where clicking the row does not open it.
     var opensPage = false
+    /// Something the list knows about the episode, before the buttons (when it was heard, say).
+    var note: String?
     var play: (() -> Void)?
 
     var body: some View {
@@ -66,6 +68,13 @@ struct KeyedEpisodeRow: View {
             if let episode {
                 EpisodeRow(episode: episode, showsArtwork: true)
                 Spacer(minLength: 8)
+                if let note {
+                    Text(note)
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                        .monospacedDigit()
+                        .lineLimit(1)
+                }
                 if isSaved {
                     Image(systemName: "bookmark.fill")
                         .font(.caption)
