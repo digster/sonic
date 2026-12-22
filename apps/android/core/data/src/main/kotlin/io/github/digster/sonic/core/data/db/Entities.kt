@@ -71,6 +71,8 @@ data class EpisodeEntity(
     val imageUrl: String?,
     val description: String?,
     val chaptersUrl: String?,
+    /** The transcript to read, of those the feed names (`TranscriptReader.choose`). */
+    val transcriptUrl: String? = null,
     /** When this device first saw the episode; drives "new" and notifications. */
     val firstSeenAt: Long,
     /** False once the episode has dropped out of its feed (it stays for progress and saves). */
@@ -238,6 +240,19 @@ data class ChapterSetEntity(
     val source: ChapterSource,
     val chaptersJson: String,
     val fetchedAt: Long,
+)
+
+/**
+ * An episode's transcript as it was read: a cache, not synced, kept so it is
+ * there offline. [paragraphsJson] is Sonic's own compact encoding (`TranscriptCodec`).
+ */
+@Entity(tableName = "transcripts", primaryKeys = ["podcastId", "episodeGuid"])
+data class TranscriptEntity(
+    val podcastId: String,
+    val episodeGuid: String,
+    /** The file it was read from: when the feed names another, it is read again. */
+    val url: String,
+    val paragraphsJson: String,
 )
 
 /** Where an episode's chapters came from. */

@@ -264,6 +264,17 @@ public final class Library: Sendable {
         return results
     }
 
+    /// Makes the next check read every feed whole, also those that have not
+    /// changed. False when that could not be saved.
+    func readFeedsWhole() async -> Bool {
+        do {
+            try await store.forgetValidators()
+            return true
+        } catch {
+            return false
+        }
+    }
+
     // MARK: - Progress
 
     /// Sets an episode's played state and position.

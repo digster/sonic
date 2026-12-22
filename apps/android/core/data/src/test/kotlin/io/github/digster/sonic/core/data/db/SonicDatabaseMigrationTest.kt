@@ -82,6 +82,32 @@ class SonicDatabaseMigrationTest {
         db.close()
     }
 
+    @Test
+    fun `version 4 becomes version 5, and every feed is read whole once more`() {
+        helper.createDatabase(NAME, 4).apply {
+            execSQL(
+                "INSERT INTO podcasts (id, feedUrl, title, subscribedAt, changedAt, etag, lastModified) " +
+                    "VALUES ('p', 'https://feeds.example.com/p.xml', 'Show', 0, 7, '\"1\"', 'Tue, 15 Dec 2026')",
+            )
+            execSQL(
+                "INSERT INTO episodes (podcastId, guid, title, firstSeenAt, inFeed) VALUES ('p', 'a', 'Episode', 0, 1)",
+            )
+            close()
+        }
+        val db = helper.runMigrationsAndValidate(NAME, 5, true)
+        db.query("SELECT etag, lastModified, changedAt FROM podcasts").use {
+            it.moveToFirst()
+            assertTrue(it.isNull(0) && it.isNull(1))
+            assertEquals(7, it.getInt(2)) // no change for sync
+        }
+        db.query("SELECT title, transcriptUrl FROM episodes").use {
+            it.moveToFirst()
+            assertEquals("Episode", it.getString(0))
+            assertTrue(it.isNull(1))
+        }
+        db.close()
+    }
+
     private companion object {
         const val NAME = "migration-test"
     }

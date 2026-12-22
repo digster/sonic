@@ -20,6 +20,7 @@ import io.github.digster.sonic.core.data.sync.CorrectedClock
 import io.github.digster.sonic.core.data.sync.DriveSync
 import io.github.digster.sonic.core.data.sync.LocalSyncData
 import io.github.digster.sonic.core.data.sync.SyncCache
+import io.github.digster.sonic.core.data.transcripts.TranscriptRepository
 import io.github.digster.sonic.core.directory.ShowFinder
 import io.github.digster.sonic.core.drive.DriveRestClient
 import io.github.digster.sonic.core.playback.PlaybackEnvironment
@@ -85,6 +86,7 @@ class AppContainer(
     val listening: ListeningRepository by lazy { ListeningRepository(database, clock, downloads = downloadRepository) }
     val queue: QueueRepository by lazy { QueueRepository(database) }
     val chapters: ChaptersRepository by lazy { ChaptersRepository(database) }
+    val transcripts: TranscriptRepository by lazy { TranscriptRepository(database) }
     val playlists: PlaylistRepository by lazy { PlaylistRepository(database, clock) }
     val saved: SavedRepository by lazy { SavedRepository(database, clock) }
     val bookmarks: BookmarkRepository by lazy { BookmarkRepository(database, clock) }

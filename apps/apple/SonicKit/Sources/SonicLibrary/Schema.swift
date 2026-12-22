@@ -474,6 +474,37 @@ public enum LibrarySchemaV4: VersionedSchema {
     }
 }
 
+/// Version 5: transcripts. Earlier versions' models are unchanged.
+///
+/// Which file an episode's transcript is in comes from its feed, as its chapters'
+/// address does; but a new property on `Episode` would mean new versions of every
+/// model related to it, so the address is kept here, with what the file said.
+public enum LibrarySchemaV5: VersionedSchema {
+    public static var versionIdentifier: Schema.Version { Schema.Version(5, 0, 0) }
+
+    public static var models: [any PersistentModel.Type] { LibrarySchemaV4.models + [EpisodeTranscript.self] }
+
+    /// An episode's transcript: a cache, not synced. There is a row for every
+    /// episode whose feed names one, and its paragraphs once it has been opened.
+    @Model
+    public final class EpisodeTranscript {
+        #Unique<EpisodeTranscript>([\.showID, \.episodeGuid])
+
+        public var showID: String
+        public var episodeGuid: String
+        /// The file to read, of those the feed names (`TranscriptReader.choose`).
+        public var url: String
+        /// Sonic's own compact JSON of the paragraphs (`TranscriptCodec`); nil until read.
+        @Attribute(.externalStorage) public var paragraphs: Data?
+
+        public init(showID: String, episodeGuid: String, url: String) {
+            self.showID = showID
+            self.episodeGuid = episodeGuid
+            self.url = url
+        }
+    }
+}
+
 /// The current schema's models, by their plain names.
 public typealias Show = LibrarySchemaV1.Show
 public typealias Episode = LibrarySchemaV1.Episode
@@ -487,15 +518,19 @@ public typealias SavedEpisode = LibrarySchemaV3.SavedEpisode
 public typealias Playlist = LibrarySchemaV3.Playlist
 public typealias PlaylistItem = LibrarySchemaV3.PlaylistItem
 public typealias Bookmark = LibrarySchemaV4.Bookmark
+public typealias EpisodeTranscript = LibrarySchemaV5.EpisodeTranscript
 
 /// How the library's store moves between schema versions. Each new version adds
 /// itself to `schemas` and a stage to `stages`.
 public enum LibraryMigrationPlan: SchemaMigrationPlan {
     public static var schemas: [any VersionedSchema.Type] {
-        [LibrarySchemaV1.self, LibrarySchemaV2.self, LibrarySchemaV3.self, LibrarySchemaV4.self]
+        [
+            LibrarySchemaV1.self, LibrarySchemaV2.self, LibrarySchemaV3.self, LibrarySchemaV4.self,
+            LibrarySchemaV5.self,
+        ]
     }
 
-    public static var stages: [MigrationStage] { [v1ToV2, v2ToV3, v3ToV4] }
+    public static var stages: [MigrationStage] { [v1ToV2, v2ToV3, v3ToV4, v4ToV5] }
 
     /// Version 2 only adds models, so SwiftData moves the store on its own.
     static let v1ToV2 = MigrationStage.lightweight(fromVersion: LibrarySchemaV1.self, toVersion: LibrarySchemaV2.self)
@@ -503,6 +538,8 @@ public enum LibraryMigrationPlan: SchemaMigrationPlan {
     static let v2ToV3 = MigrationStage.lightweight(fromVersion: LibrarySchemaV2.self, toVersion: LibrarySchemaV3.self)
     /// And version 4.
     static let v3ToV4 = MigrationStage.lightweight(fromVersion: LibrarySchemaV3.self, toVersion: LibrarySchemaV4.self)
+    /// And version 5.
+    static let v4ToV5 = MigrationStage.lightweight(fromVersion: LibrarySchemaV4.self, toVersion: LibrarySchemaV5.self)
 }
 
 /// Where the library lives.
@@ -519,7 +556,7 @@ extension ModelContainer {
     /// The library's container: the current schema, its migration plan, and a
     /// store named `Sonic` (Sonic.store), not SwiftData's generic default.store.
     public static func library(_ location: LibraryStoreLocation = .onDisk) throws -> ModelContainer {
-        try library(location, schema: LibrarySchemaV4.self, migrationPlan: LibraryMigrationPlan.self)
+        try library(location, schema: LibrarySchemaV5.self, migrationPlan: LibraryMigrationPlan.self)
     }
 
     /// A container for `schema`, so a test can make a store of an older version.

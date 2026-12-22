@@ -60,6 +60,11 @@ public final class Refresher {
     /// Runs after every check with what it found (automatic downloads).
     @ObservationIgnored public var afterCheck: (@MainActor ([RefreshResult]) async -> Void)?
 
+    /// Raised when the library starts to keep something more of a feed (2: which
+    /// transcript an episode has). A server that says "not modified" gives nothing
+    /// to read it from, so the first check after that reads every feed whole.
+    static let feedVersion = 2
+
     /// Opening the app checks again when the last check is older than this.
     public static let staleAfter: TimeInterval = 30 * 60
 
@@ -73,6 +78,7 @@ public final class Refresher {
     private enum Key {
         static let interval = "refresh.intervalMinutes"
         static let lastCheck = "refresh.lastCheck"
+        static let feedVersion = "refresh.feedVersion"
     }
 
     public init(library: Library, defaults: UserDefaults = .standard, now: @escaping @Sendable () -> Date = Date.init) {
@@ -93,6 +99,9 @@ public final class Refresher {
         isRefreshing = true
         defer { isRefreshing = false }
         await beforeCheck?()
+        if defaults.integer(forKey: Key.feedVersion) < Self.feedVersion, await library.readFeedsWhole() {
+            defaults.set(Self.feedVersion, forKey: Key.feedVersion)
+        }
         let results = await library.refreshAll()
         lastFailures = results.count { $0.error != nil }
         lastCheck = now()

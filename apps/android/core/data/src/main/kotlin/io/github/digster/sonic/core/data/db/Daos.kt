@@ -598,3 +598,18 @@ interface BookmarkDao {
     @Query("DELETE FROM bookmarks WHERE id = :id")
     suspend fun delete(id: String)
 }
+
+@Dao
+interface TranscriptDao {
+    @Query("SELECT * FROM transcripts WHERE podcastId = :podcastId AND episodeGuid = :guid")
+    suspend fun get(
+        podcastId: String,
+        guid: String,
+    ): TranscriptEntity?
+
+    @Upsert
+    suspend fun upsert(transcript: TranscriptEntity)
+
+    @Query("DELETE FROM transcripts WHERE podcastId = :podcastId")
+    suspend fun deleteForPodcast(podcastId: String)
+}

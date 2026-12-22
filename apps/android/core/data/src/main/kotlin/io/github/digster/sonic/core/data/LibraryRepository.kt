@@ -11,6 +11,7 @@ import io.github.digster.sonic.core.data.network.FeedFetchException
 import io.github.digster.sonic.core.data.network.FeedFetcher
 import io.github.digster.sonic.core.data.network.FetchResult
 import io.github.digster.sonic.core.data.opml.Opml
+import io.github.digster.sonic.core.data.transcripts.TranscriptReader
 import io.github.digster.sonic.core.feed.Feed
 import io.github.digster.sonic.core.feed.FeedReadException
 import io.github.digster.sonic.core.feed.FeedReader
@@ -201,6 +202,7 @@ class LibraryRepository(
         db.withTransaction {
             db.podcasts().delete(podcastId)
             db.episodes().deleteForPodcast(podcastId) // progress and saves stay: they are the owner's
+            db.transcripts().deleteForPodcast(podcastId)
             db.removals().upsert(RemovalEntity(KIND_SUBSCRIPTIONS, podcastId, removedAt = now))
         }
         log.i("unsubscribed from %s", podcastId)
@@ -473,6 +475,7 @@ class LibraryRepository(
                     imageUrl = item.imageUrl,
                     description = item.description,
                     chaptersUrl = item.chaptersUrl,
+                    transcriptUrl = TranscriptReader.choose(item.transcripts),
                     firstSeenAt = firstSeen[item.key] ?: now,
                     inFeed = true,
                 )

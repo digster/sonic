@@ -127,4 +127,20 @@ struct RefresherTests {
         #expect(refresher.lastFailures == 1)
         defaults.removePersistentDomain(forName: suite)
     }
+
+    @Test("the first check with a library that keeps more of a feed reads them all whole, once")
+    func readsWholeOnce() async throws {
+        let fixture = try Fixture()
+        let url = "https://feeds.example.com/a.xml"
+        fixture.transport.serve(url, rss(items: [Item("a-1")]), etag: "1")
+        _ = await fixture.library.follow(url)
+        let refresher = refresher(fixture)
+        await refresher.refreshAll()
+        await refresher.refreshAll()
+        // Following asks with nothing; the first check does again, the next with the server's own mark.
+        #expect(fixture.transport.requests.map(\.etag) == [nil, nil, "1"])
+        // Another start of the app does not begin again.
+        await self.refresher(fixture).refreshAll()
+        #expect(fixture.transport.requests.last?.etag == "1")
+    }
 }

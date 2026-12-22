@@ -286,7 +286,7 @@ extension LibraryStore {
     private func write(_ record: JSONObject?, for key: RecordKey, _ kind: Kind, _ rows: SyncRows) throws -> String? {
         switch kind {
         case .subscriptions:
-            return writeShow(record, for: key, rows)
+            return try writeShow(record, for: key, rows)
         case .saved:
             guard let record else {
                 if let row = rows.saved[key] { modelContext.delete(row) }
@@ -330,12 +330,13 @@ extension LibraryStore {
         return nil
     }
 
-    private func writeShow(_ record: JSONObject?, for key: RecordKey, _ rows: SyncRows) -> String? {
+    private func writeShow(_ record: JSONObject?, for key: RecordKey, _ rows: SyncRows) throws -> String? {
         let showID = key[0].value
         guard let record, let feedURL = record.string("feedUrl") else {
             if let show = rows.shows[key] {
                 // As unfollowing here does: progress and saves stay, they are the owner's.
                 modelContext.delete(show)
+                try removeTranscripts(of: showID)
                 SonicLog.sync.info("unfollowed \(showID, privacy: .public) (from Drive)")
             }
             return nil

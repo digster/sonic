@@ -20,6 +20,10 @@ data class TranscriptParagraph(
     val text: String,
 )
 
+/** The paragraph being said at [positionMs]; null before the first, and in a transcript without times. */
+fun List<TranscriptParagraph>.indexAt(positionMs: Long): Int? =
+    indexOfLast { it.startMs != null && it.startMs <= positionMs }.takeIf { it >= 0 }
+
 /**
  * Reads the transcripts that feeds name: which of an episode's files to take, and
  * what any of them says. The rules and their cases are shared with the Mac

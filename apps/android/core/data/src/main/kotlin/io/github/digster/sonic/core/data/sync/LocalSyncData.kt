@@ -344,6 +344,7 @@ class LocalSyncData(
                     // As unfollowing here does: progress and saves stay, they are the owner's.
                     db.podcasts().delete(key[0])
                     db.episodes().deleteForPodcast(key[0])
+                    db.transcripts().deleteForPodcast(key[0])
                     log.i("unfollowed %s (from Drive)", key[0])
                     return true
                 }
