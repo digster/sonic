@@ -17,6 +17,13 @@ android {
         abortOnError = true
         warningsAsErrors = true
     }
+    testOptions {
+        unitTests.all {
+            // The shared cases (fixtures/voice-boost) are read where they are.
+            it.systemProperty("sonic.repoRoot", rootDir.resolve("../..").canonicalPath)
+            it.inputs.dir(rootDir.resolve("../../fixtures/voice-boost")).withPropertyName("voiceBoost")
+        }
+    }
 }
 
 kotlin {

@@ -46,6 +46,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import io.github.digster.sonic.R
 import io.github.digster.sonic.core.data.download.AutoDownload
+import io.github.digster.sonic.core.playback.SoundSettings
 import io.github.digster.sonic.settings.Settings
 
 /** What the settings screen can change. */
@@ -64,6 +65,9 @@ interface SettingsActions {
     fun setSkipBack(seconds: Int)
 
     fun setSkipForward(seconds: Int)
+
+    /** Trim silence and voice boost. */
+    fun setSound(sound: SoundSettings)
 
     fun setNotifyNewEpisodes(value: Boolean)
 
@@ -224,6 +228,18 @@ fun SettingsScreen(
             ChoiceRow(stringResource(R.string.skip_forward_setting), secondsLabel(settings.skipForwardSec)) {
                 choosingSkipForward = true
             }
+            SwitchRow(
+                title = stringResource(R.string.trim_silence),
+                body = stringResource(R.string.trim_silence_body),
+                checked = settings.sound.trimSilence,
+                onChange = { actions.setSound(settings.sound.copy(trimSilence = it)) },
+            )
+            SwitchRow(
+                title = stringResource(R.string.voice_boost),
+                body = stringResource(R.string.voice_boost_body),
+                checked = settings.sound.voiceBoost,
+                onChange = { actions.setSound(settings.sound.copy(voiceBoost = it)) },
+            )
             HorizontalDivider(Modifier.padding(vertical = 8.dp))
             SectionTitle(stringResource(R.string.settings_downloads))
             SwitchRow(

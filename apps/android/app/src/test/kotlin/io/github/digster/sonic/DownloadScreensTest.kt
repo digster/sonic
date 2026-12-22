@@ -18,6 +18,7 @@ import io.github.digster.sonic.core.data.db.DownloadRow
 import io.github.digster.sonic.core.data.db.DownloadState
 import io.github.digster.sonic.core.data.download.AutoDownload
 import io.github.digster.sonic.core.model.EpisodeRef
+import io.github.digster.sonic.core.playback.SoundSettings
 import io.github.digster.sonic.settings.Settings
 import io.github.digster.sonic.ui.downloads.DownloadsScreen
 import io.github.digster.sonic.ui.episode.EpisodeActionHandler
@@ -115,6 +116,8 @@ class DownloadScreensTest {
                 override fun setSkipBack(seconds: Int) = Unit
 
                 override fun setSkipForward(seconds: Int) = Unit
+
+                override fun setSound(sound: SoundSettings) = Unit
 
                 override fun setNotifyNewEpisodes(value: Boolean) {
                     calls += "notify=$value"

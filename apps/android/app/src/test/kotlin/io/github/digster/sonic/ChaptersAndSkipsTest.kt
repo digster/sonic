@@ -18,6 +18,7 @@ import io.github.digster.sonic.core.model.EpisodeRef
 import io.github.digster.sonic.core.playback.PlayerState
 import io.github.digster.sonic.core.playback.SkipLengths
 import io.github.digster.sonic.core.playback.SleepSetting
+import io.github.digster.sonic.core.playback.SoundSettings
 import io.github.digster.sonic.settings.Settings
 import io.github.digster.sonic.settings.SettingsRepository
 import io.github.digster.sonic.ui.bookmarks.BookmarkDraft
@@ -251,6 +252,8 @@ class ChaptersAndSkipsTest {
                 override fun setSkipForward(seconds: Int) {
                     calls += "forward=$seconds"
                 }
+
+                override fun setSound(sound: SoundSettings) = Unit
 
                 override fun setNotifyNewEpisodes(value: Boolean) = Unit
 

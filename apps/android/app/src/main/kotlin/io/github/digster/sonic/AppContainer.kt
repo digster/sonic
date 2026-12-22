@@ -191,6 +191,7 @@ class AppContainer(
             // Built when the player first listens, not with the environment.
             synced = flow { emitAll(sync.synced) },
             speed = settings.settings.map { it.playbackSpeed }.distinctUntilChanged(),
+            sound = settings.settings.map { it.sound }.distinctUntilChanged(),
         )
     }
 

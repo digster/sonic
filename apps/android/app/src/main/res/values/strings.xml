@@ -36,6 +36,10 @@
     <string name="transcript_follow">Back to now</string>
     <string name="transcript_none">There is nothing Sonic can read in this episode\'s transcript.</string>
     <string name="transcript_failed">The transcript could not be downloaded: %1$s</string>
+    <string name="trim_silence">Trim silence</string>
+    <string name="trim_silence_body">Shortens the pauses between words</string>
+    <string name="voice_boost">Voice boost</string>
+    <string name="voice_boost_body">Evens out quiet and loud voices</string>
     <string name="history_title">Listening history</string>
     <string name="history_empty">What you listen to appears here, by day.</string>
     <string name="history_today">Today</string>
@@ -67,7 +71,7 @@
     <string name="played">Played</string>
     <string name="pause">Pause</string>
     <string name="speed_button">Speed %1$s</string>
-    <string name="speed_title">Playback speed</string>
+    <string name="speed_title">Speed and sound</string>
     <string name="done">Done</string>
     <string name="up_next">Up Next</string>
     <string name="up_next_empty">Nothing queued. Use \u201cPlay next\u201d or \u201cPlay last\u201d on an episode.</string>

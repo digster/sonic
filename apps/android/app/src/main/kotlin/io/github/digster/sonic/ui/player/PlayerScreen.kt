@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowDown
@@ -19,6 +20,7 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -31,6 +33,7 @@ import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -48,6 +51,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -60,6 +64,7 @@ import io.github.digster.sonic.core.model.EpisodeRef
 import io.github.digster.sonic.core.playback.PlayerState
 import io.github.digster.sonic.core.playback.SkipLengths
 import io.github.digster.sonic.core.playback.SleepSetting
+import io.github.digster.sonic.core.playback.SoundSettings
 import io.github.digster.sonic.ui.components.Artwork
 import io.github.digster.sonic.ui.components.SonicIcons
 import kotlinx.coroutines.delay
@@ -116,6 +121,9 @@ fun PlayerScreen(
     chapters: List<Chapter> = emptyList(),
     /** The skip lengths in Settings, shown in the skip buttons. */
     skipLengths: SkipLengths = SkipLengths(),
+    /** What is done to the sound, which the speed's dialog changes too; it takes effect at once. */
+    sound: SoundSettings = SoundSettings(),
+    onSound: (SoundSettings) -> Unit = {},
     /** Bookmarks the moment of the tap: the episode then in the player, and its place. */
     onBookmark: (ref: EpisodeRef, positionSec: Long) -> Unit = { _, _ -> },
     /** Opens the playing episode's transcript; null when it has none. */
@@ -246,7 +254,7 @@ fun PlayerScreen(
         }
     }
     if (showSpeed) {
-        SpeedDialog(state.speed, onDismiss = { showSpeed = false }) {
+        SpeedDialog(state.speed, sound, onSound, onDismiss = { showSpeed = false }) {
             actions.setSpeed(it)
             showSpeed = false
         }
@@ -360,6 +368,8 @@ private fun sleepLabel(
 @Composable
 private fun SpeedDialog(
     current: Float,
+    sound: SoundSettings,
+    onSound: (SoundSettings) -> Unit,
     onDismiss: () -> Unit,
     onSet: (Float) -> Unit,
 ) {
@@ -370,7 +380,10 @@ private fun SpeedDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.speed_title)) },
         text = {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(
+                Modifier.verticalScroll(rememberScrollState()),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
                 Text(speedLabel(speed), style = MaterialTheme.typography.headlineMedium)
                 Slider(state = slider, onValueChange = { slider.value = it }, onValueChangeFinished = {})
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -378,11 +391,61 @@ private fun SpeedDialog(
                         TextButton(onClick = { slider.value = preset }) { Text(speedLabel(preset)) }
                     }
                 }
+                HorizontalDivider(Modifier.padding(vertical = 8.dp))
+                SoundSwitches(sound, onSound)
             }
         },
         confirmButton = { TextButton(onClick = { onSet(speed) }) { Text(stringResource(R.string.done)) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
+}
+
+/** Trim silence and voice boost, each with what it does; the whole row switches. */
+@Composable
+fun SoundSwitches(
+    sound: SoundSettings,
+    onSound: (SoundSettings) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier) {
+        SoundSwitch(
+            stringResource(R.string.trim_silence),
+            stringResource(R.string.trim_silence_body),
+            sound.trimSilence,
+        ) { onSound(sound.copy(trimSilence = it)) }
+        SoundSwitch(
+            stringResource(R.string.voice_boost),
+            stringResource(R.string.voice_boost_body),
+            sound.voiceBoost,
+        ) { onSound(sound.copy(voiceBoost = it)) }
+    }
+}
+
+@Composable
+private fun SoundSwitch(
+    title: String,
+    body: String,
+    on: Boolean,
+    onChange: (Boolean) -> Unit,
+) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .toggleable(value = on, role = Role.Switch, onValueChange = onChange)
+            .padding(vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge)
+            Text(
+                body,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Switch(checked = on, onCheckedChange = null)
+    }
 }
 
 @Composable

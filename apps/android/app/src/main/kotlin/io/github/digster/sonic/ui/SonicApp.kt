@@ -68,6 +68,7 @@ import io.github.digster.sonic.core.model.EpisodeRef
 import io.github.digster.sonic.core.playback.SkipLengths
 import io.github.digster.sonic.core.playback.SleepSetting
 import io.github.digster.sonic.core.playback.SleepTimer
+import io.github.digster.sonic.core.playback.SoundSettings
 import io.github.digster.sonic.logging.LogCategory
 import io.github.digster.sonic.refresh.Refresher
 import io.github.digster.sonic.sync.SyncStatus
@@ -322,6 +323,8 @@ private fun SonicShell(
     val skipLengths by remember(container) {
         container.settings.settings.map { SkipLengths(it.skipBackSec, it.skipForwardSec) }
     }.collectAsStateWithLifecycle(initialValue = SkipLengths())
+    val sound by remember(container) { container.settings.settings.map { it.sound } }
+        .collectAsStateWithLifecycle(initialValue = SoundSettings())
     // Any episode row, the player's title, a saved or downloaded episode: all open its page.
     val openEpisode: (EpisodeRef) -> Unit = { backStack.add(EpisodeKey(it.podcastId, it.guid)) }
     val episodeActions =
@@ -454,6 +457,8 @@ private fun SonicShell(
                             onOpenEpisode = { playerState.episode?.let { openEpisode(it) } },
                             chapters = playingChapters,
                             skipLengths = skipLengths,
+                            sound = sound,
+                            onSound = { container.scope.launch { container.settings.setSound(it) } },
                             onOpenTranscript =
                                 playerState.episode?.takeIf { hasTranscript }?.let { ref ->
                                     {
@@ -803,6 +808,10 @@ private fun SettingsRoute(
 
             override fun setSkipForward(seconds: Int) {
                 container.scope.launch { container.settings.setSkipForward(seconds) }
+            }
+
+            override fun setSound(sound: SoundSettings) {
+                container.scope.launch { container.settings.setSound(sound) }
             }
 
             override fun openSamsungSleepingApps() {

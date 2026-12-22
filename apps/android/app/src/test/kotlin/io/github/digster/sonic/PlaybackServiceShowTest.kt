@@ -2,6 +2,7 @@ package io.github.digster.sonic
 
 import android.os.Bundle
 import android.os.Looper
+import android.os.SystemClock
 import androidx.annotation.OptIn
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
@@ -15,6 +16,7 @@ import io.github.digster.sonic.core.model.EpisodeRef
 import io.github.digster.sonic.core.playback.PlaybackService
 import io.github.digster.sonic.core.playback.SleepSetting
 import io.github.digster.sonic.core.playback.SleepTimer
+import io.github.digster.sonic.core.playback.SoundSettings
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -230,6 +232,31 @@ class PlaybackServiceShowTest {
         player.play()
         until("the end at the outro") { played(plain, "c") == true }
         assertTrue(player.currentPosition < 9_000)
+    }
+
+    /** How long the first seven seconds of a silent episode take, on the player's clock. */
+    private fun timeToTheOutro(sound: SoundSettings): Long {
+        app.sound.value = sound
+        runBlocking { db.podcasts().upsert(podcast(plain).copy(skipOutroSec = 3)) }
+        load(plain, "c")
+        turn()
+        player.play()
+        until("sound") { player.isPlaying }
+        val start = SystemClock.elapsedRealtime()
+        until("the end at the outro") { played(plain, "c") == true }
+        return SystemClock.elapsedRealtime() - start
+    }
+
+    @Test
+    fun `with trim silence a silent stretch goes by, and the outro behind it still ends the episode`() {
+        val time = timeToTheOutro(SoundSettings(trimSilence = true, voiceBoost = true))
+        assertTrue("$time ms", time < 4_000)
+    }
+
+    @Test
+    fun `without it silence takes its time`() {
+        val time = timeToTheOutro(SoundSettings(voiceBoost = true))
+        assertTrue("$time ms", time > 6_000)
     }
 
     /** Ten seconds of silence: 8 kHz, mono, 16 bits. */

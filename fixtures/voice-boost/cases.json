@@ -1,0 +1,271 @@
+{
+  "cases": [
+    {
+      "name": "off, nothing changes",
+      "enabled": false,
+      "sampleRate": 44100,
+      "channels": 1,
+      "seconds": 2,
+      "tones": [
+        {
+          "hz": 1000,
+          "dbfs": -30,
+          "from": 0,
+          "to": 2
+        }
+      ],
+      "level": -30,
+      "tolerance": 0.01
+    },
+    {
+      "name": "a quiet voice comes up to the level",
+      "enabled": true,
+      "sampleRate": 44100,
+      "channels": 1,
+      "seconds": 8,
+      "tones": [
+        {
+          "hz": 1000,
+          "dbfs": -30,
+          "from": 0,
+          "to": 8
+        }
+      ],
+      "level": -18,
+      "tolerance": 0.5
+    },
+    {
+      "name": "one at the level stays there",
+      "enabled": true,
+      "sampleRate": 44100,
+      "channels": 1,
+      "seconds": 4,
+      "tones": [
+        {
+          "hz": 1000,
+          "dbfs": -18,
+          "from": 0,
+          "to": 4
+        }
+      ],
+      "level": -18,
+      "tolerance": 0.5
+    },
+    {
+      "name": "a loud one comes down",
+      "enabled": true,
+      "sampleRate": 44100,
+      "channels": 1,
+      "seconds": 4,
+      "tones": [
+        {
+          "hz": 1000,
+          "dbfs": -14,
+          "from": 0,
+          "to": 4
+        }
+      ],
+      "level": -18,
+      "tolerance": 0.5
+    },
+    {
+      "name": "a very quiet one comes up by 15 dB at most",
+      "enabled": true,
+      "sampleRate": 44100,
+      "channels": 1,
+      "seconds": 10,
+      "tones": [
+        {
+          "hz": 1000,
+          "dbfs": -40,
+          "from": 0,
+          "to": 10
+        }
+      ],
+      "level": -24.6,
+      "tolerance": 0.3
+    },
+    {
+      "name": "a very loud one goes down by 6 dB at most",
+      "enabled": true,
+      "sampleRate": 44100,
+      "channels": 1,
+      "seconds": 4,
+      "tones": [
+        {
+          "hz": 1000,
+          "dbfs": -8,
+          "from": 0,
+          "to": 4
+        }
+      ],
+      "level": -13.6,
+      "tolerance": 0.3
+    },
+    {
+      "name": "the gain rises by 3 dB a second",
+      "enabled": true,
+      "sampleRate": 44100,
+      "channels": 1,
+      "seconds": 2.5,
+      "tones": [
+        {
+          "hz": 1000,
+          "dbfs": -40,
+          "from": 0,
+          "to": 2.5
+        }
+      ],
+      "level": -33.6,
+      "tolerance": 0.3
+    },
+    {
+      "name": "a pause is not turned up",
+      "enabled": true,
+      "sampleRate": 44100,
+      "channels": 1,
+      "seconds": 14,
+      "tones": [
+        {
+          "hz": 1000,
+          "dbfs": -30,
+          "from": 0,
+          "to": 8
+        },
+        {
+          "hz": 1000,
+          "dbfs": -60,
+          "from": 8,
+          "to": 14
+        }
+      ],
+      "level": -48,
+      "tolerance": 1.0
+    },
+    {
+      "name": "what is below the gate from the start stays",
+      "enabled": true,
+      "sampleRate": 44100,
+      "channels": 1,
+      "seconds": 6,
+      "tones": [
+        {
+          "hz": 1000,
+          "dbfs": -55,
+          "from": 0,
+          "to": 6
+        }
+      ],
+      "level": -54.6,
+      "tolerance": 0.6
+    },
+    {
+      "name": "rumble goes",
+      "enabled": true,
+      "sampleRate": 44100,
+      "channels": 1,
+      "seconds": 4,
+      "tones": [
+        {
+          "hz": 30,
+          "dbfs": -50,
+          "from": 0,
+          "to": 4
+        }
+      ],
+      "level": -67,
+      "tolerance": 1.0
+    },
+    {
+      "name": "speech stands out",
+      "enabled": true,
+      "sampleRate": 44100,
+      "channels": 1,
+      "seconds": 4,
+      "tones": [
+        {
+          "hz": 3000,
+          "dbfs": -55,
+          "from": 0,
+          "to": 4
+        }
+      ],
+      "level": -52,
+      "tolerance": 0.3
+    },
+    {
+      "name": "two channels, 48 kHz",
+      "enabled": true,
+      "sampleRate": 48000,
+      "channels": 2,
+      "seconds": 8,
+      "tones": [
+        {
+          "hz": 1000,
+          "dbfs": -30,
+          "from": 0,
+          "to": 8
+        }
+      ],
+      "level": -18,
+      "tolerance": 0.5
+    },
+    {
+      "name": "24 kHz, as some shows are",
+      "enabled": true,
+      "sampleRate": 24000,
+      "channels": 1,
+      "seconds": 8,
+      "tones": [
+        {
+          "hz": 1000,
+          "dbfs": -30,
+          "from": 0,
+          "to": 8
+        }
+      ],
+      "level": -18,
+      "tolerance": 0.5
+    },
+    {
+      "name": "8 kHz, where the presence filter moves down",
+      "enabled": true,
+      "sampleRate": 8000,
+      "channels": 1,
+      "seconds": 8,
+      "tones": [
+        {
+          "hz": 500,
+          "dbfs": -30,
+          "from": 0,
+          "to": 8
+        }
+      ],
+      "level": -18,
+      "tolerance": 0.5
+    },
+    {
+      "name": "a shout after a quiet voice is held at the limit, then comes down",
+      "enabled": true,
+      "sampleRate": 44100,
+      "channels": 1,
+      "seconds": 12,
+      "tones": [
+        {
+          "hz": 1000,
+          "dbfs": -32,
+          "from": 0,
+          "to": 8
+        },
+        {
+          "hz": 700,
+          "dbfs": -6,
+          "from": 8,
+          "to": 12
+        }
+      ],
+      "level": -12,
+      "tolerance": 0.8
+    }
+  ]
+}

@@ -1,6 +1,11 @@
 package io.github.digster.sonic
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -9,6 +14,7 @@ import androidx.compose.ui.test.performScrollTo
 import io.github.digster.sonic.core.model.EpisodeRef
 import io.github.digster.sonic.core.playback.PlayerState
 import io.github.digster.sonic.core.playback.SleepSetting
+import io.github.digster.sonic.core.playback.SoundSettings
 import io.github.digster.sonic.ui.player.MiniPlayer
 import io.github.digster.sonic.ui.player.PlayerActions
 import io.github.digster.sonic.ui.player.PlayerScreen
@@ -103,6 +109,32 @@ class PlayerScreenTest {
         compose.onNodeWithText("1.5×").performClick()
         compose.onNodeWithText("Done").performClick()
         assertEquals(listOf("speed 1.5"), actions.calls)
+    }
+
+    @Test
+    fun `the speed's dialog switches trim silence and voice boost at once`() {
+        var sound by mutableStateOf(SoundSettings(voiceBoost = true))
+        compose.setContent {
+            SonicTheme(dynamicColor = false) {
+                PlayerScreen(
+                    playing,
+                    SleepSetting.Off,
+                    RecordingActions(),
+                    onClose = {},
+                    sound = sound,
+                    onSound = { sound = it },
+                )
+            }
+        }
+        compose.onNodeWithText("Speed 1.2×").performClick()
+        compose.onNodeWithText("Voice boost").performScrollTo().assertIsOn()
+        compose
+            .onNodeWithText("Trim silence")
+            .performScrollTo()
+            .assertIsOff()
+            .performClick()
+            .assertIsOn()
+        assertEquals(SoundSettings(trimSilence = true, voiceBoost = true), sound)
     }
 
     @Test

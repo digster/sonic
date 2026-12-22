@@ -13,6 +13,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStoreFile
 import io.github.digster.sonic.core.data.ShowSettings
 import io.github.digster.sonic.core.data.download.AutoDownload
+import io.github.digster.sonic.core.playback.SoundSettings
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -43,6 +44,8 @@ data class Settings(
     val skipForwardSec: Int = 30,
     /** The speed chosen last: for every show without one of its own. */
     val playbackSpeed: Double = 1.0,
+    /** Shortens pauses, and evens out quiet and loud voices: for every show. */
+    val sound: SoundSettings = SoundSettings(),
 ) {
     companion object {
         /** The skip lengths Settings offers, in seconds. */
@@ -78,6 +81,11 @@ class SettingsRepository(
                 skipForwardSec =
                     prefs[SKIP_FORWARD]?.takeIf { it in Settings.SKIP_FORWARD_OPTIONS } ?: Settings().skipForwardSec,
                 playbackSpeed = prefs[SPEED]?.let(ShowSettings::speedOnTenth) ?: Settings().playbackSpeed,
+                sound =
+                    SoundSettings(
+                        trimSilence = prefs[TRIM_SILENCE] ?: false,
+                        voiceBoost = prefs[VOICE_BOOST] ?: false,
+                    ),
             )
         }
 
@@ -122,6 +130,13 @@ class SettingsRepository(
         store.edit { it[SPEED] = ShowSettings.speedOnTenth(speed) }
     }
 
+    suspend fun setSound(sound: SoundSettings) {
+        store.edit {
+            it[TRIM_SILENCE] = sound.trimSilence
+            it[VOICE_BOOST] = sound.voiceBoost
+        }
+    }
+
     suspend fun setOnboardingDone() {
         store.edit { it[ONBOARDING_DONE] = true }
     }
@@ -157,6 +172,8 @@ class SettingsRepository(
         private val SKIP_BACK = intPreferencesKey("playback.skipBackSec")
         private val SKIP_FORWARD = intPreferencesKey("playback.skipForwardSec")
         private val SPEED = doublePreferencesKey("playback.speed")
+        private val TRIM_SILENCE = booleanPreferencesKey("playback.trimSilence")
+        private val VOICE_BOOST = booleanPreferencesKey("playback.voiceBoost")
         private val CARD_DISMISSED = booleanPreferencesKey("battery.cardDismissed")
         private val ONBOARDING_DONE = booleanPreferencesKey("onboarding.done")
         private val SAMSUNG_STEP_DONE = booleanPreferencesKey("battery.samsungStepDone")

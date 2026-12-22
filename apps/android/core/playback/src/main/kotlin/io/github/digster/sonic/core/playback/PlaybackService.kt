@@ -76,6 +76,9 @@ class PlaybackService : MediaSessionService() {
     /** Where "end of chapter" stops: the next chapter's start; null in the last chapter (it stops at the end). */
     private var chapterStop: Long? = null
 
+    @get:OptIn(UnstableApi::class)
+    private val voiceBoost by lazy { VoiceBoostProcessor() }
+
     private val log get() = Timber.tag("sonic.player")
 
     // Media3 marks media button preferences "unstable" (they may still change); they are
@@ -90,7 +93,7 @@ class PlaybackService : MediaSessionService() {
         recorder = PlaybackRecorder(RepositorySink(listening), System::currentTimeMillis)
         player =
             ExoPlayer
-                .Builder(this)
+                .Builder(this, SoundRenderersFactory(this, voiceBoost))
                 .setAudioAttributes(
                     AudioAttributes
                         .Builder()
@@ -130,6 +133,12 @@ class PlaybackService : MediaSessionService() {
             }
         }
         scope.launch { followShow() }
+        scope.launch {
+            environment.sound.collect {
+                player.skipSilenceEnabled = it.trimSilence
+                voiceBoost.enabled = it.voiceBoost
+            }
+        }
         scope.launch {
             environment.skipLengths.collect {
                 skips = it
@@ -370,10 +379,12 @@ class PlaybackService : MediaSessionService() {
 
     /** Feeds the recorder, and says which show is in the player. */
     private inner class PlayerEvents : Player.Listener {
+        @OptIn(UnstableApi::class)
         override fun onMediaItemTransition(
             mediaItem: MediaItem?,
             reason: Int,
         ) {
+            voiceBoost.startAnotherEpisode()
             val ref = mediaItem?.mediaId?.let(MediaIds::decode) ?: return
             showId.value = ref.podcastId
             scope.launch { recorder.started(ref) }
