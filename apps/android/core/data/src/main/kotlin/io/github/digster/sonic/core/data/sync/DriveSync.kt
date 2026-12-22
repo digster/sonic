@@ -95,6 +95,13 @@ data class SyncReport(
     val driveHadData: Boolean = false,
     /** Keys left for the next sync because they changed here meanwhile. */
     val deferred: Int = 0,
+    /**
+     * [LocalSyncData.fingerprint] of exactly what this sync dealt with, file by
+     * file. A change made while it ran (the player saving its place during an
+     * upload) is not in it, so the next sync does not take that for sent. Null
+     * after a preview, or when something was [deferred].
+     */
+    val fingerprint: String? = null,
 )
 
 /** The Sonic folder was deleted or put in the bin: sync stops until Drive is connected again. */
@@ -177,11 +184,24 @@ class DriveSync(
                 (local.historyYears() + remoteYears).sorted().map { Target(Kind.HISTORY, it) }
 
         val written = mutableSetOf<String>()
+        val digests = mutableMapOf<String, String?>()
         var report = SyncReport()
         for (target in targets) {
-            report = syncFile(target, folderId, listed[target.name].orEmpty(), mode, approvals, commit, written, report)
+            report =
+                syncFile(
+                    target,
+                    folderId,
+                    listed[target.name].orEmpty(),
+                    mode,
+                    approvals,
+                    commit,
+                    written,
+                    digests,
+                    report,
+                )
         }
         if (commit) {
+            if (report.deferred == 0) report = report.copy(fingerprint = LocalSyncData.combine(digests))
             cache.retain(
                 listed.values
                     .flatten()
@@ -209,6 +229,8 @@ class DriveSync(
         approvals: Set<Approval>,
         commit: Boolean,
         written: MutableSet<String>,
+        /** What this device holds of each file, as this sync left it (see [SyncReport.fingerprint]). */
+        digests: MutableMap<String, String?>,
         report: SyncReport,
     ): SyncReport {
         val primary = files.firstOrNull()
@@ -223,6 +245,7 @@ class DriveSync(
             when (result.outcome) {
                 Outcome.NEWER -> {
                     log.w("%s was written by a newer Sonic; left alone", target.name)
+                    digests[target.name] = local.digest(local.snapshot(target.kind, target.year))
                     return report.copy(issues = report.issues + SyncIssue.Newer(target.name))
                 }
 
@@ -230,6 +253,7 @@ class DriveSync(
                     val reason = result.errors.firstOrNull() ?: "unreadable"
                     log.w("%s on Drive is unreadable: %s", target.name, reason)
                     if (Approval.ReplaceUnreadable(target.name) !in approvals) {
+                        digests[target.name] = local.digest(local.snapshot(target.kind, target.year))
                         return report.copy(issues = report.issues + SyncIssue.Unreadable(target.name, reason))
                     }
                     // The owner agreed: this copy is ignored, and overwritten below.
@@ -246,6 +270,7 @@ class DriveSync(
         }
 
         val snapshot = local.snapshot(target.kind, target.year, cache.topLevel(target.name))
+        digests[target.name] = local.digest(snapshot)
         val merge = Merge.merge(target.kind, snapshot.document, remote, now(), mode)
         if (merge.guard == Guard.CONFIRM_EMPTY_LIBRARY && Approval.EmptyLibrary !in approvals) {
             log.w("Drive's list would unfollow every show here; waiting for the owner")
@@ -269,6 +294,7 @@ class DriveSync(
                 CanonicalJson.write(Normalise.document(target.kind, snapshot.document))
         if (!unchangedHere) {
             val applied = local.apply(snapshot, merge.document)
+            digests[target.name] = applied.digest
             next = next.copy(toRefresh = next.toRefresh + applied.toRefresh, deferred = next.deferred + applied.skipped)
         }
 

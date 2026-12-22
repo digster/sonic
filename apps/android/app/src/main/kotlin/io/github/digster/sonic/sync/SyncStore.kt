@@ -52,7 +52,7 @@ data class SyncState(
     val issues: List<SyncIssue> = emptyList(),
     /** Google's clock minus this device's, from the last sync. */
     val clockOffsetMillis: Long? = null,
-    /** [io.github.digster.sonic.core.data.sync.LocalSyncData.fingerprint] after the last sync. */
+    /** [io.github.digster.sonic.core.data.sync.SyncReport.fingerprint] of the last sync; null when it left a change. */
     val fingerprint: String? = null,
 ) {
     val connected: Boolean get() = folderId != null && firstSyncDone
@@ -100,7 +100,7 @@ class SyncStore(
         at: Long,
         issues: List<SyncIssue>,
         clockOffsetMillis: Long?,
-        fingerprint: String,
+        fingerprint: String?,
     ) = store.edit {
         it[FIRST_DONE] = true
         it[LAST_SYNC] = at
@@ -108,7 +108,7 @@ class SyncStore(
         it.remove(PROBLEM_DETAIL)
         if (issues.isEmpty()) it.remove(ISSUES) else it[ISSUES] = encodeIssues(issues)
         clockOffsetMillis?.let { offset -> it[CLOCK_OFFSET] = offset }
-        it[FINGERPRINT] = fingerprint
+        if (fingerprint != null) it[FINGERPRINT] = fingerprint else it.remove(FINGERPRINT)
     }
 
     suspend fun failed(

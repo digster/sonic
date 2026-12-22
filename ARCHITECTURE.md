@@ -194,7 +194,7 @@ media item holding only the encoded id (`MediaIds`: the 36-character show id,
 resume position (0 once played) and the show's speed. Player events feed
 `PlaybackRecorder` (pure Kotlin, no Media3 types): position every 15 s, on
 pause, on every seek (a jump made while paused has no later save) and before
-an episode is replaced; played at its end; one history entry
+an episode still playing is replaced; played at its end; one history entry
 per stretch of listening of 10 s or more, in wall-clock seconds. The service
 needs the app's repositories but cannot depend on `:app`, so the
 `Application` implements `PlaybackEnvironment.Provider`. The sleep timer is a
@@ -380,9 +380,14 @@ Rules worth knowing before changing sync:
 - **Writes that change nothing Drive carries cost no request.** A change
   (Room's invalidation of the synced tables, debounced 30 s) queues
   `SyncWorker` (WorkManager: network required, exponential back-off from a
-  minute). That sync first compares `LocalSyncData.fingerprint()` with the one
-  stored after the last sync, so sync's own writes and a refresh's
-  bookkeeping end there.
+  minute). That sync first compares `LocalSyncData.fingerprint()` with the
+  last sync's, so sync's own writes and a refresh's bookkeeping end there. One
+  that finds another sync running retries later.
+- **A sync's fingerprint is of what it dealt with**, not of the database when
+  it ends (`SyncReport.fingerprint`): `DriveSync` digests each file's side as
+  it was read, or as `apply` left it, in the same transaction. A change made
+  while the files upload is therefore not in it, and the next sync sends it.
+  With something `deferred` there is none.
 - **The first merge with a folder only runs in the foreground.** Background
   syncs need `SyncState.firstSyncDone`; until then Settings and onboarding
   offer "Finish connecting". Both sides holding data stops at a preview
@@ -400,8 +405,17 @@ Rules worth knowing before changing sync:
   token is kept in memory until Drive answers 401 (`clearToken`, one retry
   with a fresh token, then `SignInRequired`). A background sync never shows
   Google's screen; it records `SyncProblem.SIGN_IN` and Settings offers
-  "Sign in again". Disconnecting clears the folder and cache and revokes the
-  access; the library stays.
+  "Sign in again". Disconnecting clears the folder, the cache and the token;
+  the library stays. It never calls `revokeAccess`: Google ends every client's
+  sign-in in the project with it, the Mac's included. As Google then remembers
+  the consent, turning sync on and signing in again ask for the account
+  (`Prompt.SELECT_ACCOUNT`), and a silent renewal names the connected one
+  (`setAccount`), or it could be for another account's Drive.
+- **The player follows sync.** `SyncCoordinator.synced` reaches
+  `PlaybackService` through `PlaybackEnvironment`; `SyncedPlace` moves a paused
+  episode to the library's place. Media3 reports that as a seek like any other,
+  so `isOwnJump` keeps it from the recorder. `PlaybackServiceSyncTest` runs the
+  real service and ExoPlayer over a real database.
 
 `:core:feed` runs Android's own `KXmlParser`, which is more permissive than XML
 in five ways the contract forbids; `FeedXml` checks them: references to
@@ -745,7 +759,7 @@ same names, so the two read side by side: `DriveSync` owns one run,
 - **The player follows sync** (`Player.catchUpWithLibrary`, from `onSynced`): a
   paused episode moves to the library's place, without recording that as a
   change. For the same reason `ListeningRecorder.leaving` saves only an episode
-  that was playing (the phone's still saves always).
+  that was playing. The phone's `SyncedPlace` and `PlaybackRecorder` do the same.
 - **Tests:** `DriveSyncTests` runs two devices over one `InMemoryDrive`;
   `DriveRestClientTests` and `GoogleAccessTests` run the real clients over a
   stub `URLProtocol` (`HandlerURLProtocol`), the sign-in through the real

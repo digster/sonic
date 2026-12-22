@@ -26,7 +26,8 @@ interface ListeningSink {
  * recorded from the first build").
  *
  * - The position is saved every tick while playing, on pause, on a seek, and
- *   before the episode is replaced, so the other device can resume within seconds.
+ *   before an episode still playing is replaced, so the other device can resume
+ *   within seconds.
  * - An episode that plays to its end is marked played, its position reset.
  * - Each stretch from play to pause (or end, or replacement) becomes one
  *   history entry of the real time listened, if it lasted [minimumStretchSec].
@@ -104,16 +105,27 @@ class PlaybackRecorder(
             sink.saveProgress(ref, positionSec = 0, durationSec = durationMs?.div(1000), played = true)
         }
 
-    /** The current episode is about to be replaced, or playback is shutting down. */
+    /**
+     * The current episode is about to be replaced, or playback is shutting down.
+     *
+     * Only an open stretch has a place left to save: pausing and seeking saved
+     * theirs at once. An episode that only sat here paused must save nothing. Its
+     * place may be older than one sync has brought since, and saving it, with
+     * the time of now, would put it over the newer one on every device.
+     */
     suspend fun leaving(
         positionMs: Long,
         durationMs: Long?,
     ) = mutex.withLock {
         val ref = current ?: return@withLock
+        val wasPlaying = stretchStartedAt != null
         closeStretch(ref, completed = false)
-        if (!endedCurrent) save(ref, positionMs, durationMs, played = false)
+        if (wasPlaying && !endedCurrent) save(ref, positionMs, durationMs, played = false)
         current = null
     }
+
+    /** Returns once every write asked for so far is made. */
+    suspend fun settle() = mutex.withLock {}
 
     private suspend fun closeStretch(
         ref: EpisodeRef,

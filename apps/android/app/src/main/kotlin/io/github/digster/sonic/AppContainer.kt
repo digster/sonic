@@ -41,6 +41,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import java.io.File
 
@@ -128,7 +130,7 @@ class AppContainer(
     }
 
     /** Google's permission for Drive, through Play services. */
-    val driveAccess: DriveAccess by lazy { GoogleDriveAccess(context) }
+    val driveAccess: DriveAccess by lazy { GoogleDriveAccess(context) { syncStore.current().account } }
 
     val syncStore: SyncStore by lazy { SyncStore.create(context) }
 
@@ -169,6 +171,8 @@ class AppContainer(
                             it.skipForwardSec,
                         )
                     }.distinctUntilChanged(),
+            // Built when the player first listens, not with the environment.
+            synced = flow { emitAll(sync.synced) },
         )
     }
 

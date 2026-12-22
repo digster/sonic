@@ -147,6 +147,24 @@ class PlaybackRecorderTest {
         }
 
     @Test
+    fun `leaving an episode that is not playing saves nothing, its place is saved or untouched`() =
+        runTest {
+            // Loaded and never played.
+            recorder.started(a)
+            recorder.leaving(600_000, 1_800_000)
+            assertEquals(emptyList<Progress>(), sink.progress)
+
+            // Paused a while ago: the pause saved it, and another device may have moved on since.
+            recorder.started(a)
+            recorder.playingChanged(true, 0, 1_800_000)
+            now += 30_000
+            recorder.playingChanged(false, 30_000, 1_800_000)
+            now += 600_000
+            recorder.leaving(30_000, 1_800_000)
+            assertEquals(listOf(30L), sink.progress.map { it.positionSec })
+        }
+
+    @Test
     fun `media ids round-trip any episode key`() {
         val ref = EpisodeRef("917393e3-1b1e-5cef-ace4-edaa54e1f810", "https://x.example.com/a/b?c=1|2")
         assertEquals(ref, MediaIds.decode(MediaIds.encode(ref)))

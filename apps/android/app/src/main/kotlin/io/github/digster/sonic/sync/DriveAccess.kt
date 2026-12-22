@@ -8,7 +8,6 @@ import com.google.android.gms.auth.api.identity.AuthorizationRequest
 import com.google.android.gms.auth.api.identity.AuthorizationResult
 import com.google.android.gms.auth.api.identity.ClearTokenRequest
 import com.google.android.gms.auth.api.identity.Identity
-import com.google.android.gms.auth.api.identity.RevokeAccessRequest
 import com.google.android.gms.common.api.ApiException
 import com.google.android.gms.common.api.CommonStatusCodes
 import com.google.android.gms.common.api.Scope
@@ -38,14 +37,22 @@ sealed interface AccessRequest {
  * be tested without Google Play services.
  */
 interface DriveAccess : AccessTokens {
-    /** Asks for access without showing anything, unless the owner has to agree first. */
-    suspend fun request(): AccessRequest
+    /**
+     * Asks for access without showing anything, unless the owner has to agree
+     * first. With [chooseAccount] Google always asks which account to use, even
+     * one that agreed before.
+     */
+    suspend fun request(chooseAccount: Boolean): AccessRequest
 
     /** The answer from the screen of [AccessRequest.NeedsConsent]. */
     fun consentResult(data: Intent?): AccessRequest
 
-    /** Withdraws Sonic's access, on disconnecting. Best effort: a failure is only logged. */
-    suspend fun revoke(account: String?)
+    /**
+     * Forgets this phone's sign-in, on disconnecting. It does not withdraw the
+     * permission at Google: that ends the sign-in of every client in the Cloud
+     * project, so it would stop the Mac's sync as well.
+     */
+    suspend fun forget()
 }
 
 /**
@@ -55,10 +62,14 @@ interface DriveAccess : AccessTokens {
  * owner's Android OAuth client by package name and signing-key fingerprint,
  * so the app carries no client id or secret.
  *
- * A token is kept in memory until Drive refuses it; Play services renews it.
+ * A token is kept in memory until Drive refuses it; Play services renews it,
+ * for the [connectedAccount]. Google remembers every account that ever agreed,
+ * so a renewal that named none could be for another one's Drive.
  */
 class GoogleDriveAccess(
     context: Context,
+    /** The address of the account whose Drive is connected; null before the first connect. */
+    private val connectedAccount: suspend () -> String?,
 ) : DriveAccess {
     private val client = Identity.getAuthorizationClient(context.applicationContext)
     private val log get() = LogCategory.SYNC.log
@@ -66,9 +77,9 @@ class GoogleDriveAccess(
     @Volatile
     private var token: String? = null
 
-    override suspend fun request(): AccessRequest =
+    override suspend fun request(chooseAccount: Boolean): AccessRequest =
         try {
-            result(client.authorize(REQUEST).await())
+            result(client.authorize(authorizationRequest(connectedAccount(), chooseAccount)).await())
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (error: ApiException) {
@@ -99,10 +110,11 @@ class GoogleDriveAccess(
     override suspend fun token(): String {
         token?.let { return it }
         try {
-            when (val request = client.authorize(REQUEST).await().let(::result)) {
+            val request = authorizationRequest(connectedAccount(), chooseAccount = false)
+            when (val answer = result(client.authorize(request).await())) {
                 AccessRequest.Granted -> return token ?: throw DriveException.SignInRequired()
                 is AccessRequest.NeedsConsent -> throw DriveException.SignInRequired()
-                is AccessRequest.Failed -> throw DriveException.SignInRequired(request.reason)
+                is AccessRequest.Failed -> throw DriveException.SignInRequired(answer.reason)
             }
         } catch (error: ApiException) {
             if (error.statusCode == CommonStatusCodes.NETWORK_ERROR) {
@@ -114,31 +126,24 @@ class GoogleDriveAccess(
 
     override suspend fun invalidate(token: String) {
         this.token = null
+        clear(token)
+    }
+
+    override suspend fun forget() {
+        val held = token ?: return
+        token = null
+        clear(held)
+        log.i("forgot the Google sign-in")
+    }
+
+    /** Takes a token out of Play services' own cache, so the next one is fresh. */
+    private suspend fun clear(token: String) {
         try {
             client.clearToken(ClearTokenRequest.builder().setToken(token).build()).await()
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (error: Exception) {
-            log.w(error, "could not clear a refused token")
-        }
-    }
-
-    override suspend fun revoke(account: String?) {
-        token = null
-        if (account == null) return
-        try {
-            val request =
-                RevokeAccessRequest
-                    .builder()
-                    .setAccount(Account(account, GOOGLE_ACCOUNT_TYPE))
-                    .setScopes(listOf(DRIVE_FILE))
-                    .build()
-            client.revokeAccess(request).await()
-            log.i("Drive access withdrawn")
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (error: Exception) {
-            log.w(error, "could not withdraw Drive access")
+            log.w(error, "could not clear a token")
         }
     }
 
@@ -163,15 +168,23 @@ class GoogleDriveAccess(
             }
         }
 
-    private companion object {
+    internal companion object {
         /** Only the files Sonic creates (plan, decision D9). */
         val DRIVE_FILE = Scope("https://www.googleapis.com/auth/drive.file")
-        val REQUEST: AuthorizationRequest =
-            AuthorizationRequest
-                .builder()
-                .setRequestedScopes(
-                    listOf(DRIVE_FILE),
-                ).build()
-        const val GOOGLE_ACCOUNT_TYPE = "com.google"
+        private const val GOOGLE_ACCOUNT_TYPE = "com.google"
+
+        /** Asks for [DRIVE_FILE] from [account] if one is known, or from the one the owner picks. */
+        fun authorizationRequest(
+            account: String?,
+            chooseAccount: Boolean,
+        ): AuthorizationRequest {
+            val request = AuthorizationRequest.builder().setRequestedScopes(listOf(DRIVE_FILE))
+            if (chooseAccount) {
+                request.setPrompt(AuthorizationRequest.Prompt.SELECT_ACCOUNT)
+            } else if (account != null) {
+                request.setAccount(Account(account, GOOGLE_ACCOUNT_TYPE))
+            }
+            return request.build()
+        }
     }
 }

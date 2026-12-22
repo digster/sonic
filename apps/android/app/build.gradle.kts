@@ -36,8 +36,8 @@ android {
         applicationId = "io.github.digster.sonic"
         minSdk = 36 // Android 16, the phone's version (decision D7)
         targetSdk = 37
-        versionCode = 3
-        versionName = "0.1.2"
+        versionCode = 4
+        versionName = "0.1.3"
     }
 
     signingConfigs {

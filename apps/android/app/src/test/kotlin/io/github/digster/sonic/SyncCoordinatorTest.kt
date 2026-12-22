@@ -4,6 +4,7 @@ import android.app.PendingIntent
 import android.content.Intent
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import io.github.digster.sonic.core.data.LibraryRepository
+import io.github.digster.sonic.core.data.ListeningRepository
 import io.github.digster.sonic.core.data.SavedRepository
 import io.github.digster.sonic.core.data.db.PodcastEntity
 import io.github.digster.sonic.core.data.db.SonicDatabase
@@ -25,11 +26,15 @@ import io.github.digster.sonic.sync.SyncCoordinator.Trigger
 import io.github.digster.sonic.sync.SyncProblem
 import io.github.digster.sonic.sync.SyncStatus
 import io.github.digster.sonic.sync.SyncStore
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -47,6 +52,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import java.time.Instant
 import java.time.temporal.ChronoUnit
+import java.util.concurrent.atomic.AtomicInteger
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
@@ -63,6 +69,9 @@ class SyncCoordinatorTest {
     private lateinit var library: LibraryRepository
     private lateinit var sync: SyncCoordinator
     private var scheduled = 0
+
+    /** Runs when the sync clock is read for the nth time from now, once. */
+    private var clockAction: Pair<Int, () -> Unit>? = null
     private val refreshed = mutableListOf<String>()
 
     private val show = "917393e3-1b1e-5cef-ace4-edaa54e1f810"
@@ -73,14 +82,17 @@ class SyncCoordinatorTest {
         var consent: AccessRequest = AccessRequest.Granted
 
         // Written on the coordinator's IO thread, read on the test's.
-        val revoked = java.util.concurrent.CopyOnWriteArrayList<String?>()
+        val asked = java.util.concurrent.CopyOnWriteArrayList<String>()
 
-        override suspend fun request() = request
+        override suspend fun request(chooseAccount: Boolean) =
+            request.also {
+                asked += if (chooseAccount) "account" else "access"
+            }
 
         override fun consentResult(data: Intent?) = consent
 
-        override suspend fun revoke(account: String?) {
-            revoked += account
+        override suspend fun forget() {
+            asked += "forget"
         }
 
         override suspend fun token() = "token"
@@ -94,7 +106,14 @@ class SyncCoordinatorTest {
         work = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         db = SonicDatabase.inMemory(context)
         store = SyncStore(PreferenceDataStoreFactory.create { java.io.File(temp.newFolder(), "sync.preferences_pb") })
-        val clock = CorrectedClock()
+        val clock =
+            CorrectedClock {
+                clockAction?.let { (left, action) ->
+                    clockAction = if (left > 1) left - 1 to action else null
+                    if (left == 1) action()
+                }
+                System.currentTimeMillis()
+            }
         library = LibraryRepository(db, FeedFetcher(), clock)
         val local = LocalSyncData(db)
         val cache = SyncCache(temp.newFolder())
@@ -238,6 +257,20 @@ class SyncCoordinatorTest {
         }
 
     @Test
+    fun `every finished sync is announced, for the player, and a failed one is not`() =
+        runBlocking<Unit> {
+            val heard = AtomicInteger()
+            work.launch(start = CoroutineStart.UNDISPATCHED) { sync.synced.collect { heard.incrementAndGet() } }
+            connectFirst()
+            until { heard.get() == 1 }
+
+            drive.failNext = DriveException.Unavailable("offline")
+            sync.sync(Trigger.MANUAL)
+            assertEquals(Outcome.SYNCED, sync.sync(Trigger.MANUAL))
+            until { heard.get() == 2 }
+        }
+
+    @Test
     fun `without Drive connected, sync does nothing`() =
         runBlocking<Unit> {
             assertEquals(Outcome.NOT_CONNECTED, sync.sync(Trigger.APP_OPEN))
@@ -302,6 +335,73 @@ class SyncCoordinatorTest {
             assertEquals(Outcome.SYNCED, sync.sync(Trigger.CHANGE))
         }
 
+    /** This device's progress on an episode, as the player saves it. */
+    private suspend fun listenTo(positionSec: Long) =
+        ListeningRepository(db).saveProgress(show, "ep", positionSec, 3600, played = false)
+
+    private fun progressOnDrive() = String(drive.read(folderId(), "progress.json")!!)
+
+    @Test
+    fun `a change made while a sync uploads is sent by the next one`() =
+        runBlocking<Unit> {
+            connectFirst()
+            listenTo(100)
+            // The listener pauses just as the older position is on its way up.
+            drive.before("update:progress.json") { listenTo(160) }
+
+            assertEquals(Outcome.SYNCED, sync.sync(Trigger.MANUAL))
+            assertTrue(progressOnDrive().contains("\"positionSec\": 100"))
+
+            assertEquals(Outcome.SYNCED, sync.sync(Trigger.CHANGE))
+            assertTrue(progressOnDrive().contains("\"positionSec\": 160"))
+            assertEquals(Outcome.SKIPPED, sync.sync(Trigger.CHANGE))
+        }
+
+    @Test
+    fun `a change left for the next sync, because Drive had one too, is sent by it`() =
+        runBlocking<Unit> {
+            connectFirst()
+            listenTo(100)
+            Thread.sleep(5)
+            val stamp = Timestamps.format(Instant.now().truncatedTo(ChronoUnit.MILLIS))
+            drive.write(
+                folderId(),
+                "progress.json",
+                """{"schemaVersion": 1, "updatedAt": "$stamp", "generatedBy": "sonic-mac/1.0",
+                   "episodes": [{"podcastId": "$show", "episodeGuid": "ep", "changedAt": "$stamp",
+                   "positionSec": 130, "played": false}], "removed": []}""".toByteArray(),
+            )
+            Thread.sleep(5)
+            // The clock is read once per file as it is merged, after this device's side was read:
+            // subscriptions, saved, then progress. The player saves at that very moment.
+            clockAction = 3 to { runBlocking { listenTo(160) } }
+
+            assertEquals(Outcome.SYNCED, sync.sync(Trigger.MANUAL))
+            assertNull(clockAction)
+            assertEquals(160L, db.progress().get(show, "ep")?.positionSec)
+            assertTrue(progressOnDrive().contains("\"positionSec\": 130"))
+
+            assertEquals(Outcome.SYNCED, sync.sync(Trigger.CHANGE))
+            assertTrue(progressOnDrive().contains("\"positionSec\": 160"))
+        }
+
+    @Test
+    fun `a background sync that finds another running comes back later`() =
+        runBlocking<Unit> {
+            connectFirst()
+            val release = CompletableDeferred<Unit>()
+            drive.before("list") { release.await() }
+            val first = work.async { sync.sync(Trigger.MANUAL) }
+            until { it.busy }
+            listenTo(100)
+
+            assertEquals(Outcome.RETRY_LATER, sync.sync(Trigger.CHANGE))
+            assertEquals(Outcome.SKIPPED, sync.sync(Trigger.APP_OPEN)) // the one running covers it
+
+            release.complete(Unit)
+            assertEquals(Outcome.SYNCED, first.await())
+        }
+
     /** Drive's list as another device leaves it after unfollowing [show] an hour ago. */
     private fun unfollowedElsewhere() {
         val stamp = Timestamps.format(Instant.now().minusSeconds(3600).truncatedTo(ChronoUnit.MILLIS))
@@ -359,19 +459,37 @@ class SyncCoordinatorTest {
         }
 
     @Test
-    fun `disconnecting forgets the folder, keeps the library and withdraws access`() =
+    fun `disconnecting forgets the folder, keeps the library and leaves Google's permission alone`() =
         runBlocking<Unit> {
             follow(show)
             connectFirst()
 
             sync.disconnect()
-            // The folder is forgotten first and access withdrawn after it, so wait for both.
-            until { it.state.folderId == null && access.revoked.isNotEmpty() }
+            // The folder is forgotten first and the sign-in after it, so wait for both.
+            until { it.state.folderId == null && "forget" in access.asked }
 
             assertNotNull(db.podcasts().get(show))
             assertNotNull(drive.read(folderId(), "subscriptions.json"))
-            assertEquals(listOf<String?>("owner@example.com"), access.revoked.toList())
             assertEquals(Outcome.NOT_CONNECTED, sync.sync(Trigger.MANUAL))
+        }
+
+    @Test
+    fun `turning sync on and signing in again ask for the account, finishing a connect does not`() =
+        runBlocking<Unit> {
+            drive.failNext = DriveException.Unavailable("lost") // after the consent: connecting is cut short
+            assertNull(sync.connect())
+            until { it.connectError != null }
+            drive.before("list") { throw DriveException.Unavailable("lost") }
+            assertNull(sync.connect()) // the folder is known now, the first merge has not run
+            until { it.unfinished && it.connectError != null }
+            connectFirst()
+            assertEquals(listOf("account", "account", "access"), access.asked.toList())
+
+            // Google still remembers the last account, which may not be the one wanted now.
+            drive.failNext = DriveException.SignInRequired()
+            sync.sync(Trigger.MANUAL)
+            connectFirst()
+            assertEquals("account", access.asked.last())
         }
 
     @Test

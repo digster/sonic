@@ -444,8 +444,9 @@ How sync behaves:
   network it waits and retries. The Mac also syncs when you come back to
   Sonic after more than five minutes, and quitting sends the last changes
   first (for five seconds at most); View, Sync with Google Drive is ⇧⌘R.
-- **Picking up where you left off:** an episode paused in the Mac's player
-  moves to the place another device left it at. One playing is left alone.
+- **Picking up where you left off:** an episode paused in the player, on
+  either device, moves to the place the other one left it at. One playing is
+  left alone.
 - **First connect:** an empty folder takes this device's library; a device
   with nothing takes the folder's. When both have a library and the merge would
   add to either, Sonic shows what each side would gain and merges only if
@@ -458,11 +459,11 @@ How sync behaves:
   Drive cannot be read, it offers to replace it with the device's copy; a file
   from a newer Sonic is left alone until you update. Home says so when sync
   needs you.
-- **Turning it off** stops syncing. Your library stays on the device and in
-  Drive. The Mac's Disconnect forgets only the Mac's own sign-in. The phone
-  withdraws Google's permission, which Google applies to the whole project,
-  so the Mac then asks to sign in again. To withdraw it yourself, remove
-  Sonic at myaccount.google.com/connections. Deleting the `Sonic` folder in
+- **Turning it off** stops syncing on that device and forgets its own sign-in.
+  Your library stays there and in Drive, and the other device stays connected.
+  Turning it on again on the phone asks which account to use. Google keeps the
+  permission itself: to withdraw it, for every device at once, remove Sonic at
+  myaccount.google.com/connections. Deleting the `Sonic` folder in
   Drive also stops sync; connecting again starts a new folder.
 
 ## Mac app

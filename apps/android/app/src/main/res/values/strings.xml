@@ -287,7 +287,7 @@
     <string name="drive_issue_keep_shows">Keep them</string>
     <string name="drive_issue_cannot_write">Sonic could not write %1$s to Drive (%2$s). Please report this.</string>
     <string name="drive_turn_off_title">Turn off Drive sync?</string>
-    <string name="drive_turn_off_body">Sonic stops keeping this phone in step with your other devices. Your library stays here and in Drive.</string>
+    <string name="drive_turn_off_body">Sonic stops keeping this phone in step with your other devices. Your library stays here and in Drive, and your other devices stay connected.</string>
     <string name="drive_turn_off">Turn off</string>
     <string name="drive_merge_title">Merge with your Drive?</string>
     <string name="drive_merge_body">Your Drive already has a Sonic library, and so does this phone. Merging brings them together; nothing is removed from either.</string>

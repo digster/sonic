@@ -17,8 +17,11 @@ import io.github.digster.sonic.logging.LogCategory
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.update
@@ -52,7 +55,7 @@ data class SyncStatus(
  * owner's answers to what sync cannot settle, and disconnecting.
  *
  * One run at a time. A sync asked for while one runs is dropped (the running
- * one covers it); connecting and disconnecting wait their turn. Only the
+ * one covers it), or tried again later when a change asked for it; connecting and disconnecting wait their turn. Only the
  * owner starts the first merge with a folder; after that, sync runs when the
  * app opens, before every check for new episodes, and shortly after a change
  * (through [scheduleSync], which hands it to WorkManager so it waits for a
@@ -93,6 +96,11 @@ class SyncCoordinator(
     private val firstMerge = MutableStateFlow<SyncReport?>(null)
     private val connectError = MutableStateFlow<String?>(null)
     private val approvals = MutableStateFlow<Set<Approval>>(emptySet())
+    private val finished =
+        MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+
+    /** Fires after every sync that finished: the player moves to places it brought. */
+    val synced: Flow<Unit> = finished.asSharedFlow()
 
     val status: Flow<SyncStatus> =
         combine(store.state, busy, firstMerge, connectError) { state, busy, merge, error ->
@@ -122,7 +130,9 @@ class SyncCoordinator(
         }
         if (!running.tryLock()) {
             log.d("sync (%s) skipped: one is running", trigger)
-            return Outcome.SKIPPED
+            // The one running may have read this device's side before the change that asked
+            // for this sync, so the background job comes back to look again.
+            return if (trigger == Trigger.CHANGE) Outcome.RETRY_LATER else Outcome.SKIPPED
         }
         busy.value = true
         try {
@@ -143,10 +153,16 @@ class SyncCoordinator(
      * Starts connecting Drive. Returns the screen to show when Google needs the
      * owner first (choosing an account, agreeing to the access); its answer
      * goes to [consentResult]. Otherwise connecting goes on in the background.
+     *
+     * Turning sync on and signing in again start with the choice of account:
+     * Google still remembers the last one's consent and would reuse it unasked.
+     * Finishing a connect that was cut short does not ask twice.
      */
     suspend fun connect(): PendingIntent? {
         connectError.value = null
-        return when (val request = access.request()) {
+        val state = store.current()
+        val chooseAccount = state.folderId == null || state.problem == SyncProblem.SIGN_IN
+        return when (val request = access.request(chooseAccount)) {
             AccessRequest.Granted -> {
                 scope.launch { continueConnect() }
                 null
@@ -222,19 +238,19 @@ class SyncCoordinator(
     }
 
     /**
-     * Stops syncing: forgets the folder and the cached copies, and withdraws
-     * Google's access. The library stays on this device and in Drive.
+     * Stops syncing: forgets the folder, the cached copies and this phone's
+     * sign-in. The library stays on this device and in Drive, and the other
+     * devices stay connected.
      */
     fun disconnect() {
         scope.launch {
             running.withLock {
-                val account = store.current().account
                 store.disconnect()
                 cache.clear()
                 approvals.value = emptySet()
                 firstMerge.value = null
                 connectError.value = null
-                access.revoke(account)
+                access.forget()
                 log.i("Drive disconnected")
             }
         }
@@ -287,7 +303,10 @@ class SyncCoordinator(
             approvals.update { it - taken }
             val offset = drive.serverClockOffsetMillis()
             clock.setServerOffset(offset)
-            store.synced(clock.nowMillis(), report.issues, offset, local.fingerprint())
+            // The report's fingerprint, not one taken now: that would count a change made
+            // during the upload as sent.
+            store.synced(clock.nowMillis(), report.issues, offset, report.fingerprint)
+            finished.tryEmit(Unit)
             if (report.toRefresh.isNotEmpty()) scope.launch { refreshShows(report.toRefresh) }
             // Keys that changed here mid-sync go in the next one.
             if (report.deferred > 0) scheduleSync()

@@ -4,6 +4,7 @@ import io.github.digster.sonic.core.data.ListeningRepository
 import io.github.digster.sonic.core.data.QueueRepository
 import io.github.digster.sonic.core.data.chapters.ChaptersRepository
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOf
 
 /**
@@ -16,6 +17,8 @@ class PlaybackEnvironment(
     val chapters: ChaptersRepository,
     /** The skip lengths in Settings, as they change. */
     val skipLengths: Flow<SkipLengths> = flowOf(SkipLengths()),
+    /** Fires after each Drive sync, which may have brought another place for the episode in the player. */
+    val synced: Flow<Unit> = emptyFlow(),
 ) {
     /** Implemented by the Application. */
     interface Provider {

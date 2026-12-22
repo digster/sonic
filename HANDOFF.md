@@ -85,6 +85,13 @@ neither. This file is for you and for any session that continues the work.
   screens, and by a throwaway test of the Keychain and the listener inside the
   app's sandbox. **Not yet run against the real Drive**: that needs the owner
   to sign in (step 5).
+- **Android sync is ready for a second device** (22 December 2026, version
+  0.1.3, branch `android-sync-safety`, built on `mac-drive-sync`): turning sync
+  off no longer withdraws Google's permission, which would have signed the Mac
+  out; a paused episode no longer saves its old place over a synced one, and
+  moves to it; a change made while a sync runs is sent by the next one. Checked
+  by tests, one of them over the real playback service; not on the phone. Install
+  0.1.3 before turning sync on there.
 
 ## Results of the device runs
 
@@ -356,7 +363,7 @@ out:
       chapters.
 - [ ] A few hours later, a background check has run (Settings shows the time),
       and any new episode was notified.
-- [ ] Search (0.1.2, not yet on the phone): a name finds shows; an Apple
+- [ ] Search (since 0.1.2, not yet on the phone): a name finds shows; an Apple
       Podcasts link and a Spotify show link each find their show; Follow
       from the results turns to Following and the show is in Library; a
       result's preview lists its episodes; the search is still there after
@@ -408,7 +415,10 @@ Between the two devices, once both are connected:
       resumes at the phone's place. Then the other way round, quitting Sonic on
       the Mac straight after pausing.
 - [ ] Finish an episode on one: it is played on the other.
-- [ ] Disconnect on the Mac: the phone stays signed in.
+- [ ] Disconnect on the Mac: the phone stays signed in. Then turn sync off on
+      the phone with the Mac connected: the Mac stays signed in.
+- [ ] Turn sync on again on the phone: Google asks which account to use, and a
+      sync more than an hour later still works without asking.
 - [ ] Rebuild and open the Mac app: macOS asks about the Keychain at most once
       (Always Allow).
 

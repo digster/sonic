@@ -52,6 +52,7 @@ class PlaybackService : MediaSessionService() {
     private lateinit var listening: ListeningRepository
     private lateinit var queue: QueueRepository
     private lateinit var chapters: ChaptersRepository
+    private lateinit var syncedPlace: SyncedPlace
     private var session: MediaSession? = null
     private var sleepJob: Job? = null
 
@@ -87,6 +88,11 @@ class PlaybackService : MediaSessionService() {
                 ).setHandleAudioBecomingNoisy(true) // pause when headphones come out
                 .setWakeMode(C.WAKE_MODE_NETWORK)
                 .build()
+        syncedPlace =
+            SyncedPlace(player) { mediaId ->
+                recorder.settle() // a pause just before this is in the library first
+                resolve(mediaId)?.second
+            }
         player.addListener(PlayerEvents())
         player.addListener(MissingFileRecovery(player, scope) { resolve(it)?.first })
         session =
@@ -98,6 +104,7 @@ class PlaybackService : MediaSessionService() {
                 .build()
         scope.launch { tickWhilePlaying() }
         scope.launch { SleepTimer.setting.collect(::applySleep) }
+        scope.launch { environment.synced.collect { syncedPlace.follow() } }
         scope.launch {
             environment.skipLengths.collect {
                 skips = it
@@ -309,8 +316,11 @@ class PlaybackService : MediaSessionService() {
         ) {
             if (reason != Player.DISCONTINUITY_REASON_SEEK) return
             // Saved at once: a jump made while paused is otherwise lost when Sonic is closed.
-            val duration = player.durationOrNull()
-            scope.launch { recorder.seeked(newPosition.positionMs, duration) }
+            // Moving to a place sync brought is not the listener's jump, and is already saved.
+            if (!syncedPlace.isOwnJump(newPosition.positionMs)) {
+                val duration = player.durationOrNull()
+                scope.launch { recorder.seeked(newPosition.positionMs, duration) }
+            }
             // A seek while "end of chapter" is set moves the stop to the chapter it lands in.
             if (SleepTimer.setting.value == SleepSetting.EndOfChapter) scope.launch { updateChapterStop() }
         }
