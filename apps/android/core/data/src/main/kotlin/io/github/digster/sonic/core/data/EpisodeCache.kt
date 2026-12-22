@@ -4,7 +4,7 @@ import io.github.digster.sonic.core.data.db.SonicDatabase
 import io.github.digster.sonic.core.model.EpisodeRef
 
 /**
- * An episode's details as a playlist item or saved entry carries them (the
+ * An episode's details as a playlist item, saved entry or bookmark carries them (the
  * contract's episodeCache): what shows and plays an episode the library does
  * not have, because its show is not followed.
  */
@@ -20,9 +20,9 @@ data class CachedEpisode(
 )
 
 /**
- * The details some playlist or saved entry keeps of an episode, if any does. A
- * copy that knows the audio address comes before one that does not, since only
- * that one can play; between equals, a playlist's comes before the saved one.
+ * The details some playlist, saved entry or bookmark keeps of an episode, if any
+ * does. A copy that knows the audio address comes before one that does not, since
+ * only that one can play; between equals, a playlist's comes first and a bookmark's last.
  */
 internal suspend fun SonicDatabase.cachedEpisode(
     podcastId: String,
@@ -37,7 +37,12 @@ internal suspend fun SonicDatabase.cachedEpisode(
         saved().get(podcastId, guid)?.let {
             CachedEpisode(it.title, it.podcastTitle, it.feedUrl, it.enclosureUrl, it.publishedAt, it.durationSec)
         }
-    return if (saved?.audioUrl != null) saved else item ?: saved
+    if (saved?.audioUrl != null) return saved
+    val bookmark =
+        bookmarks().cached(podcastId, guid)?.let {
+            CachedEpisode(it.title, it.podcastTitle, it.feedUrl, it.enclosureUrl, it.publishedAt, it.durationSec)
+        }
+    return if (bookmark?.audioUrl != null) bookmark else item ?: saved ?: bookmark
 }
 
 /**

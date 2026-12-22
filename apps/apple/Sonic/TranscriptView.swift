@@ -1,0 +1,248 @@
+import SonicLibrary
+import SonicModel
+import SonicPlayback
+import SwiftData
+import SwiftUI
+
+/// An episode's transcript. A click on a paragraph plays from there. While the
+/// episode plays, the paragraph being said is marked and kept in sight, until
+/// the page is scrolled by hand; a button goes back to it. The field at the top
+/// lists the paragraphs that match.
+struct TranscriptView: View {
+    @Environment(AppModel.self) private var model
+    let ref: EpisodeRef
+    /// What asking for it came to; nil while it is on its way.
+    @State private var result: TranscriptResult?
+    /// Bumped to ask again.
+    @State private var attempts = 0
+
+    var body: some View {
+        Group {
+            switch result {
+            case nil:
+                ProgressView()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            case .found(let paragraphs):
+                TranscriptText(ref: ref, paragraphs: paragraphs)
+            case .missing:
+                ContentUnavailableView(
+                    "No transcript", systemImage: "text.quote",
+                    description: Text("There is nothing Sonic can read in this episode’s transcript."))
+            case .failed(let reason):
+                ContentUnavailableView {
+                    Label("The transcript could not be downloaded", systemImage: "exclamationmark.triangle")
+                } description: {
+                    Text(reason)
+                } actions: {
+                    Button("Try Again") { attempts += 1 }
+                }
+            }
+        }
+        .navigationTitle("Transcript")
+        .task(id: attempts) {
+            result = nil
+            result = await model.library.transcript(of: ref)
+        }
+    }
+}
+
+/// The paragraphs, for reading, searching and playing from.
+private struct TranscriptText: View {
+    @Environment(AppModel.self) private var model
+    let ref: EpisodeRef
+    let paragraphs: [TranscriptParagraph]
+    @State private var search = ""
+    /// The paragraph being said, when this episode is the one in the player.
+    @State private var current: Int?
+    /// Scrolling by hand stops the page from following the episode.
+    @State private var follows = true
+
+    var body: some View {
+        let terms = SearchTerms(search)
+        let shown = TranscriptRow.rows(paragraphs, matching: terms)
+        ScrollViewReader { page in
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 0) {
+                    ForEach(shown) { row in
+                        TranscriptParagraphView(row: row, isCurrent: row.id == current) { play(from: row.paragraph) }
+                    }
+                }
+                .frame(maxWidth: 760)
+                .padding(.vertical, 12)
+                .frame(maxWidth: .infinity)
+            }
+            .onScrollPhaseChange { _, phase in
+                // Its own scrolling is `.animating`.
+                if phase == .interacting || phase == .tracking { follows = false }
+            }
+            .onChange(of: current) { if terms.isEmpty { follow(page) } }
+            .onChange(of: follows) { follow(page) }
+            .onChange(of: terms.isEmpty) { if terms.isEmpty { follow(page, animated: false) } }
+            .overlay(alignment: .bottom) {
+                if !follows, current != nil, terms.isEmpty {
+                    Button("Back to Now", systemImage: "arrow.down.to.line") { follows = true }
+                        .buttonStyle(.borderedProminent)
+                        .padding(16)
+                }
+            }
+        }
+        .overlay {
+            if shown.isEmpty { ContentUnavailableView.search(text: search) }
+        }
+        .safeAreaInset(edge: .top, spacing: 0) {
+            TextField("Search the transcript", text: $search, prompt: Text("Search the transcript"))
+                .textFieldStyle(.roundedBorder)
+                .frame(maxWidth: 760)
+                .padding(.horizontal, 24)
+                .padding(.vertical, 8)
+                .frame(maxWidth: .infinity)
+                .background(.bar)
+        }
+        .toolbar {
+            ToolbarItem {
+                Button("Copy Transcript", systemImage: "doc.on.doc") {
+                    NSPasteboard.general.clearContents()
+                    NSPasteboard.general.setString(TranscriptRow.text(paragraphs), forType: .string)
+                }
+                .help("Copy the whole transcript")
+            }
+        }
+        // The player says where it is twice a second. A view of its own hears that,
+        // so the page is drawn again only when the paragraph changes.
+        .background { CurrentParagraph(ref: ref, paragraphs: paragraphs, current: $current) }
+    }
+
+    private func follow(_ page: ScrollViewProxy, animated: Bool = true) {
+        guard follows, let current else { return }
+        let place = UnitPoint(x: 0.5, y: 0.33)
+        if animated {
+            withAnimation { page.scrollTo(current, anchor: place) }
+        } else {
+            page.scrollTo(current, anchor: place)
+        }
+    }
+
+    private func play(from paragraph: TranscriptParagraph) {
+        guard let start = paragraph.startMs else { return }
+        model.play(ref, from: Double(start) / 1000)
+    }
+}
+
+/// Keeps `current` at the paragraph being said; nil while another episode is in the player.
+private struct CurrentParagraph: View {
+    @Environment(AppModel.self) private var model
+    let ref: EpisodeRef
+    let paragraphs: [TranscriptParagraph]
+    @Binding var current: Int?
+
+    var body: some View {
+        let player = model.player
+        let index = player.episode?.ref == ref ? paragraphs.index(at: player.position) : nil
+        Color.clear
+            .onChange(of: index, initial: true) { current = index }
+    }
+}
+
+/// A paragraph as the page lists it.
+struct TranscriptRow: Identifiable, Equatable {
+    /// Its place in the whole transcript, also when a search lists only some.
+    let id: Int
+    let paragraph: TranscriptParagraph
+    /// Who speaks is said when it changes, and over the first of what a search found.
+    let namesSpeaker: Bool
+
+    static func rows(_ paragraphs: [TranscriptParagraph], matching terms: SearchTerms) -> [TranscriptRow] {
+        var rows: [TranscriptRow] = []
+        for (index, paragraph) in paragraphs.enumerated() where terms.matches(paragraph.text, paragraph.speaker) {
+            let changes = rows.last.map { $0.paragraph.speaker != paragraph.speaker } ?? true
+            rows.append(
+                TranscriptRow(id: index, paragraph: paragraph, namesSpeaker: changes && paragraph.speaker != nil))
+        }
+        return rows
+    }
+
+    /// The whole transcript as text: "Ada: Hello.", a line between paragraphs.
+    static func text(_ paragraphs: [TranscriptParagraph]) -> String {
+        rows(paragraphs, matching: SearchTerms(""))
+            .map { row in
+                row.namesSpeaker ? "\(row.paragraph.speaker ?? ""): \(row.paragraph.text)" : row.paragraph.text
+            }
+            .joined(separator: "\n\n")
+    }
+}
+
+private struct TranscriptParagraphView: View {
+    let row: TranscriptRow
+    let isCurrent: Bool
+    let play: () -> Void
+
+    var body: some View {
+        let start = row.paragraph.startMs
+        Button(action: play) {
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(spacing: 8) {
+                    if let start {
+                        Text(BookmarkedEpisode.moment(start / 1000))
+                            .monospacedDigit()
+                            .foregroundStyle(.secondary)
+                    }
+                    if row.namesSpeaker, let speaker = row.paragraph.speaker {
+                        Text(speaker)
+                            .fontWeight(.semibold)
+                    }
+                }
+                .font(.callout)
+                Text(row.paragraph.text)
+                    .lineSpacing(3)
+                    .multilineTextAlignment(.leading)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .background(
+                isCurrent ? AnyShapeStyle(.tint.opacity(0.18)) : AnyShapeStyle(.clear), in: .rect(cornerRadius: 8)
+            )
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .padding(.horizontal, 12)
+        .disabled(start == nil)
+        .accessibilityAddTraits(isCurrent ? .isSelected : [])
+        .contextMenu {
+            if start != nil { Button("Play from Here", systemImage: "play", action: play) }
+            Button("Copy", systemImage: "doc.on.doc") {
+                NSPasteboard.general.clearContents()
+                NSPasteboard.general.setString(row.paragraph.text, forType: .string)
+            }
+        }
+    }
+}
+
+/// Opens an episode's transcript; there is no button when its feed names none.
+struct TranscriptButton: View {
+    @Environment(AppModel.self) private var model
+    @Query private var transcripts: [EpisodeTranscript]
+    let ref: EpisodeRef
+    /// The player bar has room for the picture only.
+    var iconOnly = false
+
+    init(ref: EpisodeRef, iconOnly: Bool = false) {
+        self.ref = ref
+        self.iconOnly = iconOnly
+        _transcripts = Query(EpisodeTranscript.withKey(ref))
+    }
+
+    var body: some View {
+        if !transcripts.isEmpty {
+            let button = Button("Transcript", systemImage: "text.quote") { model.openTranscript(ref) }
+                .help("Read the episode’s transcript")
+            if iconOnly {
+                button
+                    .labelStyle(.iconOnly)
+                    .buttonStyle(.borderless)
+            } else {
+                button
+            }
+        }
+    }
+}

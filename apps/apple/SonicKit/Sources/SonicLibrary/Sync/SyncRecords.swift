@@ -21,6 +21,8 @@ enum SyncRecords {
         "title", "podcastTitle", "feedUrl", "enclosureUrl", "publishedAt", "durationSec",
     ]
     private static let savedFields = episodeKey + episodeCache + ["changedAt", "savedAt"]
+    private static let bookmarkFields =
+        episodeKey + episodeCache + ["id", "positionSec", "note", "changedAt", "createdAt"]
     private static let progressFields = episodeKey + ["changedAt", "positionSec", "durationSec", "played"]
     private static let historyFields = episodeKey + ["id", "startedAt", "listenedSec", "completed", "device"]
 
@@ -60,6 +62,17 @@ enum SyncRecords {
         known["savedAt"] = saved.savedAt.map(time)
         write(saved.cache, into: &known)
         return overlay(known, on: saved.extrasJSON)
+    }
+
+    static func record(of bookmark: Bookmark) -> JSONObject {
+        var known = key(bookmark.ref)
+        known["id"] = .string(bookmark.bookmarkID)
+        known["positionSec"] = whole(bookmark.positionSec)
+        known["note"] = bookmark.note.map(JSONValue.string)
+        known["changedAt"] = time(bookmark.changedAt)
+        known["createdAt"] = bookmark.createdAt.map(time)
+        write(bookmark.cache, into: &known)
+        return overlay(known, on: bookmark.extrasJSON)
     }
 
     static func record(of progress: ListeningProgress) -> JSONObject {
@@ -154,6 +167,24 @@ enum SyncRecords {
         saved.assign(\.publishedAt, milliseconds(record, "publishedAt"))
         saved.assign(\.durationSec, whole(record, "durationSec"))
         saved.assign(\.extrasJSON, extras(of: record, known: savedFields))
+    }
+
+    static func apply(_ record: JSONObject, to bookmark: Bookmark) {
+        if let ref = ref(record) {
+            bookmark.assign(\.showID, ref.showID)
+            bookmark.assign(\.episodeGuid, ref.guid)
+        }
+        bookmark.assign(\.positionSec, whole(record, "positionSec") ?? 0)
+        bookmark.assign(\.note, record.string("note"))
+        bookmark.assign(\.createdAt, milliseconds(record, "createdAt"))
+        bookmark.assign(\.changedAt, milliseconds(record, "changedAt") ?? bookmark.changedAt)
+        bookmark.assign(\.title, record.string("title"))
+        bookmark.assign(\.showTitle, record.string("podcastTitle"))
+        bookmark.assign(\.feedURL, record.string("feedUrl"))
+        bookmark.assign(\.enclosureURL, record.string("enclosureUrl"))
+        bookmark.assign(\.publishedAt, milliseconds(record, "publishedAt"))
+        bookmark.assign(\.durationSec, whole(record, "durationSec"))
+        bookmark.assign(\.extrasJSON, extras(of: record, known: bookmarkFields))
     }
 
     static func apply(_ record: JSONObject, to progress: ListeningProgress) {

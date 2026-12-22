@@ -5,6 +5,8 @@ import androidx.room.AutoMigration
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.migration.AutoMigrationSpec
+import androidx.sqlite.db.SupportSQLiteDatabase
 
 /** The app's single database. Schemas are exported to core/data/schemas for review. */
 @Database(
@@ -20,12 +22,19 @@ import androidx.room.RoomDatabase
         QueueEntity::class,
         DownloadEntity::class,
         ChapterSetEntity::class,
+        BookmarkEntity::class,
+        TranscriptEntity::class,
     ],
-    // 2: downloads; 3: chapters. Each version's schema is in core/data/schemas;
+    // 2: downloads; 3: chapters; 4: bookmarks; 5: transcripts. Each version's schema is in core/data/schemas;
     // AutoMigration derives each step, and SonicDatabaseMigrationTest runs them.
-    version = 3,
+    version = 5,
     exportSchema = true,
-    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)],
+    autoMigrations = [
+        AutoMigration(from = 1, to = 2),
+        AutoMigration(from = 2, to = 3),
+        AutoMigration(from = 3, to = 4),
+        AutoMigration(from = 4, to = 5, spec = SonicDatabase.ReadFeedsAgain::class),
+    ],
 )
 abstract class SonicDatabase : RoomDatabase() {
     abstract fun podcasts(): PodcastDao
@@ -47,6 +56,20 @@ abstract class SonicDatabase : RoomDatabase() {
     abstract fun downloads(): DownloadDao
 
     abstract fun chapters(): ChapterDao
+
+    abstract fun bookmarks(): BookmarkDao
+
+    abstract fun transcripts(): TranscriptDao
+
+    /**
+     * For a version that keeps something more of a feed. A server that says "not
+     * modified" gives nothing to read it from, so what it is asked with is
+     * forgotten, and the next check reads every feed whole, once.
+     */
+    class ReadFeedsAgain : AutoMigrationSpec {
+        override fun onPostMigrate(db: SupportSQLiteDatabase) =
+            db.execSQL("UPDATE podcasts SET etag = NULL, lastModified = NULL")
+    }
 
     companion object {
         fun create(context: Context): SonicDatabase =

@@ -10,7 +10,9 @@ enum SidebarItem: String, CaseIterable, Identifiable {
     case home
     case upNext
     case saved
+    case bookmarks
     case downloads
+    case history
 
     var id: Self { self }
 
@@ -19,7 +21,9 @@ enum SidebarItem: String, CaseIterable, Identifiable {
         case .home: "Home"
         case .upNext: "Up Next"
         case .saved: "Saved"
+        case .bookmarks: "Bookmarks"
         case .downloads: "Downloads"
+        case .history: "History"
         }
     }
 
@@ -28,7 +32,9 @@ enum SidebarItem: String, CaseIterable, Identifiable {
         case .home: "house"
         case .upNext: "text.line.first.and.arrowtriangle.forward"
         case .saved: "bookmark"
+        case .bookmarks: "flag"
         case .downloads: "arrow.down.circle"
+        case .history: "clock.arrow.circlepath"
         }
     }
 }
@@ -54,6 +60,8 @@ struct RootView: View {
                         switch route {
                         case .show(let id): ShowView(showID: id)
                         case .episode(let showID, let guid): EpisodeView(showID: showID, guid: guid)
+                        case .transcript(let showID, let guid):
+                            TranscriptView(ref: EpisodeRef(showID: showID, guid: guid))
                         case .preview(let request): ShowPreviewView(request: request)
                         }
                     }
@@ -83,6 +91,12 @@ struct RootView: View {
         }
         .sheet(item: $model.showSettingsRequest) { request in
             ShowSettingsSheet(request: request)
+        }
+        .sheet(item: $model.folderRequest) { request in
+            FolderSheet(request: request)
+        }
+        .sheet(item: $model.bookmarkRequest) { request in
+            BookmarkSheet(request: request)
         }
         .fileImporter(
             isPresented: $model.isFilePickerShown,
@@ -119,6 +133,14 @@ struct RootView: View {
         } message: { _ in
             Text("The playlist goes; its episodes stay in your library.")
         }
+        .confirmationDialog(
+            "Remove the folder “\(model.pendingFolderRemoval ?? "")”?", isPresented: $model.isFolderRemovalShown,
+            presenting: model.pendingFolderRemoval
+        ) { name in
+            Button("Remove Folder", role: .destructive) { model.removeFolder(name) }
+        } message: { _ in
+            Text("You still follow its shows; they go back to the main list.")
+        }
         .task { await model.start() }
     }
 
@@ -140,6 +162,10 @@ struct RootView: View {
             DownloadsView()
         case .place(.saved):
             SavedView()
+        case .place(.bookmarks):
+            BookmarksView()
+        case .place(.history):
+            HistoryView()
         case .playlist(let id):
             PlaylistView(playlistID: id)
                 .id(id)
@@ -195,7 +221,8 @@ struct Sidebar: View {
         @Bindable var model = model
         let terms = SearchTerms(model.librarySearch)
         let foundPlaylists = Playlist.byName(playlists).filter { terms.matches($0.name) }
-        let foundShows = sortedShows.filter { terms.matches($0.title ?? $0.feedURL, $0.author) }
+        // A folder's name finds its shows; while searching they are listed without their folders.
+        let foundShows = Show.byTitle(shows).filter { terms.matches($0.title ?? $0.feedURL, $0.author, $0.folder) }
         List(selection: $model.selection) {
             if terms.isEmpty {
                 Section {
@@ -210,7 +237,7 @@ struct Sidebar: View {
                 PlaylistsSection(playlists: foundPlaylists)
             }
             if terms.isEmpty || !foundShows.isEmpty {
-                showsSection(foundShows)
+                showsSection(terms.isEmpty ? ShelvedShows(foundShows) : ShelvedShows(folders: [], loose: foundShows))
             }
             if !terms.isEmpty {
                 NewShowsSection(foundNothing: foundPlaylists.isEmpty && foundShows.isEmpty)
@@ -231,42 +258,32 @@ struct Sidebar: View {
         .onChange(of: model.librarySearchFocusRequests) { isSearchFocused = true }
     }
 
-    private func showsSection(_ found: [Show]) -> some View {
+    /// The folders, each opening to its shows, then the shows that are in none.
+    private func showsSection(_ found: ShelvedShows) -> some View {
         Section("Shows") {
             if shows.isEmpty {
                 Text("Shows you follow appear here.")
                     .foregroundStyle(.secondary)
                     .selectionDisabled()
             }
-            ForEach(found) { show in
-                Label {
-                    Text(show.title ?? show.feedURL)
-                        .lineLimit(1)
-                } icon: {
-                    Artwork(address: show.imageURL, title: show.title, size: 18)
-                }
-                .tag(SidebarSelection.show(show.showID))
-                .contextMenu {
-                    ShowActions(show: show)
-                }
+            ForEach(found.folders) { folder in
+                FolderSidebarGroup(folder: folder)
+            }
+            ForEach(found.loose) { show in
+                ShowSidebarRow(show: show)
             }
         }
     }
 
     /// Home counts unplayed new episodes, Up Next its episodes, Downloads the
-    /// finished ones; Saved has no badge.
+    /// finished ones; the others have no badge.
     private func badge(for item: SidebarItem) -> Int {
         switch item {
         case .home: recent.count { $0.state == .unplayed }
         case .upNext: queue.count
         case .downloads: downloads.count { $0.downloadState == .done }
-        case .saved: 0
+        case .saved, .bookmarks, .history: 0
         }
-    }
-
-    /// Shows by title as people read them ("the Slow Lathe" between R and T).
-    private var sortedShows: [Show] {
-        shows.sorted { ($0.title ?? $0.feedURL).localizedStandardCompare($1.title ?? $1.feedURL) == .orderedAscending }
     }
 }
 
@@ -305,6 +322,7 @@ struct ShowActions: View {
             Link(destination: link) { Label("Open Website", systemImage: "safari") }
         }
         Button("Show Settings…", systemImage: "slider.horizontal.3") { model.askForSettings(of: show) }
+        MoveToFolderMenu(show: show)
         Divider()
         Button("Unfollow…", systemImage: "minus.circle", role: .destructive) {
             model.askToUnfollow(show)

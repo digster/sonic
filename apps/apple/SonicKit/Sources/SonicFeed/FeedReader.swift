@@ -11,6 +11,13 @@ public struct Transcript: Sendable, Hashable {
     public let type: String?
     public let language: String?
     public let rel: String?
+
+    public init(url: String, type: String?, language: String?, rel: String?) {
+        self.url = url
+        self.type = type
+        self.language = language
+        self.rel = rel
+    }
 }
 
 public struct FeedItem: Sendable, Hashable {

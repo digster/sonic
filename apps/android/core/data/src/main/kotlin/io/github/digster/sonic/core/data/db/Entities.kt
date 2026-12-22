@@ -71,6 +71,8 @@ data class EpisodeEntity(
     val imageUrl: String?,
     val description: String?,
     val chaptersUrl: String?,
+    /** The transcript to read, of those the feed names (`TranscriptReader.choose`). */
+    val transcriptUrl: String? = null,
     /** When this device first saw the episode; drives "new" and notifications. */
     val firstSeenAt: Long,
     /** False once the episode has dropped out of its feed (it stays for progress and saves). */
@@ -95,6 +97,29 @@ data class SavedEntity(
     val podcastId: String,
     val episodeGuid: String,
     val savedAt: Long?,
+    val changedAt: Long,
+    val title: String? = null,
+    val podcastTitle: String? = null,
+    val feedUrl: String? = null,
+    val enclosureUrl: String? = null,
+    val publishedAt: Long? = null,
+    val durationSec: Long? = null,
+    val extrasJson: String? = null,
+)
+
+/**
+ * A bookmark: a moment in an episode, with a note if one was written. A record
+ * of bookmarks.json, with the episode's details as a saved episode has them.
+ */
+@Entity(tableName = "bookmarks", indices = [Index("podcastId", "episodeGuid")])
+data class BookmarkEntity(
+    @PrimaryKey val id: String,
+    val podcastId: String,
+    val episodeGuid: String,
+    val positionSec: Long,
+    /** Never empty: null when there is none. */
+    val note: String? = null,
+    val createdAt: Long?,
     val changedAt: Long,
     val title: String? = null,
     val podcastTitle: String? = null,
@@ -148,7 +173,7 @@ data class HistoryEntity(
 
 /**
  * A removal marker for any keyed Drive file (schema/README.md, "Merging").
- * [kind] is the file (subscriptions, saved, progress, playlists); [key1] and
+ * [kind] is the file (subscriptions, saved, progress, playlists, bookmarks); [key1] and
  * [key2] are the record's key fields ([key2] is empty for id-keyed files).
  */
 @Entity(tableName = "removals", primaryKeys = ["kind", "key1", "key2"])
@@ -215,6 +240,19 @@ data class ChapterSetEntity(
     val source: ChapterSource,
     val chaptersJson: String,
     val fetchedAt: Long,
+)
+
+/**
+ * An episode's transcript as it was read: a cache, not synced, kept so it is
+ * there offline. [paragraphsJson] is Sonic's own compact encoding (`TranscriptCodec`).
+ */
+@Entity(tableName = "transcripts", primaryKeys = ["podcastId", "episodeGuid"])
+data class TranscriptEntity(
+    val podcastId: String,
+    val episodeGuid: String,
+    /** The file it was read from: when the feed names another, it is read again. */
+    val url: String,
+    val paragraphsJson: String,
 )
 
 /** Where an episode's chapters came from. */

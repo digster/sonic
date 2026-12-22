@@ -9,8 +9,8 @@ built yet, lives in the "Architecture" chapter of [docs/plan.html](docs/plan.htm
   built) and `apps/apple` (Swift/SwiftUI, phase 2 built). No backend: each app fetches
   feeds and audio itself and keeps its data in its own database.
 - One store between devices: a private `Sonic` folder in the owner's Google
-  Drive holding five kinds of JSON file (`subscriptions.json`, `saved.json`,
-  `progress.json`, `history-<year>.json`, `playlists.json`). There is no
+  Drive holding six kinds of JSON file (`subscriptions.json`, `saved.json`,
+  `progress.json`, `history-<year>.json`, `playlists.json`, `bookmarks.json`). There is no
   GitHub sync; it was planned at first and withdrawn on 2026-12-18.
 - The apps meet only at the **contract** in `schema/`: the file formats, the
   rules for reading, writing and merging, and fixtures that both apps' test
@@ -45,6 +45,11 @@ code. Points that differ from common practice:
 Fixtures: `schema/fixtures/files` (with `manifest.json`), `canonical`,
 `merge` and `ids`. Each manifest lists every case, and a test asserts that no
 fixture file is missing from it.
+
+- **A new kind of data gets a file of its own.** Bookmarks came after the first
+  five files; the plan had put them inside `saved.json`. As `bookmarks.json` they cost
+  one `Kind` in each implementation, and an app from before them leaves the file
+  alone, since it only looks for the names it knows.
 
 ## The feed corpus (`fixtures/feeds/`)
 
@@ -93,7 +98,7 @@ with its own cases:
 White space in these rules is Unicode's `White_Space` property, spelt out in
 the reference because Python's `str.strip` counts four more characters.
 
-## Two small shared rules (`fixtures/library-search/`, `fixtures/show-skips/`)
+## Small shared rules (`fixtures/library-search/`, `show-skips/`, `show-folders/`, `listening-days/`, `bookmarks/`)
 
 Rules both apps need to agree on, too small for a reference in `tools/`: each
 folder has a README with the rule and one `cases.json` that both apps run.
@@ -104,6 +109,54 @@ folder has a README with the rule and one `cases.json` that both apps run.
 - **`EpisodeTrim`** (`:core:model`, `SonicModel`): where a show's intro ends and its
   outro begins in an episode of a given length, and where an episode starts by
   itself. *Noticing* that playing has reached the outro is each player's own.
+- **`ShowFolder`** (`:core:model`, `SonicModel`): a folder's name as it is kept, and
+  which existing folder a typed name means ("news" joins "News"). A folder is **no
+  record**: it is the `folder` its shows carry in `subscriptions.json`, so it exists
+  while a show has it, and renaming it stamps every show in it. Both apps build the
+  folders from the shows (`ShelvedShows`) and change them with `moveToFolder` /
+  `move(_:toFolder:)`, `saveFolder` and `removeFolder`, which stamp only the shows
+  that move. One editor makes and changes them: its name and its shows together.
+- **`ListeningDays`** (`:core:model`; `ListeningDay.days` in `SonicModel`): the
+  stretches of `history-<year>.json` as days in the device's time zone, an episode
+  once a day. The history page reads the latest 200 stretches and more on demand
+  (`observeHistory`, `HistoryEntry.latest`), one more than it shows, to know whether
+  the oldest day is whole. History keeps no titles, so an episode of a show no
+  longer followed is named from a playlist or saved entry, or not at all.
+- **`BookmarkedEpisodes`** (`:core:model`; `BookmarkedEpisode` in `SonicModel`):
+  bookmarks by episode and as Markdown. A note is the owner's own Markdown and is
+  written as it is; titles are escaped.
+
+## Transcripts (`fixtures/transcripts/`)
+
+Which of an episode's files is read, and what any of them says, as paragraphs with
+maybe a start and a speaker: `TranscriptReader` in `:core:data` and `SonicLibrary`,
+held to shared cases. The cases are made up, the rules come from real files (the
+README lists what those do), and both ports were compared once on 13 real files, with
+the same result to the byte. Points that differ from what one would expect:
+
+- **A file's own content says what it is**, since its type is often wrong.
+- **Captions are preferred to JSON**, which hosts write word by word, ten times the size.
+- **Captions are joined into paragraphs**, since they are cut to fit a screen.
+- **JSON is read with the Drive contract's strict reader**, so that both platforms agree
+  on what is JSON at all ("[Music]" starts plain text).
+
+The feed reader already gave every item's transcripts. What each app keeps is the
+address of the one to read (`EpisodeEntity.transcriptUrl`; on the Mac a row of
+`EpisodeTranscript`, as a new property on `Episode` would mean new versions of every
+model related to it), and the paragraphs once it has been opened.
+
+**Keeping something more of a feed** needs every feed read whole once, since a server
+that answers "not modified" gives nothing to read. The phone's migration clears the
+validators (`SonicDatabase.ReadFeedsAgain`); on the Mac `Refresher.feedVersion` does, so
+that its migration stays additive. Raise either when the next such field comes.
+
+## Voice boost (`fixtures/voice-boost/`)
+
+One signal chain on both platforms (a high-pass, a presence filter, a slow gain towards
+one level, a limiter), computed here rather than left to each system's effects, so it
+does the same everywhere and can be tested: the cases are tones and the level they have
+to come out at, which both apps make and measure. `VoiceBoost` in `:core:playback` and
+`SonicPlayback`; what puts it into the player is each platform's (below).
 
 ## The Spotify import (`fixtures/spotify-import/`)
 
@@ -280,6 +333,12 @@ found" on a `file://` item by resolving the episode again: once a download is
 removed the library gives the stream, and playback goes on from the same
 position. Player errors are logged under `sonic.player`.
 
+Sound (`SoundSettings`, from Settings through `PlaybackEnvironment.sound`): trim silence
+is Media3's own silence skipping; voice boost is an audio processor
+(`VoiceBoostProcessor`) that `SoundRenderersFactory` puts ahead of it. The processor is
+always in the chain and hands the sound on untouched while it is off, so switching it
+needs no new audio track. An outro is still caught when silence jumps over its start.
+
 Up Next is the `queue` table, local to the device (decision D8); every change
 rewrites it in one transaction, so positions stay dense and an episode is in
 it at most once. When an episode ends, the service takes the first entry that
@@ -300,6 +359,16 @@ such an episode keeps its details in every list it joins. A playlist file is che
 imported by id: again changes nothing unless the file is newer; imported
 playlists are stamped with the import time; the file's `removed` list is
 ignored.
+
+Bookmarks (`BookmarkRepository`, `ui/bookmarks`) are records of `bookmarks.json`, keyed
+by an id of their own, with the episode's details cached as a saved episode has them
+(`cachedEpisode` asks them last). One dialog, in the shell, makes and changes them:
+screens hand it a `BookmarkDraft`, which holds the episode and the moment of the tap,
+since the player may be on the next episode by the time the note is written.
+
+Transcripts (`core/data/transcripts`, `ui/transcript`): `TranscriptRepository.get`
+fetches the file when the page is first opened. The page is told the paragraph being
+said, not the position, so it is drawn again only when that changes.
 
 Download flow: `Downloads.download` (in `:app`) records the request
 (`DownloadRepository.request`) and enqueues one unique WorkManager job per
@@ -400,6 +469,9 @@ Rules worth knowing before changing `:core:data`:
 - **Removal markers** live in one table, `removals` (kind, key1, key2,
   removedAt), for every keyed Drive file. Unfollowing writes one; following
   again deletes it.
+- **A refresh writes over the show as it is, not as it was.** The feed takes a while
+  to arrive, and settings, folder, sync or unfollowing can change the row meanwhile;
+  `LibraryRepository.updateShow` reads it again in the transaction that writes.
 - **Unknown Drive fields** are kept per record in `extrasJson`, ready for sync.
 - **Progress writes skip repeats**: saving the same position and played state
   again writes nothing, so a paused player does not produce changes for sync.
@@ -415,14 +487,14 @@ Rules worth knowing before changing `:core:data`:
 - **A show's choices are a change**: `setShowChoices` stamps the
   subscription's `changedAt` (they sync), unlike a refresh.
 - The Room schema is exported to `core/data/schemas/`: commit every change.
-  Database version 2 added `downloads` and version 3 `chapters`, each by an
+  Database version 2 added `downloads`, version 3 `chapters`, version 4 `bookmarks` and version 5 `transcripts`, each by an
   `AutoMigration`; `SonicDatabaseMigrationTest` runs each step against the
   exported schemas.
 
 Drive sync flow (plan, "How sync works"). `SyncCoordinator` (app) owns when
 and whether; `DriveSync` (`:core:data`) owns one run; `DriveRestClient`
 (`:core:drive`) owns HTTP; `GoogleDriveAccess` owns tokens. One run, per Drive
-file (`subscriptions`, `saved`, `progress`, `playlists`, one `history-<year>`
+file (`subscriptions`, `saved`, `progress`, `playlists`, `bookmarks`, one `history-<year>`
 per UTC year): list the folder; take Drive's copy from `SyncCache` when its
 MD5 is unchanged, else download it; validate (a newer file or an unreadable
 one is reported as a `SyncIssue` and that file is skipped, the others go on);
@@ -566,7 +638,7 @@ Points that differ from common practice:
   `nonisolated(unsafe)` (they are immutable).
 - **Signing:** "Sign to Run Locally" (`CODE_SIGN_IDENTITY = -`), no team, App
   Sandbox with outgoing and incoming connections (incoming only for Google's
-  and Spotify's answers on 127.0.0.1) and read-only user-selected files, hardened runtime. Entitlements come from build settings
+  and Spotify's answers on 127.0.0.1) and the files the owner picks, hardened runtime. Entitlements come from build settings
   (`ENABLE_APP_SANDBOX` …), not an `.entitlements` file.
 - **Contract tests** are parameterised Swift Testing tests over the
   manifests (one test case per fixture), reading `schema/fixtures` and
@@ -585,7 +657,9 @@ rules, so Drive sync can map one database onto the other field by field.
   `Episode`, `ListeningProgress` and `Removal`; `LibrarySchemaV2` adds what
   playback keeps (`HistoryEntry`, `QueueEntry`, `Download`, `ChapterSet`), and
   `LibrarySchemaV3` saved episodes and playlists (`SavedEpisode`, `Playlist`,
-  `PlaylistItem`); each reuses the earlier versions' classes unchanged.
+  `PlaylistItem`), `LibrarySchemaV4` bookmarks (`Bookmark`), and `LibrarySchemaV5`
+  transcripts (`EpisodeTranscript`); each reuses the earlier versions' classes
+  unchanged.
   `LibraryMigrationPlan` lists the versions with a lightweight stage between
   them, so each change is an explicit stage (`ListeningTests` and `SavedTests`
   move real version 1 and 2 files). The store is
@@ -613,6 +687,10 @@ rules, so Drive sync can map one database onto the other field by field.
   `savedAt` and `changedAt`; unsaving leaves a `saved` removal marker. Several are
   saved in one go, each `savedAt` a millisecond before the one ahead of it, so
   Saved keeps their order; `changedAt` is the same now for all.
+- **Bookmarks** (`Bookmarks.swift`, the phone's `BookmarkRepository`) carry the
+  episode's details too. `BookmarkRequest` (the app's sheet) holds the episode and the
+  moment of the click, as the phone's `BookmarkDraft` does. Exporting them is why the
+  sandbox may write the files the owner chooses (`ENABLE_USER_SELECTED_FILES`).
 - **A show's own settings** (`ShowSettings.swift`): a change stamps the
   subscription, the same settings again do not, and values are brought within the
   contract's limits, since a file outside them is refused whole.
@@ -758,6 +836,18 @@ menu bar and Now Playing talk to.
   algorithm, KVO and notifications through Combine on the main queue (so
   handlers run on the main actor), and a start position reached by a seek
   that a `play` waits for. Tests drive `FakeEngine` instead.
+- **Trim silence** (`PauseFinder`, `EditList`). AVPlayer cannot leave out sound, but it
+  plays an edited episode: `PauseFinder` goes through a downloaded file for its pauses
+  (an hour takes a second or two, so nothing is kept) and builds an `AVComposition`
+  without their middles. The episode starts whole; the edited one takes over at a pause
+  it shortens, where that cannot be heard, or at once when nothing plays or on a seek.
+  Only the engine knows: every time it gives or takes is a place in the *episode*, by
+  way of `EditList`. An item that has just taken over says 0 until its seek is done;
+  `arriving` keeps that from anyone. If the edited one fails, the whole one goes on. A
+  stream is not all there to go through, so it is not trimmed.
+- **Voice boost** (`VoiceBoostTap`) is an `MTAudioProcessingTap` on the item's audio mix,
+  for files and streams. Its `process` runs on the audio system's thread: no locks, no
+  allocation; settings and the gain cross over in `Atomic`s.
 - **`ListeningRecorder`** is the phone's `PlaybackRecorder` as a value type:
   each call returns the writes it wants (`ListeningEffect`): progress every
   15 s while sound plays, on pause, on every seek and when an episode still
@@ -935,7 +1025,7 @@ same names, so the two read side by side: `DriveSync` owns one run,
   and plays timestamps through an `OpenURLAction` that catches
   `sonic-timestamp:` links.
 - **Lists that name episodes by key** (Up Next, Downloads, Saved, playlists)
-  look them all up at once: `WithEpisodes` holds one `EpisodeLookup` (five
+  look them all up at once: `WithEpisodes` holds one `EpisodeLookup` (six
   queries, whatever the list's length) and hands each `KeyedEpisodeRow` an
   `EpisodeSummary` from its `EpisodeIndex`. Not a query per row: SwiftData runs
   every live query again after every save, and playback saves every 15 seconds.
@@ -945,6 +1035,9 @@ same names, so the two read side by side: `DriveSync` owns one run,
   menus (`EpisodeMenu`) and the episode page all take an `EpisodeSummary`, so
   an episode of a show not followed looks like any other, minus the show notes
   and with an offer to follow.
+- **The transcript** (`TranscriptView`) hears the player through a view of its own
+  (`CurrentParagraph`), so the page is drawn again when the paragraph changes and not
+  twice a second. Scrolling by hand (`onScrollPhaseChange`) stops it from following.
 - **Playlists on screen** (`Playlists/`, `AppModel+Playlists.swift`): the
   sidebar's `PlaylistsSection`, `PlaylistView` (its name, Save All and Play All are
   the section header, so they stay put; the context menu and double click come from

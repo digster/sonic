@@ -16,6 +16,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import io.github.digster.sonic.core.data.ShowSettings
 import io.github.digster.sonic.core.data.download.AutoDownload
+import io.github.digster.sonic.core.playback.SoundSettings
 import io.github.digster.sonic.settings.Settings
 import io.github.digster.sonic.ui.settings.SettingsActions
 import io.github.digster.sonic.ui.settings.SettingsScreen
@@ -66,6 +67,8 @@ class RefreshScreensTest {
         override fun setSkipForward(seconds: Int) {
             calls += "forward=$seconds"
         }
+
+        override fun setSound(sound: SoundSettings) = Unit
 
         override fun setNotifyNewEpisodes(value: Boolean) {
             calls += "notify=$value"

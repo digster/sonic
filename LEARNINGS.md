@@ -44,6 +44,13 @@ Things that cost time once. Read before working in the area.
   episodes, and 5 used bold one-line paragraphs for headings; one used real ones. Read
   notes into blocks and leave the space to the page.
 
+- **Real transcripts are not what the specification shows** (December 2026, 13 files of
+  7 feeds): JSON word by word, or as a bare list with other names; speakers as prefixes in
+  VTT; SRT sent as `text/plain`. Look at the shape of real files (letters masked, so no
+  text is copied) before writing the rules.
+- **A new field of the feed stays empty for a feed that does not change**: conditional
+  requests get "not modified", and nothing is read. Clear the validators once.
+
 ## Porting the contracts to Kotlin
 
 - **Write the port before trusting the reference.** Porting exposed seven
@@ -72,6 +79,10 @@ Things that cost time once. Read before working in the area.
 
 - With Kotlin warnings as errors, `-> Unit` branches in a `when` statement fail
   the build ("expression is unused"); use an empty block with a comment.
+- In a composable, take the language from `LocalLocale.current.platformLocale`; lint
+  refuses `Locale.getDefault()`. A test changes it with
+  `view.dispatchConfigurationChanged(…)`: providing another `LocalConfiguration` does
+  not reach `LocalLocale`, which reads the Compose view.
 - Lazy lists only compose what is on screen: in a Robolectric test, scroll with
   `performScrollToNode` before asserting a row further down.
 - To look at a screen without a device, render it in a throwaway Robolectric
@@ -196,6 +207,23 @@ Things that cost time once. Read before working in the area.
   end, faster than real time (`PlaybackServiceShowTest`).
 - **ExoPlayer's `createMessage(…).setPosition(…)`** is delivered when playback gets
   to a position by playing, never by a seek over it: what an outro skip needs.
+
+- **A text field in a dialog can hang a Compose test under Robolectric**: the test
+  waits a minute, then says "Compose did not get idle". The test library asks for the
+  layout again itself (`RobolectricIdlingStrategy.requestLayoutIfNeeded`), without end;
+  a phone does not. Do not raise the time limit: have the screen hand out what its
+  dialog is for, and test that. (`PlaylistScreenTest` types into a one-line field in a
+  dialog and passes; a field of several lines did not.)
+- **A dialog must hold what it is about.** The bookmark dialog first asked the player
+  for its episode when Save was tapped; had Up Next moved on while the note was
+  written, the bookmark would have gone to the wrong episode.
+- **To see why a test spins**, `jstack` its "Gradle Test Executor" a few dozen times and
+  count the callers, before trying variations of the test.
+- **A row read before a network call is old by the time it is written.** The phone's
+  refresh wrote the whole show back as it had been before the fetch: a speed chosen
+  meanwhile was lost, and a show unfollowed meanwhile came back. Read again inside
+  the transaction that writes. MockWebServer's `Dispatcher` can make the change while
+  it answers, which reproduces it every time.
 
 ## Android build (AGP 9)
 
@@ -416,6 +444,11 @@ Things that cost time once. Read before working in the area.
 - **A fetch over a context with unsaved inserts goes through them all.** One
   look-up per record while inserting 5,000 took 7 s, and 1.7 s with every
   look-up done first (`Episode.withGuids`, 500 keys at a time).
+- **A custom migration stage logs "Migration was completed by another client"** for every
+  store it opens, and it is not clear that this is harmless. A change of data that can be
+  made in use, once, is better made there: keep the stages additive.
+- **An enum case named `none` is a trap**: `switch` over an optional of it does not
+  compile, and `result == .none` on an optional compares with nil.
 - **`FetchDescriptor` without a sort gives any order**: sort (or put in
   canonical form) before hashing what it returns.
 - **A `@ModelActor` can hold more stored properties** if they are `nonisolated
@@ -510,6 +543,11 @@ Things that cost time once. Read before working in the area.
 - **`.searchable(placement: .sidebar)` on the sidebar's list and another in the
   toolbar** work side by side, each with its own `searchFocused`. Rows the search
   hides stay selected: the `selection` binding is not written.
+
+- **`.selectionDisabled()` on a sidebar's `DisclosureGroup`** reaches the rows inside
+  it; `.selectionDisabled(false)` on those puts them back. `NSTableView`'s
+  `shouldSelectRow` says true for every row all the same: select a row and read the
+  binding to know.
 
 ## Mac app and Xcode
 
@@ -630,6 +668,26 @@ Things that cost time once. Read before working in the area.
 - **A seek starts an episode that has ended**: ExoPlayer keeps `playWhenReady`
   true at the end, so pause before moving one nobody asked to play.
 
+- **AVPlayer plays an `AVComposition` of hundreds of cuts without a hitch**, and it is
+  quick: 300 cuts are built in half a millisecond, ten minutes of AAC decode in 0.23 s
+  (`AVAssetReader`), and read back each sound is within 5 ms of where it should be. No
+  engine of our own was needed to shorten pauses.
+- **An item that replaces another reports 0 first**, before its start seek is done. Taken
+  for the episode's place, that would be saved.
+- **`AVURLAssetPreferPreciseDurationAndTimingKey: false` is not the same as leaving it
+  out**: a CAF file then fails to load (-11800 over -17770, macOS 27). Add the key only to
+  say yes.
+- **A test that fails "now and then" may have found a race.** One that waited for the
+  trimmed episode and its length failed two times in six: the length was lost whenever
+  the trimmed one took over first. Look for what is lost before giving a test more time.
+- **`AVAudioFile` finishes its file when it is let go**: a global in a script never is,
+  and the file "may be damaged" (-11829). Write it in a scope of its own.
+- **A test of playback should not look at the clock**: under load, a second goes by before
+  sound starts. Count the periodic reports, which follow the time played.
+- **A smoothed level lags behind a pause**, and a gain that follows it turns the pause up
+  before the gate shuts. It falls at a known rate then (4.34 dB per time constant), which
+  tells a pause from a quiet voice.
+
 ## Testing on the phone (adb)
 
 - **No "Allow USB debugging?" prompt on the S22 Ultra** while its USB mode is
@@ -717,6 +775,14 @@ Things that cost time once. Read before working in the area.
 - **Read the state before the step that is under test.** A check of "the speed
   survives a restart" had never set the speed: the script missed the dialog's Done.
   Printing the value before the restart, too, is what showed it.
+- **`check > log; tail log` exits with `tail`'s code.** A failed `scripts/android.sh check`
+  was reported as "exit code 0" that way. Keep the check's own code
+  (`check > log; r=$?; tail log; exit $r`), and read the last lines.
+- **Green tests are not a green check.** Android lint runs only with
+  `scripts/android.sh check`, and found an error that five units of tested work had
+  carried along. Run it for each unit that touches a screen.
+- **A CI run "cancelled" after 15 minutes without a step** never got a runner; it says
+  nothing about the code (`gh run view <id> --json jobs` shows no steps).
 
 ## Scripts (`scripts/`)
 

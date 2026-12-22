@@ -166,7 +166,7 @@ public enum LibrarySchemaV1: VersionedSchema {
     }
 
     /// A removal marker for any keyed Drive file (schema/README.md, "Merging").
-    /// `kind` names the file (`subscriptions`, `saved`, `progress`, `playlists`);
+    /// `kind` names the file (`subscriptions`, `saved`, `progress`, `playlists`, `bookmarks`);
     /// `key1` and `key2` are the record's key fields (`key2` is empty for files
     /// keyed by one field).
     @Model
@@ -426,6 +426,85 @@ public enum LibrarySchemaV3: VersionedSchema {
     }
 }
 
+/// Version 4: bookmarks (records of `bookmarks.json`). Earlier versions' models
+/// are unchanged.
+public enum LibrarySchemaV4: VersionedSchema {
+    public static var versionIdentifier: Schema.Version { Schema.Version(4, 0, 0) }
+
+    public static var models: [any PersistentModel.Type] { LibrarySchemaV3.models + [Bookmark.self] }
+
+    /// A moment in an episode, with a note if one was written. It names the
+    /// episode by key and keeps a copy of its details, as a saved episode does.
+    @Model
+    public final class Bookmark {
+        #Unique<Bookmark>([\.bookmarkID])
+        #Index<Bookmark>([\.showID, \.episodeGuid])
+
+        /// A random UUID: the record's key in the contract (`id`).
+        public var bookmarkID: String
+        public var showID: String
+        public var episodeGuid: String
+        public var positionSec: Int64
+        /// Never empty: nil when there is none.
+        public var note: String?
+        public var createdAt: Int64?
+        public var changedAt: Int64
+
+        // The contract's episodeCache: never authoritative, the feed's copy wins.
+        public var title: String?
+        public var showTitle: String?
+        public var feedURL: String?
+        public var enclosureURL: String?
+        public var publishedAt: Int64?
+        public var durationSec: Int64?
+
+        public var extrasJSON: String?
+
+        public init(
+            bookmarkID: String, showID: String, episodeGuid: String, positionSec: Int64, createdAt: Int64?,
+            changedAt: Int64
+        ) {
+            self.bookmarkID = bookmarkID
+            self.showID = showID
+            self.episodeGuid = episodeGuid
+            self.positionSec = positionSec
+            self.createdAt = createdAt
+            self.changedAt = changedAt
+        }
+    }
+}
+
+/// Version 5: transcripts. Earlier versions' models are unchanged.
+///
+/// Which file an episode's transcript is in comes from its feed, as its chapters'
+/// address does; but a new property on `Episode` would mean new versions of every
+/// model related to it, so the address is kept here, with what the file said.
+public enum LibrarySchemaV5: VersionedSchema {
+    public static var versionIdentifier: Schema.Version { Schema.Version(5, 0, 0) }
+
+    public static var models: [any PersistentModel.Type] { LibrarySchemaV4.models + [EpisodeTranscript.self] }
+
+    /// An episode's transcript: a cache, not synced. There is a row for every
+    /// episode whose feed names one, and its paragraphs once it has been opened.
+    @Model
+    public final class EpisodeTranscript {
+        #Unique<EpisodeTranscript>([\.showID, \.episodeGuid])
+
+        public var showID: String
+        public var episodeGuid: String
+        /// The file to read, of those the feed names (`TranscriptReader.choose`).
+        public var url: String
+        /// Sonic's own compact JSON of the paragraphs (`TranscriptCodec`); nil until read.
+        @Attribute(.externalStorage) public var paragraphs: Data?
+
+        public init(showID: String, episodeGuid: String, url: String) {
+            self.showID = showID
+            self.episodeGuid = episodeGuid
+            self.url = url
+        }
+    }
+}
+
 /// The current schema's models, by their plain names.
 public typealias Show = LibrarySchemaV1.Show
 public typealias Episode = LibrarySchemaV1.Episode
@@ -438,20 +517,29 @@ public typealias ChapterSet = LibrarySchemaV2.ChapterSet
 public typealias SavedEpisode = LibrarySchemaV3.SavedEpisode
 public typealias Playlist = LibrarySchemaV3.Playlist
 public typealias PlaylistItem = LibrarySchemaV3.PlaylistItem
+public typealias Bookmark = LibrarySchemaV4.Bookmark
+public typealias EpisodeTranscript = LibrarySchemaV5.EpisodeTranscript
 
 /// How the library's store moves between schema versions. Each new version adds
 /// itself to `schemas` and a stage to `stages`.
 public enum LibraryMigrationPlan: SchemaMigrationPlan {
     public static var schemas: [any VersionedSchema.Type] {
-        [LibrarySchemaV1.self, LibrarySchemaV2.self, LibrarySchemaV3.self]
+        [
+            LibrarySchemaV1.self, LibrarySchemaV2.self, LibrarySchemaV3.self, LibrarySchemaV4.self,
+            LibrarySchemaV5.self,
+        ]
     }
 
-    public static var stages: [MigrationStage] { [v1ToV2, v2ToV3] }
+    public static var stages: [MigrationStage] { [v1ToV2, v2ToV3, v3ToV4, v4ToV5] }
 
     /// Version 2 only adds models, so SwiftData moves the store on its own.
     static let v1ToV2 = MigrationStage.lightweight(fromVersion: LibrarySchemaV1.self, toVersion: LibrarySchemaV2.self)
     /// So does version 3.
     static let v2ToV3 = MigrationStage.lightweight(fromVersion: LibrarySchemaV2.self, toVersion: LibrarySchemaV3.self)
+    /// And version 4.
+    static let v3ToV4 = MigrationStage.lightweight(fromVersion: LibrarySchemaV3.self, toVersion: LibrarySchemaV4.self)
+    /// And version 5.
+    static let v4ToV5 = MigrationStage.lightweight(fromVersion: LibrarySchemaV4.self, toVersion: LibrarySchemaV5.self)
 }
 
 /// Where the library lives.
@@ -468,7 +556,7 @@ extension ModelContainer {
     /// The library's container: the current schema, its migration plan, and a
     /// store named `Sonic` (Sonic.store), not SwiftData's generic default.store.
     public static func library(_ location: LibraryStoreLocation = .onDisk) throws -> ModelContainer {
-        try library(location, schema: LibrarySchemaV3.self, migrationPlan: LibraryMigrationPlan.self)
+        try library(location, schema: LibrarySchemaV5.self, migrationPlan: LibraryMigrationPlan.self)
     }
 
     /// A container for `schema`, so a test can make a store of an older version.

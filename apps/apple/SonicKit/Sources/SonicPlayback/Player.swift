@@ -97,6 +97,7 @@ public final class Player {
         self.clock = clock
         self.defaults = defaults
         speed = settings.speed
+        engine.setSound(settings.sound)
         engine.onEvent = { [weak self] event in self?.handle(event) }
     }
 
@@ -290,6 +291,13 @@ public final class Player {
                 SonicLog.player.error("could not save a show's speed: \(String(describing: error), privacy: .public)")
             }
         }
+    }
+
+    /// Turns trim silence or voice boost on or off: for this episode at once, and for every other.
+    public func setSound(_ sound: SoundSettings) {
+        guard sound != settings.sound else { return }
+        settings.setSound(sound)
+        engine.setSound(sound)
     }
 
     /// Sets the sleep timer, or turns it off with nil.

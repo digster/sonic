@@ -21,6 +21,7 @@ schema/
 ├── progress.schema.json
 ├── history.schema.json        # for history-<year>.json
 ├── playlists.schema.json      # also the format of playlist import files
+├── bookmarks.schema.json
 └── fixtures/
     ├── files/                 # valid, invalid and newer files, listed in manifest.json
     ├── canonical/             # input → exact canonical bytes, listed in manifest.json
@@ -40,10 +41,15 @@ All live in one `Sonic` folder in the owner's Drive.
 | File | Records | Keyed by | Removal markers |
 | --- | --- | --- | --- |
 | `subscriptions.json` | `podcasts`: followed shows, folder, per-show defaults | `id` | `removed` |
-| `saved.json` | `episodes`: saved episodes (bookmarks join in phase 3) | `podcastId` + `episodeGuid` | `removed` |
+| `saved.json` | `episodes`: saved episodes | `podcastId` + `episodeGuid` | `removed` |
 | `progress.json` | `episodes`: played state and resume position | `podcastId` + `episodeGuid` | `removed` |
 | `history-<year>.json` | `entries`: stretches of listening, one file per UTC year | `id` | none: add-only |
 | `playlists.json` | `playlists`: manual playlists, items in play order | `id` | `removed` |
+| `bookmarks.json` | `bookmarks`: moments in episodes, with notes | `id` | `removed` |
+
+`bookmarks.json` came later than the others (December 2026). A file whose name an
+app does not know is no concern of its: it neither reads, changes nor removes it, so
+a new kind of file does not raise `schemaVersion`.
 
 Every file starts with the same header:
 
@@ -153,7 +159,7 @@ Two devices holding the same data write the same bytes. The writer:
 
 | Array | Order |
 | --- | --- |
-| `podcasts`, `playlists`, id markers | `id` |
+| `podcasts`, `playlists`, `bookmarks`, id markers | `id` |
 | `episodes` (saved, progress), episode markers | `podcastId`, then `episodeGuid` |
 | history `entries` | `startedAt` (canonical form), then `id` |
 | playlist `items` | not sorted: play order |
@@ -172,7 +178,7 @@ first time a device connects to a folder). Both inputs have passed the
 reading checks first. It yields the merged file, whether Drive's copy needs
 replacing, and sometimes a guard.
 
-**Keyed files** (subscriptions, saved, progress, playlists). For every key,
+**Keyed files** (subscriptions, saved, progress, playlists, bookmarks). For every key,
 the candidates are the local record, the remote record, the local marker and
 the remote marker, where present. The winner is:
 
@@ -183,7 +189,8 @@ the remote marker, where present. The winner is:
    canonical writer) is greater, comparing UTF-8 bytes.
 
 The whole record wins: fields are never merged one by one. A playlist is one
-record, items and order included. The winning record keeps its unknown fields.
+record, items and order included, and so is a bookmark with its note. The winning
+record keeps its unknown fields.
 
 **Markers expire** 90 days after `removedAt`: a winning marker whose
 `removedAt` is earlier than *now − 90 days* is dropped, and the key disappears

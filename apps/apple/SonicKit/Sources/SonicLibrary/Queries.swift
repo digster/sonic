@@ -55,6 +55,11 @@ extension Show {
         descriptor.fetchLimit = 1
         return descriptor
     }
+
+    /// Shows by title as people read them ("the Slow Lathe" between R and T).
+    public static func byTitle(_ shows: [Show]) -> [Show] {
+        shows.sorted { ($0.title ?? $0.feedURL).localizedStandardCompare($1.title ?? $1.feedURL) == .orderedAscending }
+    }
 }
 
 extension Download {
@@ -84,6 +89,23 @@ extension ChapterSet {
 
     /// The chapters, decoded.
     public var chapters: [Chapter] { ChapterCodec.decode(chaptersJSON) }
+}
+
+extension HistoryEntry {
+    /// The latest `limit` stretches of listening, newest first.
+    public static func latest(_ limit: Int) -> FetchDescriptor<HistoryEntry> {
+        var descriptor = FetchDescriptor<HistoryEntry>(
+            sortBy: [SortDescriptor(\.startedAt, order: .reverse), SortDescriptor(\.entryID)])
+        descriptor.fetchLimit = limit
+        return descriptor
+    }
+
+    /// The entry as the days are made from it (`ListeningDay`).
+    public var stretch: ListeningStretch {
+        ListeningStretch(
+            episode: EpisodeRef(showID: showID, guid: episodeGuid), startedAt: startedAt, listenedSec: listenedSec,
+            completed: completed == true)
+    }
 }
 
 extension SavedEpisode {

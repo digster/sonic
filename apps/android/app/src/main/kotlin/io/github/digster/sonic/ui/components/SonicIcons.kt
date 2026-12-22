@@ -102,6 +102,24 @@ object SonicIcons {
         )
     }
 
+    /** Lines of text: a transcript. */
+    val Transcript: ImageVector by lazy {
+        icon("Transcript", "M14,17H4v2h10v-2zM20,9H4v2h16V9zM4,15h16v-2H4v2zM4,5v2h16V5H4z")
+    }
+
+    /** A flag: a moment that was marked (a bookmark; the bookmark's own shape says Saved). */
+    val Flag: ImageVector by lazy { icon("Flag", "M14.4,6L14,4H5v17h2v-7h5.6l0.4,2h7V6z") }
+
+    /** A clock running backwards: listening history. */
+    val History: ImageVector by lazy {
+        icon(
+            "History",
+            "M13,3c-4.97,0 -9,4.03 -9,9L1,12l3.89,3.89 0.07,0.14L9,12L6,12c0,-3.87 3.13,-7 7,-7s7,3.13 7,7" +
+                "-3.13,7 -7,7c-1.93,0 -3.68,-0.79 -4.94,-2.06l-1.42,1.42C8.27,19.99 10.51,21 13,21" +
+                "c4.97,0 9,-4.03 9,-9s-4.03,-9 -9,-9zM12,8v5l4.28,2.54 0.72,-1.21 -3.5,-2.08L13.5,8L12,8z",
+        )
+    }
+
     val Timer: ImageVector by lazy {
         icon(
             "Timer",

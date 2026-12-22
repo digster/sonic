@@ -24,10 +24,12 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -43,16 +45,20 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.digster.sonic.R
+import io.github.digster.sonic.core.data.BookmarkRepository
 import io.github.digster.sonic.core.data.LibraryRepository
 import io.github.digster.sonic.core.data.ListeningRepository
 import io.github.digster.sonic.core.data.SavedRepository
 import io.github.digster.sonic.core.data.chapters.ChaptersRepository
+import io.github.digster.sonic.core.data.db.BookmarkEntity
 import io.github.digster.sonic.core.data.db.DownloadEntity
 import io.github.digster.sonic.core.data.db.DownloadState
 import io.github.digster.sonic.core.data.db.EpisodeEntity
 import io.github.digster.sonic.core.data.download.DownloadRepository
 import io.github.digster.sonic.core.model.Chapter
 import io.github.digster.sonic.core.model.EpisodeRef
+import io.github.digster.sonic.ui.bookmarks.BookmarkActions
+import io.github.digster.sonic.ui.bookmarks.BookmarkItem
 import io.github.digster.sonic.ui.components.Artwork
 import io.github.digster.sonic.ui.components.EpisodeState
 import io.github.digster.sonic.ui.components.Formatting
@@ -87,6 +93,10 @@ data class EpisodeUiState(
     val playable: Boolean,
     /** The publisher's chapters, from its chapters file or the audio file; empty when it has none. */
     val chapters: List<Chapter> = emptyList(),
+    /** From the episode's start to its end. */
+    val bookmarks: List<BookmarkEntity> = emptyList(),
+    /** Whether its feed names a transcript. */
+    val hasTranscript: Boolean = false,
 )
 
 /**
@@ -102,6 +112,7 @@ class EpisodeViewModel(
     saved: SavedRepository,
     downloads: DownloadRepository,
     chapters: ChaptersRepository,
+    bookmarks: BookmarkRepository,
 ) : ViewModel() {
     init {
         // The chapters file, if the feed names one; the list fills in when it arrives.
@@ -113,11 +124,11 @@ class EpisodeViewModel(
             combine(library.observeEpisode(ref), library.observePodcast(ref.podcastId), ::Pair),
             listening.observeProgress(ref),
             saved.isSaved(ref),
-            combine(downloads.observe(ref), chapters.observe(ref), ::Pair),
+            combine(downloads.observe(ref), chapters.observe(ref), bookmarks.observe(ref), ::Triple),
             // What playback would use, and what a playlist or saved entry knows of an
             // episode outside the library: its title, say, even when not its audio.
             flow { emit(listening.playable(ref.podcastId, ref.guid) to listening.cachedDetails(ref)) },
-        ) { (episode, podcast), progress, isSaved, (download, chapterList), (playable, cached) ->
+        ) { (episode, podcast), progress, isSaved, (download, chapterList, marks), (playable, cached) ->
             EpisodeUiState(
                 ref = ref,
                 title = episode?.title ?: cached?.title ?: ref.guid,
@@ -134,6 +145,8 @@ class EpisodeViewModel(
                 download = download,
                 playable = playable != null,
                 chapters = chapterList,
+                bookmarks = marks,
+                hasTranscript = episode?.transcriptUrl != null,
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
@@ -148,7 +161,7 @@ class EpisodeViewModel(
 }
 
 /** What the episode page can ask for. */
-interface EpisodeActions {
+interface EpisodeActions : BookmarkActions {
     /** Plays the episode (or resumes it), from [startAtMs] when given: a timestamp in the notes, or a chapter. */
     fun play(startAtMs: Long? = null)
 
@@ -164,6 +177,8 @@ interface EpisodeActions {
     fun playNext()
 
     fun openShow()
+
+    fun openTranscript()
 
     /** The full actions sheet (Play last, Add to playlist, Mark played…). */
     fun more()
@@ -216,7 +231,33 @@ fun EpisodeScreen(
         ) {
             Header(state, actions)
             Controls(state, playing, actions)
+            if (state.hasTranscript) {
+                OutlinedButton(
+                    onClick = actions::openTranscript,
+                    contentPadding = ButtonDefaults.ButtonWithIconContentPadding,
+                ) {
+                    Icon(
+                        SonicIcons.Transcript,
+                        contentDescription = null,
+                        modifier = Modifier.size(ButtonDefaults.IconSize),
+                    )
+                    Text(stringResource(R.string.transcript), Modifier.padding(start = ButtonDefaults.IconSpacing))
+                }
+            }
             HorizontalDivider()
+            if (state.bookmarks.isNotEmpty()) {
+                Column {
+                    Text(
+                        stringResource(R.string.bookmarks),
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.semantics { heading() },
+                    )
+                    state.bookmarks.forEach {
+                        key(it.id) { BookmarkItem(state.ref, it.id, it.positionSec, it.note, actions) }
+                    }
+                }
+                HorizontalDivider()
+            }
             if (state.chapters.isNotEmpty()) {
                 Text(
                     stringResource(R.string.chapters),

@@ -20,6 +20,7 @@ enum SidebarSelection: Hashable {
 enum Route: Hashable {
     case show(String)
     case episode(showID: String, guid: String)
+    case transcript(showID: String, guid: String)
     /// A show that is not followed yet, read from its feed (a search result).
     case preview(ShowPreviewRequest)
 }
@@ -126,6 +127,16 @@ final class AppModel {
     var playlistNameRequest: PlaylistNameRequest?
     /// The show settings sheet, when it is open.
     var showSettingsRequest: ShowSettingsRequest?
+    /// The bookmark sheet, when it is open.
+    var bookmarkRequest: BookmarkRequest?
+    /// The folder sheet, when it is open.
+    var folderRequest: FolderRequest?
+    /// The folder whose removal waits for confirmation, if any.
+    var pendingFolderRemoval: String?
+    var isFolderRemovalShown: Bool {
+        get { pendingFolderRemoval != nil }
+        set { if !newValue { pendingFolderRemoval = nil } }
+    }
     /// The playlist deletion waiting for confirmation, if any.
     var pendingPlaylistDeletion: PendingPlaylistDeletion?
     var isPlaylistDeletionShown: Bool {
@@ -180,9 +191,9 @@ final class AppModel {
     }
 
     /// An empty library in memory, for previews.
-    static func preview() -> AppModel {
+    static func preview(transport: any FeedTransport = URLSessionFeedFetcher()) -> AppModel {
         let container = try! ModelContainer.library(.inMemory)
-        let library = Library(container: container)
+        let library = Library(container: container, transport: transport)
         let defaults = UserDefaults(suiteName: "sonic-preview") ?? .standard
         let player = Player(
             library: library, engine: AVPlayerEngine(), settings: PlaybackSettings(defaults: defaults),
@@ -275,7 +286,15 @@ final class AppModel {
     /// Opens an episode's page (from the player), leaving search; nothing
     /// happens when the page is already in front.
     func openEpisodePage(_ ref: EpisodeRef) {
-        let route = Route.episode(showID: ref.showID, guid: ref.guid)
+        openPage(.episode(showID: ref.showID, guid: ref.guid))
+    }
+
+    /// Opens an episode's transcript, from its page or the player.
+    func openTranscript(_ ref: EpisodeRef) {
+        openPage(.transcript(showID: ref.showID, guid: ref.guid))
+    }
+
+    private func openPage(_ route: Route) {
         guard path.last != route else { return }
         search.clear()
         path.append(route)
@@ -394,7 +413,7 @@ final class AppModel {
         } else {
             path.removeAll { route in
                 switch route {
-                case .show(let id), .episode(let id, _): id == showID
+                case .show(let id), .episode(let id, _), .transcript(let id, _): id == showID
                 case .preview: false
                 }
             }

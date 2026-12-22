@@ -66,8 +66,9 @@ data class SyncCounts(
     val playlists: Int = 0,
     val progress: Int = 0,
     val historyEntries: Int = 0,
+    val bookmarks: Int = 0,
 ) {
-    val total get() = shows + savedEpisodes + playlists + progress + historyEntries
+    val total get() = shows + savedEpisodes + playlists + progress + historyEntries + bookmarks
 
     internal fun plus(
         kind: Kind,
@@ -77,6 +78,7 @@ data class SyncCounts(
         Kind.SAVED -> copy(savedEpisodes = savedEpisodes + count)
         Kind.PLAYLISTS -> copy(playlists = playlists + count)
         Kind.PROGRESS -> copy(progress = progress + count)
+        Kind.BOOKMARKS -> copy(bookmarks = bookmarks + count)
         Kind.HISTORY -> copy(historyEntries = historyEntries + count)
     }
 }

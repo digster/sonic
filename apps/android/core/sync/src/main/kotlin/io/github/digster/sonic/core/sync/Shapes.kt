@@ -132,7 +132,7 @@ internal class ObjectShape(
     }
 }
 
-/** The definitions of schema/common.schema.json and the five file schemas. */
+/** The definitions of schema/common.schema.json and the six file schemas. */
 internal object Schemas {
     private val uuid = StringShape("^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
     private val timestamp =
@@ -256,6 +256,19 @@ internal object Schemas {
                 ),
         )
 
+    private val bookmark =
+        episodeKey + episodeCache +
+            ObjectShape(
+                setOf("id", "positionSec", "changedAt"),
+                mapOf(
+                    "id" to uuid,
+                    "positionSec" to seconds,
+                    "note" to StringShape(minLength = 1, maxLength = 10_000),
+                    "changedAt" to timestamp,
+                    "createdAt" to timestamp,
+                ),
+            )
+
     private fun file(
         records: String,
         record: ObjectShape,
@@ -282,6 +295,10 @@ internal object Schemas {
 
             Kind.PLAYLISTS -> {
                 file("playlists", playlist, idRemoval)
+            }
+
+            Kind.BOOKMARKS -> {
+                file("bookmarks", bookmark, idRemoval)
             }
 
             Kind.HISTORY -> {

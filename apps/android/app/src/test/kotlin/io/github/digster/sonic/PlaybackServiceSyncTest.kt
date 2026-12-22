@@ -17,6 +17,7 @@ import io.github.digster.sonic.core.data.db.ProgressEntity
 import io.github.digster.sonic.core.data.db.SonicDatabase
 import io.github.digster.sonic.core.playback.PlaybackEnvironment
 import io.github.digster.sonic.core.playback.PlaybackService
+import io.github.digster.sonic.core.playback.SoundSettings
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
@@ -43,6 +44,7 @@ class PlaybackTestApplication :
 
     /** The speed chosen last, as Settings keeps it. */
     val speed = MutableStateFlow(1.0)
+    val sound = MutableStateFlow(SoundSettings())
     override val playbackEnvironment by lazy {
         PlaybackEnvironment(
             ListeningRepository(database),
@@ -50,6 +52,7 @@ class PlaybackTestApplication :
             ChaptersRepository(database),
             synced = synced,
             speed = speed,
+            sound = sound,
         )
     }
 }

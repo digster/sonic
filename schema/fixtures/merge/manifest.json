@@ -20,7 +20,9 @@
     "progress-resume-on-other-device.json",
     "history-union.json",
     "playlists-newer-edit-wins.json",
-    "playlists-deleted-elsewhere.json"
+    "playlists-deleted-elsewhere.json",
+    "bookmarks-edited-and-removed.json",
+    "bookmarks-no-file-yet.json"
   ],
   "description": "Merge fixtures. Merge local (the device's data; null for none) with remote (Drive's file; null when missing) at time now, in mode sync or first-connect. expected.document is the merged file without updatedAt and generatedBy; compare it in canonical form. expected.uploadNeeded says whether Drive's file must be replaced; expected.guard names a result the owner must confirm first. See schema/README.md, 'Merging'."
 }

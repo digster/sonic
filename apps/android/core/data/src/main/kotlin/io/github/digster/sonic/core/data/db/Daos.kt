@@ -313,6 +313,39 @@ interface HistoryDao {
         until: Long,
     ): List<HistoryEntity>
 
+    /** The latest [limit] stretches, for the days they make (`ListeningDays`). */
+    @Query("SELECT * FROM history ORDER BY startedAt DESC, id LIMIT :limit")
+    fun observeLatest(limit: Int): Flow<List<HistoryEntity>>
+
+    /**
+     * What lists show of the episodes heard in the latest [limit] stretches. The
+     * library's copy wins; an episode of a show not followed falls back to what a
+     * playlist or its saved entry keeps, and one that nothing knows has no title.
+     */
+    @Query(
+        """
+        SELECT h.podcastId, h.episodeGuid AS guid,
+               COALESCE(e.title, i.title, s.title) AS title,
+               COALESCE(e.publishedAt, i.publishedAt, s.publishedAt) AS publishedAt,
+               COALESCE(e.durationSec, i.durationSec, s.durationSec) AS durationSec,
+               e.imageUrl AS imageUrl,
+               COALESCE(p.title, i.podcastTitle, s.podcastTitle) AS podcastTitle,
+               p.imageUrl AS podcastImageUrl,
+               g.positionSec AS positionSec, g.played AS played
+        FROM (SELECT DISTINCT podcastId, episodeGuid
+              FROM (SELECT podcastId, episodeGuid FROM history ORDER BY startedAt DESC, id LIMIT :limit)) h
+        LEFT JOIN episodes e ON e.podcastId = h.podcastId AND e.guid = h.episodeGuid
+        LEFT JOIN podcasts p ON p.id = h.podcastId
+        LEFT JOIN saved s ON s.podcastId = h.podcastId AND s.episodeGuid = h.episodeGuid
+        LEFT JOIN progress g ON g.podcastId = h.podcastId AND g.episodeGuid = h.episodeGuid
+        LEFT JOIN playlist_items i ON i.rowid = (
+            SELECT rowid FROM playlist_items
+            WHERE podcastId = h.podcastId AND episodeGuid = h.episodeGuid
+            ORDER BY enclosureUrl IS NULL, playlistId LIMIT 1)
+        """,
+    )
+    fun observeLatestEpisodes(limit: Int): Flow<List<EpisodeRow>>
+
     /** The UTC years that have entries: one history file each. */
     @Query("SELECT DISTINCT CAST(strftime('%Y', startedAt / 1000, 'unixepoch') AS INTEGER) FROM history")
     suspend fun years(): List<Int>
@@ -489,4 +522,94 @@ interface ChapterDao {
 
     @Upsert
     suspend fun upsert(set: ChapterSetEntity)
+}
+
+/** A bookmark with what a list shows of its episode. */
+data class BookmarkRow(
+    val id: String,
+    val podcastId: String,
+    val guid: String,
+    val positionSec: Long,
+    val note: String?,
+    /** When it was made; for one that does not say, when it last changed. */
+    val madeAt: Long,
+    val title: String?,
+    val podcastTitle: String?,
+    val imageUrl: String?,
+    val publishedAt: Long?,
+    val durationSec: Long?,
+)
+
+@Dao
+interface BookmarkDao {
+    /** Every bookmark; the library's copy of an episode wins, the bookmark's own fills in. */
+    @Query(
+        """
+        SELECT b.id, b.podcastId, b.episodeGuid AS guid, b.positionSec, b.note,
+               COALESCE(b.createdAt, b.changedAt) AS madeAt,
+               COALESCE(e.title, b.title) AS title,
+               COALESCE(p.title, b.podcastTitle) AS podcastTitle,
+               COALESCE(e.imageUrl, p.imageUrl) AS imageUrl,
+               COALESCE(e.publishedAt, b.publishedAt) AS publishedAt,
+               COALESCE(e.durationSec, b.durationSec) AS durationSec
+        FROM bookmarks b
+        LEFT JOIN episodes e ON e.podcastId = b.podcastId AND e.guid = b.episodeGuid
+        LEFT JOIN podcasts p ON p.id = b.podcastId
+        """,
+    )
+    fun observeRows(): Flow<List<BookmarkRow>>
+
+    @Query("SELECT COUNT(*) FROM bookmarks")
+    fun observeCount(): Flow<Int>
+
+    /** An episode's bookmarks, from its start to its end. */
+    @Query(
+        """
+        SELECT * FROM bookmarks WHERE podcastId = :podcastId AND episodeGuid = :guid
+        ORDER BY positionSec, COALESCE(createdAt, changedAt), id
+        """,
+    )
+    fun observeForEpisode(
+        podcastId: String,
+        guid: String,
+    ): Flow<List<BookmarkEntity>>
+
+    /** One of an episode's bookmarks: a copy that knows the audio address, if any does. */
+    @Query(
+        """
+        SELECT * FROM bookmarks WHERE podcastId = :podcastId AND episodeGuid = :guid
+        ORDER BY enclosureUrl IS NULL, id LIMIT 1
+        """,
+    )
+    suspend fun cached(
+        podcastId: String,
+        guid: String,
+    ): BookmarkEntity?
+
+    @Query("SELECT * FROM bookmarks WHERE id = :id")
+    suspend fun get(id: String): BookmarkEntity?
+
+    @Query("SELECT * FROM bookmarks")
+    suspend fun all(): List<BookmarkEntity>
+
+    @Upsert
+    suspend fun upsert(bookmark: BookmarkEntity)
+
+    @Query("DELETE FROM bookmarks WHERE id = :id")
+    suspend fun delete(id: String)
+}
+
+@Dao
+interface TranscriptDao {
+    @Query("SELECT * FROM transcripts WHERE podcastId = :podcastId AND episodeGuid = :guid")
+    suspend fun get(
+        podcastId: String,
+        guid: String,
+    ): TranscriptEntity?
+
+    @Upsert
+    suspend fun upsert(transcript: TranscriptEntity)
+
+    @Query("DELETE FROM transcripts WHERE podcastId = :podcastId")
+    suspend fun deleteForPodcast(podcastId: String)
 }

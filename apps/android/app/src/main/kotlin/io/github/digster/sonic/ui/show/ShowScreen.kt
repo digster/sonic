@@ -56,6 +56,7 @@ import io.github.digster.sonic.ui.components.PullDownSearch
 import io.github.digster.sonic.ui.components.PullDownSearchButton
 import io.github.digster.sonic.ui.components.rememberPullDownSearchState
 import io.github.digster.sonic.ui.components.rememberSearchedListState
+import io.github.digster.sonic.ui.library.MoveToFolderDialog
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -125,11 +126,17 @@ fun ShowScreen(
     generalSpeed: Double = 1.0,
     /** Saves the show's own settings. */
     onSettings: (ShowSettings) -> Unit = {},
+    /** The library's folders, by name, for moving the show into one. */
+    folders: List<String> = emptyList(),
+    /** Moves the show to a folder, or out of the one it is in (null). */
+    onMoveToFolder: (String?) -> Unit = {},
+    onNewFolder: () -> Unit = {},
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
 ) {
     var menuOpen by remember { mutableStateOf(false) }
     var confirmUnfollow by rememberSaveable { mutableStateOf(false) }
     var choosing by rememberSaveable { mutableStateOf(false) }
+    var moving by rememberSaveable { mutableStateOf(false) }
     val podcast = state?.podcast
     val search = rememberPullDownSearchState()
     val terms = search.terms
@@ -158,6 +165,10 @@ fun ShowScreen(
                             DropdownMenuItem(text = { Text(stringResource(R.string.show_settings)) }, onClick = {
                                 menuOpen = false
                                 choosing = true
+                            })
+                            DropdownMenuItem(text = { Text(stringResource(R.string.move_to_folder)) }, onClick = {
+                                menuOpen = false
+                                moving = true
                             })
                             DropdownMenuItem(text = { Text(stringResource(R.string.unfollow)) }, onClick = {
                                 menuOpen = false
@@ -215,6 +226,21 @@ fun ShowScreen(
                 onSettings(it)
             },
             onDismiss = { choosing = false },
+        )
+    }
+    if (moving && podcast != null) {
+        MoveToFolderDialog(
+            folders = folders,
+            current = podcast.folder,
+            onPick = {
+                moving = false
+                onMoveToFolder(it)
+            },
+            onNew = {
+                moving = false
+                onNewFolder()
+            },
+            onDismiss = { moving = false },
         )
     }
     if (confirmUnfollow && podcast != null) {

@@ -20,6 +20,19 @@ public enum EngineEvent: Sendable, Equatable {
     case chapters([Chapter])
 }
 
+/// What is done to the sound of every episode, on this Mac.
+public struct SoundSettings: Sendable, Equatable {
+    /// Pauses are shortened, in downloaded episodes.
+    public var trimsSilence: Bool
+    /// Speech comes up to one level.
+    public var boostsVoice: Bool
+
+    public init(trimsSilence: Bool = false, boostsVoice: Bool = false) {
+        self.trimsSilence = trimsSilence
+        self.boostsVoice = boostsVoice
+    }
+}
+
 /// The audio engine under the player: one item at a time, loaded, played,
 /// paused and moved. `AVPlayerEngine` is the real one; tests drive a fake, so
 /// the player's rules are checked without sound.
@@ -37,6 +50,9 @@ public protocol PlayerEngine: AnyObject {
     func seek(to seconds: Double)
     /// Changes the speed; takes effect at once when playing.
     func setRate(_ rate: Double)
+    /// Changes what is done to the sound; takes effect at once, or within seconds.
+    /// Times stay places in the episode, whatever is left out of it.
+    func setSound(_ sound: SoundSettings)
     /// From 0 to 1: the sleep timer's fade.
     func setVolume(_ volume: Float)
     /// Drops the item.

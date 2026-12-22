@@ -184,6 +184,10 @@ extension LibraryStore {
                 .filter { SyncRecords.isValidKey($0.showID, $0.episodeGuid) }.map(SyncRecords.record)
         case .playlists:
             try playlistRecords()
+        case .bookmarks:
+            try modelContext.fetch(FetchDescriptor<Bookmark>())
+                .filter { SyncRecords.isValidID($0.bookmarkID) && SyncRecords.isValidKey($0.showID, $0.episodeGuid) }
+                .map(SyncRecords.record)
         case .history:
             preconditionFailure("history is read by year")
         }
@@ -233,6 +237,7 @@ private struct SyncRows {
     /// The episodes that progress records name, for linking.
     var episodes: [RecordKey: Episode] = [:]
     var playlists: [RecordKey: Playlist] = [:]
+    var bookmarks: [RecordKey: Bookmark] = [:]
     var removals: [RecordKey: Removal] = [:]
 }
 
@@ -254,6 +259,8 @@ extension LibraryStore {
             rows.episodes = try episodes(keys)
         case .playlists:
             rows.playlists = try byKey { [ExactString($0.playlistID)] }
+        case .bookmarks:
+            rows.bookmarks = try byKey { [ExactString($0.bookmarkID)] }
         case .history:
             preconditionFailure("history is add-only")
         }
@@ -279,7 +286,7 @@ extension LibraryStore {
     private func write(_ record: JSONObject?, for key: RecordKey, _ kind: Kind, _ rows: SyncRows) throws -> String? {
         switch kind {
         case .subscriptions:
-            return writeShow(record, for: key, rows)
+            return try writeShow(record, for: key, rows)
         case .saved:
             guard let record else {
                 if let row = rows.saved[key] { modelContext.delete(row) }
@@ -305,18 +312,31 @@ extension LibraryStore {
             if row.episode == nil, let episode = rows.episodes[key] { row.episode = episode }
         case .playlists:
             try writePlaylist(record, for: key, rows)
+        case .bookmarks:
+            guard let record, let ref = SyncRecords.ref(record) else {
+                if let row = rows.bookmarks[key] { modelContext.delete(row) }
+                return nil
+            }
+            let row =
+                rows.bookmarks[key]
+                ?? Bookmark(
+                    bookmarkID: key[0].value, showID: ref.showID, episodeGuid: ref.guid, positionSec: 0,
+                    createdAt: nil, changedAt: 0)
+            SyncRecords.apply(record, to: row)
+            if rows.bookmarks[key] == nil { modelContext.insert(row) }
         case .history:
             preconditionFailure("history is add-only")
         }
         return nil
     }
 
-    private func writeShow(_ record: JSONObject?, for key: RecordKey, _ rows: SyncRows) -> String? {
+    private func writeShow(_ record: JSONObject?, for key: RecordKey, _ rows: SyncRows) throws -> String? {
         let showID = key[0].value
         guard let record, let feedURL = record.string("feedUrl") else {
             if let show = rows.shows[key] {
                 // As unfollowing here does: progress and saves stay, they are the owner's.
                 modelContext.delete(show)
+                try removeTranscripts(of: showID)
                 SonicLog.sync.info("unfollowed \(showID, privacy: .public) (from Drive)")
             }
             return nil

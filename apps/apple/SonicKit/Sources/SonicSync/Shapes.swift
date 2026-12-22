@@ -131,7 +131,7 @@ struct ObjectShape: Shape {
     }
 }
 
-/// The definitions of schema/common.schema.json and the five file schemas.
+/// The definitions of schema/common.schema.json and the six file schemas.
 enum Schemas {
     private static let uuid = StringShape("^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
     private static let timestamp = StringShape(
@@ -232,6 +232,18 @@ enum Schemas {
             ("items", ArrayShape(items: episodeKey + episodeCache)),
         ])
 
+    private static let bookmark =
+        episodeKey + episodeCache
+        + ObjectShape(
+            required: ["id", "positionSec", "changedAt"],
+            properties: [
+                ("id", uuid),
+                ("positionSec", seconds),
+                ("note", StringShape(minLength: 1, maxLength: 10_000)),
+                ("changedAt", timestamp),
+                ("createdAt", timestamp),
+            ])
+
     private static func file(records: String, record: ObjectShape, removed: ObjectShape?) -> ObjectShape {
         var collections: [(name: String, shape: any Shape)] = [(records, ArrayShape(items: record))]
         if let removed { collections.append(("removed", ArrayShape(items: removed))) }
@@ -244,6 +256,7 @@ enum Schemas {
         case .saved: file(records: "episodes", record: savedEpisode, removed: episodeRemoval)
         case .progress: file(records: "episodes", record: episodeProgress, removed: episodeRemoval)
         case .playlists: file(records: "playlists", record: playlist, removed: idRemoval)
+        case .bookmarks: file(records: "bookmarks", record: bookmark, removed: idRemoval)
         case .history:
             file(records: "entries", record: historyEntry, removed: nil)
                 + ObjectShape(

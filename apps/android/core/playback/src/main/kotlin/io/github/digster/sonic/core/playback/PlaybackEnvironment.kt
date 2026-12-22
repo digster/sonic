@@ -21,6 +21,8 @@ class PlaybackEnvironment(
     val synced: Flow<Unit> = emptyFlow(),
     /** The speed chosen last, as it changes: for shows that have none of their own. */
     val speed: Flow<Double> = flowOf(1.0),
+    /** Whether pauses are shortened and speech is evened out, as that changes. */
+    val sound: Flow<SoundSettings> = flowOf(SoundSettings()),
 ) {
     /** Implemented by the Application. */
     interface Provider {

@@ -42,6 +42,7 @@ enum SyncText {
             some(counts.shows, "1 show", "% shows"),
             some(counts.savedEpisodes, "1 saved episode", "% saved episodes"),
             some(counts.playlists, "1 playlist", "% playlists"),
+            some(counts.bookmarks, "1 bookmark", "% bookmarks"),
             some(counts.progress, "progress for 1 episode", "progress for % episodes"),
             some(counts.historyEntries, "1 history entry", "% history entries"),
         ].compactMap(\.self)

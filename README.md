@@ -3,7 +3,7 @@
 A personal, ad-free podcast player for Mac and Android, with iOS and web
 planned. No account, no server, no tracking.
 
-Subscriptions, saved episodes, listening progress and history, and playlists
+Subscriptions, saved episodes, bookmarks, listening progress and history, and playlists
 sync between devices
 through a private folder in the owner's Google Drive, which both apps read and
 write. Nothing is published, and each app also works on its own. Everything
@@ -30,6 +30,11 @@ Phase 3 (power listening) has started, on both apps:
 | Phase 3 piece | Android | Mac |
 | --- | --- | --- |
 | A show's own settings, synced: speed, skipping its intro and outro, downloads, notifications | Done | Done, but for notifications, which the Mac app has none of |
+| Folders for shows, synced | Done: tiles in Library | Done: groups in the sidebar |
+| Listening history, by day | Done: the clock on Home | Done: History in the sidebar |
+| Bookmarks with notes, synced, and exported as Markdown | Done: the flag in the player | Done: the flag in the player bar, ⌘B |
+| Transcripts from the feed, which follow the episode, with search and tap-to-seek | Done: in the player and on the episode's page | Done: in the player bar and on the episode's page |
+| Trim silence and voice boost | Done: with the speed in the player, and in Settings | Done: in the speed menu and in Settings; trim silence for downloaded episodes |
 | Searching what is in the library | Done: Library, a show's episodes, a playlist | Done: the sidebar's shows and playlists |
 
 Phase 2 (the Mac app) is built:
@@ -81,6 +86,11 @@ Phase 1 (the Android app) is built:
 | [fixtures/spotify-import/README.md](fixtures/spotify-import/README.md) | How the Spotify import reads a Spotify library and matches it to feeds: the rules and their cases |
 | [fixtures/library-search/README.md](fixtures/library-search/README.md) | How both apps match what is typed against shows, episodes and playlists they already have |
 | [fixtures/show-skips/README.md](fixtures/show-skips/README.md) | What a show's intro and outro skips do to an episode |
+| [fixtures/show-folders/README.md](fixtures/show-folders/README.md) | How a folder for shows is named, and when two names are one folder |
+| [fixtures/listening-days/README.md](fixtures/listening-days/README.md) | How listening history is put into days |
+| [fixtures/bookmarks/README.md](fixtures/bookmarks/README.md) | The order bookmarks are listed in, and what their Markdown looks like |
+| [fixtures/transcripts/README.md](fixtures/transcripts/README.md) | Which transcript of an episode is read, and how the files say who speaks when |
+| [fixtures/voice-boost/README.md](fixtures/voice-boost/README.md) | What voice boost does to the sound, and the levels it has to reach |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Architecture of what is built so far, with build and test commands |
 | [LEARNINGS.md](LEARNINGS.md) | Pitfalls met while building, so they are not met twice |
 | [HANDOFF.md](HANDOFF.md) | Running this branch on your own computer: setup, signing key, phone, install, first-run and Drive checklists, troubleshooting |
@@ -315,6 +325,36 @@ Downloaded episodes are kept in the app's own folder,
 is needed, and uninstalling the app removes them. Settings has Wi-Fi only
 (on by default), automatic downloads of new episodes (off by default) and
 removal after playing (on by default).
+
+The flag in the player bookmarks the moment you tapped it, with a note if you
+write one. An episode's page lists its bookmarks, and Library's Saved tab has a row
+that opens them all: tap one to play from there, the pencil to change its note or
+remove it. Export writes every bookmark to a Markdown file where you choose. Notes
+are kept as you wrote them, so links and tags for a notes app work there. Bookmarks
+sync, and stay when you unfollow their show.
+
+The speed button in the player also has Trim silence, which shortens the pauses
+between words, and Voice boost, which brings quiet and loud voices to one level and
+takes out rumble. Both are in Settings too, under Playback. They count for every show,
+on this phone only.
+
+Many shows publish transcripts. An episode that has one shows it from its page
+(Transcript) and from the player (the lines of text). It follows along while the
+episode plays; tap a paragraph to play from there, or pull down to search. Scroll away
+and it stays where you are, until you tap Back to now. A transcript you have opened is
+kept, so it works offline. After updating to a version that has transcripts, they
+appear for the episodes you already have with the next check for new episodes.
+
+The clock on Home opens your listening history: what you listened to, by day, on
+every device that syncs, with how long you spent on each episode. Scroll down for
+earlier days.
+
+Shows can be kept in folders. New folder, in Library's menu (⋮), asks for a name
+and the shows to put in it; Move to folder, in a show's menu, puts that one show in
+a folder or takes it out. Library lists folders first. A folder's own menu edits it
+(its name and its shows) or removes it, and its shows are then back in the main
+list. A folder holds at least one show: when the last one leaves, it is gone.
+Folders sync, and a search finds a show whichever folder it is in.
 
 A show can have settings of its own, in its page's menu (⋮, Show settings): its
 speed, how much to skip at the start and at the end of each episode (up to 10
@@ -605,6 +645,28 @@ to keep it, or use `scripts/mac.sh install`.
   who makes the show. Return opens the first; Find New Shows looks for the same
   words in the podcast directory. Accents, capitals, apostrophes and hyphens do
   not matter.
+- **Trim silence and voice boost:** in the player's speed menu, the Controls menu and
+  Settings. Trim silence shortens the pauses between words in episodes you have
+  downloaded (a stream plays as it is); on a playing episode it starts at the next
+  pause. Voice boost brings quiet and loud voices to one level and takes out rumble, in
+  streams too. Both count for every show, on this Mac only.
+- **Bookmarks:** the flag in the player bar, or ⌘B, marks the moment that is playing;
+  write a note, or just press Return (⌥Return starts another line). The Bookmarks
+  place (⌘6) lists them by episode, and an episode's page lists its own: click a time
+  to play from there, the pencil to change the note or remove it. Its Export menu
+  saves or copies them all as Markdown. They sync with the phone.
+- **Transcripts:** an episode whose publisher has one shows Transcript on its page, and
+  a button for it in the player bar. It follows along while the episode plays; click a
+  paragraph to play from there. The field at the top searches it, and the toolbar's
+  button copies it. Scroll away and it stays where you are, until you click Back to Now.
+- **History:** the History place (⌘5) lists what you listened to, by day, on this
+  Mac and on the phone, with how long you spent on each episode. Show Earlier, at
+  the end of the list, goes further back.
+- **Folders:** File, New Folder (⌥⌘N) asks for a name and the shows to put in it;
+  Move to Folder, in a show's menus, puts that one show in a folder or takes it
+  out. Click a folder in the sidebar to open or close it; its context menu edits it
+  (its name and its shows) or removes it, which only puts its shows back in the
+  main list. A folder without shows is gone. Folders sync with the phone.
 - **A show's own settings:** Settings… on its page, or Show Settings… in its
   context menu: a speed of its own, seconds to skip at the start and at the end of
   each episode, and what to download. They sync with the phone. An episode ends,

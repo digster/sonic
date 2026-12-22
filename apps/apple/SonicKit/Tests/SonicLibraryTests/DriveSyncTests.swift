@@ -116,7 +116,8 @@ struct DriveSyncTests {
 
         #expect(
             Set(report.uploaded) == [
-                "subscriptions.json", "saved.json", "progress.json", "playlists.json", "history-2026.json",
+                "subscriptions.json", "saved.json", "progress.json", "playlists.json", "bookmarks.json",
+                "history-2026.json",
             ])
         #expect(report.deviceHadData)
         #expect(!report.driveHadData)
@@ -532,5 +533,51 @@ struct DriveSyncTests {
         #expect(rings.count == 0)
         try await b.saveProgress(Self.episode, 6)
         #expect(rings.count == 1)
+    }
+
+    @Test("a bookmark, its note and its removal reach the other device")
+    func bookmarks() async throws {
+        func bookmark(_ device: Device, _ id: String) throws -> Bookmark? {
+            try device.fixture.read { try $0.fetch(FetchDescriptor<Bookmark>()).first { $0.bookmarkID == id } }
+        }
+        let id = try await a.library.addBookmark(at: 754, in: Self.episode, note: "Wire")
+        try await run(a, .firstConnect)
+        let report = try await run(b, .firstConnect)
+        #expect(report.addedHere.bookmarks == 1)
+        let there = try #require(try bookmark(b, id))
+        #expect(there.ref == Self.episode && there.positionSec == 754 && there.note == "Wire")
+        #expect(there.createdAt == a.clock.now().millisecondsSinceEpoch)
+
+        b.clock.advance(minutes: 1)
+        try await b.library.setNote("Bent wire", ofBookmark: id)
+        try await run(b)
+        try await run(a)
+        #expect(try bookmark(a, id)?.note == "Bent wire")
+
+        a.clock.advance(minutes: 2)
+        try await a.library.removeBookmark(id)
+        try await run(a)
+        try await run(b)
+        #expect(try bookmark(b, id) == nil)
+        #expect(try records("bookmarks.json", "removed").map { $0.string("id") } == [id])
+    }
+
+    @Test("what a newer Sonic wrote about a bookmark survives an edit here")
+    func unknownBookmarkFields() async throws {
+        let id = Self.other
+        drive.write(
+            folder, "bookmarks.json",
+            """
+            {"schemaVersion": 1, "updatedAt": "2026-12-19T10:00:00.000Z", "generatedBy": "sonic-android/9.0.0",
+             "bookmarks": [{"id": "\(id)", "podcastId": "\(Self.show)", "episodeGuid": "ep-1", "positionSec": 5,
+                            "changedAt": "2026-12-19T10:00:00.000Z", "colour": "coral"}],
+             "removed": []}
+            """)
+        try await run(a, .firstConnect)
+        a.clock.advance(minutes: 1)
+        try await a.library.setNote("Wire", ofBookmark: id)
+        try await run(a)
+        let written = try #require(try records("bookmarks.json", "bookmarks").first)
+        #expect(written.string("colour") == "coral" && written.string("note") == "Wire")
     }
 }

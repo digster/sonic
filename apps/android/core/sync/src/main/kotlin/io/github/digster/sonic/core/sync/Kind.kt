@@ -3,7 +3,7 @@ package io.github.digster.sonic.core.sync
 import io.github.digster.sonic.core.sync.json.JsonObject
 
 /**
- * The five kinds of file in the Drive folder and how each is laid out: its
+ * The six kinds of file in the Drive folder and how each is laid out: its
  * collections, record keys, sort order and timestamp fields. Mirrors
  * `tools/src/sonic_tools/kinds.py`.
  */
@@ -45,6 +45,14 @@ enum class Kind(
         "changedAt",
         setOf("changedAt", "createdAt", "publishedAt"),
     ),
+    BOOKMARKS(
+        "bookmarks",
+        "bookmarks",
+        "removed",
+        listOf("id"),
+        "changedAt",
+        setOf("changedAt", "createdAt", "publishedAt"),
+    ),
     HISTORY("history", "entries", null, listOf("id"), "startedAt", setOf("startedAt")),
     ;
 
@@ -72,7 +80,7 @@ enum class Kind(
         }
 
     companion object {
-        private val FILE_NAME = Regex("^(subscriptions|saved|progress|playlists|history)(?:[-.].*)?$")
+        private val FILE_NAME = Regex("^(subscriptions|saved|progress|playlists|bookmarks|history)(?:[-.].*)?$")
 
         fun fromWireName(name: String): Kind = entries.first { it.wireName == name }
 

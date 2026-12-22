@@ -1,0 +1,372 @@
+{
+  "cases": [
+    {
+      "name": "none",
+      "timeZone": "America/Toronto",
+      "bookmarks": [],
+      "order": [],
+      "markdown": [
+        "# Bookmarks"
+      ]
+    },
+    {
+      "name": "one with a note and one without",
+      "timeZone": "America/Toronto",
+      "bookmarks": [
+        {
+          "id": "b",
+          "podcastId": "11111111-1111-5111-8111-111111111111",
+          "episodeGuid": "1",
+          "positionSec": 3723,
+          "madeAt": 1797760800000,
+          "note": null,
+          "title": "A short history of the paper clip",
+          "showTitle": "Curious Minds",
+          "publishedAt": 1796403600000
+        },
+        {
+          "id": "a",
+          "podcastId": "11111111-1111-5111-8111-111111111111",
+          "episodeGuid": "1",
+          "positionSec": 754,
+          "madeAt": 1797764400000,
+          "note": "The bit about wire",
+          "title": "A short history of the paper clip",
+          "showTitle": "Curious Minds",
+          "publishedAt": 1796403600000
+        }
+      ],
+      "order": [
+        "a",
+        "b"
+      ],
+      "markdown": [
+        "# Bookmarks",
+        "",
+        "## A short history of the paper clip",
+        "",
+        "Curious Minds \u00b7 2026-12-04",
+        "",
+        "- **12:34** The bit about wire",
+        "- **1:02:03**"
+      ]
+    },
+    {
+      "name": "the episode bookmarked last comes first",
+      "timeZone": "America/Toronto",
+      "bookmarks": [
+        {
+          "id": "a",
+          "podcastId": "11111111-1111-5111-8111-111111111111",
+          "episodeGuid": "1",
+          "positionSec": 10,
+          "madeAt": 1797760800000,
+          "note": null,
+          "title": "A short history of the paper clip",
+          "showTitle": "Curious Minds",
+          "publishedAt": 1796403600000
+        },
+        {
+          "id": "b",
+          "podcastId": "22222222-2222-5222-8222-222222222222",
+          "episodeGuid": "2",
+          "positionSec": 5,
+          "madeAt": 1797847200000,
+          "note": null,
+          "title": "Fog",
+          "showTitle": "Harbour Lights",
+          "publishedAt": 1796922000000
+        },
+        {
+          "id": "c",
+          "podcastId": "11111111-1111-5111-8111-111111111111",
+          "episodeGuid": "1",
+          "positionSec": 0,
+          "madeAt": 1797674400000,
+          "note": null,
+          "title": "A short history of the paper clip",
+          "showTitle": "Curious Minds",
+          "publishedAt": 1796403600000
+        }
+      ],
+      "order": [
+        "b",
+        "c",
+        "a"
+      ],
+      "markdown": [
+        "# Bookmarks",
+        "",
+        "## Fog",
+        "",
+        "Harbour Lights \u00b7 2026-12-10",
+        "",
+        "- **0:05**",
+        "",
+        "## A short history of the paper clip",
+        "",
+        "Curious Minds \u00b7 2026-12-04",
+        "",
+        "- **0:00**",
+        "- **0:10**"
+      ]
+    },
+    {
+      "name": "at one second, the one made first, then by id",
+      "timeZone": "America/Toronto",
+      "bookmarks": [
+        {
+          "id": "c",
+          "podcastId": "11111111-1111-5111-8111-111111111111",
+          "episodeGuid": "1",
+          "positionSec": 60,
+          "madeAt": 1797760800000,
+          "note": "third",
+          "title": null,
+          "showTitle": null,
+          "publishedAt": null
+        },
+        {
+          "id": "b",
+          "podcastId": "11111111-1111-5111-8111-111111111111",
+          "episodeGuid": "1",
+          "positionSec": 60,
+          "madeAt": 1797760800000,
+          "note": "second",
+          "title": null,
+          "showTitle": null,
+          "publishedAt": null
+        },
+        {
+          "id": "z",
+          "podcastId": "11111111-1111-5111-8111-111111111111",
+          "episodeGuid": "1",
+          "positionSec": 60,
+          "madeAt": 1797757200000,
+          "note": "first",
+          "title": null,
+          "showTitle": null,
+          "publishedAt": null
+        }
+      ],
+      "order": [
+        "z",
+        "b",
+        "c"
+      ],
+      "markdown": [
+        "# Bookmarks",
+        "",
+        "## Untitled episode",
+        "",
+        "- **1:00** first",
+        "- **1:00** second",
+        "- **1:00** third"
+      ]
+    },
+    {
+      "name": "episodes bookmarked at the same time go by show id, then key by code point",
+      "timeZone": "America/Toronto",
+      "bookmarks": [
+        {
+          "id": "a",
+          "podcastId": "22222222-2222-5222-8222-222222222222",
+          "episodeGuid": "1",
+          "positionSec": 1,
+          "madeAt": 1797760800000,
+          "note": null,
+          "title": null,
+          "showTitle": null,
+          "publishedAt": null
+        },
+        {
+          "id": "b",
+          "podcastId": "11111111-1111-5111-8111-111111111111",
+          "episodeGuid": "\ud83c\udfa7",
+          "positionSec": 1,
+          "madeAt": 1797760800000,
+          "note": null,
+          "title": null,
+          "showTitle": null,
+          "publishedAt": null
+        },
+        {
+          "id": "c",
+          "podcastId": "11111111-1111-5111-8111-111111111111",
+          "episodeGuid": "\uff61",
+          "positionSec": 1,
+          "madeAt": 1797760800000,
+          "note": null,
+          "title": null,
+          "showTitle": null,
+          "publishedAt": null
+        }
+      ],
+      "order": [
+        "c",
+        "b",
+        "a"
+      ],
+      "markdown": [
+        "# Bookmarks",
+        "",
+        "## Untitled episode",
+        "",
+        "- **0:01**",
+        "",
+        "## Untitled episode",
+        "",
+        "- **0:01**",
+        "",
+        "## Untitled episode",
+        "",
+        "- **0:01**"
+      ]
+    },
+    {
+      "name": "a note of several lines stays in its item",
+      "timeZone": "America/Toronto",
+      "bookmarks": [
+        {
+          "id": "a",
+          "podcastId": "11111111-1111-5111-8111-111111111111",
+          "episodeGuid": "1",
+          "positionSec": 60,
+          "madeAt": 1797760800000,
+          "note": "One\n\n- two\r\nthree\rfour",
+          "title": "T",
+          "showTitle": null,
+          "publishedAt": null
+        }
+      ],
+      "order": [
+        "a"
+      ],
+      "markdown": [
+        "# Bookmarks",
+        "",
+        "## T",
+        "",
+        "- **1:00** One",
+        "",
+        "  - two",
+        "  three",
+        "  four"
+      ]
+    },
+    {
+      "name": "a note is Markdown already, a title is not",
+      "timeZone": "America/Toronto",
+      "bookmarks": [
+        {
+          "id": "a",
+          "podcastId": "11111111-1111-5111-8111-111111111111",
+          "episodeGuid": "1",
+          "positionSec": 60,
+          "madeAt": 1797760800000,
+          "note": "See [[Wire]] and *this* #idea",
+          "title": "C# \\ *now* [live] <b> `x` ~y~\n snake_case",
+          "showTitle": "  #1  Show ",
+          "publishedAt": null
+        }
+      ],
+      "order": [
+        "a"
+      ],
+      "markdown": [
+        "# Bookmarks",
+        "",
+        "## C\\# \\\\ \\*now\\* \\[live\\] \\<b\\> \\`x\\` \\~y\\~ snake\\_case",
+        "",
+        "\\#1 Show",
+        "",
+        "- **1:00** See [[Wire]] and *this* #idea"
+      ]
+    },
+    {
+      "name": "a date without a show, in the device's time zone",
+      "timeZone": "America/Toronto",
+      "bookmarks": [
+        {
+          "id": "a",
+          "podcastId": "11111111-1111-5111-8111-111111111111",
+          "episodeGuid": "1",
+          "positionSec": 60,
+          "madeAt": 1797760800000,
+          "note": null,
+          "title": "T",
+          "showTitle": null,
+          "publishedAt": 1796353200000
+        }
+      ],
+      "order": [
+        "a"
+      ],
+      "markdown": [
+        "# Bookmarks",
+        "",
+        "## T",
+        "",
+        "2026-12-03",
+        "",
+        "- **1:00**"
+      ]
+    },
+    {
+      "name": "the same date somewhere else",
+      "timeZone": "Asia/Tokyo",
+      "bookmarks": [
+        {
+          "id": "a",
+          "podcastId": "11111111-1111-5111-8111-111111111111",
+          "episodeGuid": "1",
+          "positionSec": 60,
+          "madeAt": 1797760800000,
+          "note": null,
+          "title": "T",
+          "showTitle": null,
+          "publishedAt": 1796353200000
+        }
+      ],
+      "order": [
+        "a"
+      ],
+      "markdown": [
+        "# Bookmarks",
+        "",
+        "## T",
+        "",
+        "2026-12-04",
+        "",
+        "- **1:00**"
+      ]
+    },
+    {
+      "name": "a title of white space is none, and ten hours",
+      "timeZone": "America/Toronto",
+      "bookmarks": [
+        {
+          "id": "a",
+          "podcastId": "11111111-1111-5111-8111-111111111111",
+          "episodeGuid": "1",
+          "positionSec": 36005,
+          "madeAt": 1797760800000,
+          "note": null,
+          "title": " \u00a0",
+          "showTitle": "",
+          "publishedAt": null
+        }
+      ],
+      "order": [
+        "a"
+      ],
+      "markdown": [
+        "# Bookmarks",
+        "",
+        "## Untitled episode",
+        "",
+        "- **10:00:05**"
+      ]
+    }
+  ]
+}

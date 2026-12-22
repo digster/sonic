@@ -8,16 +8,17 @@ import SwiftUI
 /// episode page.
 ///
 /// The library's own copy comes first. An episode of a show that is not
-/// followed is shown from the details a playlist or saved entry keeps of it.
+/// followed is shown from the details a playlist, saved entry or bookmark keeps of it.
 ///
 /// A list makes one lookup for all its rows and hands each row its summary:
-/// five queries, whatever its length. Take `index` once per `body`.
+/// six queries, whatever its length. Take `index` once per `body`.
 struct EpisodeLookup: DynamicProperty {
     @Query private var episodes: [Episode]
     @Query private var shows: [Show]
     @Query private var progress: [ListeningProgress]
     @Query private var items: [PlaylistItem]
     @Query private var saved: [SavedEpisode]
+    @Query private var bookmarks: [Bookmark]
 
     init(_ refs: [EpisodeRef]) {
         let guids = refs.map(\.guid)
@@ -25,10 +26,12 @@ struct EpisodeLookup: DynamicProperty {
         _progress = Query(ListeningProgress.withGuids(guids))
         _items = Query(PlaylistItem.withGuids(guids))
         _saved = Query(SavedEpisode.withGuids(guids))
+        _bookmarks = Query(Bookmark.withGuids(guids))
     }
 
     var index: EpisodeIndex {
-        EpisodeIndex(episodes: episodes, shows: shows, progress: progress, items: items, saved: saved)
+        EpisodeIndex(
+            episodes: episodes, shows: shows, progress: progress, items: items, saved: saved, bookmarks: bookmarks)
     }
 }
 
@@ -57,6 +60,8 @@ struct KeyedEpisodeRow: View {
     var isSaved = false
     /// Adds a button for the episode's page, in a list where clicking the row does not open it.
     var opensPage = false
+    /// Something the list knows about the episode, before the buttons (when it was heard, say).
+    var note: String?
     var play: (() -> Void)?
 
     var body: some View {
@@ -66,6 +71,13 @@ struct KeyedEpisodeRow: View {
             if let episode {
                 EpisodeRow(episode: episode, showsArtwork: true)
                 Spacer(minLength: 8)
+                if let note {
+                    Text(note)
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                        .monospacedDigit()
+                        .lineLimit(1)
+                }
                 if isSaved {
                     Image(systemName: "bookmark.fill")
                         .font(.caption)

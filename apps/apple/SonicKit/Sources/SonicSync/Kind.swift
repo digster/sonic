@@ -4,7 +4,7 @@ import SonicModel
 /// by code point.
 public typealias RecordKey = [ExactString]
 
-/// The five kinds of file in the Drive folder and how each is laid out: its
+/// The six kinds of file in the Drive folder and how each is laid out: its
 /// collections, record keys, sort order and timestamp fields. Mirrors
 /// `tools/src/sonic_tools/kinds.py` and the Android app's `Kind`.
 public enum Kind: String, CaseIterable, Sendable {
@@ -12,6 +12,7 @@ public enum Kind: String, CaseIterable, Sendable {
     case saved
     case progress
     case playlists
+    case bookmarks
     case history
 
     /// The name in file names and fixtures: `subscriptions`, `history`…
@@ -23,6 +24,7 @@ public enum Kind: String, CaseIterable, Sendable {
         case .subscriptions: "podcasts"
         case .saved, .progress: "episodes"
         case .playlists: "playlists"
+        case .bookmarks: "bookmarks"
         case .history: "entries"
         }
     }
@@ -35,7 +37,7 @@ public enum Kind: String, CaseIterable, Sendable {
     /// Fields that identify a record (and its marker).
     public var keyFields: [String] {
         switch self {
-        case .subscriptions, .playlists, .history: ["id"]
+        case .subscriptions, .playlists, .bookmarks, .history: ["id"]
         case .saved, .progress: ["podcastId", "episodeGuid"]
         }
     }
@@ -51,7 +53,7 @@ public enum Kind: String, CaseIterable, Sendable {
         case .subscriptions: ["changedAt", "subscribedAt"]
         case .saved: ["changedAt", "publishedAt", "savedAt"]
         case .progress: ["changedAt"]
-        case .playlists: ["changedAt", "createdAt", "publishedAt"]
+        case .playlists, .bookmarks: ["changedAt", "createdAt", "publishedAt"]
         case .history: ["startedAt"]
         }
     }
@@ -91,7 +93,7 @@ public enum Kind: String, CaseIterable, Sendable {
     }
 
     private nonisolated(unsafe) static let fileName =
-        #/(subscriptions|saved|progress|playlists|history)(?:[\-.].*)?/#.matchingSemantics(.unicodeScalar)
+        #/(subscriptions|saved|progress|playlists|bookmarks|history)(?:[\-.].*)?/#.matchingSemantics(.unicodeScalar)
 }
 
 extension Array where Element == ExactString {

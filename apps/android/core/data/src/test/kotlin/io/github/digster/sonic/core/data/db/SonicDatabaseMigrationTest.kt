@@ -68,6 +68,46 @@ class SonicDatabaseMigrationTest {
         db.close()
     }
 
+    @Test
+    fun `version 3 becomes version 4 with a bookmarks table`() {
+        helper.createDatabase(NAME, 3).apply {
+            execSQL("INSERT INTO saved (podcastId, episodeGuid, savedAt, changedAt) VALUES ('p', 'a', 0, 0)")
+            close()
+        }
+        val db = helper.runMigrationsAndValidate(NAME, 4, true)
+        db.query("SELECT (SELECT COUNT(*) FROM saved), (SELECT COUNT(*) FROM bookmarks)").use {
+            it.moveToFirst()
+            assertEquals(1 to 0, it.getInt(0) to it.getInt(1))
+        }
+        db.close()
+    }
+
+    @Test
+    fun `version 4 becomes version 5, and every feed is read whole once more`() {
+        helper.createDatabase(NAME, 4).apply {
+            execSQL(
+                "INSERT INTO podcasts (id, feedUrl, title, subscribedAt, changedAt, etag, lastModified) " +
+                    "VALUES ('p', 'https://feeds.example.com/p.xml', 'Show', 0, 7, '\"1\"', 'Tue, 15 Dec 2026')",
+            )
+            execSQL(
+                "INSERT INTO episodes (podcastId, guid, title, firstSeenAt, inFeed) VALUES ('p', 'a', 'Episode', 0, 1)",
+            )
+            close()
+        }
+        val db = helper.runMigrationsAndValidate(NAME, 5, true)
+        db.query("SELECT etag, lastModified, changedAt FROM podcasts").use {
+            it.moveToFirst()
+            assertTrue(it.isNull(0) && it.isNull(1))
+            assertEquals(7, it.getInt(2)) // no change for sync
+        }
+        db.query("SELECT title, transcriptUrl FROM episodes").use {
+            it.moveToFirst()
+            assertEquals("Episode", it.getString(0))
+            assertTrue(it.isNull(1))
+        }
+        db.close()
+    }
+
     private companion object {
         const val NAME = "migration-test"
     }

@@ -196,3 +196,11 @@
   (with a screenshot of the phone's Library)
 
 - Create PR (the app's Create PR button, for the feedback and show settings, ready for review, against main)
+
+- What's next? Don't start work yet.
+
+- What is inbox triage?
+
+- (With a screenshot of the options: folders, listening history, trim silence and voice boost, smart playlists, bookmarks, transcripts, inbox triage) work on all these except the smart playlists and inbox triage.
+
+- Create PR (the app's Create PR button, for folders, history, bookmarks, transcripts, trim silence and voice boost, ready for review, against main)

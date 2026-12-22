@@ -49,7 +49,7 @@ struct SettingsView: View {
                         .disabled(refresher.isRefreshing)
                 }
             }
-            Section("Playback") {
+            Section {
                 Picker(
                     "Skip back", selection: Binding(get: { playback.skipBackSec }, set: { playback.setSkipBack($0) })
                 ) {
@@ -61,9 +61,17 @@ struct SettingsView: View {
                 ) {
                     ForEach(PlaybackSettings.skipForwardChoices, id: \.self) { Text("\($0) seconds").tag($0) }
                 }
+                SoundToggles(player: model.player)
                 Toggle(
                     "Show the player in the menu bar",
                     isOn: Binding(get: { menuBar.isShown }, set: { menuBar.setShown($0) }))
+            } header: {
+                Text("Playback")
+            } footer: {
+                Text(
+                    "Trim silence shortens the pauses in downloaded episodes. Voice boost evens out quiet and loud voices."
+                )
+                .foregroundStyle(.secondary)
             }
             Section {
                 Picker(

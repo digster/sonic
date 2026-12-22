@@ -1,0 +1,131 @@
+{
+  "cases": [
+    {"name": "nothing heard", "timeZone": "America/Toronto", "more": false,
+      "stretches": [],
+      "days": []
+    },
+    {"name": "two stretches of one episode on one day are one row", "timeZone": "America/Toronto", "more": false,
+      "stretches": [
+        {"podcastId": "11111111-1111-5111-8111-111111111111", "episodeGuid": "a", "startedAt": 1797948000000, "listenedSec": 600, "completed": false},
+        {"podcastId": "11111111-1111-5111-8111-111111111111", "episodeGuid": "a", "startedAt": 1797969600000, "listenedSec": 900, "completed": true}
+      ],
+      "days": [
+        {"date": "2026-12-22", "listenedSec": 1500, "episodes": [{"podcastId": "11111111-1111-5111-8111-111111111111", "episodeGuid": "a", "lastStartedAt": 1797969600000, "listenedSec": 1500, "finished": true}]}
+      ]
+    },
+    {"name": "finished by an earlier stretch, then heard again", "timeZone": "America/Toronto", "more": false,
+      "stretches": [
+        {"podcastId": "11111111-1111-5111-8111-111111111111", "episodeGuid": "a", "startedAt": 1797969600000, "listenedSec": 60, "completed": false},
+        {"podcastId": "11111111-1111-5111-8111-111111111111", "episodeGuid": "a", "startedAt": 1797948000000, "listenedSec": 600, "completed": true}
+      ],
+      "days": [
+        {"date": "2026-12-22", "listenedSec": 660, "episodes": [{"podcastId": "11111111-1111-5111-8111-111111111111", "episodeGuid": "a", "lastStartedAt": 1797969600000, "listenedSec": 660, "finished": true}]}
+      ]
+    },
+    {"name": "days newest first, episodes started last first", "timeZone": "America/Toronto", "more": false,
+      "stretches": [
+        {"podcastId": "11111111-1111-5111-8111-111111111111", "episodeGuid": "a", "startedAt": 1797865200000, "listenedSec": 100, "completed": null},
+        {"podcastId": "22222222-2222-5222-8222-222222222222", "episodeGuid": "b", "startedAt": 1797951600000, "listenedSec": 200, "completed": null},
+        {"podcastId": "11111111-1111-5111-8111-111111111111", "episodeGuid": "c", "startedAt": 1797955200000, "listenedSec": 300, "completed": null}
+      ],
+      "days": [
+        {"date": "2026-12-22", "listenedSec": 500, "episodes": [{"podcastId": "11111111-1111-5111-8111-111111111111", "episodeGuid": "c", "lastStartedAt": 1797955200000, "listenedSec": 300, "finished": false}, {"podcastId": "22222222-2222-5222-8222-222222222222", "episodeGuid": "b", "lastStartedAt": 1797951600000, "listenedSec": 200, "finished": false}]},
+        {"date": "2026-12-21", "listenedSec": 100, "episodes": [{"podcastId": "11111111-1111-5111-8111-111111111111", "episodeGuid": "a", "lastStartedAt": 1797865200000, "listenedSec": 100, "finished": false}]}
+      ]
+    },
+    {"name": "the day is the device's, not UTC's", "timeZone": "America/Toronto", "more": false,
+      "stretches": [
+        {"podcastId": "11111111-1111-5111-8111-111111111111", "episodeGuid": "a", "startedAt": 1797910200000, "listenedSec": 100, "completed": null},
+        {"podcastId": "11111111-1111-5111-8111-111111111111", "episodeGuid": "a", "startedAt": 1797917400000, "listenedSec": 200, "completed": null}
+      ],
+      "days": [
+        {"date": "2026-12-22", "listenedSec": 200, "episodes": [{"podcastId": "11111111-1111-5111-8111-111111111111", "episodeGuid": "a", "lastStartedAt": 1797917400000, "listenedSec": 200, "finished": false}]},
+        {"date": "2026-12-21", "listenedSec": 100, "episodes": [{"podcastId": "11111111-1111-5111-8111-111111111111", "episodeGuid": "a", "lastStartedAt": 1797910200000, "listenedSec": 100, "finished": false}]}
+      ]
+    },
+    {"name": "the same stretches somewhere else", "timeZone": "Asia/Tokyo", "more": false,
+      "stretches": [
+        {"podcastId": "11111111-1111-5111-8111-111111111111", "episodeGuid": "a", "startedAt": 1797910200000, "listenedSec": 100, "completed": null},
+        {"podcastId": "11111111-1111-5111-8111-111111111111", "episodeGuid": "a", "startedAt": 1797917400000, "listenedSec": 200, "completed": null}
+      ],
+      "days": [
+        {"date": "2026-12-22", "listenedSec": 300, "episodes": [{"podcastId": "11111111-1111-5111-8111-111111111111", "episodeGuid": "a", "lastStartedAt": 1797917400000, "listenedSec": 300, "finished": false}]}
+      ]
+    },
+    {"name": "a stretch past midnight stays on the day it started", "timeZone": "UTC", "more": false,
+      "stretches": [
+        {"podcastId": "11111111-1111-5111-8111-111111111111", "episodeGuid": "a", "startedAt": 1797897599999, "listenedSec": 3600, "completed": true}
+      ],
+      "days": [
+        {"date": "2026-12-21", "listenedSec": 3600, "episodes": [{"podcastId": "11111111-1111-5111-8111-111111111111", "episodeGuid": "a", "lastStartedAt": 1797897599999, "listenedSec": 3600, "finished": true}]}
+      ]
+    },
+    {"name": "midnight is the next day's", "timeZone": "UTC", "more": false,
+      "stretches": [
+        {"podcastId": "11111111-1111-5111-8111-111111111111", "episodeGuid": "a", "startedAt": 1797897600000, "listenedSec": 10, "completed": null}
+      ],
+      "days": [
+        {"date": "2026-12-22", "listenedSec": 10, "episodes": [{"podcastId": "11111111-1111-5111-8111-111111111111", "episodeGuid": "a", "lastStartedAt": 1797897600000, "listenedSec": 10, "finished": false}]}
+      ]
+    },
+    {"name": "a day of 25 hours, when the clocks go back", "timeZone": "America/Toronto", "more": false,
+      "stretches": [
+        {"podcastId": "11111111-1111-5111-8111-111111111111", "episodeGuid": "a", "startedAt": 1793505600000, "listenedSec": 10, "completed": null},
+        {"podcastId": "11111111-1111-5111-8111-111111111111", "episodeGuid": "b", "startedAt": 1793595599000, "listenedSec": 20, "completed": null},
+        {"podcastId": "11111111-1111-5111-8111-111111111111", "episodeGuid": "c", "startedAt": 1793595600000, "listenedSec": 30, "completed": null}
+      ],
+      "days": [
+        {"date": "2026-11-02", "listenedSec": 30, "episodes": [{"podcastId": "11111111-1111-5111-8111-111111111111", "episodeGuid": "c", "lastStartedAt": 1793595600000, "listenedSec": 30, "finished": false}]},
+        {"date": "2026-11-01", "listenedSec": 30, "episodes": [{"podcastId": "11111111-1111-5111-8111-111111111111", "episodeGuid": "b", "lastStartedAt": 1793595599000, "listenedSec": 20, "finished": false}, {"podcastId": "11111111-1111-5111-8111-111111111111", "episodeGuid": "a", "lastStartedAt": 1793505600000, "listenedSec": 10, "finished": false}]}
+      ]
+    },
+    {"name": "a day of 23 hours, when they go forward", "timeZone": "America/Toronto", "more": false,
+      "stretches": [
+        {"podcastId": "11111111-1111-5111-8111-111111111111", "episodeGuid": "a", "startedAt": 1772946000000, "listenedSec": 10, "completed": null},
+        {"podcastId": "11111111-1111-5111-8111-111111111111", "episodeGuid": "b", "startedAt": 1773028799000, "listenedSec": 20, "completed": null},
+        {"podcastId": "11111111-1111-5111-8111-111111111111", "episodeGuid": "c", "startedAt": 1773028800000, "listenedSec": 30, "completed": null}
+      ],
+      "days": [
+        {"date": "2026-03-09", "listenedSec": 30, "episodes": [{"podcastId": "11111111-1111-5111-8111-111111111111", "episodeGuid": "c", "lastStartedAt": 1773028800000, "listenedSec": 30, "finished": false}]},
+        {"date": "2026-03-08", "listenedSec": 30, "episodes": [{"podcastId": "11111111-1111-5111-8111-111111111111", "episodeGuid": "b", "lastStartedAt": 1773028799000, "listenedSec": 20, "finished": false}, {"podcastId": "11111111-1111-5111-8111-111111111111", "episodeGuid": "a", "lastStartedAt": 1772946000000, "listenedSec": 10, "finished": false}]}
+      ]
+    },
+    {"name": "two shows can use the same episode key", "timeZone": "UTC", "more": false,
+      "stretches": [
+        {"podcastId": "11111111-1111-5111-8111-111111111111", "episodeGuid": "1", "startedAt": 1797933600000, "listenedSec": 10, "completed": null},
+        {"podcastId": "22222222-2222-5222-8222-222222222222", "episodeGuid": "1", "startedAt": 1797937200000, "listenedSec": 20, "completed": null}
+      ],
+      "days": [
+        {"date": "2026-12-22", "listenedSec": 30, "episodes": [{"podcastId": "22222222-2222-5222-8222-222222222222", "episodeGuid": "1", "lastStartedAt": 1797937200000, "listenedSec": 20, "finished": false}, {"podcastId": "11111111-1111-5111-8111-111111111111", "episodeGuid": "1", "lastStartedAt": 1797933600000, "listenedSec": 10, "finished": false}]}
+      ]
+    },
+    {"name": "equal times go by show id, then key by code point", "timeZone": "UTC", "more": false,
+      "stretches": [
+        {"podcastId": "22222222-2222-5222-8222-222222222222", "episodeGuid": "a", "startedAt": 1797933600000, "listenedSec": 1, "completed": null},
+        {"podcastId": "11111111-1111-5111-8111-111111111111", "episodeGuid": "\ud83c\udfa7", "startedAt": 1797933600000, "listenedSec": 2, "completed": null},
+        {"podcastId": "11111111-1111-5111-8111-111111111111", "episodeGuid": "\uff61", "startedAt": 1797933600000, "listenedSec": 3, "completed": null}
+      ],
+      "days": [
+        {"date": "2026-12-22", "listenedSec": 6, "episodes": [{"podcastId": "11111111-1111-5111-8111-111111111111", "episodeGuid": "\uff61", "lastStartedAt": 1797933600000, "listenedSec": 3, "finished": false}, {"podcastId": "11111111-1111-5111-8111-111111111111", "episodeGuid": "\ud83c\udfa7", "lastStartedAt": 1797933600000, "listenedSec": 2, "finished": false}, {"podcastId": "22222222-2222-5222-8222-222222222222", "episodeGuid": "a", "lastStartedAt": 1797933600000, "listenedSec": 1, "finished": false}]}
+      ]
+    },
+    {"name": "with more before, the oldest day is left out", "timeZone": "UTC", "more": true,
+      "stretches": [
+        {"podcastId": "11111111-1111-5111-8111-111111111111", "episodeGuid": "a", "startedAt": 1797847200000, "listenedSec": 10, "completed": null},
+        {"podcastId": "11111111-1111-5111-8111-111111111111", "episodeGuid": "a", "startedAt": 1797933600000, "listenedSec": 20, "completed": null}
+      ],
+      "days": [
+        {"date": "2026-12-22", "listenedSec": 20, "episodes": [{"podcastId": "11111111-1111-5111-8111-111111111111", "episodeGuid": "a", "lastStartedAt": 1797933600000, "listenedSec": 20, "finished": false}]}
+      ]
+    },
+    {"name": "unless it is the only one", "timeZone": "UTC", "more": true,
+      "stretches": [
+        {"podcastId": "11111111-1111-5111-8111-111111111111", "episodeGuid": "a", "startedAt": 1797930000000, "listenedSec": 10, "completed": null},
+        {"podcastId": "11111111-1111-5111-8111-111111111111", "episodeGuid": "a", "startedAt": 1797933600000, "listenedSec": 20, "completed": null}
+      ],
+      "days": [
+        {"date": "2026-12-22", "listenedSec": 30, "episodes": [{"podcastId": "11111111-1111-5111-8111-111111111111", "episodeGuid": "a", "lastStartedAt": 1797933600000, "listenedSec": 30, "finished": false}]}
+      ]
+    }
+  ]
+}

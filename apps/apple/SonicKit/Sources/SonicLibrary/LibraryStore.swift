@@ -64,6 +64,7 @@ actor LibraryStore {
             // Following again outdates an earlier unfollow.
             try clearRemoval(.subscriptions, showID)
             _ = try storeEpisodes(of: show, from: feed, now: now)
+            try storeTranscripts(of: showID, from: feed)
         }
         return true
     }
@@ -73,6 +74,7 @@ actor LibraryStore {
     func unfollow(_ showID: String, now: Int64) throws {
         try saving {
             if let show = try show(showID) { modelContext.delete(show) }
+            try removeTranscripts(of: showID)
             try markRemoved(.subscriptions, showID, now: now)
         }
     }
@@ -100,6 +102,7 @@ actor LibraryStore {
             show.lastRefreshAt = now
             show.assign(\.refreshError, nil)
             added = try storeEpisodes(of: show, from: feed, now: now)
+            try storeTranscripts(of: showID, from: feed)
         }
         return added
     }
@@ -119,6 +122,16 @@ actor LibraryStore {
         try saving {
             show.lastRefreshAt = now
             show.assign(\.refreshError, reason)
+        }
+    }
+
+    /// Forgets what the feeds are asked "modified since?" with, so the next check reads them whole.
+    func forgetValidators() throws {
+        try saving {
+            for show in try modelContext.fetch(FetchDescriptor<Show>()) {
+                show.assign(\.etag, nil)
+                show.assign(\.lastModified, nil)
+            }
         }
     }
 
@@ -276,7 +289,7 @@ actor LibraryStore {
         func isSynced(_ model: any PersistentModel) -> Bool {
             switch model {
             case is Show, is ListeningProgress, is Removal, is HistoryEntry, is SavedEpisode, is Playlist,
-                is PlaylistItem:
+                is PlaylistItem, is Bookmark:
                 true
             default: false
             }

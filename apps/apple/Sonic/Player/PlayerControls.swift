@@ -108,6 +108,8 @@ struct SpeedMenu: View {
                 .disabled(player.speed >= Speed.range.upperBound)
             Button("Slower") { player.setSpeed(player.speed - Speed.step) }
                 .disabled(player.speed <= Speed.range.lowerBound)
+            Divider()
+            SoundToggles(player: player)
         } label: {
             Text(Speed.label(player.speed))
                 .monospacedDigit()
@@ -115,8 +117,27 @@ struct SpeedMenu: View {
         .menuStyle(.borderlessButton)
         .menuIndicator(.hidden)
         .fixedSize()
-        .help("Speed")
+        .help("Speed, trim silence and voice boost")
         .accessibilityLabel("Speed, \(Speed.label(player.speed))")
+    }
+}
+
+/// Trim silence and voice boost, for the speed menu, the Controls menu and Settings.
+struct SoundToggles: View {
+    let player: Player
+
+    var body: some View {
+        let sound = player.settings.sound
+        Toggle(
+            "Trim Silence",
+            isOn: Binding(
+                get: { sound.trimsSilence },
+                set: { player.setSound(SoundSettings(trimsSilence: $0, boostsVoice: sound.boostsVoice)) }))
+        Toggle(
+            "Voice Boost",
+            isOn: Binding(
+                get: { sound.boostsVoice },
+                set: { player.setSound(SoundSettings(trimsSilence: sound.trimsSilence, boostsVoice: $0)) }))
     }
 }
 

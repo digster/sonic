@@ -292,6 +292,48 @@
       "file": "newer/progress-v3.json",
       "kind": "progress",
       "note": "Any version above 1 is newer."
+    },
+    {
+      "canonical": true,
+      "expect": "valid",
+      "file": "valid/bookmarks-full.json",
+      "kind": "bookmarks",
+      "note": "Every known field with a note of two lines, one with only the required fields at the very start of its episode, and a removal marker."
+    },
+    {
+      "canonical": true,
+      "expect": "valid",
+      "file": "valid/bookmarks-empty.json",
+      "kind": "bookmarks",
+      "note": "No bookmarks at all is a valid file."
+    },
+    {
+      "expect": "invalid",
+      "file": "invalid/bookmarks-missing-position.json",
+      "kind": "bookmarks",
+      "layer": "schema",
+      "note": "A bookmark that marks no moment."
+    },
+    {
+      "expect": "invalid",
+      "file": "invalid/bookmarks-empty-note.json",
+      "kind": "bookmarks",
+      "layer": "schema",
+      "note": "A note is left out when there is none, never empty."
+    },
+    {
+      "expect": "invalid",
+      "file": "invalid/bookmarks-duplicate-id.json",
+      "kind": "bookmarks",
+      "layer": "rules",
+      "note": "Two bookmarks with the same id."
+    },
+    {
+      "expect": "invalid",
+      "file": "invalid/bookmarks-impossible-date.json",
+      "kind": "bookmarks",
+      "layer": "rules",
+      "note": "createdAt is a known timestamp too: 30 February matches the pattern but is no date."
     }
   ]
 }

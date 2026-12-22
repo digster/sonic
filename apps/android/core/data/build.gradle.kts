@@ -21,6 +21,11 @@ android {
     }
     testOptions {
         unitTests.isIncludeAndroidResources = true
+        // The shared cases (fixtures/transcripts) are read where they are.
+        unitTests.all {
+            it.systemProperty("sonic.repoRoot", rootDir.resolve("../..").canonicalPath)
+            it.inputs.dir(rootDir.resolve("../../fixtures/transcripts")).withPropertyName("transcripts")
+        }
     }
     // The exported schemas, for MigrationTestHelper.
     sourceSets

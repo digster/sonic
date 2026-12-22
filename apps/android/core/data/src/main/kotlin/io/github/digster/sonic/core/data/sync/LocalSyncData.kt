@@ -270,6 +270,14 @@ class LocalSyncData(
                     .map { SyncRecords.playlist(it, items[it.id].orEmpty()) }
             }
 
+            Kind.BOOKMARKS -> {
+                db
+                    .bookmarks()
+                    .all()
+                    .filter { SyncRecords.validId(it.id) && SyncRecords.validEpisodeKey(it.podcastId, it.episodeGuid) }
+                    .map(SyncRecords::bookmark)
+            }
+
             Kind.HISTORY -> {
                 error("history is read by year")
             }
@@ -302,6 +310,10 @@ class LocalSyncData(
                         )?.let { SyncRecords.playlist(it, db.playlists().items(it.id)) }
                 }
 
+                Kind.BOOKMARKS -> {
+                    db.bookmarks().get(key[0])?.let(SyncRecords::bookmark)
+                }
+
                 Kind.HISTORY -> {
                     error("history has no keyed state")
                 }
@@ -332,6 +344,7 @@ class LocalSyncData(
                     // As unfollowing here does: progress and saves stay, they are the owner's.
                     db.podcasts().delete(key[0])
                     db.episodes().deleteForPodcast(key[0])
+                    db.transcripts().deleteForPodcast(key[0])
                     log.i("unfollowed %s (from Drive)", key[0])
                     return true
                 }
@@ -366,6 +379,14 @@ class LocalSyncData(
                     val (playlist, items) = SyncRecords.toPlaylist(record)
                     db.playlists().upsert(playlist)
                     db.playlists().insertItems(items)
+                }
+            }
+
+            Kind.BOOKMARKS -> {
+                if (record == null) {
+                    db.bookmarks().delete(key[0])
+                } else {
+                    db.bookmarks().upsert(SyncRecords.toBookmark(record))
                 }
             }
 
@@ -409,6 +430,6 @@ class LocalSyncData(
             MessageDigest.getInstance("SHA-256").digest(text.toByteArray()).joinToString("") { "%02x".format(it) }
 
         private val SYNCED_TABLES =
-            arrayOf("podcasts", "saved", "progress", "playlists", "playlist_items", "history", "removals")
+            arrayOf("podcasts", "saved", "progress", "playlists", "playlist_items", "bookmarks", "history", "removals")
     }
 }

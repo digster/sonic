@@ -21,8 +21,13 @@ class SearchTerms private constructor(
     }
 
     companion object {
-        fun of(query: String): SearchTerms =
-            SearchTerms(fold(query).splitToSequence(*WHITE_SPACE).filter { it.isNotEmpty() }.toList())
+        fun of(query: String): SearchTerms = SearchTerms(words(query))
+
+        /** How [text] reads once folded: equal for two names that differ in case, accents or dashes alone. */
+        internal fun reading(text: String): String = words(text).joinToString(" ")
+
+        private fun words(text: String): List<String> =
+            fold(text).splitToSequence(*WHITE_SPACE).filter { it.isNotEmpty() }.toList()
 
         private val WHITE_SPACE = (Char.MIN_VALUE..Char.MAX_VALUE).filter(Text::isWhiteSpace).toCharArray()
 

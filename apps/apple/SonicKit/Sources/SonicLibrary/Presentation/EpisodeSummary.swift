@@ -61,7 +61,7 @@ public struct EpisodeIndex {
 
     public init(
         episodes: [Episode], shows: [Show], progress: [ListeningProgress], items: [PlaylistItem],
-        saved: [SavedEpisode]
+        saved: [SavedEpisode], bookmarks: [Bookmark] = []
     ) {
         for episode in episodes { self.episodes[EpisodeRef(showID: episode.showID, guid: episode.guid)] = episode }
         for show in shows { self.shows[ExactString(show.showID)] = show }
@@ -74,6 +74,7 @@ public struct EpisodeIndex {
             caches[entry.ref, default: []].append(entry.cache)
             self.saved.insert(entry.ref)
         }
+        for bookmark in bookmarks { caches[bookmark.ref, default: []].append(bookmark.cache) }
     }
 
     /// The library's episode; nil when its show is not followed, or when the
