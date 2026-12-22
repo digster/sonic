@@ -200,6 +200,7 @@ struct PlaybackCommands: Commands {
                 .disabled(player.speed <= Speed.range.lowerBound)
             Button("Normal Speed") { player.setSpeed(1) }
                 .disabled(player.speed == 1)
+            SoundToggles(player: player)
             Divider()
             Menu("Sleep Timer") {
                 ForEach(SleepSetting.minuteChoices, id: \.self) { minutes in

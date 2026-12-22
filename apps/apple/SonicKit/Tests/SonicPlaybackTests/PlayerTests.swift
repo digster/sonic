@@ -326,4 +326,18 @@ struct PlayerTests {
         #expect(finished == [Rig.ref("a")])
         #expect(playedWhenTold == true)
     }
+
+    @Test("trim silence and voice boost reach the engine at once, and are there the next time")
+    func sound() async throws {
+        let rig = try await Rig()
+        #expect(rig.engine.sound == SoundSettings())
+        let both = SoundSettings(trimsSilence: true, boostsVoice: true)
+        rig.player.setSound(both)
+        #expect(rig.engine.sound == both)
+        let again = PlaybackSettings(defaults: rig.defaults)
+        #expect(again.sound == both)
+        let engine = FakeEngine()
+        _ = Player(library: rig.library, engine: engine, settings: again, defaults: rig.defaults)
+        #expect(engine.sound == both)
+    }
 }

@@ -150,6 +150,14 @@ that answers "not modified" gives nothing to read. The phone's migration clears 
 validators (`SonicDatabase.ReadFeedsAgain`); on the Mac `Refresher.feedVersion` does, so
 that its migration stays additive. Raise either when the next such field comes.
 
+## Voice boost (`fixtures/voice-boost/`)
+
+One signal chain on both platforms (a high-pass, a presence filter, a slow gain towards
+one level, a limiter), computed here rather than left to each system's effects, so it
+does the same everywhere and can be tested: the cases are tones and the level they have
+to come out at, which both apps make and measure. `VoiceBoost` in `:core:playback` and
+`SonicPlayback`; what puts it into the player is each platform's (below).
+
 ## The Spotify import (`fixtures/spotify-import/`)
 
 The import exists twice: `tools/`' `spotify_import/` (a terminal app that writes
@@ -324,6 +332,12 @@ finished is dropped quietly, and a failed one is retried by the next command
 found" on a `file://` item by resolving the episode again: once a download is
 removed the library gives the stream, and playback goes on from the same
 position. Player errors are logged under `sonic.player`.
+
+Sound (`SoundSettings`, from Settings through `PlaybackEnvironment.sound`): trim silence
+is Media3's own silence skipping; voice boost is an audio processor
+(`VoiceBoostProcessor`) that `SoundRenderersFactory` puts ahead of it. The processor is
+always in the chain and hands the sound on untouched while it is off, so switching it
+needs no new audio track. An outro is still caught when silence jumps over its start.
 
 Up Next is the `queue` table, local to the device (decision D8); every change
 rewrites it in one transaction, so positions stay dense and an episode is in
@@ -822,6 +836,18 @@ menu bar and Now Playing talk to.
   algorithm, KVO and notifications through Combine on the main queue (so
   handlers run on the main actor), and a start position reached by a seek
   that a `play` waits for. Tests drive `FakeEngine` instead.
+- **Trim silence** (`PauseFinder`, `EditList`). AVPlayer cannot leave out sound, but it
+  plays an edited episode: `PauseFinder` goes through a downloaded file for its pauses
+  (an hour takes a second or two, so nothing is kept) and builds an `AVComposition`
+  without their middles. The episode starts whole; the edited one takes over at a pause
+  it shortens, where that cannot be heard, or at once when nothing plays or on a seek.
+  Only the engine knows: every time it gives or takes is a place in the *episode*, by
+  way of `EditList`. An item that has just taken over says 0 until its seek is done;
+  `arriving` keeps that from anyone. If the edited one fails, the whole one goes on. A
+  stream is not all there to go through, so it is not trimmed.
+- **Voice boost** (`VoiceBoostTap`) is an `MTAudioProcessingTap` on the item's audio mix,
+  for files and streams. Its `process` runs on the audio system's thread: no locks, no
+  allocation; settings and the gain cross over in `Atomic`s.
 - **`ListeningRecorder`** is the phone's `PlaybackRecorder` as a value type:
   each call returns the writes it wants (`ListeningEffect`): progress every
   15 s while sound plays, on pause, on every seek and when an episode still

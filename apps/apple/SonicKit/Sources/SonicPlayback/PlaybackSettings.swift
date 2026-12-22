@@ -17,6 +17,8 @@ public final class PlaybackSettings {
     /// The speed chosen last: it carries over to the next episode unless its
     /// show has a speed of its own.
     public private(set) var speed: Double
+    /// Trim silence and voice boost, for every show.
+    public private(set) var sound: SoundSettings
 
     private let defaults: UserDefaults
 
@@ -24,6 +26,8 @@ public final class PlaybackSettings {
         static let skipBack = "playback.skipBackSec"
         static let skipForward = "playback.skipForwardSec"
         static let speed = "playback.speed"
+        static let trimSilence = "playback.trimSilence"
+        static let voiceBoost = "playback.voiceBoost"
     }
 
     public init(defaults: UserDefaults = .standard) {
@@ -33,6 +37,8 @@ public final class PlaybackSettings {
         skipBackSec = Self.skipBackChoices.contains(back) ? back : 15
         skipForwardSec = Self.skipForwardChoices.contains(forward) ? forward : 30
         speed = Speed.clamped(defaults.object(forKey: Key.speed) as? Double ?? 1)
+        sound = SoundSettings(
+            trimsSilence: defaults.bool(forKey: Key.trimSilence), boostsVoice: defaults.bool(forKey: Key.voiceBoost))
     }
 
     public func setSkipBack(_ seconds: Int) {
@@ -45,6 +51,12 @@ public final class PlaybackSettings {
         guard Self.skipForwardChoices.contains(seconds) else { return }
         skipForwardSec = seconds
         defaults.set(seconds, forKey: Key.skipForward)
+    }
+
+    func setSound(_ value: SoundSettings) {
+        sound = value
+        defaults.set(value.trimsSilence, forKey: Key.trimSilence)
+        defaults.set(value.boostsVoice, forKey: Key.voiceBoost)
     }
 
     func setSpeed(_ value: Double) {

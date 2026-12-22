@@ -664,6 +664,20 @@ Things that cost time once. Read before working in the area.
 - **A seek starts an episode that has ended**: ExoPlayer keeps `playWhenReady`
   true at the end, so pause before moving one nobody asked to play.
 
+- **AVPlayer plays an `AVComposition` of hundreds of cuts without a hitch**, and it is
+  quick: 300 cuts are built in half a millisecond, ten minutes of AAC decode in 0.23 s
+  (`AVAssetReader`), and read back each sound is within 5 ms of where it should be. No
+  engine of our own was needed to shorten pauses.
+- **An item that replaces another reports 0 first**, before its start seek is done. Taken
+  for the episode's place, that would be saved.
+- **`AVAudioFile` finishes its file when it is let go**: a global in a script never is,
+  and the file "may be damaged" (-11829). Write it in a scope of its own.
+- **A test of playback should not look at the clock**: under load, a second goes by before
+  sound starts. Count the periodic reports, which follow the time played.
+- **A smoothed level lags behind a pause**, and a gain that follows it turns the pause up
+  before the gate shuts. It falls at a known rate then (4.34 dB per time constant), which
+  tells a pause from a quiet voice.
+
 ## Testing on the phone (adb)
 
 - **No "Allow USB debugging?" prompt on the S22 Ultra** while its USB mode is

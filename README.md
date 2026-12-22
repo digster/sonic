@@ -34,6 +34,7 @@ Phase 3 (power listening) has started, on both apps:
 | Listening history, by day | Done: the clock on Home | Done: History in the sidebar |
 | Bookmarks with notes, synced, and exported as Markdown | Done: the flag in the player | Done: the flag in the player bar, ⌘B |
 | Transcripts from the feed, which follow the episode, with search and tap-to-seek | Done: in the player and on the episode's page | Done: in the player bar and on the episode's page |
+| Trim silence and voice boost | Done: with the speed in the player, and in Settings | Done: in the speed menu and in Settings; trim silence for downloaded episodes |
 | Searching what is in the library | Done: Library, a show's episodes, a playlist | Done: the sidebar's shows and playlists |
 
 Phase 2 (the Mac app) is built:
@@ -89,6 +90,7 @@ Phase 1 (the Android app) is built:
 | [fixtures/listening-days/README.md](fixtures/listening-days/README.md) | How listening history is put into days |
 | [fixtures/bookmarks/README.md](fixtures/bookmarks/README.md) | The order bookmarks are listed in, and what their Markdown looks like |
 | [fixtures/transcripts/README.md](fixtures/transcripts/README.md) | Which transcript of an episode is read, and how the files say who speaks when |
+| [fixtures/voice-boost/README.md](fixtures/voice-boost/README.md) | What voice boost does to the sound, and the levels it has to reach |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Architecture of what is built so far, with build and test commands |
 | [LEARNINGS.md](LEARNINGS.md) | Pitfalls met while building, so they are not met twice |
 | [HANDOFF.md](HANDOFF.md) | Running this branch on your own computer: setup, signing key, phone, install, first-run and Drive checklists, troubleshooting |
@@ -330,6 +332,11 @@ that opens them all: tap one to play from there, the pencil to change its note o
 remove it. Export writes every bookmark to a Markdown file where you choose. Notes
 are kept as you wrote them, so links and tags for a notes app work there. Bookmarks
 sync, and stay when you unfollow their show.
+
+The speed button in the player also has Trim silence, which shortens the pauses
+between words, and Voice boost, which brings quiet and loud voices to one level and
+takes out rumble. Both are in Settings too, under Playback. They count for every show,
+on this phone only.
 
 Many shows publish transcripts. An episode that has one shows it from its page
 (Transcript) and from the player (the lines of text). It follows along while the
@@ -638,6 +645,11 @@ to keep it, or use `scripts/mac.sh install`.
   who makes the show. Return opens the first; Find New Shows looks for the same
   words in the podcast directory. Accents, capitals, apostrophes and hyphens do
   not matter.
+- **Trim silence and voice boost:** in the player's speed menu, the Controls menu and
+  Settings. Trim silence shortens the pauses between words in episodes you have
+  downloaded (a stream plays as it is); on a playing episode it starts at the next
+  pause. Voice boost brings quiet and loud voices to one level and takes out rumble, in
+  streams too. Both count for every show, on this Mac only.
 - **Bookmarks:** the flag in the player bar, or ⌘B, marks the moment that is playing;
   write a note, or just press Return (⌥Return starts another line). The Bookmarks
   place (⌘6) lists them by episode, and an episode's page lists its own: click a time

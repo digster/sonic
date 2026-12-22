@@ -22,6 +22,7 @@ final class FakeEngine: PlayerEngine {
     var onEvent: (@MainActor (EngineEvent) -> Void)?
     private(set) var calls: [Call] = []
     private(set) var volume: Float = 1
+    private(set) var sound = SoundSettings()
     var currentTime: Double = 0
 
     func load(_ url: URL, startAt: Double) {
@@ -39,6 +40,7 @@ final class FakeEngine: PlayerEngine {
 
     func setRate(_ rate: Double) { calls.append(.setRate(rate)) }
     func setVolume(_ volume: Float) { self.volume = volume }
+    func setSound(_ sound: SoundSettings) { self.sound = sound }
     func unload() { calls.append(.unload) }
 
     /// Sends an event as the real engine would.
