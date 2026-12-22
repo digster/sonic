@@ -51,21 +51,21 @@ struct TrimSilenceTests {
         #expect(none.played(at: 7) == 7 && none.place(at: 7) == 7 && none.saves == 0)
     }
 
-    /// Ten seconds: a second of tone, a second of silence, and so on; `gain` for how loud.
-    private func file(_ name: String, settings: [String: Any], gain: Float = 0.2) throws -> URL {
+    /// A second of tone, a second of silence, and so on.
+    private func file(_ name: String, settings: [String: Any], seconds: Double = 10) throws -> URL {
         let folder = FileManager.default.temporaryDirectory.appending(path: "sonic-trim-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let url = folder.appending(path: name)
         let file = try AVAudioFile(forWriting: url, settings: settings)
         let format = file.processingFormat
         let rate = format.sampleRate
-        let buffer = try #require(AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(10 * rate)))
+        let buffer = try #require(AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(seconds * rate)))
         buffer.frameLength = buffer.frameCapacity
         for channel in 0..<Int(format.channelCount) {
             for frame in 0..<Int(buffer.frameLength) {
                 let isTone = Int(Double(frame) / rate) % 2 == 0
                 buffer.floatChannelData![channel][frame] =
-                    isTone ? gain * Float(sin(2 * .pi * 440 * Double(frame) / rate)) : 0
+                    isTone ? 0.2 * Float(sin(2 * .pi * 440 * Double(frame) / rate)) : 0
             }
         }
         try file.write(from: buffer)
@@ -105,34 +105,68 @@ struct TrimSilenceTests {
         return false
     }
 
-    @Test("the engine plays a trimmed file sooner to its end, in the episode's own time")
+    /// What an engine reports.
     @MainActor
-    func engine() async throws {
-        let url = try file("a.m4a", settings: Self.aac(44_100, 1))
-        defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
-        let engine = AVPlayerEngine()
+    private final class Reports {
         var times: [Double] = []
         var durations: [Double] = []
         var hasEnded = false
-        engine.onEvent = { event in
-            switch event {
-            case .time(let time): times.append(time)
-            case .duration(let duration): durations.append(duration)
-            case .ended: hasEnded = true
-            default: break
+
+        init(_ engine: AVPlayerEngine) {
+            engine.onEvent = { [unowned self] event in
+                switch event {
+                case .time(let time): times.append(time)
+                case .duration(let duration): durations.append(duration)
+                case .ended: hasEnded = true
+                default: break
+                }
             }
         }
+    }
+
+    // How long the pauses take to find depends on how busy the Mac is, so neither
+    // of these tests looks at a clock.
+
+    @Test("the engine plays a trimmed file sooner to its end, in the episode's own time")
+    @MainActor
+    func trimmed() async throws {
+        let url = try file("a.m4a", settings: Self.aac(44_100, 1))
+        defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
+        let engine = AVPlayerEngine()
+        let reports = Reports(engine)
         engine.setVolume(0)
         engine.setSound(SoundSettings(trimsSilence: true, boostsVoice: true))
         engine.load(url, startAt: 0)
+        #expect(await until { engine.isTrimmed && !reports.durations.isEmpty })
         engine.play(rate: 2)
-        #expect(await until(20) { hasEnded })
-        // It reports for every half second played, however busy the Mac is: from 2 s to 9.5 s
-        // that is 15 times in the whole episode, and 10 with the pauses shortened.
-        #expect(engine.isTrimmed && times.count { (2..<9.5).contains($0) } <= 12)
+        #expect(await until(20) { reports.hasEnded })
+        // It reports for every half second played: from 2 s to 9.5 s that is 15 times in
+        // the whole episode, and 10 with the pauses shortened.
+        let times = reports.times
+        #expect(times.count { (2..<9.5).contains($0) } <= 12, "\(times)")
         #expect(times == times.sorted(), "\(times)")
         #expect(times.last.map { $0 > 8 } ?? false)
-        #expect(durations.allSatisfy { abs($0 - 10) < 0.1 } && !durations.isEmpty)
+        #expect(reports.durations.allSatisfy { abs($0 - 10) < 0.1 })
+        engine.unload()
+    }
+
+    @Test("a trimmed file takes over while the whole one plays, without going back")
+    @MainActor
+    func takeOver() async throws {
+        let url = try file("a.m4a", settings: Self.aac(44_100, 1), seconds: 60)
+        defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
+        let engine = AVPlayerEngine()
+        let reports = Reports(engine)
+        engine.setVolume(0)
+        engine.setSound(SoundSettings(trimsSilence: true))
+        engine.load(url, startAt: 0)
+        engine.play(rate: 2)
+        #expect(await until(20) { engine.isTrimmed })
+        let place = engine.currentTime
+        // Inside a pause: they are from every odd second to the next even one.
+        #expect(Int(place) % 2 == 1)
+        #expect(await until { (reports.times.last ?? 0) > place + 1 })
+        #expect(reports.times == reports.times.sorted(), "\(reports.times)")
         engine.unload()
     }
 

@@ -101,12 +101,7 @@ public final class AVPlayerEngine: PlayerEngine {
         arriving = nil
         boost.startAnotherEpisode()
 
-        // Cutting a file needs exact times, which for some means reading it all: not for a stream.
-        let asset = AVURLAsset(
-            url: url,
-            options: [
-                AVURLAssetHTTPUserAgentKey: userAgent, AVURLAssetPreferPreciseDurationAndTimingKey: url.isFileURL,
-            ])
+        let asset = asset(at: url, isExact: url.isFileURL && sound.trimsSilence)
         whole = asset
         wholeTracks = []
         let item = item(asset, tracks: [])
@@ -201,6 +196,14 @@ public final class AVPlayerEngine: PlayerEngine {
 
     // MARK: - Items
 
+    /// The audio at `url`. Cutting it needs exact times (`isExact`), for which some
+    /// files have to be read whole, so nothing else asks for them.
+    private func asset(at url: URL, isExact: Bool) -> AVURLAsset {
+        var options: [String: Any] = [AVURLAssetHTTPUserAgentKey: userAgent]
+        if isExact { options[AVURLAssetPreferPreciseDurationAndTimingKey] = true }
+        return AVURLAsset(url: url, options: options)
+    }
+
     /// An item that plays `asset`, with voice boost when its sound is known.
     private func item(_ asset: AVAsset, tracks: [AVAssetTrack]) -> AVPlayerItem {
         let item = AVPlayerItem(asset: asset)
@@ -235,8 +238,10 @@ public final class AVPlayerEngine: PlayerEngine {
         self.edits = edits
         arriving = (place, 4)
         itemObservations.removeAll()
-        // An edited item is shorter; the episode is as long as it was.
+        // An edited item is shorter; the episode is as long as it was. The whole one
+        // may have had no time to say how long that is.
         observe(item, reportsDuration: edits == nil)
+        if let edits { onEvent?(.duration(edits.length)) }
         player.replaceCurrentItem(with: item)
         if isPlaying { player.play() }
     }
@@ -260,8 +265,9 @@ public final class AVPlayerEngine: PlayerEngine {
         guard sound.trimsSilence, trimming == nil, trimmed == nil, edits == nil, let whole, whole.url.isFileURL
         else { return }
         let generation = loadGeneration
+        let asset = asset(at: whole.url, isExact: true)
         trimming = Task { [weak self] in
-            let trimmed = await Self.trim(whole)
+            let trimmed = await Self.trim(asset)
             guard let self, !Task.isCancelled, generation == self.loadGeneration else { return }
             self.trimming = nil
             guard let trimmed else { return }

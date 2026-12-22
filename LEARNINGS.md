@@ -670,6 +670,12 @@ Things that cost time once. Read before working in the area.
   engine of our own was needed to shorten pauses.
 - **An item that replaces another reports 0 first**, before its start seek is done. Taken
   for the episode's place, that would be saved.
+- **`AVURLAssetPreferPreciseDurationAndTimingKey: false` is not the same as leaving it
+  out**: a CAF file then fails to load (-11800 over -17770, macOS 27). Add the key only to
+  say yes.
+- **A test that fails "now and then" may have found a race.** One that waited for the
+  trimmed episode and its length failed two times in six: the length was lost whenever
+  the trimmed one took over first. Look for what is lost before giving a test more time.
 - **`AVAudioFile` finishes its file when it is let go**: a global in a script never is,
   and the file "may be damaged" (-11829). Write it in a scope of its own.
 - **A test of playback should not look at the clock**: under load, a second goes by before
