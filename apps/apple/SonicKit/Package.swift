@@ -25,6 +25,7 @@ let package = Package(
         .library(name: "SonicDirectory", targets: ["SonicDirectory"]),
         .library(name: "SonicPlayback", targets: ["SonicPlayback"]),
         .library(name: "SonicDrive", targets: ["SonicDrive"]),
+        .library(name: "SonicSpotify", targets: ["SonicSpotify"]),
     ],
     targets: [
         // Shared value types: show ids, instants, exact strings, feed addresses, logging.
@@ -51,6 +52,13 @@ let package = Package(
         // Playback: the player (AVFoundation), what it records in the library,
         // the sleep timer, chapters, and Now Playing with the system's controls.
         .target(name: "SonicPlayback", dependencies: ["SonicModel", "SonicLibrary"]),
+
+        // The Spotify import: signing in, reading the owner's Spotify library, finding
+        // its shows and saved episodes in feeds (fixtures/spotify-import/README.md),
+        // and the review that decides what goes into the library.
+        .target(
+            name: "SonicSpotify",
+            dependencies: ["SonicModel", "SonicSync", "SonicSignIn", "SonicDirectory", "SonicLibrary"]),
 
         // Finds the repository root, so tests read the shared fixtures in place.
         .target(name: "SonicTestSupport", path: "Tests/SonicTestSupport"),
@@ -80,6 +88,12 @@ let package = Package(
         .testTarget(
             name: "SonicDirectoryTests",
             dependencies: ["SonicDirectory", "SonicSync", "SonicModel", "SonicTestSupport"]),
+        .testTarget(
+            name: "SonicSpotifyTests",
+            dependencies: [
+                "SonicSpotify", "SonicDirectory", "SonicLibrary", "SonicModel", "SonicSignIn", "SonicSync",
+                "SonicTestSupport", "SonicWebTestSupport",
+            ]),
         .testTarget(
             name: "SonicPlaybackTests",
             dependencies: ["SonicPlayback", "SonicLibrary", "SonicModel", "SonicTestSupport"]),

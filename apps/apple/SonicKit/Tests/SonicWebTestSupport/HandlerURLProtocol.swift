@@ -56,6 +56,17 @@ public final class HandlerURLProtocol: URLProtocol {
         return URL(string: "https://\(host)")!
     }
 
+    /// A session whose every request goes to `handler`, whatever its host: for a
+    /// client whose addresses are fixed.
+    public static func configuration(serving handler: @escaping Handler) -> URLSessionConfiguration {
+        let configuration = configuration()
+        let server = serve(handler).host()!
+        configuration.httpAdditionalHeaders?[serverHeader] = server
+        return configuration
+    }
+
+    private static let serverHeader = "X-Fake-Server"
+
     public static func configuration() -> URLSessionConfiguration {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.httpAdditionalHeaders = ["User-Agent": UserAgent.sonic]
@@ -70,7 +81,7 @@ public final class HandlerURLProtocol: URLProtocol {
         let url = request.url!
         let seen = SeenRequest(
             method: request.httpMethod ?? "GET", url: url, headers: request.allHTTPHeaderFields ?? [:], body: body())
-        let handler = Self.handlers.withLock { $0[url.host()!] }
+        let handler = Self.handlers.withLock { $0[seen.headers[Self.serverHeader] ?? url.host()!] }
         // The handler may await (the in-memory Drive does); the protocol's own
         // thread waits for it, as a socket would.
         let box = Mutex<Result<FakeAnswer, any Error>?>(nil)

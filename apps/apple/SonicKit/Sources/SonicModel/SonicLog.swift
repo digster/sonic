@@ -26,6 +26,8 @@ public enum SonicLog {
     public static let playlists = Logger(subsystem: subsystem, category: "sonic.playlists")
     /// Drive's REST API.
     public static let drive = Logger(subsystem: subsystem, category: "sonic.drive")
+    /// The Spotify import: signing in, reading the library, matching.
+    public static let spotify = Logger(subsystem: subsystem, category: "sonic.spotify")
     /// The local database: saves that fail, migrations.
     public static let db = Logger(subsystem: subsystem, category: "sonic.db")
 }
