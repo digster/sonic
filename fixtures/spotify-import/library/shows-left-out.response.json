@@ -1,0 +1,67 @@
+{
+  "items": [
+    null,
+    {
+      "show": null
+    },
+    {
+      "added_at": "2026-12-01T08:00:00Z"
+    },
+    {
+      "show": {
+        "name": "Copper Hour",
+        "publisher": "Wren Audio",
+        "external_urls": {
+          "spotify": "https://open.spotify.com/show/2mTUnDkuKUkhiueKcVWoP0"
+        },
+        "media_type": "audio"
+      }
+    },
+    {
+      "show": {
+        "id": "",
+        "name": "Copper Hour",
+        "publisher": "Wren Audio",
+        "external_urls": {
+          "spotify": "https://open.spotify.com/show/2mTUnDkuKUkhiueKcVWoP0"
+        },
+        "media_type": "audio"
+      }
+    },
+    {
+      "show": {
+        "id": 7,
+        "name": "Copper Hour",
+        "publisher": "Wren Audio",
+        "external_urls": {
+          "spotify": "https://open.spotify.com/show/2mTUnDkuKUkhiueKcVWoP0"
+        },
+        "media_type": "audio"
+      }
+    },
+    "text",
+    {
+      "show": {
+        "id": "2mTUnDkuKUkhiueKcVWoP0",
+        "name": "Copper Hour",
+        "publisher": "Wren Audio",
+        "external_urls": {
+          "spotify": "https://open.spotify.com/show/2mTUnDkuKUkhiueKcVWoP0"
+        },
+        "media_type": "audio"
+      }
+    },
+    {
+      "show": {
+        "id": "2mTUnDkuKUkhiueKcVWoP0",
+        "name": "Again",
+        "publisher": "Wren Audio",
+        "external_urls": {
+          "spotify": "https://open.spotify.com/show/2mTUnDkuKUkhiueKcVWoP0"
+        },
+        "media_type": "audio"
+      }
+    }
+  ],
+  "next": null
+}

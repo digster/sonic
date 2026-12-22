@@ -1,0 +1,35 @@
+{
+  "next": null,
+  "shows": [
+    {
+      "id": "a1",
+      "name": "No publisher",
+      "publisher": null,
+      "url": "https://open.spotify.com/show/a1"
+    },
+    {
+      "id": "a2",
+      "name": "Empty publisher",
+      "publisher": null,
+      "url": "https://open.spotify.com/show/a2"
+    },
+    {
+      "id": "a3",
+      "name": "White space around",
+      "publisher": "Wren",
+      "url": "https://open.spotify.com/show/a3"
+    },
+    {
+      "id": "a4",
+      "name": "",
+      "publisher": "Wren Audio",
+      "url": null
+    },
+    {
+      "id": "a5",
+      "name": "",
+      "publisher": null,
+      "url": null
+    }
+  ]
+}

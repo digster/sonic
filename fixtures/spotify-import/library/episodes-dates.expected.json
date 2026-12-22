@@ -1,0 +1,89 @@
+{
+  "episodes": [
+    {
+      "id": "d1",
+      "name": "No precision means a day",
+      "releaseDate": "2026-12-18",
+      "show": {
+        "id": "2mTUnDkuKUkhiueKcVWoP0",
+        "name": "Copper Hour",
+        "publisher": "Wren Audio",
+        "url": "https://open.spotify.com/show/2mTUnDkuKUkhiueKcVWoP0"
+      },
+      "url": "https://open.spotify.com/episode/d1"
+    },
+    {
+      "id": "d2",
+      "name": "Not a date",
+      "releaseDate": null,
+      "show": {
+        "id": "2mTUnDkuKUkhiueKcVWoP0",
+        "name": "Copper Hour",
+        "publisher": "Wren Audio",
+        "url": "https://open.spotify.com/show/2mTUnDkuKUkhiueKcVWoP0"
+      },
+      "url": "https://open.spotify.com/episode/d2"
+    },
+    {
+      "id": "d3",
+      "name": "Another way to write one",
+      "releaseDate": null,
+      "show": {
+        "id": "2mTUnDkuKUkhiueKcVWoP0",
+        "name": "Copper Hour",
+        "publisher": "Wren Audio",
+        "url": "https://open.spotify.com/show/2mTUnDkuKUkhiueKcVWoP0"
+      },
+      "url": "https://open.spotify.com/episode/d3"
+    },
+    {
+      "id": "d4",
+      "name": "A leap day",
+      "releaseDate": "2024-02-29",
+      "show": {
+        "id": "2mTUnDkuKUkhiueKcVWoP0",
+        "name": "Copper Hour",
+        "publisher": "Wren Audio",
+        "url": "https://open.spotify.com/show/2mTUnDkuKUkhiueKcVWoP0"
+      },
+      "url": "https://open.spotify.com/episode/d4"
+    },
+    {
+      "id": "d5",
+      "name": "None",
+      "releaseDate": null,
+      "show": {
+        "id": "2mTUnDkuKUkhiueKcVWoP0",
+        "name": "Copper Hour",
+        "publisher": "Wren Audio",
+        "url": "https://open.spotify.com/show/2mTUnDkuKUkhiueKcVWoP0"
+      },
+      "url": "https://open.spotify.com/episode/d5"
+    },
+    {
+      "id": "d6",
+      "name": "A time as well",
+      "releaseDate": null,
+      "show": {
+        "id": "2mTUnDkuKUkhiueKcVWoP0",
+        "name": "Copper Hour",
+        "publisher": "Wren Audio",
+        "url": "https://open.spotify.com/show/2mTUnDkuKUkhiueKcVWoP0"
+      },
+      "url": "https://open.spotify.com/episode/d6"
+    },
+    {
+      "id": "d7",
+      "name": "Year zero",
+      "releaseDate": null,
+      "show": {
+        "id": "2mTUnDkuKUkhiueKcVWoP0",
+        "name": "Copper Hour",
+        "publisher": "Wren Audio",
+        "url": "https://open.spotify.com/show/2mTUnDkuKUkhiueKcVWoP0"
+      },
+      "url": "https://open.spotify.com/episode/d7"
+    }
+  ],
+  "next": null
+}

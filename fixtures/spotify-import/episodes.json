@@ -1,0 +1,384 @@
+{
+  "cases": [
+    {
+      "name": "exact",
+      "episode": {
+        "title": "The paper clip",
+        "releaseDate": "2026-12-18"
+      },
+      "items": [
+        {
+          "title": "The paper clip",
+          "publishedAt": "2026-12-18T05:00:00.000Z"
+        },
+        {
+          "title": "Tin and salt",
+          "publishedAt": "2026-12-11T05:00:00.000Z"
+        }
+      ],
+      "match": 0,
+      "covers": "The same title and day"
+    },
+    {
+      "name": "folded-title",
+      "episode": {
+        "title": "The paper clip!",
+        "releaseDate": "2026-12-18"
+      },
+      "items": [
+        {
+          "title": "The Paper-Clip",
+          "publishedAt": "2026-12-18T05:00:00.000Z"
+        }
+      ],
+      "match": 0,
+      "covers": "Exact means after folding"
+    },
+    {
+      "name": "week-late",
+      "episode": {
+        "title": "The paper clip",
+        "releaseDate": "2026-12-18"
+      },
+      "items": [
+        {
+          "title": "The paper clip",
+          "publishedAt": "2026-12-25T23:59:59.000Z"
+        }
+      ],
+      "match": 0,
+      "covers": "An exact title may be a week off"
+    },
+    {
+      "name": "over-a-week",
+      "episode": {
+        "title": "The paper clip",
+        "releaseDate": "2026-12-18"
+      },
+      "items": [
+        {
+          "title": "The paper clip",
+          "publishedAt": "2026-12-26T00:00:00.000Z"
+        }
+      ],
+      "match": null,
+      "covers": "Eight days is too far, by the date in UTC"
+    },
+    {
+      "name": "nearest-date",
+      "episode": {
+        "title": "Headlines",
+        "releaseDate": "2026-12-18"
+      },
+      "items": [
+        {
+          "title": "Headlines",
+          "publishedAt": "2026-12-20T05:00:00.000Z"
+        },
+        {
+          "title": "Headlines",
+          "publishedAt": "2026-12-18T05:00:00.000Z"
+        },
+        {
+          "title": "Headlines",
+          "publishedAt": "2026-12-16T05:00:00.000Z"
+        }
+      ],
+      "match": 1,
+      "covers": "The same title every time: the closest date"
+    },
+    {
+      "name": "feed-order",
+      "episode": {
+        "title": "Headlines",
+        "releaseDate": "2026-12-18"
+      },
+      "items": [
+        {
+          "title": "Headlines",
+          "publishedAt": "2026-12-19T05:00:00.000Z"
+        },
+        {
+          "title": "Headlines",
+          "publishedAt": "2026-12-17T05:00:00.000Z"
+        }
+      ],
+      "match": 0,
+      "covers": "As close either way: the first in the feed"
+    },
+    {
+      "name": "near-title",
+      "episode": {
+        "title": "The paper clip and its makers",
+        "releaseDate": "2026-12-18"
+      },
+      "items": [
+        {
+          "title": "The paper clips and its makers",
+          "publishedAt": "2026-12-20T05:00:00.000Z"
+        }
+      ],
+      "match": 0,
+      "covers": "A near title may be two days off"
+    },
+    {
+      "name": "near-title-too-late",
+      "episode": {
+        "title": "The paper clip and its makers",
+        "releaseDate": "2026-12-18"
+      },
+      "items": [
+        {
+          "title": "The paper clips and its makers",
+          "publishedAt": "2026-12-21T00:00:00.000Z"
+        }
+      ],
+      "match": null,
+      "covers": "Three days is too far for a near title"
+    },
+    {
+      "name": "not-near-enough",
+      "episode": {
+        "title": "The paper clip",
+        "releaseDate": "2026-12-18"
+      },
+      "items": [
+        {
+          "title": "The paper clip episode",
+          "publishedAt": "2026-12-18T05:00:00.000Z"
+        }
+      ],
+      "match": null,
+      "covers": "A longer title is another episode"
+    },
+    {
+      "name": "exact-beats-near",
+      "episode": {
+        "title": "Morning Brief 102",
+        "releaseDate": "2026-12-18"
+      },
+      "items": [
+        {
+          "title": "Morning Brief 101",
+          "publishedAt": "2026-12-18T00:30:00.000Z"
+        },
+        {
+          "title": "Morning Brief 102",
+          "publishedAt": "2026-12-19T00:30:00.000Z"
+        }
+      ],
+      "match": 1,
+      "covers": "A daily show published late in the day: the exact title wins although its date is further off"
+    },
+    {
+      "name": "other-number",
+      "episode": {
+        "title": "The Fall of Rome, Part 1",
+        "releaseDate": "2026-12-18"
+      },
+      "items": [
+        {
+          "title": "The Fall of Rome, Part 2",
+          "publishedAt": "2026-12-18T05:00:00.000Z"
+        }
+      ],
+      "match": null,
+      "covers": "Part 1 has left the feed: Part 2 is not it"
+    },
+    {
+      "name": "same-number",
+      "episode": {
+        "title": "Ep. 07: The paper clip",
+        "releaseDate": "2026-12-18"
+      },
+      "items": [
+        {
+          "title": "Ep. 7: The paper clips",
+          "publishedAt": "2026-12-18T05:00:00.000Z"
+        }
+      ],
+      "match": 0,
+      "covers": "Leading zeros do not count"
+    },
+    {
+      "name": "lost-number",
+      "episode": {
+        "title": "#412: A history of the paper clip",
+        "releaseDate": "2026-12-18"
+      },
+      "items": [
+        {
+          "title": "A history of the paper clip",
+          "publishedAt": "2026-12-18T05:00:00.000Z"
+        }
+      ],
+      "match": 0,
+      "covers": "Only one title has a number"
+    },
+    {
+      "name": "numbers-in-order",
+      "episode": {
+        "title": "2 cities, 3 rivers and a bridge",
+        "releaseDate": "2026-12-18"
+      },
+      "items": [
+        {
+          "title": "3 cities, 2 rivers and a bridge",
+          "publishedAt": "2026-12-18T05:00:00.000Z"
+        }
+      ],
+      "match": null,
+      "covers": "The same numbers in another order are other numbers"
+    },
+    {
+      "name": "near-by-title",
+      "episode": {
+        "title": "The making of the paper clip",
+        "releaseDate": "2026-12-18"
+      },
+      "items": [
+        {
+          "title": "The makings of the paper clips",
+          "publishedAt": "2026-12-18T05:00:00.000Z"
+        },
+        {
+          "title": "The making of the paper clips",
+          "publishedAt": "2026-12-18T09:00:00.000Z"
+        }
+      ],
+      "match": 1,
+      "covers": "Two near titles of one day: the closer title"
+    },
+    {
+      "name": "undated-item",
+      "episode": {
+        "title": "The paper clip",
+        "releaseDate": "2026-12-18"
+      },
+      "items": [
+        {
+          "title": "The paper clip",
+          "publishedAt": null
+        }
+      ],
+      "match": 0,
+      "covers": "An item without a date needs the exact title"
+    },
+    {
+      "name": "undated-near-item",
+      "episode": {
+        "title": "The paper clip and its makers",
+        "releaseDate": "2026-12-18"
+      },
+      "items": [
+        {
+          "title": "The paper clips and its makers",
+          "publishedAt": null
+        }
+      ],
+      "match": null,
+      "covers": "A near title needs a date"
+    },
+    {
+      "name": "dated-beats-undated",
+      "episode": {
+        "title": "Headlines",
+        "releaseDate": "2026-12-18"
+      },
+      "items": [
+        {
+          "title": "Headlines",
+          "publishedAt": null
+        },
+        {
+          "title": "Headlines",
+          "publishedAt": "2026-12-20T05:00:00.000Z"
+        }
+      ],
+      "match": 1,
+      "covers": "An item without a date counts as a week off"
+    },
+    {
+      "name": "no-release-date",
+      "episode": {
+        "title": "The paper clip",
+        "releaseDate": null
+      },
+      "items": [
+        {
+          "title": "Tin and salt",
+          "publishedAt": "2026-12-11T05:00:00.000Z"
+        },
+        {
+          "title": "The paper clip",
+          "publishedAt": "2019-01-01T05:00:00.000Z"
+        }
+      ],
+      "match": 1,
+      "covers": "Spotify gave no day: an exact title that occurs once"
+    },
+    {
+      "name": "no-release-date-twice",
+      "episode": {
+        "title": "Headlines",
+        "releaseDate": null
+      },
+      "items": [
+        {
+          "title": "Headlines",
+          "publishedAt": "2026-12-19T05:00:00.000Z"
+        },
+        {
+          "title": "Headlines",
+          "publishedAt": "2026-12-18T05:00:00.000Z"
+        }
+      ],
+      "match": null,
+      "covers": "Spotify gave no day: which of the two is not known"
+    },
+    {
+      "name": "no-release-date-near",
+      "episode": {
+        "title": "The paper clip and its makers",
+        "releaseDate": null
+      },
+      "items": [
+        {
+          "title": "The paper clips and its makers",
+          "publishedAt": "2026-12-18T05:00:00.000Z"
+        }
+      ],
+      "match": null,
+      "covers": "Spotify gave no day: a near title is not enough"
+    },
+    {
+      "name": "untitled-item",
+      "episode": {
+        "title": "🎧",
+        "releaseDate": "2026-12-18"
+      },
+      "items": [
+        {
+          "title": "🎧",
+          "publishedAt": "2026-12-18T05:00:00.000Z"
+        },
+        {
+          "title": null,
+          "publishedAt": "2026-12-18T05:00:00.000Z"
+        }
+      ],
+      "match": null,
+      "covers": "Titles that fold to nothing match nothing"
+    },
+    {
+      "name": "empty-feed",
+      "episode": {
+        "title": "The paper clip",
+        "releaseDate": "2026-12-18"
+      },
+      "items": [],
+      "match": null,
+      "covers": "A feed without items"
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "href": "https://api.spotify.com/v1/me/shows?offset=0&limit=50",
+  "items": [
+    {
+      "added_at": "2026-12-01T08:00:00Z",
+      "show": {
+        "id": "2mTUnDkuKUkhiueKcVWoP0",
+        "name": "Copper Hour",
+        "publisher": "Wren Audio",
+        "external_urls": {
+          "spotify": "https://open.spotify.com/show/2mTUnDkuKUkhiueKcVWoP0"
+        },
+        "media_type": "audio"
+      }
+    },
+    {
+      "added_at": "2026-11-01T08:00:00Z",
+      "show": {
+        "id": "4rOoJ6Egrf8K2IrywzwOMk",
+        "name": "Tidepool Minutes",
+        "publisher": "Tidepool Media",
+        "external_urls": {
+          "spotify": "https://open.spotify.com/show/4rOoJ6Egrf8K2IrywzwOMk"
+        },
+        "media_type": "audio"
+      }
+    }
+  ],
+  "limit": 50,
+  "next": "https://api.spotify.com/v1/me/shows?offset=50&limit=50",
+  "offset": 0,
+  "previous": null,
+  "total": 73
+}

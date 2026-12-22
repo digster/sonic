@@ -1,0 +1,150 @@
+{
+  "items": [
+    {
+      "episode": {
+        "id": "d1",
+        "name": "No precision means a day",
+        "release_date": "2026-12-18",
+        "duration_ms": 3120000,
+        "show": {
+          "id": "2mTUnDkuKUkhiueKcVWoP0",
+          "name": "Copper Hour",
+          "publisher": "Wren Audio",
+          "external_urls": {
+            "spotify": "https://open.spotify.com/show/2mTUnDkuKUkhiueKcVWoP0"
+          },
+          "media_type": "audio"
+        },
+        "external_urls": {
+          "spotify": "https://open.spotify.com/episode/d1"
+        }
+      }
+    },
+    {
+      "episode": {
+        "id": "d2",
+        "name": "Not a date",
+        "release_date": "2026-02-30",
+        "release_date_precision": "day",
+        "duration_ms": 3120000,
+        "show": {
+          "id": "2mTUnDkuKUkhiueKcVWoP0",
+          "name": "Copper Hour",
+          "publisher": "Wren Audio",
+          "external_urls": {
+            "spotify": "https://open.spotify.com/show/2mTUnDkuKUkhiueKcVWoP0"
+          },
+          "media_type": "audio"
+        },
+        "external_urls": {
+          "spotify": "https://open.spotify.com/episode/d2"
+        }
+      }
+    },
+    {
+      "episode": {
+        "id": "d3",
+        "name": "Another way to write one",
+        "release_date": "20261218",
+        "release_date_precision": "day",
+        "duration_ms": 3120000,
+        "show": {
+          "id": "2mTUnDkuKUkhiueKcVWoP0",
+          "name": "Copper Hour",
+          "publisher": "Wren Audio",
+          "external_urls": {
+            "spotify": "https://open.spotify.com/show/2mTUnDkuKUkhiueKcVWoP0"
+          },
+          "media_type": "audio"
+        },
+        "external_urls": {
+          "spotify": "https://open.spotify.com/episode/d3"
+        }
+      }
+    },
+    {
+      "episode": {
+        "id": "d4",
+        "name": "A leap day",
+        "release_date": "2024-02-29",
+        "release_date_precision": "day",
+        "duration_ms": 3120000,
+        "show": {
+          "id": "2mTUnDkuKUkhiueKcVWoP0",
+          "name": "Copper Hour",
+          "publisher": "Wren Audio",
+          "external_urls": {
+            "spotify": "https://open.spotify.com/show/2mTUnDkuKUkhiueKcVWoP0"
+          },
+          "media_type": "audio"
+        },
+        "external_urls": {
+          "spotify": "https://open.spotify.com/episode/d4"
+        }
+      }
+    },
+    {
+      "episode": {
+        "id": "d5",
+        "name": "None",
+        "release_date_precision": "day",
+        "duration_ms": 3120000,
+        "show": {
+          "id": "2mTUnDkuKUkhiueKcVWoP0",
+          "name": "Copper Hour",
+          "publisher": "Wren Audio",
+          "external_urls": {
+            "spotify": "https://open.spotify.com/show/2mTUnDkuKUkhiueKcVWoP0"
+          },
+          "media_type": "audio"
+        },
+        "external_urls": {
+          "spotify": "https://open.spotify.com/episode/d5"
+        }
+      }
+    },
+    {
+      "episode": {
+        "id": "d6",
+        "name": "A time as well",
+        "release_date": "2026-12-18T05:00:00Z",
+        "release_date_precision": "day",
+        "duration_ms": 3120000,
+        "show": {
+          "id": "2mTUnDkuKUkhiueKcVWoP0",
+          "name": "Copper Hour",
+          "publisher": "Wren Audio",
+          "external_urls": {
+            "spotify": "https://open.spotify.com/show/2mTUnDkuKUkhiueKcVWoP0"
+          },
+          "media_type": "audio"
+        },
+        "external_urls": {
+          "spotify": "https://open.spotify.com/episode/d6"
+        }
+      }
+    },
+    {
+      "episode": {
+        "id": "d7",
+        "name": "Year zero",
+        "release_date": "0000-01-01",
+        "release_date_precision": "day",
+        "duration_ms": 3120000,
+        "show": {
+          "id": "2mTUnDkuKUkhiueKcVWoP0",
+          "name": "Copper Hour",
+          "publisher": "Wren Audio",
+          "external_urls": {
+            "spotify": "https://open.spotify.com/show/2mTUnDkuKUkhiueKcVWoP0"
+          },
+          "media_type": "audio"
+        },
+        "external_urls": {
+          "spotify": "https://open.spotify.com/episode/d7"
+        }
+      }
+    }
+  ],
+  "next": null
+}

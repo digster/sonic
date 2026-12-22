@@ -1,0 +1,110 @@
+{
+  "items": [
+    {
+      "episode": null
+    },
+    {
+      "episode": {
+        "id": "e1",
+        "name": "No show",
+        "release_date": "2026-12-18",
+        "release_date_precision": "day",
+        "duration_ms": 3120000,
+        "external_urls": {
+          "spotify": "https://open.spotify.com/episode/e1"
+        }
+      }
+    },
+    {
+      "episode": {
+        "id": "e2",
+        "name": "Null show",
+        "release_date": "2026-12-18",
+        "release_date_precision": "day",
+        "duration_ms": 3120000,
+        "show": null,
+        "external_urls": {
+          "spotify": "https://open.spotify.com/episode/e2"
+        }
+      }
+    },
+    {
+      "episode": {
+        "id": "e3",
+        "name": "Show without an id",
+        "release_date": "2026-12-18",
+        "release_date_precision": "day",
+        "duration_ms": 3120000,
+        "show": {
+          "name": "x"
+        },
+        "external_urls": {
+          "spotify": "https://open.spotify.com/episode/e3"
+        }
+      }
+    },
+    {
+      "episode": {
+        "name": "No id",
+        "release_date": "2026-12-18",
+        "release_date_precision": "day",
+        "duration_ms": 3120000,
+        "show": {
+          "id": "2mTUnDkuKUkhiueKcVWoP0",
+          "name": "Copper Hour",
+          "publisher": "Wren Audio",
+          "external_urls": {
+            "spotify": "https://open.spotify.com/show/2mTUnDkuKUkhiueKcVWoP0"
+          },
+          "media_type": "audio"
+        },
+        "external_urls": {
+          "spotify": "https://open.spotify.com/episode/e4"
+        }
+      }
+    },
+    {
+      "episode": {
+        "id": "e5",
+        "name": "Kept",
+        "release_date": "2026-12-18",
+        "release_date_precision": "day",
+        "duration_ms": 3120000,
+        "show": {
+          "id": "2mTUnDkuKUkhiueKcVWoP0",
+          "name": "Copper Hour",
+          "publisher": "Wren Audio",
+          "external_urls": {
+            "spotify": "https://open.spotify.com/show/2mTUnDkuKUkhiueKcVWoP0"
+          },
+          "media_type": "audio"
+        },
+        "external_urls": {
+          "spotify": "https://open.spotify.com/episode/e5"
+        }
+      }
+    },
+    {
+      "episode": {
+        "id": "e5",
+        "name": "Twice",
+        "release_date": "2026-12-18",
+        "release_date_precision": "day",
+        "duration_ms": 3120000,
+        "show": {
+          "id": "2mTUnDkuKUkhiueKcVWoP0",
+          "name": "Copper Hour",
+          "publisher": "Wren Audio",
+          "external_urls": {
+            "spotify": "https://open.spotify.com/show/2mTUnDkuKUkhiueKcVWoP0"
+          },
+          "media_type": "audio"
+        },
+        "external_urls": {
+          "spotify": "https://open.spotify.com/episode/e5"
+        }
+      }
+    }
+  ],
+  "next": null
+}

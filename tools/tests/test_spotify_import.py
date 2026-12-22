@@ -340,7 +340,7 @@ def item(title: str, day: int | None, guid: str = "g") -> FeedItem:
 
 
 def episode(name: str, released: date | None) -> SpotifyEpisode:
-    return SpotifyEpisode("e", name, released, 0, SHOW, None)
+    return SpotifyEpisode("e", name, released, SHOW, None)
 
 
 @pytest.mark.parametrize(
