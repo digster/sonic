@@ -51,7 +51,7 @@ struct SonicApp: App {
         .commands {
             if let model {
                 SonicCommands(model: model)
-                PlaybackCommands(player: model.player)
+                PlaybackCommands(model: model)
             }
         }
 
@@ -148,6 +148,8 @@ struct SonicCommands: Commands {
                 .keyboardShortcut("4")
             Button("History") { model.selection = .place(.history) }
                 .keyboardShortcut("5")
+            Button("Bookmarks") { model.selection = .place(.bookmarks) }
+                .keyboardShortcut("6")
             Divider()
             Button("Current Episode") {
                 if let ref = model.player.episode?.ref { model.openEpisodePage(ref) }
@@ -165,9 +167,10 @@ struct SonicCommands: Commands {
 /// pause is the space bar, handled by `AppDelegate` so that a space typed
 /// into a text field stays a space.
 struct PlaybackCommands: Commands {
-    let player: Player
+    let model: AppModel
 
     var body: some Commands {
+        let player = model.player
         CommandMenu("Controls") {
             Button(player.isPlaying ? "Pause" : "Play") { player.playOrPause() }
                 .disabled(player.episode == nil)
@@ -184,6 +187,10 @@ struct PlaybackCommands: Commands {
             Button("Next Chapter") { player.nextChapter() }
                 .keyboardShortcut(.rightArrow, modifiers: [.command, .shift])
                 .disabled(player.chapters.isEmpty)
+            Divider()
+            Button("Bookmark This Moment…") { model.bookmarkThisMoment() }
+                .keyboardShortcut("b")
+                .disabled(player.episode == nil)
             Divider()
             Button("Faster") { player.setSpeed(player.speed + Speed.step) }
                 .keyboardShortcut(.upArrow, modifiers: [.command, .option])

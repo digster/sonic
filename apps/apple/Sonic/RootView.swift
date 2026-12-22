@@ -10,6 +10,7 @@ enum SidebarItem: String, CaseIterable, Identifiable {
     case home
     case upNext
     case saved
+    case bookmarks
     case downloads
     case history
 
@@ -20,6 +21,7 @@ enum SidebarItem: String, CaseIterable, Identifiable {
         case .home: "Home"
         case .upNext: "Up Next"
         case .saved: "Saved"
+        case .bookmarks: "Bookmarks"
         case .downloads: "Downloads"
         case .history: "History"
         }
@@ -30,6 +32,7 @@ enum SidebarItem: String, CaseIterable, Identifiable {
         case .home: "house"
         case .upNext: "text.line.first.and.arrowtriangle.forward"
         case .saved: "bookmark"
+        case .bookmarks: "flag"
         case .downloads: "arrow.down.circle"
         case .history: "clock.arrow.circlepath"
         }
@@ -89,6 +92,9 @@ struct RootView: View {
         }
         .sheet(item: $model.folderRequest) { request in
             FolderSheet(request: request)
+        }
+        .sheet(item: $model.bookmarkRequest) { request in
+            BookmarkSheet(request: request)
         }
         .fileImporter(
             isPresented: $model.isFilePickerShown,
@@ -154,6 +160,8 @@ struct RootView: View {
             DownloadsView()
         case .place(.saved):
             SavedView()
+        case .place(.bookmarks):
+            BookmarksView()
         case .place(.history):
             HistoryView()
         case .playlist(let id):
@@ -272,7 +280,7 @@ struct Sidebar: View {
         case .home: recent.count { $0.state == .unplayed }
         case .upNext: queue.count
         case .downloads: downloads.count { $0.downloadState == .done }
-        case .saved, .history: 0
+        case .saved, .bookmarks, .history: 0
         }
     }
 }

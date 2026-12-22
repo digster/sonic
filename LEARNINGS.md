@@ -197,6 +197,17 @@ Things that cost time once. Read before working in the area.
 - **ExoPlayer's `createMessage(…).setPosition(…)`** is delivered when playback gets
   to a position by playing, never by a seek over it: what an outro skip needs.
 
+- **A text field in a dialog can hang a Compose test under Robolectric**: the test
+  waits a minute, then says "Compose did not get idle". The test library asks for the
+  layout again itself (`RobolectricIdlingStrategy.requestLayoutIfNeeded`), without end;
+  a phone does not. Do not raise the time limit: have the screen hand out what its
+  dialog is for, and test that. (`PlaylistScreenTest` types into a one-line field in a
+  dialog and passes; a field of several lines did not.)
+- **A dialog must hold what it is about.** The bookmark dialog first asked the player
+  for its episode when Save was tapped; had Up Next moved on while the note was
+  written, the bookmark would have gone to the wrong episode.
+- **To see why a test spins**, `jstack` its "Gradle Test Executor" a few dozen times and
+  count the callers; one minute of that beat an hour of guessing.
 - **A row read before a network call is old by the time it is written.** The phone's
   refresh wrote the whole show back as it had been before the fetch: a speed chosen
   meanwhile was lost, and a show unfollowed meanwhile came back. Read again inside

@@ -9,8 +9,8 @@ built yet, lives in the "Architecture" chapter of [docs/plan.html](docs/plan.htm
   built) and `apps/apple` (Swift/SwiftUI, phase 2 built). No backend: each app fetches
   feeds and audio itself and keeps its data in its own database.
 - One store between devices: a private `Sonic` folder in the owner's Google
-  Drive holding five kinds of JSON file (`subscriptions.json`, `saved.json`,
-  `progress.json`, `history-<year>.json`, `playlists.json`). There is no
+  Drive holding six kinds of JSON file (`subscriptions.json`, `saved.json`,
+  `progress.json`, `history-<year>.json`, `playlists.json`, `bookmarks.json`). There is no
   GitHub sync; it was planned at first and withdrawn on 2026-12-18.
 - The apps meet only at the **contract** in `schema/`: the file formats, the
   rules for reading, writing and merging, and fixtures that both apps' test
@@ -45,6 +45,11 @@ code. Points that differ from common practice:
 Fixtures: `schema/fixtures/files` (with `manifest.json`), `canonical`,
 `merge` and `ids`. Each manifest lists every case, and a test asserts that no
 fixture file is missing from it.
+
+- **A new kind of data gets a file of its own.** Bookmarks came after the first
+  five files; the plan had put them inside `saved.json`. As `bookmarks.json` they cost
+  one `Kind` in each implementation, and an app from before them leaves the file
+  alone, since it only looks for the names it knows.
 
 ## The feed corpus (`fixtures/feeds/`)
 
@@ -93,7 +98,7 @@ with its own cases:
 White space in these rules is Unicode's `White_Space` property, spelt out in
 the reference because Python's `str.strip` counts four more characters.
 
-## Small shared rules (`fixtures/library-search/`, `show-skips/`, `show-folders/`, `listening-days/`)
+## Small shared rules (`fixtures/library-search/`, `show-skips/`, `show-folders/`, `listening-days/`, `bookmarks/`)
 
 Rules both apps need to agree on, too small for a reference in `tools/`: each
 folder has a README with the rule and one `cases.json` that both apps run.
@@ -117,6 +122,9 @@ folder has a README with the rule and one `cases.json` that both apps run.
   (`observeHistory`, `HistoryEntry.latest`), one more than it shows, to know whether
   the oldest day is whole. History keeps no titles, so an episode of a show no
   longer followed is named from a playlist or saved entry, or not at all.
+- **`BookmarkedEpisodes`** (`:core:model`; `BookmarkedEpisode` in `SonicModel`):
+  bookmarks by episode and as Markdown. A note is the owner's own Markdown and is
+  written as it is; titles are escaped.
 
 ## The Spotify import (`fixtures/spotify-import/`)
 
@@ -314,6 +322,12 @@ imported by id: again changes nothing unless the file is newer; imported
 playlists are stamped with the import time; the file's `removed` list is
 ignored.
 
+Bookmarks (`BookmarkRepository`, `ui/bookmarks`) are records of `bookmarks.json`, keyed
+by an id of their own, with the episode's details cached as a saved episode has them
+(`cachedEpisode` asks them last). One dialog, in the shell, makes and changes them:
+screens hand it a `BookmarkDraft`, which holds the episode and the moment of the tap,
+since the player may be on the next episode by the time the note is written.
+
 Download flow: `Downloads.download` (in `:app`) records the request
 (`DownloadRepository.request`) and enqueues one unique WorkManager job per
 episode, constrained to an unmetered network when Wi-Fi only is on.
@@ -431,14 +445,14 @@ Rules worth knowing before changing `:core:data`:
 - **A show's choices are a change**: `setShowChoices` stamps the
   subscription's `changedAt` (they sync), unlike a refresh.
 - The Room schema is exported to `core/data/schemas/`: commit every change.
-  Database version 2 added `downloads` and version 3 `chapters`, each by an
+  Database version 2 added `downloads`, version 3 `chapters` and version 4 `bookmarks`, each by an
   `AutoMigration`; `SonicDatabaseMigrationTest` runs each step against the
   exported schemas.
 
 Drive sync flow (plan, "How sync works"). `SyncCoordinator` (app) owns when
 and whether; `DriveSync` (`:core:data`) owns one run; `DriveRestClient`
 (`:core:drive`) owns HTTP; `GoogleDriveAccess` owns tokens. One run, per Drive
-file (`subscriptions`, `saved`, `progress`, `playlists`, one `history-<year>`
+file (`subscriptions`, `saved`, `progress`, `playlists`, `bookmarks`, one `history-<year>`
 per UTC year): list the folder; take Drive's copy from `SyncCache` when its
 MD5 is unchanged, else download it; validate (a newer file or an unreadable
 one is reported as a `SyncIssue` and that file is skipped, the others go on);
@@ -582,7 +596,7 @@ Points that differ from common practice:
   `nonisolated(unsafe)` (they are immutable).
 - **Signing:** "Sign to Run Locally" (`CODE_SIGN_IDENTITY = -`), no team, App
   Sandbox with outgoing and incoming connections (incoming only for Google's
-  and Spotify's answers on 127.0.0.1) and read-only user-selected files, hardened runtime. Entitlements come from build settings
+  and Spotify's answers on 127.0.0.1) and the files the owner picks, hardened runtime. Entitlements come from build settings
   (`ENABLE_APP_SANDBOX` …), not an `.entitlements` file.
 - **Contract tests** are parameterised Swift Testing tests over the
   manifests (one test case per fixture), reading `schema/fixtures` and
@@ -601,7 +615,8 @@ rules, so Drive sync can map one database onto the other field by field.
   `Episode`, `ListeningProgress` and `Removal`; `LibrarySchemaV2` adds what
   playback keeps (`HistoryEntry`, `QueueEntry`, `Download`, `ChapterSet`), and
   `LibrarySchemaV3` saved episodes and playlists (`SavedEpisode`, `Playlist`,
-  `PlaylistItem`); each reuses the earlier versions' classes unchanged.
+  `PlaylistItem`), and `LibrarySchemaV4` bookmarks (`Bookmark`); each reuses the
+  earlier versions' classes unchanged.
   `LibraryMigrationPlan` lists the versions with a lightweight stage between
   them, so each change is an explicit stage (`ListeningTests` and `SavedTests`
   move real version 1 and 2 files). The store is
@@ -629,6 +644,10 @@ rules, so Drive sync can map one database onto the other field by field.
   `savedAt` and `changedAt`; unsaving leaves a `saved` removal marker. Several are
   saved in one go, each `savedAt` a millisecond before the one ahead of it, so
   Saved keeps their order; `changedAt` is the same now for all.
+- **Bookmarks** (`Bookmarks.swift`, the phone's `BookmarkRepository`) carry the
+  episode's details too. `BookmarkRequest` (the app's sheet) holds the episode and the
+  moment of the click, as the phone's `BookmarkDraft` does. Exporting them is why the
+  sandbox may write the files the owner chooses (`ENABLE_USER_SELECTED_FILES`).
 - **A show's own settings** (`ShowSettings.swift`): a change stamps the
   subscription, the same settings again do not, and values are brought within the
   contract's limits, since a file outside them is refused whole.
@@ -951,7 +970,7 @@ same names, so the two read side by side: `DriveSync` owns one run,
   and plays timestamps through an `OpenURLAction` that catches
   `sonic-timestamp:` links.
 - **Lists that name episodes by key** (Up Next, Downloads, Saved, playlists)
-  look them all up at once: `WithEpisodes` holds one `EpisodeLookup` (five
+  look them all up at once: `WithEpisodes` holds one `EpisodeLookup` (six
   queries, whatever the list's length) and hands each `KeyedEpisodeRow` an
   `EpisodeSummary` from its `EpisodeIndex`. Not a query per row: SwiftData runs
   every live query again after every save, and playback saves every 15 seconds.

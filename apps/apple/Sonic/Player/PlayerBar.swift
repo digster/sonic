@@ -47,6 +47,7 @@ struct PlayerBar: View {
                 }
 
                 HStack(spacing: 12) {
+                    BookmarkButton()
                     ChaptersMenu()
                     SpeedMenu()
                     SleepMenu()

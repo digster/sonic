@@ -33,6 +33,7 @@ struct EpisodeView: View {
                 VStack(alignment: .leading, spacing: 20) {
                     header(summary, episode)
                     actions(summary, isSaved: index.isSaved(ref))
+                    EpisodeBookmarks(ref: ref)
                     if let chapters = chapterSets.first?.chapters, !chapters.isEmpty {
                         ChapterList(ref: ref, chapters: chapters)
                     }

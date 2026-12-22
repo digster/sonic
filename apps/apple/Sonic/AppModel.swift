@@ -126,6 +126,8 @@ final class AppModel {
     var playlistNameRequest: PlaylistNameRequest?
     /// The show settings sheet, when it is open.
     var showSettingsRequest: ShowSettingsRequest?
+    /// The bookmark sheet, when it is open.
+    var bookmarkRequest: BookmarkRequest?
     /// The folder sheet, when it is open.
     var folderRequest: FolderRequest?
     /// The folder whose removal waits for confirmation, if any.
