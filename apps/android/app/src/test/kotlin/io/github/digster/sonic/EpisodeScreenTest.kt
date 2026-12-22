@@ -9,6 +9,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.TextLinkStyles
 import androidx.lifecycle.viewModelScope
+import io.github.digster.sonic.core.data.BookmarkRepository
 import io.github.digster.sonic.core.data.Clock
 import io.github.digster.sonic.core.data.LibraryRepository
 import io.github.digster.sonic.core.data.ListeningRepository
@@ -21,6 +22,7 @@ import io.github.digster.sonic.core.data.db.SonicDatabase
 import io.github.digster.sonic.core.data.download.DownloadRepository
 import io.github.digster.sonic.core.data.network.FeedFetcher
 import io.github.digster.sonic.core.model.EpisodeRef
+import io.github.digster.sonic.ui.bookmarks.BookmarkDraft
 import io.github.digster.sonic.ui.components.EpisodeState
 import io.github.digster.sonic.ui.episode.EpisodeActions
 import io.github.digster.sonic.ui.episode.EpisodeScreen
@@ -121,6 +123,17 @@ class EpisodeScreenTest {
 
         override fun more() {
             calls += "more"
+        }
+
+        override fun play(
+            ref: EpisodeRef,
+            positionSec: Long,
+        ) {
+            calls += "bookmark $positionSec"
+        }
+
+        override fun edit(bookmark: BookmarkDraft) {
+            calls += "edit ${bookmark.id}"
         }
     }
 
@@ -286,6 +299,7 @@ class EpisodeScreenTest {
                     SavedRepository(db),
                     DownloadRepository(db, folder.newFolder()),
                     ChaptersRepository(db),
+                    BookmarkRepository(db),
                 )
             val state = viewModel.state.filterNotNull().first()
             assertEquals("Monday's news", state.title)
@@ -328,6 +342,7 @@ class EpisodeScreenTest {
                     SavedRepository(db),
                     DownloadRepository(db, folder.newFolder()),
                     ChaptersRepository(db),
+                    BookmarkRepository(db),
                 )
             val state = viewModel.state.filterNotNull().first()
             assertEquals("Monday's news", state.title)

@@ -56,6 +56,7 @@ import androidx.compose.ui.unit.dp
 import io.github.digster.sonic.R
 import io.github.digster.sonic.core.model.Chapter
 import io.github.digster.sonic.core.model.Chapters
+import io.github.digster.sonic.core.model.EpisodeRef
 import io.github.digster.sonic.core.playback.PlayerState
 import io.github.digster.sonic.core.playback.SkipLengths
 import io.github.digster.sonic.core.playback.SleepSetting
@@ -115,6 +116,8 @@ fun PlayerScreen(
     chapters: List<Chapter> = emptyList(),
     /** The skip lengths in Settings, shown in the skip buttons. */
     skipLengths: SkipLengths = SkipLengths(),
+    /** Bookmarks the moment of the tap: the episode then in the player, and its place. */
+    onBookmark: (ref: EpisodeRef, positionSec: Long) -> Unit = { _, _ -> },
     nowMillis: () -> Long = System::currentTimeMillis,
 ) {
     var showChapters by rememberSaveable { mutableStateOf(false) }
@@ -133,6 +136,13 @@ fun PlayerScreen(
                     }
                 },
                 actions = {
+                    val episode = state.episode
+                    IconButton(
+                        onClick = { episode?.let { onBookmark(it, state.positionMs / 1000) } },
+                        enabled = episode != null,
+                    ) {
+                        Icon(SonicIcons.Flag, contentDescription = stringResource(R.string.bookmark_add))
+                    }
                     IconButton(onClick = onOpenUpNext) {
                         Icon(SonicIcons.QueueMusic, contentDescription = stringResource(R.string.up_next))
                     }

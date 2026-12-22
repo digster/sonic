@@ -20,6 +20,7 @@ import io.github.digster.sonic.core.playback.SkipLengths
 import io.github.digster.sonic.core.playback.SleepSetting
 import io.github.digster.sonic.settings.Settings
 import io.github.digster.sonic.settings.SettingsRepository
+import io.github.digster.sonic.ui.bookmarks.BookmarkDraft
 import io.github.digster.sonic.ui.components.EpisodeState
 import io.github.digster.sonic.ui.episode.EpisodeActions
 import io.github.digster.sonic.ui.episode.EpisodeScreen
@@ -196,6 +197,13 @@ class ChaptersAndSkipsTest {
                 override fun openShow() = Unit
 
                 override fun more() = Unit
+
+                override fun play(
+                    ref: EpisodeRef,
+                    positionSec: Long,
+                ) = Unit
+
+                override fun edit(bookmark: BookmarkDraft) = Unit
             }
         val state =
             EpisodeUiState(

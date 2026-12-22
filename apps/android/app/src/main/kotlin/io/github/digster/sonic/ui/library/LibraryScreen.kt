@@ -68,6 +68,7 @@ import io.github.digster.sonic.core.data.db.PlaylistSummary
 import io.github.digster.sonic.core.data.db.PodcastEntity
 import io.github.digster.sonic.core.model.EpisodeRef
 import io.github.digster.sonic.core.model.SearchTerms
+import io.github.digster.sonic.ui.bookmarks.BookmarksRow
 import io.github.digster.sonic.ui.components.Artwork
 import io.github.digster.sonic.ui.components.EpisodeRowItem
 import io.github.digster.sonic.ui.components.NoMatches
@@ -113,6 +114,9 @@ fun LibraryScreen(
     onSearchDirectory: (String) -> Unit = {},
     onOpenFolder: (String) -> Unit = {},
     onNewFolder: () -> Unit = {},
+    /** How many bookmarks there are; their row is above the saved episodes once there is one. */
+    bookmarkCount: Int = 0,
+    onOpenBookmarks: () -> Unit = {},
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
 ) {
     var menuOpen by remember { mutableStateOf(false) }
@@ -216,6 +220,13 @@ fun LibraryScreen(
                                 onPlayEpisode,
                                 onEpisodeMore,
                                 noMatches.takeIf { !saved.isNullOrEmpty() },
+                                // A search is for saved episodes; the row would be in the way of what it found.
+                                bookmarks =
+                                    if (bookmarkCount > 0 && terms.isEmpty) {
+                                        { BookmarksRow(bookmarkCount, onOpenBookmarks) }
+                                    } else {
+                                        null
+                                    },
                             )
                         }
 
@@ -312,7 +323,10 @@ private fun ShowGrid(
     }
 }
 
-/** Saved episodes, most recently saved first; [noMatches] when there are some, but none to show. */
+/**
+ * Saved episodes, most recently saved first, under the row that opens the
+ * [bookmarks]; [noMatches] when there are some, but none to show.
+ */
 @Composable
 private fun SavedList(
     saved: List<EpisodeRow>?,
@@ -321,6 +335,7 @@ private fun SavedList(
     onPlay: (EpisodeRow) -> Unit,
     onMore: (EpisodeRow) -> Unit,
     noMatches: (@Composable () -> Unit)?,
+    bookmarks: (@Composable () -> Unit)?,
 ) {
     when {
         saved == null -> {
@@ -332,18 +347,22 @@ private fun SavedList(
         }
 
         saved.isEmpty() -> {
-            Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
-                Text(
-                    stringResource(R.string.saved_empty),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                )
+            Column(Modifier.fillMaxSize()) {
+                bookmarks?.invoke()
+                Box(Modifier.weight(1f).fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
+                    Text(
+                        stringResource(R.string.saved_empty),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                    )
+                }
             }
         }
 
         else -> {
             LazyColumn(Modifier.fillMaxSize()) {
+                if (bookmarks != null) item(key = "bookmarks") { bookmarks() }
                 items(saved, key = { "${it.podcastId}/${it.guid}" }) { row ->
                     EpisodeRowItem(row, nowPlaying == EpisodeRef(row.podcastId, row.guid), onOpen, onPlay, onMore)
                 }

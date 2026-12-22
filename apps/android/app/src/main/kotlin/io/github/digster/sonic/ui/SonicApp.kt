@@ -56,9 +56,11 @@ import io.github.digster.sonic.BuildConfig
 import io.github.digster.sonic.R
 import io.github.digster.sonic.SonicApplication
 import io.github.digster.sonic.core.data.PlaylistImportResult
+import io.github.digster.sonic.core.data.db.BookmarkRow
 import io.github.digster.sonic.core.data.download.AutoDownload
 import io.github.digster.sonic.core.data.sync.SyncIssue
 import io.github.digster.sonic.core.directory.DirectoryShow
+import io.github.digster.sonic.core.model.BookmarkedEpisodes
 import io.github.digster.sonic.core.model.EpisodeRef
 import io.github.digster.sonic.core.playback.SkipLengths
 import io.github.digster.sonic.core.playback.SleepSetting
@@ -66,10 +68,16 @@ import io.github.digster.sonic.core.playback.SleepTimer
 import io.github.digster.sonic.logging.LogCategory
 import io.github.digster.sonic.refresh.Refresher
 import io.github.digster.sonic.sync.SyncStatus
+import io.github.digster.sonic.ui.bookmarks.BookmarkActions
+import io.github.digster.sonic.ui.bookmarks.BookmarkDialog
+import io.github.digster.sonic.ui.bookmarks.BookmarkDraft
+import io.github.digster.sonic.ui.bookmarks.BookmarksScreen
+import io.github.digster.sonic.ui.bookmarks.summary
 import io.github.digster.sonic.ui.components.EpisodeState
 import io.github.digster.sonic.ui.components.ImportFileTypes
 import io.github.digster.sonic.ui.components.SonicIcons
 import io.github.digster.sonic.ui.components.rememberFilePicker
+import io.github.digster.sonic.ui.components.rememberMarkdownSaver
 import io.github.digster.sonic.ui.downloads.DownloadsScreen
 import io.github.digster.sonic.ui.episode.EpisodeActionHandler
 import io.github.digster.sonic.ui.episode.EpisodeActions
@@ -126,6 +134,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
+import java.time.LocalDate
+import java.time.ZoneId
 
 /** Where the app can be. Keys are saved across process death, so they are serializable. */
 @Serializable
@@ -161,6 +171,9 @@ data object SettingsKey : NavKey
 
 @Serializable
 data object HistoryKey : NavKey
+
+@Serializable
+data object BookmarksKey : NavKey
 
 @Serializable
 data class EpisodeKey(
@@ -279,6 +292,9 @@ private fun SonicShell(
     var sheetFor by remember { mutableStateOf<EpisodeTarget?>(null) }
     var pickPlaylistFor by remember { mutableStateOf<EpisodeTarget?>(null) }
     var newPlaylistFor by remember { mutableStateOf<EpisodeTarget?>(null) }
+    // The bookmark being made or changed, whichever screen that started on.
+    var bookmarkDraft by rememberSaveable(stateSaver = BookmarkDraft.Saver) { mutableStateOf(null) }
+    val bookmarkActions = remember(container) { AppBookmarkActions(container, edit = { bookmarkDraft = it }) }
     // Home's open show groups. Kept here, above the tabs: leaving Home clears its
     // entry's own state, and the groups should stay as they were left.
     var homeExpanded by rememberSaveable(saver = ShowIdSetSaver) { mutableStateOf(emptySet<String>()) }
@@ -388,6 +404,7 @@ private fun SonicShell(
                         EpisodeRoute(
                             container,
                             EpisodeRef(key.podcastId, key.guid),
+                            bookmarkActions,
                             onBack = { backStack.removeLastOrNull() },
                             onOpenShow = { backStack.add(ShowKey(it)) },
                             onMore = { sheetFor = it },
@@ -402,6 +419,15 @@ private fun SonicShell(
                             onEpisodeMore = { sheetFor = it },
                         )
                     }
+                    entry<BookmarksKey> {
+                        BookmarksRoute(
+                            container,
+                            bookmarkActions,
+                            onBack = { backStack.removeLastOrNull() },
+                            onOpenEpisode = openEpisode,
+                            notify = episodeActions.notify,
+                        )
+                    }
                     entry<PlayerKey> {
                         PlayerScreen(
                             playerState,
@@ -412,6 +438,7 @@ private fun SonicShell(
                             onOpenEpisode = { playerState.episode?.let { openEpisode(it) } },
                             chapters = playingChapters,
                             skipLengths = skipLengths,
+                            onBookmark = { ref, positionSec -> bookmarkDraft = BookmarkDraft(ref, positionSec) },
                         )
                     }
                     entry<UpNextKey> { UpNextRoute(container, onBack = { backStack.removeLastOrNull() }) }
@@ -422,6 +449,7 @@ private fun SonicShell(
                             onOpenPlaylist = { backStack.add(PlaylistKey(it)) },
                             onOpenFolder = { backStack.add(FolderKey(it)) },
                             onNewFolder = { backStack.add(FolderEditKey()) },
+                            onOpenBookmarks = { backStack.add(BookmarksKey) },
                             onOpenEpisode = openEpisode,
                             onEpisodeMore = { sheetFor = it },
                             onSearchDirectory = { text ->
@@ -499,6 +527,20 @@ private fun SonicShell(
                 newPlaylistFor = target
             },
             onDismiss = { pickPlaylistFor = null },
+        )
+    }
+    bookmarkDraft?.let { draft ->
+        BookmarkDialog(
+            draft,
+            onSave = { note ->
+                bookmarkDraft = null
+                episodeActions.saveBookmark(draft, note)
+            },
+            onRemove = {
+                bookmarkDraft = null
+                draft.id?.let { container.scope.launch { container.bookmarks.remove(it) } }
+            },
+            onDismiss = { bookmarkDraft = null },
         )
     }
     newPlaylistFor?.let { target ->
@@ -858,6 +900,46 @@ private fun HomeRoute(
 /** How many stretches of listening the history page reads at first, and with each scroll to its end. */
 private const val HISTORY_PAGE = 200
 
+/** What bookmarks can be asked for, wherever they are listed; [edit] opens the shell's dialog. */
+private class AppBookmarkActions(
+    private val container: AppContainer,
+    private val edit: (BookmarkDraft) -> Unit,
+) : BookmarkActions {
+    override fun play(
+        ref: EpisodeRef,
+        positionSec: Long,
+    ) = container.player.play(ref, positionSec * 1000)
+
+    override fun edit(bookmark: BookmarkDraft) = edit.invoke(bookmark)
+}
+
+@Composable
+private fun BookmarksRoute(
+    container: AppContainer,
+    actions: BookmarkActions,
+    onBack: () -> Unit,
+    onOpenEpisode: (EpisodeRef) -> Unit,
+    notify: (message: Int, args: List<Any>) -> Unit,
+) {
+    val bookmarks by remember(container) { container.bookmarks.observeAll() }
+        .collectAsStateWithLifecycle(initialValue = null)
+    val export =
+        rememberMarkdownSaver(
+            text = {
+                val episodes = BookmarkedEpisodes.of(bookmarks.orEmpty().map(BookmarkRow::summary))
+                BookmarkedEpisodes.markdown(episodes, ZoneId.systemDefault())
+            },
+            onDone = { notify(if (it) R.string.bookmarks_exported else R.string.bookmarks_not_exported, emptyList()) },
+        )
+    BookmarksScreen(
+        bookmarks,
+        actions,
+        onBack = onBack,
+        onOpenEpisode = onOpenEpisode,
+        onExport = { export("Sonic bookmarks ${LocalDate.now()}.md") },
+    )
+}
+
 @OptIn(ExperimentalCoroutinesApi::class)
 @Composable
 private fun HistoryRoute(
@@ -907,7 +989,7 @@ private fun UpNextRoute(
 private class AppEpisodeActions(
     private val container: AppContainer,
     /** Shows a message: a string resource and its format arguments. */
-    private val notify: (message: Int, args: List<Any>) -> Unit,
+    val notify: (message: Int, args: List<Any>) -> Unit,
     private val openPlaylistPicker: (EpisodeTarget) -> Unit,
 ) : EpisodeActionHandler {
     override fun play(ref: EpisodeRef) = container.player.play(ref)
@@ -952,6 +1034,19 @@ private class AppEpisodeActions(
 
     override fun removeDownload(ref: EpisodeRef) {
         container.scope.launch { container.downloads.remove(ref) }
+    }
+
+    /** Makes the bookmark, or gives one that is there its new note. */
+    fun saveBookmark(
+        draft: BookmarkDraft,
+        note: String,
+    ) {
+        if (draft.id != null) {
+            container.scope.launch { container.bookmarks.setNote(draft.id, note) }
+            return
+        }
+        container.scope.launch { container.bookmarks.add(draft.ref, draft.positionSec, note) }
+        notify(R.string.bookmark_added, listOf(BookmarkedEpisodes.moment(draft.positionSec)))
     }
 
     fun addTo(
@@ -1012,11 +1107,14 @@ private fun LibraryRoute(
     onOpenPlaylist: (String) -> Unit,
     onOpenFolder: (String) -> Unit,
     onNewFolder: () -> Unit,
+    onOpenBookmarks: () -> Unit,
     onOpenEpisode: (EpisodeRef) -> Unit,
     onEpisodeMore: (EpisodeTarget) -> Unit,
     onSearchDirectory: (String) -> Unit,
 ) {
     val saved by remember(container) { container.saved.observeAll() }.collectAsStateWithLifecycle(initialValue = null)
+    val bookmarkCount by remember(container) { container.bookmarks.observeCount() }
+        .collectAsStateWithLifecycle(initialValue = 0)
     val viewModel =
         viewModel {
             LibraryViewModel(container.library, container.playlists, container.scope)
@@ -1099,6 +1197,8 @@ private fun LibraryRoute(
         onSearchDirectory = onSearchDirectory,
         onOpenFolder = onOpenFolder,
         onNewFolder = onNewFolder,
+        bookmarkCount = bookmarkCount,
+        onOpenBookmarks = onOpenBookmarks,
         snackbarHostState = snackbar,
     )
 }
@@ -1262,6 +1362,7 @@ private fun AppContainer.playOrPause(ref: EpisodeRef) {
 private fun EpisodeRoute(
     container: AppContainer,
     ref: EpisodeRef,
+    bookmarkActions: BookmarkActions,
     onBack: () -> Unit,
     onOpenShow: (String) -> Unit,
     onMore: (EpisodeTarget) -> Unit,
@@ -1275,14 +1376,15 @@ private fun EpisodeRoute(
                 container.saved,
                 container.downloadRepository,
                 container.chapters,
+                container.bookmarks,
             )
         }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val playing = rememberNowPlaying(container) == ref
     val current by rememberUpdatedState(state)
     val actions =
-        remember(container, ref) {
-            object : EpisodeActions {
+        remember(container, ref, bookmarkActions) {
+            object : EpisodeActions, BookmarkActions by bookmarkActions {
                 override fun play(startAtMs: Long?) = container.player.play(ref, startAtMs)
 
                 override fun pause() = container.player.togglePlayPause()

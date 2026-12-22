@@ -23,6 +23,41 @@ object ImportFileTypes {
 }
 
 /**
+ * The system's "save as" screen, for writing a text file where the listener
+ * chooses. The text is asked for once a place is chosen, and written off the main
+ * thread; [onDone] says whether that worked. Returns the function that opens the
+ * screen, with a name to start from.
+ */
+@Composable
+fun rememberMarkdownSaver(
+    text: () -> String,
+    onDone: (Boolean) -> Unit,
+): (name: String) -> Unit {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val currentText by rememberUpdatedState(text)
+    val currentOnDone by rememberUpdatedState(onDone)
+    val launcher =
+        rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/markdown")) { uri ->
+            if (uri == null) return@rememberLauncherForActivityResult // the screen was closed
+            val content = currentText()
+            scope.launch {
+                val written =
+                    withContext(Dispatchers.IO) {
+                        runCatching {
+                            // "wt": over a longer file of that name, what is left of it goes.
+                            checkNotNull(context.contentResolver.openOutputStream(uri, "wt")).use {
+                                it.write(content.toByteArray())
+                            }
+                        }.onFailure { LogCategory.APP.log.w(it, "could not write the file") }.isSuccess
+                    }
+                currentOnDone(written)
+            }
+        }
+    return remember(launcher) { { name -> launcher.launch(name) } }
+}
+
+/**
  * The system file picker, for importing a file the listener chooses. The chosen
  * file is read off the main thread and its bytes handed to [onBytes];
  * [onUnreadable] runs when it cannot be read. Returns the function that opens

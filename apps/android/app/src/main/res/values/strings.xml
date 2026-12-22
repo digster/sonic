@@ -14,6 +14,23 @@
     <string name="show_group_expanded">Expanded</string>
     <string name="show_group_collapsed">Collapsed</string>
     <string name="show_group_all_episodes">All episodes</string>
+    <!-- Bookmarks: moments in episodes. "Saved" is another thing: whole episodes to come back to. -->
+    <string name="bookmarks">Bookmarks</string>
+    <string name="bookmark_add">Bookmark this moment</string>
+    <string name="bookmark_at">Bookmark at %1$s</string>
+    <string name="bookmark_note">Note (optional)</string>
+    <string name="bookmark_no_note">No note</string>
+    <string name="bookmark_edit">Edit bookmark</string>
+    <string name="bookmark_remove">Remove</string>
+    <string name="bookmark_added">Bookmarked %1$s</string>
+    <string name="bookmarks_empty">Bookmark a moment with the flag in the player. Your bookmarks and their notes appear here.</string>
+    <string name="bookmarks_export">Export</string>
+    <string name="bookmarks_exported">Bookmarks exported</string>
+    <string name="bookmarks_not_exported">The file could not be written</string>
+    <plurals name="bookmark_count">
+        <item quantity="one">%d moment</item>
+        <item quantity="other">%d moments</item>
+    </plurals>
     <string name="history_title">Listening history</string>
     <string name="history_empty">What you listen to appears here, by day.</string>
     <string name="history_today">Today</string>

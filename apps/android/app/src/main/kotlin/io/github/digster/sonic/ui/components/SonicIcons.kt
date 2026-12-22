@@ -102,6 +102,9 @@ object SonicIcons {
         )
     }
 
+    /** A flag: a moment that was marked (a bookmark; the bookmark's own shape says Saved). */
+    val Flag: ImageVector by lazy { icon("Flag", "M14.4,6L14,4H5v17h2v-7h5.6l0.4,2h7V6z") }
+
     /** A clock running backwards: listening history. */
     val History: ImageVector by lazy {
         icon(
