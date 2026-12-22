@@ -156,3 +156,5 @@
 - I've tried fixing the PR, see if the commits are in now. Also attached the Google drive credentials, you can work on it.
 
 - Do this task here: "Android: make sync safe with a second device"
+
+- Open both PRs (Mac Drive sync and Android sync safety, both into main)
