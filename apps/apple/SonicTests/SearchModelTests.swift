@@ -139,7 +139,7 @@ struct FollowFoundTests {
             downloads: Downloader(
                 library: library, folder: try AppModel.temporaryDownloads(),
                 settings: DownloadSettings(defaults: defaults)),
-            isTestHost: true)
+            sync: .offline(library), isTestHost: true)
     }
 
     @Test("following a result stays on the results and records the show")

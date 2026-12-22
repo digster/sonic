@@ -8,6 +8,7 @@ import SwiftUI
 struct HomeView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.openSettings) private var openSettings
     @Query private var recent: [Episode]
     @Query private var inProgress: [ListeningProgress]
     @Query private var shows: [Show]
@@ -29,6 +30,9 @@ struct HomeView: View {
         let groups = ShowGroups.group(recent)
         let rows = HomeRows(continuing: inProgress.compactMap(\.episode), groups: groups, open: model.openGroups)
         List {
+            if let message = SyncText.attention(model.sync) {
+                SyncNotice(message: message)
+            }
             if !rows.continuing.isEmpty {
                 Section("Continue listening") {
                     ForEach(rows.continuing) { row($0) }
@@ -86,11 +90,19 @@ struct HomeView: View {
             ContentUnavailableView {
                 Label("Follow your first show", systemImage: "dot.radiowaves.left.and.right")
             } description: {
-                Text("Paste a show's feed address, or import the OPML list another app exported.")
+                Text(
+                    "Paste a show's feed address, import the OPML list another app exported, or take your library from another device through Google Drive."
+                )
             } actions: {
-                Button("Follow a Show…") { model.isFollowSheetShown = true }
-                    .buttonStyle(.borderedProminent)
-                Button("Import OPML…") { model.chooseFile(for: .opml) }
+                HStack {
+                    Button("Follow a Show…") { model.isFollowSheetShown = true }
+                        .buttonStyle(.borderedProminent)
+                    Button("Import OPML…") { model.chooseFile(for: .opml) }
+                    if model.sync.state.folderID == nil {
+                        Button("Connect Google Drive…") { openSettings() }
+                    }
+                }
+                .fixedSize()  // The text above it is narrower than the three buttons.
             }
         } else {
             ContentUnavailableView(

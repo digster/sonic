@@ -13,8 +13,8 @@ public enum ListeningEffect: Sendable, Equatable {
 /// `PlaybackRecorder` (`:core:playback`), with the same rules.
 ///
 /// - The position is saved on every tick while playing, on pause, on a seek
-///   and before the episode is replaced, so the other device can resume within
-///   seconds.
+///   and before an episode still playing is replaced, so the other device can
+///   resume within seconds.
 /// - An episode that plays to its end is marked played, its position reset.
 /// - Each stretch from play to pause (or end, or replacement) becomes one
 ///   history entry of the real time listened, if it lasted `minimumStretchSec`.
@@ -81,10 +81,16 @@ public struct ListeningRecorder: Sendable {
     }
 
     /// The current episode is about to be replaced, or playback is ending.
+    ///
+    /// Only an open stretch has a place left to save: pausing and seeking saved
+    /// theirs at once. An episode that only sat here paused must save nothing.
+    /// Its place may be older than one sync has brought to the library since,
+    /// and saving it would also turn a finished episode back into an unplayed one.
     public mutating func leaving(position: Double, duration: Double?, now: Instant) -> [ListeningEffect] {
         guard let ref = episode else { return [] }
+        let wasPlaying = stretchStartedAt != nil
         var effects = closeStretch(ref, completed: false, now: now)
-        if !endedCurrent { effects.append(save(ref, position, duration)) }
+        if wasPlaying && !endedCurrent { effects.append(save(ref, position, duration)) }
         episode = nil
         return effects
     }

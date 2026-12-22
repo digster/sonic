@@ -1,6 +1,8 @@
+import AppKit
 import Foundation
 import Observation
 import SonicDirectory
+import SonicDrive
 import SonicLibrary
 import SonicModel
 import SonicPlayback
@@ -72,8 +74,8 @@ struct PendingUnfollow: Equatable {
 }
 
 /// The app's state shared by its window, menus, the menu-bar player and
-/// Settings: the library and its refresher, the player, where the window is,
-/// and the sheets and alerts it shows.
+/// Settings: the library and its refresher, the player, Drive sync, where the
+/// window is, and the sheets and alerts it shows.
 ///
 /// Work a person starts (following, importing, unfollowing) runs here rather
 /// than in a view's task, so closing a sheet or leaving a page does not cancel
@@ -90,6 +92,8 @@ final class AppModel {
     let player: Player
     /// Episodes kept on this Mac.
     let downloads: Downloader
+    /// Drive sync.
+    let sync: SyncCoordinator
     /// The system's media controls; nil while hosting tests.
     private let nowPlaying: NowPlaying?
 
@@ -143,7 +147,8 @@ final class AppModel {
         let container = try ModelContainer.library(testing ? .inMemory : .onDisk)
         // The test host keeps its files and settings to itself, away from the owner's.
         let folder = try testing ? Self.temporaryDownloads() : DownloadFolder.standard()
-        let library = Library(container: container, downloadFolder: folder)
+        let clock = CorrectedClock()
+        let library = Library(container: container, clock: clock, downloadFolder: folder)
         let defaults = testing ? (UserDefaults(suiteName: "sonic-test-host") ?? .standard) : .standard
         let player = Player(
             library: library, engine: AVPlayerEngine(), settings: PlaybackSettings(defaults: defaults),
@@ -151,7 +156,8 @@ final class AppModel {
         let model = AppModel(
             container: container, library: library, refresher: Refresher(library: library, defaults: defaults),
             search: testing ? .offline() : SearchModel(), player: player,
-            downloads: Downloader(library: library, folder: folder, settings: DownloadSettings(defaults: defaults)))
+            downloads: Downloader(library: library, folder: folder, settings: DownloadSettings(defaults: defaults)),
+            sync: testing ? .offline(library) : .google(library, clock: clock, defaults: defaults))
         if testing { SonicLog.app.info("hosting tests: the library is in memory and nothing is checked") }
         return model
     }
@@ -169,7 +175,7 @@ final class AppModel {
             container: container, library: library, refresher: Refresher(library: library, defaults: defaults),
             search: .offline(), player: player,
             downloads: Downloader(library: library, folder: folder, settings: DownloadSettings(defaults: defaults)),
-            isTestHost: true)
+            sync: .offline(library), isTestHost: true)
     }
 
     /// A download folder of its own in the temporary folder (tests, previews).
@@ -182,7 +188,7 @@ final class AppModel {
 
     init(
         container: ModelContainer, library: Library, refresher: Refresher, search: SearchModel, player: Player,
-        downloads: Downloader, isTestHost: Bool? = nil
+        downloads: Downloader, sync: SyncCoordinator, isTestHost: Bool? = nil
     ) {
         self.container = container
         self.library = library
@@ -190,6 +196,7 @@ final class AppModel {
         self.search = search
         self.player = player
         self.downloads = downloads
+        self.sync = sync
         let isTestHost =
             isTestHost ?? (ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil)
         self.isTestHost = isTestHost
@@ -202,19 +209,36 @@ final class AppModel {
     }
 
     /// Connects the system's media controls, puts the episode played last back
-    /// in the player, picks up downloads, starts the periodic check and checks
-    /// now when the last check is stale (none of it while hosting tests).
-    /// Automatic downloads follow each check; a played episode's download goes.
+    /// in the player, picks up downloads, syncs with Drive, checks for new
+    /// episodes when the last check is stale, and starts the periodic check
+    /// (none of it while hosting tests). Automatic downloads follow each check;
+    /// a played episode's download goes.
     func start() async {
         guard !isTestHost else { return }
         nowPlaying?.start()
-        let downloads = downloads
+        let (downloads, player, sync) = (downloads, player, sync)
         refresher.afterCheck = { await downloads.afterRefresh($0) }
         player.onFinished = { ref in Task { await downloads.episodeFinished(ref) } }
+        sync.onSynced = { await player.catchUpWithLibrary() }
+        sync.onSignedIn = { NSApp.activate() }
         await player.restore()
         await downloads.start()
-        refresher.start()
+        // Before the check, so that shows followed on another device are in it.
+        await sync.sync(.launch)
         await refresher.refreshIfStale()
+        // Later checks sync first by themselves.
+        refresher.beforeCheck = { await sync.sync(.refresh) }
+        refresher.start()
+    }
+
+    /// Whether quitting has anything to finish: a place to save, or a change to send.
+    var needsTimeToQuit: Bool { player.episode != nil || sync.state.isConnected }
+
+    /// Saves where the episode is, then sends what Drive has not got yet. The
+    /// player comes first: its place is the change most worth sending.
+    func prepareToQuit() async {
+        await player.prepareToQuit()
+        await sync.prepareToQuit()
     }
 
     // MARK: - Navigation
@@ -336,6 +360,18 @@ final class AppModel {
     /// Checks every show (the Refresh command).
     func refreshAll() {
         Task { await refresher.refreshAll() }
+    }
+
+    // MARK: - Drive sync
+
+    /// Connects Drive with the Google client file the person picked.
+    func connectDrive(clientFile url: URL) async {
+        do {
+            await sync.connect(clientFile: Array(try read(url)))
+        } catch {
+            SonicLog.sync.error("could not read the client file: \(error)")
+            notice = Notice(title: "The file could not be read", message: error.localizedDescription)
+        }
     }
 
     // MARK: - Listening

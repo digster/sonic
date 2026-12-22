@@ -54,6 +54,9 @@ public final class Refresher {
     public private(set) var lastFailures = 0
     /// How often to check on its own.
     public private(set) var interval: RefreshInterval
+    /// Runs before every check (Drive sync, so shows followed on another device
+    /// are checked too).
+    @ObservationIgnored public var beforeCheck: (@MainActor () async -> Void)?
     /// Runs after every check with what it found (automatic downloads).
     @ObservationIgnored public var afterCheck: (@MainActor ([RefreshResult]) async -> Void)?
 
@@ -89,6 +92,7 @@ public final class Refresher {
         }
         isRefreshing = true
         defer { isRefreshing = false }
+        await beforeCheck?()
         let results = await library.refreshAll()
         lastFailures = results.count { $0.error != nil }
         lastCheck = now()
@@ -98,9 +102,11 @@ public final class Refresher {
     }
 
     /// Checks when the last check is older than `staleAfter`, or there was none.
-    public func refreshIfStale() async {
-        if let lastCheck, now().timeIntervalSince(lastCheck) < Self.staleAfter { return }
-        await refreshAll()
+    /// Returns whether it did.
+    @discardableResult
+    public func refreshIfStale() async -> Bool {
+        if let lastCheck, now().timeIntervalSince(lastCheck) < Self.staleAfter { return false }
+        return await refreshAll() != nil
     }
 
     /// Changes how often the Mac checks on its own, and schedules accordingly.

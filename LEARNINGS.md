@@ -219,6 +219,21 @@ Things that cost time once. Read before working in the area.
   cancelled the old one, and launches into a cancelled scope silently do
   nothing.
 
+- **Revoking a Google token signs out every client in the Cloud project**, not
+  only the one that asked (Google's "OAuth 2.0 for Desktop Apps", December
+  2026). The Mac forgets its own refresh token instead; the phone's
+  `revokeAccess` on turning sync off still signs the Mac out.
+- **A fingerprint taken after a sync can hide a change.** Something saved while
+  the files were uploading is in the fingerprint but not on Drive, so the next
+  "did anything change?" says no. The Mac counts changes during the run
+  (`ChangeBell.count`); the phone does not yet.
+- **A paused player holds an old place.** Saving it again on quitting, or when
+  another episode starts, writes it over the newer one sync brought, with a
+  newer time, and turns a finished episode back into an unplayed one. Pausing
+  and seeking already save at once, so leaving saves only what was playing.
+- **Take only the id and secret from Google's client file**: it also names the
+  token address, and a doctored file could have the secret sent elsewhere.
+
 ## Porting the contracts to Swift (apps/apple)
 
 - **Swift's `String` equality is canonical equivalence.** `"é" == "e\u{301}"`
@@ -337,6 +352,14 @@ Things that cost time once. Read before working in the area.
   box (`CompletionBox`). The scheduler is macOS-only: fence it with
   `#if os(macOS)` so SonicKit still builds for iOS.
 
+- **A fetch over a context with unsaved inserts goes through them all.** One
+  look-up per record while inserting 5,000 took 7 s, and 1.7 s with every
+  look-up done first (`Episode.withGuids`, 500 keys at a time).
+- **`FetchDescriptor` without a sort gives any order**: sort (or put in
+  canonical form) before hashing what it returns.
+- **A `@ModelActor` can hold more stored properties** if they are `nonisolated
+  let` with a default value; the macro still writes the initialiser.
+
 ## SwiftUI on the Mac
 
 - **`List` rows need ids unique across sections.** The same SwiftData object
@@ -429,6 +452,19 @@ Things that cost time once. Read before working in the area.
   afterwards.
 - **`swift format`** ships with the toolchain (`swift format lint --strict`);
   its default indent is 2 spaces, so `apps/apple/.swift-format` sets 4.
+
+- **The Keychain works for an app signed to run locally**, in its sandbox: use
+  the login Keychain (no `kSecUseDataProtectionKeychain`, which wants a team's
+  entitlement). macOS knows such an app by the build's own fingerprint, so each
+  new build is asked about once. Replace the item (delete, add) rather than
+  update it, and call it off the main thread: it blocks while macOS asks.
+- **Listening on 127.0.0.1 needs the sandbox's incoming connections**
+  (`ENABLE_INCOMING_NETWORK_CONNECTIONS`), which `swift test` cannot show, since
+  it runs outside the sandbox: check with a hosted test.
+- **`-only-testing` wants a Swift Testing function's parentheses**
+  (`SonicTests/Suite/name()`); without them it runs nothing and still succeeds.
+- **`cacheDisplay` draws an alert black** (its panel is translucent): read the
+  text of the `NSTextField`s and `NSButton`s in `window.attachedSheet`.
 
 ## Testing playback
 

@@ -103,6 +103,17 @@ struct ListeningRecorderTests {
         #expect(recorder.seeked(position: 1, duration: nil).isEmpty)
     }
 
+    @Test("leaving an episode that is not playing saves nothing: its place is already saved, or untouched")
+    func leavingPaused() {
+        var recorder = ListeningRecorder()
+        recorder.started(ref)
+        #expect(recorder.leaving(position: 600, duration: 2700, now: at(5)).isEmpty)
+        recorder.started(ref)
+        _ = recorder.playingChanged(true, position: 0, duration: nil, now: at(0))
+        _ = recorder.playingChanged(false, position: 30, duration: nil, now: at(30))
+        #expect(recorder.leaving(position: 30, duration: nil, now: at(90)).isEmpty)
+    }
+
     @Test("speeds are clamped to 0.5× to 3× in steps of 0.1")
     func speeds() {
         #expect(Speed.clamped(1.25) == 1.3)

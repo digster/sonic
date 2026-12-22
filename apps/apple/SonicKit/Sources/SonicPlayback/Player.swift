@@ -149,6 +149,24 @@ public final class Player {
         start(playable, at: nil, autoplay: false)
     }
 
+    /// Moves a paused episode to where the library now says it is: sync brought
+    /// the place another device left it at (0 when it was finished there). An
+    /// episode playing here is left alone; its own next save is the newest.
+    public func catchUpWithLibrary() async {
+        guard let current = episode, !isPlaying else { return }
+        let asked = generation
+        await work.flush()  // this player's own saves first
+        guard let fresh = await library.playable(current.ref), asked == generation, !isPlaying else { return }
+        // At its end here, the episode already starts over from 0.
+        guard fresh.resumeAtSec != (hasEnded ? 0 : ListeningRecorder.wholeSeconds(position)) else { return }
+        hasEnded = false
+        position = Double(fresh.resumeAtSec)
+        // Straight to the engine, not `seek(to:)`: moving there is no change of ours to record.
+        engine.seek(to: position)
+        if sleepTimer?.setting == .endOfChapter { sleepChapterEnd = currentChapterEnd() }
+        SonicLog.player.info("moved \(current.ref.description, privacy: .public) to \(fresh.resumeAtSec) s (synced)")
+    }
+
     /// Plays the first playable episode of Up Next now, leaving the current one.
     public func playNextInUpNext() async {
         generation += 1
@@ -245,11 +263,13 @@ public final class Player {
         engine.setVolume(1)
     }
 
-    /// Saves where the episode is and waits for every write: before quitting.
+    /// Goes quiet, saves where the episode is and waits for every write: before
+    /// quitting, which may take a few seconds more while the last changes sync.
     public func prepareToQuit() async {
-        if episode != nil {
-            apply(recorder.leaving(position: engine.currentTime, duration: duration, now: clock.now()))
-            if let episode { recorder.started(episode.ref) }  // still the player's, if quitting is cancelled
+        if let episode {
+            leaveCurrent()
+            pause()
+            recorder.started(episode.ref)  // still the player's, if quitting is cancelled
         }
         await work.flush()
     }

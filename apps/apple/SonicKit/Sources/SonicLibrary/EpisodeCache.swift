@@ -66,7 +66,7 @@ extension CachesEpisode {
     }
 }
 
-extension SavedEpisode: CachesEpisode {}
+extension SavedEpisode: CachesEpisode, AssignsChanges {}
 extension PlaylistItem: CachesEpisode {}
 
 // MARK: - The store's side

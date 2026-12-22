@@ -150,3 +150,7 @@
 - Do this task here: "Android: keep episode details across playlists"
 
 - Open both PRs (Mac saved episodes and playlists into main, the Android fix stacked on it)
+
+- What's next? Don't start the work yet.
+
+- I've tried fixing the PR, see if the commits are in now. Also attached the Google drive credentials, you can work on it.
