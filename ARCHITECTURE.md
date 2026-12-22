@@ -946,10 +946,11 @@ through `run`, which prints instead) and `doctor`.
   `--user 0`; never uninstalls. `key` creates the key with the password passed
   to keytool through the environment and writes `keystore.properties` with
   mode 600; `SONIC_KEYSTORE_PROPERTIES` points it elsewhere, for trying it.
-- `mac.sh`: checks Xcode 27; builds into `apps/apple/build/DerivedData` (as
-  CI does); `install` replaces only an app whose bundle id is Sonic's, asks a
-  running Sonic to quit first, and copies to a temporary name before swapping
-  it in.
+- `mac.sh`: checks Xcode 27; builds into `apps/apple/build/DerivedData.noindex` (a
+  name Spotlight skips, so builds are not offered beside the installed app);
+  `install` replaces only an app whose bundle id is Sonic's, asks a running
+  Sonic to quit first, copies to a temporary name before swapping it in, then
+  gives the app a new date and registers it, or the Dock would keep the old icon.
 
 ## CI (`.github/workflows/`)
 

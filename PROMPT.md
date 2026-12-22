@@ -172,3 +172,5 @@
 - Yes start 1, and I have already connected Google Drive on both devices.
 
 - Open both PRs (the app icons into main, the Mac Spotify import stacked on it)
+
+- The new Spotify icon is reflected in Finder, but in Spotlight and Dash it still shows like this [the blank placeholder icon]. Also, the PR changes have been merged into main.

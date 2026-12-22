@@ -522,11 +522,11 @@ open Sonic.xcodeproj
 On the command line, also from `apps/apple/`:
 
 ```bash
-xcodebuild build -project Sonic.xcodeproj -scheme Sonic -configuration Release -destination 'platform=macOS' -derivedDataPath build/DerivedData
+xcodebuild build -project Sonic.xcodeproj -scheme Sonic -configuration Release -destination 'platform=macOS' -derivedDataPath build/DerivedData.noindex
 ```
 
 ```bash
-open build/DerivedData/Build/Products/Release/Sonic.app
+open build/DerivedData.noindex/Build/Products/Release/Sonic.app
 ```
 
 The built app stays in `build/`, which git ignores; drag it to Applications
