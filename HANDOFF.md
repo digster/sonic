@@ -30,8 +30,11 @@ neither. This file is for you and for any session that continues the work.
   - Drive is connected on the Mac and on the phone, and the two sync with each
     other (the owner's word, 22 December 2026). Left of step 5: whether sign-in
     still holds after 7 days, about 29 December, which is the phase 0 check.
-  - Install 0.1.4 on the phone (`scripts/android.sh install`): the compact
-    Library, searching by pulling down, and a show's own speed and skips.
+  - Install 0.1.5 on the phone (`scripts/android.sh install`) and the new Mac app
+    (`scripts/mac.sh install`): what 0.1.4 brought (the compact Library, searching
+    by pulling down, a show's own speed and skips), and folders, listening history,
+    bookmarks, transcripts, trim silence and voice boost. The checklist is in
+    step 4, "Since 0.1.5". Both have to be new for bookmarks to go between them.
   - New-episode notifications on the phone wait for a real new episode.
 - **Merged.** The branch's pull request, https://github.com/digster/sonic/pull/2,
   was merged into `main` on 19 December 2026; work goes on from `main`.
@@ -118,6 +121,17 @@ neither. This file is for you and for any session that continues the work.
     sync. Checked by tests with the real players' rules, and on the emulator with
     real episodes. By hand on the Mac: dragging and ⌘-clicking playlist rows next to
     the new button.
+
+- **Folders, listening history, bookmarks, transcripts, trim silence and voice
+  boost** (22 December 2026, branch `power-listening`, Android 0.1.5), on both apps.
+  - The libraries on disk move to a new version at the first launch (Room 5,
+    SwiftData 5); nothing is lost. Every feed is then read whole once, for the
+    transcripts of episodes already in the library, so the first check takes longer.
+  - Checked on the Android 16 emulator by updating 0.1.4 with real shows in it, and
+    on the Mac by opening a library of 6,000 made-up episodes from the version before
+    with a copy of the app. The owner's library was not touched.
+  - Not checked: how trim silence and voice boost sound, bookmarks through the real
+    Drive, and the Mac's save panel for the Markdown file.
 
 ## Results of the device runs
 
@@ -396,6 +410,20 @@ out:
       switching tabs. *(A scheduled check ran; no new
       episode has been notified yet.)*
 
+Since 0.1.5, on the phone and on the Mac:
+
+- [ ] After the update the shows, places and playlists are as they were. One check
+      for new episodes later, an episode with a transcript has a Transcript button.
+- [ ] Trim silence (the player's speed control): pauses get shorter and no word is
+      cut. On the Mac this needs a downloaded episode, and starts at the next pause.
+- [ ] Voice boost, with an episode that is quiet or has uneven voices: evener and
+      louder within a few seconds, without hiss rising in the pauses.
+- [ ] Put shows in a folder on one device: the other shows the folder after a sync.
+- [ ] Bookmark a moment with a note on one device: it is on the other after a sync,
+      and plays from there. Then change the note, and remove it.
+- [ ] Save the bookmarks as Markdown on the Mac, and on the phone.
+- [ ] A transcript follows the playback, finds a word, and plays from a paragraph.
+
 ## 5. Connect Google Drive
 
 Follow README.md, "Connecting Google Drive":
@@ -420,8 +448,8 @@ Checks:
 - [ ] Settings shows "Signed in as …" and a last sync time.
 - [ ] drive.google.com has a `Sonic` folder with `subscriptions.json`,
       `saved.json`, `progress.json` and `playlists.json`, plus
-      `history-2026.json` once something has been played. Each is readable
-      JSON.
+      `history-2026.json` once something has been played and `bookmarks.json`
+      once a moment has been marked. Each is readable JSON.
 - [ ] Unfollow a show. About 30 seconds later, `subscriptions.json` has it
       under `removed`.
 - [ ] Turn Drive sync off and on again. It finds the same folder and

@@ -79,6 +79,10 @@ Things that cost time once. Read before working in the area.
 
 - With Kotlin warnings as errors, `-> Unit` branches in a `when` statement fail
   the build ("expression is unused"); use an empty block with a comment.
+- In a composable, take the language from `LocalLocale.current.platformLocale`; lint
+  refuses `Locale.getDefault()`. A test changes it with
+  `view.dispatchConfigurationChanged(…)`: providing another `LocalConfiguration` does
+  not reach `LocalLocale`, which reads the Compose view.
 - Lazy lists only compose what is on screen: in a Robolectric test, scroll with
   `performScrollToNode` before asserting a row further down.
 - To look at a screen without a device, render it in a throwaway Robolectric
@@ -771,6 +775,14 @@ Things that cost time once. Read before working in the area.
 - **Read the state before the step that is under test.** A check of "the speed
   survives a restart" had never set the speed: the script missed the dialog's Done.
   Printing the value before the restart, too, is what showed it.
+- **`check > log; tail log` exits with `tail`'s code.** A failed `scripts/android.sh check`
+  was reported as "exit code 0" that way. Keep the check's own code
+  (`check > log; r=$?; tail log; exit $r`), and read the last lines.
+- **Green tests are not a green check.** Android lint runs only with
+  `scripts/android.sh check`, and found an error that five units of tested work had
+  carried along. Run it for each unit that touches a screen.
+- **A CI run "cancelled" after 15 minutes without a step** never got a runner; it says
+  nothing about the code (`gh run view <id> --json jobs` shows no steps).
 
 ## Scripts (`scripts/`)
 

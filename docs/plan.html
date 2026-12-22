@@ -606,7 +606,7 @@ figure svg .dg-quiet { fill: var(--muted); }
             <tr id="d8">
               <td>D8</td>
               <td>What syncs through Drive</td>
-              <td>Subscriptions with their folders and per-show settings, saved episodes, played state and position, listening history and playlists; bookmarks with notes when they arrive in phase 3</td>
+              <td>Subscriptions with their folders and per-show settings, saved episodes, played state and position, listening history, playlists, and bookmarks with their notes</td>
               <td>Add Up Next or private feeds; subscriptions only</td>
               <td><span class="pill" data-state="open">Open</span></td>
             </tr>
@@ -721,10 +721,11 @@ figure svg .dg-quiet { fill: var(--muted); }
       <p>Drive sync stays off until the owner signs in, and each app works on its own until then. Once connected, both apps read and write one folder.</p>
       <pre><code>Sonic/                     # created by the app in the owner’s Drive
 ├── subscriptions.json     # followed shows, folders, per-show settings
-├── saved.json             # saved episodes; bookmarks with notes from phase 3
+├── saved.json             # saved episodes
 ├── progress.json          # played state and position per episode
 ├── history-2026.json      # what was played and when; one file per year
-└── playlists.json         # manual playlists; smart playlists from phase 3</code></pre>
+├── playlists.json         # manual playlists; smart playlists from phase 3
+└── bookmarks.json         # marked moments with notes, since phase 3</code></pre>
       <pre><code class="language-json">{
   "schemaVersion": 1,
   "updatedAt": "2026-12-18T18:03:00Z",
@@ -883,7 +884,7 @@ figure svg .dg-quiet { fill: var(--muted); }
         <li><strong>Refresh timing.</strong> One setting per device: every 15 or 30 minutes, every 1, 2, 5 or 12 hours, or manual only. The default is every 5 hours. Fifteen minutes is the <a href="https://developer.android.com/develop/background-work/background-tasks/persistent/getting-started/define-work">shortest period</a> Android’s WorkManager allows. Refresh also runs when the app opens. Manual refresh is always there: pull to refresh on the phone, a Refresh command with ⌘R on the Mac. It syncs with Drive first, then checks every feed. Settings shows when the last refresh ran.</li>
         <li><strong>Parity.</strong> The Swift and Kotlin parsers run against the same feed corpus and must produce the same normalised output. This replaces a shared code library. The corpus is synthetic: invented shows that copy what a survey of 37 real feeds does. Real feeds are checked as well, by a live check that downloads them on demand, so no publisher’s text is committed to the public repository.</li>
         <li><strong>Discovery.</strong> A <code>PodcastDirectory</code> interface, with an iTunes Search implementation first and Podcast Index second. A pasted Spotify or Apple Podcasts link resolves to the show’s feed for confirmation.</li>
-        <li><strong>Playback.</strong> Both sides start with the platform player: speed, skips, chapters, sleep timer. Trim silence and voice boost arrive in phase 3. Media3 has a silence-skipping processor built in. The Mac needs a custom audio-processing stage, the largest piece of engine work in the plan.</li>
+        <li><strong>Playback.</strong> Both sides start with the platform player: speed, skips, chapters, sleep timer. Trim silence and voice boost came in phase 3. On the phone, Media3’s own silence skipping does the first. The Mac needed no engine of its own: it finds the pauses in a downloaded file and plays an edited list of the parts between them, so times stay those of the episode. Voice boost is one chain of filters, held to the same cases on both apps.</li>
       </ul>
       <h3 id="secrets-and-privacy">Secrets and privacy</h3>
       <ul>
@@ -1543,14 +1544,17 @@ figure svg .dg-quiet { fill: var(--muted); }
       <h3 id="phase-3-power-listening-l-shipped-feature-by-feature">Phase 3: Power listening (L, shipped feature by feature)</h3>
       <ul class="checklist">
         <li class="done">Per-show settings, synced as defaults: speed, skipping the intro and outro, automatic downloads and new-episode notifications (the phone’s; the Mac app does not notify).</li>
-        <li>Trim silence and voice boost.</li>
+        <li class="done">Trim silence and voice boost (on the Mac, trim silence works on downloaded episodes).</li>
         <li>Chapter skip rules.</li>
-        <li>Folders, smart playlists, archive rules, inbox triage.</li>
-        <li>Bookmarks with Markdown export, synced through Drive.</li>
-        <li>Publisher transcripts with search and tap-to-seek.</li>
-        <li>Episode search across every show, a listening history view, stats and yearly recap, Podcasting 2.0 extras.</li>
+        <li class="done">Folders for shows.</li>
+        <li>Smart playlists, archive rules, inbox triage.</li>
+        <li class="done">Bookmarks with Markdown export, synced through Drive.</li>
+        <li class="done">Publisher transcripts with search and tap-to-seek.</li>
+        <li class="done">A listening history view.</li>
+        <li>Episode search across every show, stats and yearly recap, Podcasting 2.0 extras.</li>
       </ul>
       <p><strong>Progress, 22 December 2026:</strong> a show has settings of its own on both apps: its speed, how much to skip at the start and at the end of each episode, and what to download, with notifications on the phone. They sync with the subscription. What the skips do is a shared rule with its own cases (<code>fixtures/show-skips/</code>): an episode starts after the intro, ends and counts as played where the outro begins, and plays to its real end when the listener jumps past that point; skips that would leave nothing of a short episode do not apply. The phone now remembers the speed chosen last, and a show’s own speed no longer carries over to the next show. From the owner’s first days with both apps: the library can be searched, by one shared rule (<code>fixtures/library-search/</code>). On the phone, pulling down in Library, on a show’s page or in a playlist brings out a search field, as in Spotify, and a longer pull checks for new episodes as before; on the Mac the sidebar has a field of its own. The phone’s Library lost its large title and a gap above it. On the Mac, episode descriptions are laid out for reading (headings, lists and chapters, without the empty paragraphs feeds use as spacing), a playlist’s rows open the episode’s page, and a playlist’s episodes, all or the selected ones, can be put in Saved.</p>
+      <p><strong>Later the same day,</strong> five more features on both apps. <strong>Folders</strong> group shows in Library and in the sidebar; a folder is a name on its shows, which already synced, so there are no empty ones. <strong>Listening history</strong> lists what was heard, by day. <strong>Bookmarks</strong> mark a moment with a note, sync, and are saved as Markdown. They have a file of their own in Drive, <code>bookmarks.json</code>, where this plan had put them in <code>saved.json</code>: an app from before them leaves the file alone. <strong>Transcripts</strong> that a publisher offers are read in four formats, follow the playback, can be searched, and play from a paragraph that is tapped. <strong>Trim silence and voice boost</strong> are switches of each device, for all shows. The rules behind them are shared cases: <code>show-folders</code>, <code>listening-days</code>, <code>bookmarks</code>, <code>transcripts</code> and <code>voice-boost</code> under <code>fixtures/</code>. The upgrade was tried on an emulator, from the version before with real shows, and on a copy of the Mac app with a made-up library of 6,000 episodes. Not yet heard on the owner’s devices.</p>
       <p class="gate"><strong>Done when:</strong> nothing in daily use is missed from Pocket Casts or Overcast.</p>
       <h3 id="phase-4-integrations-and-polish-m">Phase 4: Integrations and polish (M)</h3>
       <ul>
@@ -1737,7 +1741,7 @@ figure svg .dg-quiet { fill: var(--muted); }
             </tr>
             <tr>
               <td>The custom audio engine on the Mac is hard</td>
-              <td>Ship with the standard player; add effects in phase 3, downloaded files first</td>
+              <td>Shipped with the standard player; phase 3 added both effects around it, trim silence for downloaded files only</td>
             </tr>
             <tr>
               <td>Android sideloading rules change again</td>
