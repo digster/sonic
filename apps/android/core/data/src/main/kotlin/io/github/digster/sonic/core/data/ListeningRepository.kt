@@ -2,15 +2,21 @@ package io.github.digster.sonic.core.data
 
 import android.net.Uri
 import androidx.room.withTransaction
+import io.github.digster.sonic.core.data.db.EpisodeRow
 import io.github.digster.sonic.core.data.db.HistoryEntity
 import io.github.digster.sonic.core.data.db.ProgressEntity
 import io.github.digster.sonic.core.data.db.SonicDatabase
 import io.github.digster.sonic.core.data.download.DownloadRepository
 import io.github.digster.sonic.core.model.EpisodeRef
+import io.github.digster.sonic.core.model.ListeningDay
+import io.github.digster.sonic.core.model.ListeningDays
+import io.github.digster.sonic.core.model.ListeningStretch
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import timber.log.Timber
+import java.time.ZoneId
 import java.util.UUID
 
 /** Everything the player needs to start an episode, resolved from the library. */
@@ -156,7 +162,45 @@ class ListeningRepository(
         log.d("history: %d s of %s", listenedSec, guid)
     }
 
+    /**
+     * What was listened to, by day in [zone], newest first: the days that the
+     * latest [limit] stretches fill. Ask for more to go further back.
+     */
+    fun observeHistory(
+        limit: Int,
+        zone: ZoneId = ZoneId.systemDefault(),
+    ): Flow<ListeningHistory> =
+        // One more than asked for tells whether there is anything before them.
+        combine(
+            db.history().observeLatest(limit + 1),
+            db.history().observeLatestEpisodes(limit + 1),
+        ) { entries, rows ->
+            val more = entries.size > limit
+            val stretches =
+                entries.take(limit).map {
+                    ListeningStretch(
+                        EpisodeRef(it.podcastId, it.episodeGuid),
+                        it.startedAt,
+                        it.listenedSec,
+                        it.completed == true,
+                    )
+                }
+            ListeningHistory(
+                days = ListeningDays.of(stretches, zone, more),
+                episodes = rows.associateBy { EpisodeRef(it.podcastId, it.guid) },
+                more = more,
+            )
+        }
+
     companion object {
         const val KIND_PROGRESS = "progress"
     }
 }
+
+/** Days of listening, and what to show of the episodes in them. */
+data class ListeningHistory(
+    val days: List<ListeningDay>,
+    val episodes: Map<EpisodeRef, EpisodeRow>,
+    /** Whether there is listening from before these days. */
+    val more: Boolean,
+)

@@ -42,6 +42,7 @@ import io.github.digster.sonic.core.data.db.EpisodeRow
 import io.github.digster.sonic.core.model.EpisodeRef
 import io.github.digster.sonic.ui.components.EpisodeRowItem
 import io.github.digster.sonic.ui.components.Formatting
+import io.github.digster.sonic.ui.components.SonicIcons
 import io.github.digster.sonic.ui.sync.DriveAttentionCard
 import io.github.digster.sonic.ui.theme.SonicTheme
 import kotlinx.coroutines.flow.SharingStarted
@@ -97,6 +98,7 @@ fun HomeScreen(
     nowPlaying: EpisodeRef? = null,
     onEpisodeMore: (EpisodeRow) -> Unit = {},
     onOpenSettings: () -> Unit = {},
+    onOpenHistory: () -> Unit = {},
     refreshing: Boolean = false,
     onRefresh: () -> Unit = {},
     backgroundStep: BackgroundStep? = null,
@@ -114,6 +116,9 @@ fun HomeScreen(
             TopAppBar(
                 title = { Text(stringResource(R.string.home_title)) },
                 actions = {
+                    IconButton(onClick = onOpenHistory) {
+                        Icon(SonicIcons.History, contentDescription = stringResource(R.string.history_title))
+                    }
                     IconButton(onClick = onOpenSettings) {
                         Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.settings))
                     }

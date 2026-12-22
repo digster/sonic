@@ -313,6 +313,39 @@ interface HistoryDao {
         until: Long,
     ): List<HistoryEntity>
 
+    /** The latest [limit] stretches, for the days they make (`ListeningDays`). */
+    @Query("SELECT * FROM history ORDER BY startedAt DESC, id LIMIT :limit")
+    fun observeLatest(limit: Int): Flow<List<HistoryEntity>>
+
+    /**
+     * What lists show of the episodes heard in the latest [limit] stretches. The
+     * library's copy wins; an episode of a show not followed falls back to what a
+     * playlist or its saved entry keeps, and one that nothing knows has no title.
+     */
+    @Query(
+        """
+        SELECT h.podcastId, h.episodeGuid AS guid,
+               COALESCE(e.title, i.title, s.title) AS title,
+               COALESCE(e.publishedAt, i.publishedAt, s.publishedAt) AS publishedAt,
+               COALESCE(e.durationSec, i.durationSec, s.durationSec) AS durationSec,
+               e.imageUrl AS imageUrl,
+               COALESCE(p.title, i.podcastTitle, s.podcastTitle) AS podcastTitle,
+               p.imageUrl AS podcastImageUrl,
+               g.positionSec AS positionSec, g.played AS played
+        FROM (SELECT DISTINCT podcastId, episodeGuid
+              FROM (SELECT podcastId, episodeGuid FROM history ORDER BY startedAt DESC, id LIMIT :limit)) h
+        LEFT JOIN episodes e ON e.podcastId = h.podcastId AND e.guid = h.episodeGuid
+        LEFT JOIN podcasts p ON p.id = h.podcastId
+        LEFT JOIN saved s ON s.podcastId = h.podcastId AND s.episodeGuid = h.episodeGuid
+        LEFT JOIN progress g ON g.podcastId = h.podcastId AND g.episodeGuid = h.episodeGuid
+        LEFT JOIN playlist_items i ON i.rowid = (
+            SELECT rowid FROM playlist_items
+            WHERE podcastId = h.podcastId AND episodeGuid = h.episodeGuid
+            ORDER BY enclosureUrl IS NULL, playlistId LIMIT 1)
+        """,
+    )
+    fun observeLatestEpisodes(limit: Int): Flow<List<EpisodeRow>>
+
     /** The UTC years that have entries: one history file each. */
     @Query("SELECT DISTINCT CAST(strftime('%Y', startedAt / 1000, 'unixepoch') AS INTEGER) FROM history")
     suspend fun years(): List<Int>

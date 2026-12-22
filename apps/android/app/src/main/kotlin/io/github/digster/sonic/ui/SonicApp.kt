@@ -28,6 +28,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -35,6 +36,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -75,6 +77,7 @@ import io.github.digster.sonic.ui.episode.EpisodeActionsSheet
 import io.github.digster.sonic.ui.episode.EpisodeScreen
 import io.github.digster.sonic.ui.episode.EpisodeTarget
 import io.github.digster.sonic.ui.episode.EpisodeViewModel
+import io.github.digster.sonic.ui.history.HistoryScreen
 import io.github.digster.sonic.ui.home.BackgroundStep
 import io.github.digster.sonic.ui.home.HomeScreen
 import io.github.digster.sonic.ui.home.HomeViewModel
@@ -112,10 +115,12 @@ import io.github.digster.sonic.ui.sync.FirstMergeDialog
 import io.github.digster.sonic.ui.sync.driveAttention
 import io.github.digster.sonic.ui.upnext.UpNextScreen
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -153,6 +158,9 @@ data class ShowPreviewKey(
 
 @Serializable
 data object SettingsKey : NavKey
+
+@Serializable
+data object HistoryKey : NavKey
 
 @Serializable
 data class EpisodeKey(
@@ -347,6 +355,7 @@ private fun SonicShell(
                             onOpenEpisode = openEpisode,
                             onEpisodeMore = { sheetFor = it },
                             onOpenSettings = { backStack.add(SettingsKey) },
+                            onOpenHistory = { backStack.add(HistoryKey) },
                             expandedShows = homeExpanded,
                             onToggleShow = { id ->
                                 homeExpanded = if (id in homeExpanded) homeExpanded - id else homeExpanded + id
@@ -385,6 +394,14 @@ private fun SonicShell(
                         )
                     }
                     entry<SettingsKey> { SettingsRoute(container, onBack = { backStack.removeLastOrNull() }) }
+                    entry<HistoryKey> {
+                        HistoryRoute(
+                            container,
+                            onBack = { backStack.removeLastOrNull() },
+                            onOpenEpisode = openEpisode,
+                            onEpisodeMore = { sheetFor = it },
+                        )
+                    }
                     entry<PlayerKey> {
                         PlayerScreen(
                             playerState,
@@ -787,6 +804,7 @@ private fun HomeRoute(
     onOpenEpisode: (EpisodeRef) -> Unit,
     onEpisodeMore: (EpisodeTarget) -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenHistory: () -> Unit,
     expandedShows: Set<String>,
     onToggleShow: (String) -> Unit,
     onOpenShow: (String) -> Unit,
@@ -833,6 +851,36 @@ private fun HomeRoute(
             onEpisodeMore(EpisodeTarget(EpisodeRef(row.podcastId, row.guid), row.title ?: row.guid, row.played == true))
         },
         onOpenSettings = onOpenSettings,
+        onOpenHistory = onOpenHistory,
+    )
+}
+
+/** How many stretches of listening the history page reads at first, and with each scroll to its end. */
+private const val HISTORY_PAGE = 200
+
+@OptIn(ExperimentalCoroutinesApi::class)
+@Composable
+private fun HistoryRoute(
+    container: AppContainer,
+    onBack: () -> Unit,
+    onOpenEpisode: (EpisodeRef) -> Unit,
+    onEpisodeMore: (EpisodeTarget) -> Unit,
+) {
+    var limit by rememberSaveable { mutableIntStateOf(HISTORY_PAGE) }
+    // One flow for every limit, so the list stays as it is while a longer one is read.
+    val history by remember(container) {
+        snapshotFlow { limit }.flatMapLatest { container.listening.observeHistory(it) }
+    }.collectAsStateWithLifecycle(initialValue = null)
+    HistoryScreen(
+        history,
+        onBack = onBack,
+        onOpen = { onOpenEpisode(EpisodeRef(it.podcastId, it.guid)) },
+        onPlay = { container.playOrPause(EpisodeRef(it.podcastId, it.guid)) },
+        onEpisodeMore = { row ->
+            onEpisodeMore(EpisodeTarget(EpisodeRef(row.podcastId, row.guid), row.title ?: row.guid, row.played == true))
+        },
+        onMore = { limit += HISTORY_PAGE },
+        nowPlaying = rememberNowPlaying(container),
     )
 }
 

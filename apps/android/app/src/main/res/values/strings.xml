@@ -14,6 +14,14 @@
     <string name="show_group_expanded">Expanded</string>
     <string name="show_group_collapsed">Collapsed</string>
     <string name="show_group_all_episodes">All episodes</string>
+    <string name="history_title">Listening history</string>
+    <string name="history_empty">What you listen to appears here, by day.</string>
+    <string name="history_today">Today</string>
+    <string name="history_yesterday">Yesterday</string>
+    <!-- How long was listened to an episode that day: "32 min listened". -->
+    <string name="history_listened">%1$s listened</string>
+    <string name="history_finished">finished</string>
+    <string name="history_unknown">An episode no longer in your library</string>
     <string name="library_title">Library</string>
     <string name="library_search">Search your library</string>
     <!-- Offered when nothing in the library matches: the same words, in the podcast directory. -->

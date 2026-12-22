@@ -1,9 +1,13 @@
 package io.github.digster.sonic.core.data
 
 import io.github.digster.sonic.core.data.db.EpisodeEntity
+import io.github.digster.sonic.core.data.db.PlaylistEntity
+import io.github.digster.sonic.core.data.db.PlaylistItemEntity
 import io.github.digster.sonic.core.data.db.PodcastEntity
 import io.github.digster.sonic.core.data.db.RemovalEntity
+import io.github.digster.sonic.core.data.db.SavedEntity
 import io.github.digster.sonic.core.data.db.SonicDatabase
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -15,6 +19,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import java.time.ZoneOffset
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
@@ -121,5 +126,59 @@ class ListeningRepositoryTest {
             assertEquals(listOf(120L, 300L), entries.map { it.listenedSec })
             assertEquals(setOf("android"), entries.map { it.device }.toSet())
             assertEquals(2, entries.map { it.id }.toSet().size)
+        }
+
+    @Test
+    fun `history names what it can, whether or not the show is followed`() =
+        runTest {
+            val hour = 3_600_000L
+            repo.recordListening("p", "e1", startedAtMillis = 10 * hour, listenedSec = 120, completed = false)
+            repo.recordListening("gone", "listed", startedAtMillis = 11 * hour, listenedSec = 60, completed = true)
+            repo.recordListening("gone", "kept", startedAtMillis = 12 * hour, listenedSec = 30, completed = false)
+            repo.recordListening("gone", "lost", startedAtMillis = 13 * hour, listenedSec = 10, completed = false)
+            repo.saveProgress("p", "e1", positionSec = 600, durationSec = 1790, played = false)
+            // Two playlists have it: the copy that knows the audio is the one shown, as it is the one played.
+            for ((playlist, title, audio) in listOf(
+                Triple("a", "Old title", null),
+                Triple("b", "Listed", "https://media.example.com/l.mp3"),
+            )) {
+                db.playlists().upsert(PlaylistEntity(playlist, playlist, null, 0))
+                db.playlists().insertItems(
+                    listOf(PlaylistItemEntity(playlist, 0, "gone", "listed", title, "A show", null, audio, 5, 900)),
+                )
+            }
+            db.saved().upsert(SavedEntity("gone", "kept", 0, 0, title = "Kept", podcastTitle = "A show"))
+
+            val history = repo.observeHistory(limit = 10, zone = ZoneOffset.UTC).first()
+            assertEquals(1, history.days.size)
+            assertEquals(listOf("lost", "kept", "listed", "e1"), history.days[0].episodes.map { it.episode.guid })
+            assertEquals(220L, history.days[0].listenedSec)
+            assertEquals(false, history.more)
+            val shown = history.episodes.mapKeys { it.key.guid }
+            assertEquals(
+                listOf(null, "Kept", "Listed", "Episode e1"),
+                listOf("lost", "kept", "listed", "e1").map {
+                    shown[it]?.title
+                },
+            )
+            assertEquals("https://cdn.example.com/show.jpg", shown["e1"]?.podcastImageUrl)
+            assertEquals(600L, shown["e1"]?.positionSec)
+        }
+
+    @Test
+    fun `history reads the latest first, and whole days`() =
+        runTest {
+            val day = 24 * 3_600_000L
+            for (index in 1..6) {
+                // Two stretches a day, three days.
+                repo.recordListening("p", "e1", startedAtMillis = index * day / 2, listenedSec = 60, completed = false)
+            }
+            val some = repo.observeHistory(limit = 4, zone = ZoneOffset.UTC).first()
+            assertEquals(listOf("1970-01-04", "1970-01-03"), some.days.map { it.date.toString() })
+            assertEquals(listOf(60L, 120L), some.days.map { it.listenedSec })
+            assertEquals(true, some.more)
+            val all = repo.observeHistory(limit = 6, zone = ZoneOffset.UTC).first()
+            assertEquals(listOf(60L, 120L, 120L, 60L), all.days.map { it.listenedSec })
+            assertEquals(false, all.more)
         }
 }
