@@ -26,7 +26,7 @@ struct SonicApp: App {
         do {
             let model = try AppModel.live()
             _model = State(initialValue: model)
-            AppDelegate.player = model.player
+            AppDelegate.model = model
         } catch {
             SonicLog.db.fault("the library could not be opened: \(String(describing: error), privacy: .public)")
             _startupError = State(initialValue: error.localizedDescription)
@@ -111,6 +111,9 @@ struct SonicCommands: Commands {
             Button("Refresh") { model.refreshAll() }
                 .keyboardShortcut("r")
                 .disabled(model.refresher.isRefreshing)
+            Button("Sync with Google Drive") { Task { await model.sync.sync(.manual) } }
+                .keyboardShortcut("r", modifiers: [.command, .shift])
+                .disabled(!model.sync.state.isConnected || model.sync.isBusy)
             Divider()
         }
         CommandMenu("Go") {
@@ -188,10 +191,11 @@ struct PlaybackCommands: Commands {
     }
 }
 
-/// The application's delegate: the space bar, and saving the place before quitting.
+/// The application's delegate: the space bar, syncing when Sonic comes back to
+/// the front, and finishing what must be saved or sent before quitting.
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    /// The app's player, set as the app starts.
-    static var player: Player?
+    /// The app's model, set as the app starts.
+    static var model: AppModel?
     private var keyMonitor: Any?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -199,18 +203,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // menu shortcut for a plain space would take it from text fields too.
         keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
             guard event.keyCode == 49, event.modifierFlags.intersection(.deviceIndependentFlagsMask).isEmpty,
-                !(NSApp.keyWindow?.firstResponder is NSText), let player = Self.player, player.episode != nil
+                !(NSApp.keyWindow?.firstResponder is NSText), let player = Self.model?.player,
+                player.episode != nil
             else { return event }
             player.playOrPause()
             return nil
         }
     }
 
-    /// Quitting waits for the player to save where the episode is.
+    func applicationDidBecomeActive(_ notification: Notification) {
+        Task { await Self.model?.sync.becameActive() }
+    }
+
+    /// Quitting waits for the player to save where the episode is, and a few
+    /// seconds at most for the last changes to reach Drive. The windows go at
+    /// once, so that wait is not seen.
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        guard let player = Self.player, player.episode != nil else { return .terminateNow }
+        guard let model = Self.model, model.needsTimeToQuit else { return .terminateNow }
+        sender.hide(nil)
         Task {
-            await player.prepareToQuit()
+            await model.prepareToQuit()
             sender.reply(toApplicationShouldTerminate: true)
         }
         return .terminateLater

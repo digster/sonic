@@ -32,7 +32,7 @@ struct PlaylistModelTests {
             downloads: Downloader(
                 library: library, folder: try AppModel.temporaryDownloads(),
                 settings: DownloadSettings(defaults: defaults)),
-            isTestHost: true)
+            sync: .offline(library), isTestHost: true)
     }
 
     private func playlists() throws -> [Playlist] {

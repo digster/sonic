@@ -49,7 +49,7 @@ struct AppModelTests {
             downloads: Downloader(
                 library: library, folder: try AppModel.temporaryDownloads(),
                 settings: DownloadSettings(defaults: defaults)),
-            isTestHost: true)
+            sync: .offline(library), isTestHost: true)
     }
 
     @Test("following a show opens its page; a failure says why and stays put")
