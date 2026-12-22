@@ -306,6 +306,9 @@ struct PlayerTests {
         rig.engine.currentTime = 77
         await rig.player.prepareToQuit()
         #expect(try rig.progress("a")?.positionSec == 77)
+        // Quiet from then on: quitting may wait a moment for sync.
+        #expect(rig.engine.calls.last == .pause)
+        #expect(!rig.player.isPlaying)
     }
 
     @Test("the end is reported once the episode is saved as played")
