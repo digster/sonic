@@ -243,7 +243,7 @@ extension LibraryStore {
         try modelContext.fetch(Playlist.withID(id)).first
     }
 
-    private func playlistItems(_ id: String) throws -> [PlaylistItem] {
+    func playlistItems(_ id: String) throws -> [PlaylistItem] {
         try modelContext.fetch(PlaylistItem.ofPlaylist(id))
     }
 
@@ -261,7 +261,7 @@ extension LibraryStore {
 
     /// Makes a playlist's items what a file says, keeping the rows of episodes
     /// that stay (see `editPlaylist`).
-    private func replaceItems(of id: String, with wanted: [PlaylistRecord.Item]) throws {
+    func replaceItems(of id: String, with wanted: [PlaylistRecord.Item]) throws {
         var rows: [EpisodeRef: PlaylistItem] = [:]
         for item in try playlistItems(id) { rows[item.ref] = item }
         for (position, item) in wanted.enumerated() {
@@ -279,6 +279,7 @@ extension LibraryStore {
     }
 }
 
+extension Playlist: AssignsChanges {}
 extension PlaylistItem: AssignsChanges {}
 
 // MARK: - The library's side

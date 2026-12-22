@@ -3,6 +3,7 @@ import SonicFeed
 import SonicModel
 import SonicSync
 import SwiftData
+import Synchronization
 
 /// What a refresh needs to know about a followed show, without SwiftData types,
 /// so it can cross from the store's actor to the network code.
@@ -30,6 +31,9 @@ struct Validators: Sendable {
 /// what this context saves into it.
 @ModelActor
 actor LibraryStore {
+    /// Rings after every save that touched something Drive carries.
+    nonisolated let syncedChanges = ChangeBell()
+
     // MARK: - Reading
 
     func fetchState(of showID: String) throws -> ShowFetchState? {
@@ -253,12 +257,45 @@ actor LibraryStore {
     func saving(_ change: () throws -> Void) throws {
         do {
             try change()
-            if modelContext.hasChanges { try modelContext.save() }
+            guard modelContext.hasChanges else { return }
+            let isSynced = hasSyncedChanges
+            try modelContext.save()
+            if isSynced { syncedChanges.ring() }
         } catch {
             modelContext.rollback()
             SonicLog.db.error("could not save the library: \(String(describing: error), privacy: .public)")
             throw error
         }
+    }
+
+    /// Whether what is about to be saved includes a row of a kind Drive carries.
+    /// Not every such row is a change for Drive (a refresh's bookkeeping is on
+    /// `Show`); sync compares fingerprints to tell.
+    private var hasSyncedChanges: Bool {
+        func isSynced(_ model: any PersistentModel) -> Bool {
+            switch model {
+            case is Show, is ListeningProgress, is Removal, is HistoryEntry, is SavedEpisode, is Playlist,
+                is PlaylistItem:
+                true
+            default: false
+            }
+        }
+        return modelContext.changedModelsArray.contains(where: isSynced)
+            || modelContext.insertedModelsArray.contains(where: isSynced)
+            || modelContext.deletedModelsArray.contains(where: isSynced)
+    }
+}
+
+/// Tells one listener that something happened, from any thread.
+final class ChangeBell: Sendable {
+    private let listener = Mutex<(@Sendable () -> Void)?>(nil)
+
+    func listen(_ listener: @escaping @Sendable () -> Void) {
+        self.listener.withLock { $0 = listener }
+    }
+
+    func ring() {
+        listener.withLock { $0 }?()
     }
 }
 
@@ -274,7 +311,23 @@ extension AssignsChanges {
     func assign<Value: Equatable>(_ keyPath: ReferenceWritableKeyPath<Self, Value>, _ value: Value) {
         if self[keyPath: keyPath] != value { self[keyPath: keyPath] = value }
     }
+
+    // Text is compared byte for byte, as the Drive contract does: with Swift's
+    // `!=`, a composed "é" would never replace a decomposed one.
+
+    func assign(_ keyPath: ReferenceWritableKeyPath<Self, String>, _ value: String) {
+        if !self[keyPath: keyPath].exactlyEquals(value) { self[keyPath: keyPath] = value }
+    }
+
+    func assign(_ keyPath: ReferenceWritableKeyPath<Self, String?>, _ value: String?) {
+        if self[keyPath: keyPath].map(ExactString.init) != value.map(ExactString.init) {
+            self[keyPath: keyPath] = value
+        }
+    }
 }
+
+extension ListeningProgress: AssignsChanges {}
+extension Removal: AssignsChanges {}
 
 extension Show: AssignsChanges {
     /// The show's details from its feed. Synced fields are the caller's to set.

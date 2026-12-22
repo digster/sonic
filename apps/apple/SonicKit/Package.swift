@@ -38,8 +38,9 @@ let package = Package(
         .target(name: "SonicDrive", dependencies: ["SonicModel", "SonicSync"]),
         // The library: shows, episodes, progress and removal markers in SwiftData,
         // saved episodes and playlists, following and refreshing feeds, OPML and
-        // playlist-file import (read with SonicSync's validator), and how lists present them.
-        .target(name: "SonicLibrary", dependencies: ["SonicModel", "SonicFeed", "SonicSync"]),
+        // playlist-file import (read with SonicSync's validator), Drive sync, and how
+        // lists present them.
+        .target(name: "SonicLibrary", dependencies: ["SonicModel", "SonicFeed", "SonicSync", "SonicDrive"]),
         // Finding shows: the podcast directory, pasted links and Spotify pages
         // (fixtures/directory/README.md). It reads answers with SonicSync's strict JSON reader.
         .target(name: "SonicDirectory", dependencies: ["SonicModel", "SonicSync"]),
@@ -56,7 +57,11 @@ let package = Package(
         .testTarget(name: "SonicModelTests", dependencies: ["SonicModel", "SonicTestSupport", "SonicSync"]),
         .testTarget(name: "SonicSyncTests", dependencies: ["SonicSync", "SonicTestSupport"]),
         .testTarget(name: "SonicFeedTests", dependencies: ["SonicFeed", "SonicSync", "SonicTestSupport"]),
-        .testTarget(name: "SonicLibraryTests", dependencies: ["SonicLibrary", "SonicFeed", "SonicTestSupport"]),
+        .testTarget(
+            name: "SonicLibraryTests",
+            dependencies: [
+                "SonicLibrary", "SonicFeed", "SonicSync", "SonicDrive", "SonicDriveTestSupport", "SonicTestSupport",
+            ]),
         .testTarget(
             name: "SonicDriveTests",
             dependencies: ["SonicDrive", "SonicDriveTestSupport", "SonicSync", "SonicModel"]),

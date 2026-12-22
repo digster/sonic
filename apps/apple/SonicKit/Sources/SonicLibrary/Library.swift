@@ -3,8 +3,8 @@ import SonicFeed
 import SonicModel
 import SwiftData
 
-/// The time source for change times, so tests control them. Drive sync will
-/// bring a clock corrected by Google's time, as on the phone.
+/// The time source for change times, so tests control them. The app's is
+/// `CorrectedClock`, which follows Google's time when this Mac's runs behind.
 public protocol ChangeClock: Sendable {
     func now() -> Instant
 }
@@ -246,11 +246,16 @@ public final class Library: Sendable {
         }
     }
 
-    /// Checks every followed show, `parallel` at a time: feeds live on different
-    /// servers, so waiting on one need not hold up the rest. Results come in the
-    /// order the shows were followed.
+    /// Checks every followed show. Results come in the order the shows were followed.
     public func refreshAll(parallel: Int = 4) async -> [RefreshResult] {
         guard let ids = try? await store.followedShowIDs() else { return [] }
+        return await refresh(ids, parallel: parallel)
+    }
+
+    /// Checks these shows, `parallel` at a time: feeds live on different
+    /// servers, so waiting on one need not hold up the rest. Results come in the
+    /// order given.
+    public func refresh(_ ids: [String], parallel: Int = 4) async -> [RefreshResult] {
         let results = await inParallel(ids, limit: parallel) { await self.refresh($0) }
         let failures = results.filter { $0.error != nil }.count
         SonicLog.feed.info(
@@ -261,8 +266,7 @@ public final class Library: Sendable {
 
     // MARK: - Progress
 
-    /// Sets an episode's played state and position (playback and sync will call
-    /// this; nothing on the Mac does yet).
+    /// Sets an episode's played state and position.
     public func setProgress(
         showID: String, episodeGuid: String, positionSec: Int64, durationSec: Int64?, played: Bool
     ) async throws {
