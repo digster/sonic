@@ -518,6 +518,16 @@ Things that cost time once. Read before working in the area.
 - **An empty `AppIcon` set builds without a warning**, and the app gets
   macOS's blank placeholder: its Info.plist simply has no `CFBundleIconName`.
   `AppInfoTests` now looks for it.
+- **A new icon can stay invisible after an install.** An incremental build
+  changes files deep in `Sonic.app` but not the app folder's own date, and
+  `ditto` keeps that date; the Dock and Spotlight go by it and showed the old
+  icon while Finder had the new one. `mac.sh install` touches the app and
+  registers it again (`lsregister -f`). A Dock that already holds the old
+  picture needs `killall Dock` once.
+- **Every build registers its app with macOS**, throwaway copies included, and
+  they stay registered after the files are gone (17 "Sonic"s in December 2026).
+  After a check in a scratch folder, `lsregister -u <path>` the copy. Folders
+  named `.noindex` keep builds out of Spotlight.
 - **An `.icon` document needs no project entry**: in the synchronised `Sonic/`
   folder it is picked up by its name, `AppIcon`
   (`ASSETCATALOG_COMPILER_APPICON_NAME`), and Xcode also makes the `.icns`.

@@ -21,8 +21,11 @@ readonly SCRIPT_DIR REPO_ROOT
 readonly APPLE_DIR="$REPO_ROOT/apps/apple"
 readonly BUNDLE_ID="io.github.digster.sonic"
 readonly APP_NAME="Sonic.app"
-# Inside apps/apple/build/, which git ignores; also where CI builds.
-readonly DERIVED_DATA="$APPLE_DIR/build/DerivedData"
+# Inside apps/apple/build/, which git ignores. Spotlight skips folders named
+# .noindex, so it offers the installed Sonic and not every build of it.
+readonly DERIVED_DATA="$APPLE_DIR/build/DerivedData.noindex"
+# Tells macOS about an app; it has no command of its own on the path.
+readonly LSREGISTER="/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister"
 # The app targets the macOS it is built on (plan, decision D7), so Xcode 27.
 readonly XCODE_MAJOR=27
 # The checks CI runs, on the same paths (.github/workflows/apple.yml).
@@ -178,6 +181,11 @@ cmd_install() {
     run ditto "$(app_path)" "$staging"
     run rm -rf "$target"
     run mv "$staging" "$target"
+    # An incremental build leaves the app folder's own date as it was, and ditto
+    # keeps it. The Dock and Spotlight go by that date, so without a new one they
+    # keep showing the icon and name of the version before.
+    run touch "$target"
+    [[ -x $LSREGISTER ]] && run "$LSREGISTER" -f "$target"
     ((DRY_RUN)) && return
     ok "Sonic installed: $target (open it from Applications or Spotlight)"
 }
