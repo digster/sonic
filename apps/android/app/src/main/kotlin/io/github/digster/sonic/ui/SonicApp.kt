@@ -78,9 +78,12 @@ import io.github.digster.sonic.ui.episode.EpisodeViewModel
 import io.github.digster.sonic.ui.home.BackgroundStep
 import io.github.digster.sonic.ui.home.HomeScreen
 import io.github.digster.sonic.ui.home.HomeViewModel
+import io.github.digster.sonic.ui.library.FolderEditorScreen
+import io.github.digster.sonic.ui.library.FolderScreen
 import io.github.digster.sonic.ui.library.LibraryEvent
 import io.github.digster.sonic.ui.library.LibraryScreen
 import io.github.digster.sonic.ui.library.LibraryViewModel
+import io.github.digster.sonic.ui.library.ShelvedShows
 import io.github.digster.sonic.ui.onboarding.OnboardingActions
 import io.github.digster.sonic.ui.onboarding.OnboardingScreen
 import io.github.digster.sonic.ui.onboarding.OnboardingViewModel
@@ -109,6 +112,7 @@ import io.github.digster.sonic.ui.sync.FirstMergeDialog
 import io.github.digster.sonic.ui.sync.driveAttention
 import io.github.digster.sonic.ui.upnext.UpNextScreen
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
@@ -159,6 +163,19 @@ data class EpisodeKey(
 @Serializable
 data class PlaylistKey(
     val playlistId: String,
+) : NavKey
+
+/** A folder of shows, by its name. */
+@Serializable
+data class FolderKey(
+    val name: String,
+) : NavKey
+
+/** The folder editor: for the folder called [original], or a new one, started with the show [adding]. */
+@Serializable
+data class FolderEditKey(
+    val original: String? = null,
+    val adding: String? = null,
 ) : NavKey
 
 @Serializable
@@ -386,12 +403,39 @@ private fun SonicShell(
                             container,
                             onOpenShow = { backStack.add(ShowKey(it)) },
                             onOpenPlaylist = { backStack.add(PlaylistKey(it)) },
+                            onOpenFolder = { backStack.add(FolderKey(it)) },
+                            onNewFolder = { backStack.add(FolderEditKey()) },
                             onOpenEpisode = openEpisode,
                             onEpisodeMore = { sheetFor = it },
                             onSearchDirectory = { text ->
                                 searchText = text
                                 backStack.clear()
                                 backStack.add(SearchKey)
+                            },
+                        )
+                    }
+                    entry<FolderKey> { key ->
+                        FolderRoute(
+                            container,
+                            key.name,
+                            // The page closes itself once its folder is gone, which can be while it
+                            // is already making way for another (a rename): only its own turn counts.
+                            onBack = { if (backStack.lastOrNull() == key) backStack.removeLastOrNull() },
+                            onOpenShow = { backStack.add(ShowKey(it)) },
+                            onEdit = { backStack.add(FolderEditKey(original = key.name)) },
+                        )
+                    }
+                    entry<FolderEditKey> { key ->
+                        FolderEditRoute(
+                            container,
+                            key,
+                            onClose = { backStack.removeLastOrNull() },
+                            onSaved = { name ->
+                                backStack.removeLastOrNull()
+                                // The page of a folder that has another name now is that name's.
+                                if (backStack.lastOrNull() == key.original?.let(::FolderKey)) {
+                                    backStack[backStack.lastIndex] = FolderKey(name)
+                                }
                             },
                         )
                     }
@@ -410,6 +454,7 @@ private fun SonicShell(
                             onBack = { backStack.removeLastOrNull() },
                             onOpenEpisode = openEpisode,
                             onEpisodeMore = { sheetFor = it },
+                            onNewFolder = { backStack.add(FolderEditKey(adding = key.podcastId)) },
                         )
                     }
                 },
@@ -917,6 +962,8 @@ private fun LibraryRoute(
     container: AppContainer,
     onOpenShow: (String) -> Unit,
     onOpenPlaylist: (String) -> Unit,
+    onOpenFolder: (String) -> Unit,
+    onNewFolder: () -> Unit,
     onOpenEpisode: (EpisodeRef) -> Unit,
     onEpisodeMore: (EpisodeTarget) -> Unit,
     onSearchDirectory: (String) -> Unit,
@@ -1002,7 +1049,54 @@ private fun LibraryRoute(
         },
         nowPlaying = rememberNowPlaying(container),
         onSearchDirectory = onSearchDirectory,
+        onOpenFolder = onOpenFolder,
+        onNewFolder = onNewFolder,
         snackbarHostState = snackbar,
+    )
+}
+
+@Composable
+private fun FolderRoute(
+    container: AppContainer,
+    name: String,
+    onBack: () -> Unit,
+    onOpenShow: (String) -> Unit,
+    onEdit: () -> Unit,
+) {
+    val shows by remember(container, name) {
+        container.library.observePodcasts().map { all -> all.filter { it.folder == name } }
+    }.collectAsStateWithLifecycle(initialValue = null)
+    FolderScreen(
+        name,
+        shows,
+        onBack = onBack,
+        onOpenShow = onOpenShow,
+        onEdit = onEdit,
+        // The page closes by itself once the folder has no shows.
+        onRemove = { container.scope.launch { container.library.removeFolder(name) } },
+    )
+}
+
+@Composable
+private fun FolderEditRoute(
+    container: AppContainer,
+    key: FolderEditKey,
+    onClose: () -> Unit,
+    onSaved: (String) -> Unit,
+) {
+    val podcasts by remember(container) { container.library.observePodcasts() }
+        .collectAsStateWithLifecycle(initialValue = null)
+    val scope = rememberCoroutineScope()
+    FolderEditorScreen(
+        original = key.original,
+        podcasts = podcasts,
+        adding = key.adding,
+        onClose = onClose,
+        onSave = { name, members ->
+            // Saved in the app's scope; the screen waits for it, to open the folder by the name it got.
+            val saved = container.scope.async { container.library.saveFolder(key.original, name, members) }
+            scope.launch { saved.await()?.let(onSaved) }
+        },
     )
 }
 
@@ -1013,8 +1107,12 @@ private fun ShowRoute(
     onBack: () -> Unit,
     onOpenEpisode: (EpisodeRef) -> Unit,
     onEpisodeMore: (EpisodeTarget) -> Unit,
+    onNewFolder: () -> Unit,
 ) {
     val viewModel = viewModel(key = podcastId) { ShowViewModel(podcastId, container.library) }
+    val folders by remember(container) {
+        container.library.observePodcasts().map { shows -> ShelvedShows.of(shows).folders.map { it.name } }
+    }.collectAsStateWithLifecycle(initialValue = emptyList())
     val state by viewModel.state.collectAsStateWithLifecycle()
     val settings by remember(container) { container.settings.settings }.collectAsStateWithLifecycle(initialValue = null)
     ShowScreen(
@@ -1023,6 +1121,9 @@ private fun ShowRoute(
         onUnfollow = { viewModel.unfollow(onDone = onBack) },
         generalSpeed = settings?.playbackSpeed ?: 1.0,
         onSettings = { container.scope.launch { container.library.setShowSettings(podcastId, it) } },
+        folders = folders,
+        onMoveToFolder = { container.scope.launch { container.library.moveToFolder(listOf(podcastId), it) } },
+        onNewFolder = onNewFolder,
         onEpisode = { onOpenEpisode(EpisodeRef(it.podcastId, it.guid)) },
         onPlay = { container.playOrPause(EpisodeRef(it.podcastId, it.guid)) },
         nowPlaying = rememberNowPlaying(container),

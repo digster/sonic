@@ -80,8 +80,8 @@ import io.github.digster.sonic.ui.playlist.PlaylistNameDialog
 import io.github.digster.sonic.ui.playlist.sourceLabel
 
 /**
- * The library, in three tabs: every followed show as artwork in a grid, the
- * saved episodes, and the playlists. The plus adds a show by its address or
+ * The library, in three tabs: every followed show as artwork in a grid, in
+ * folders first where it has been put in one, the saved episodes, and the playlists. The plus adds a show by its address or
  * makes a playlist, by tab. The bar and the tabs are all that sits above the
  * content; the search field comes down when the list is pulled past its top,
  * and narrows all three tabs at once.
@@ -111,6 +111,8 @@ fun LibraryScreen(
     nowPlaying: EpisodeRef? = null,
     /** Looks for new shows with what was typed here, when the library has none by that name. */
     onSearchDirectory: (String) -> Unit = {},
+    onOpenFolder: (String) -> Unit = {},
+    onNewFolder: () -> Unit = {},
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
 ) {
     var menuOpen by remember { mutableStateOf(false) }
@@ -119,8 +121,10 @@ fun LibraryScreen(
     val search = rememberPullDownSearchState()
     val terms = search.terms
     val gridState = rememberSearchedGridState(terms)
-    val shownPodcasts =
-        remember(podcasts, terms) { podcasts?.filter { terms.matches(it.title ?: it.feedUrl, it.author) } }
+    val shownShows =
+        remember(podcasts, terms) {
+            podcasts?.let { if (terms.isEmpty) ShelvedShows.of(it) else ShelvedShows.matching(it, terms) }
+        }
     val shownSaved = remember(saved, terms) { saved?.filter { terms.matches(it.title, it.podcastTitle) } }
     val shownPlaylists = remember(playlists, terms) { playlists?.filter { terms.matches(it.name) } }
     Scaffold(
@@ -147,6 +151,13 @@ fun LibraryScreen(
                         Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.more))
                     }
                     DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                        // A folder is a name on its shows, so there is none to make without any.
+                        if (!podcasts.isNullOrEmpty()) {
+                            DropdownMenuItem(text = { Text(stringResource(R.string.new_folder)) }, onClick = {
+                                menuOpen = false
+                                onNewFolder()
+                            })
+                        }
                         DropdownMenuItem(text = { Text(stringResource(R.string.import_opml)) }, onClick = {
                             menuOpen = false
                             onImportOpml()
@@ -163,7 +174,9 @@ fun LibraryScreen(
         Column(Modifier.padding(padding).fillMaxSize()) {
             PrimaryTabRow(selectedTabIndex = tab) {
                 // While searching, each tab says how much it found, so a match in another one is not missed.
-                LibraryTab(R.string.tab_shows, shownPodcasts?.size, terms, tab == TAB_SHOWS) { tab = TAB_SHOWS }
+                LibraryTab(R.string.tab_shows, shownShows?.run { folders.size + loose.size }, terms, tab == TAB_SHOWS) {
+                    tab = TAB_SHOWS
+                }
                 LibraryTab(R.string.tab_saved, shownSaved?.size, terms, tab == TAB_SAVED) { tab = TAB_SAVED }
                 LibraryTab(R.string.tab_playlists, shownPlaylists?.size, terms, tab == TAB_PLAYLISTS) {
                     tab = TAB_PLAYLISTS
@@ -207,7 +220,7 @@ fun LibraryScreen(
                         }
 
                         else -> {
-                            ShowGrid(shownPodcasts, gridState, onOpenShow) {
+                            ShowGrid(shownShows, gridState, onOpenShow, onOpenFolder) {
                                 if (podcasts.isNullOrEmpty()) {
                                     EmptyLibrary()
                                 } else {
@@ -263,20 +276,21 @@ private fun LibraryTab(
     )
 }
 
-/** Every show as a tile; [empty] when there is none to show. */
+/** The folders, then every show that is in none, as tiles; [empty] when there is nothing to show. */
 @Composable
 private fun ShowGrid(
-    podcasts: List<PodcastEntity>?,
+    shows: ShelvedShows?,
     state: LazyGridState,
     onOpenShow: (String) -> Unit,
+    onOpenFolder: (String) -> Unit,
     empty: @Composable () -> Unit,
 ) {
     when {
-        podcasts == null -> {
+        shows == null -> {
             // still loading: show nothing rather than a flash of the empty state
         }
 
-        podcasts.isEmpty() -> {
+        shows.folders.isEmpty() && shows.loose.isEmpty() -> {
             empty()
         }
 
@@ -289,7 +303,10 @@ private fun ShowGrid(
                 verticalArrangement = Arrangement.spacedBy(16.dp),
                 modifier = Modifier.fillMaxSize(),
             ) {
-                items(podcasts, key = { it.id }) { podcast -> ShowTile(podcast, onClick = { onOpenShow(podcast.id) }) }
+                items(shows.folders, key = { "folder|${it.name}" }) { folder ->
+                    FolderTile(folder, onClick = { onOpenFolder(folder.name) })
+                }
+                items(shows.loose, key = { it.id }) { show -> ShowTile(show, onClick = { onOpenShow(show.id) }) }
             }
         }
     }
@@ -409,7 +426,7 @@ private fun PlaylistList(
 }
 
 @Composable
-private fun ShowTile(
+internal fun ShowTile(
     podcast: PodcastEntity,
     onClick: () -> Unit,
 ) {
