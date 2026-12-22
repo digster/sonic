@@ -119,9 +119,12 @@ struct SonicCommands: Commands {
                 .keyboardShortcut("o", modifiers: [.command, .option])
         }
         // Edit › Search Shows: the toolbar's field finds shows by name, feed or link.
+        // Search Your Library: the sidebar's narrows it to what is there already.
         CommandGroup(after: .textEditing) {
             Button("Search Shows") { model.focusSearch() }
                 .keyboardShortcut("f")
+            Button("Search Your Library") { model.focusLibrarySearch() }
+                .keyboardShortcut("f", modifiers: [.command, .option])
         }
         CommandGroup(before: .toolbar) {
             Button("Refresh") { model.refreshAll() }

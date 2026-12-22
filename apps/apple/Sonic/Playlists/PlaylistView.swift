@@ -123,7 +123,7 @@ struct PlaylistView: View {
 }
 
 /// The context menu of a playlist's rows: one episode has all its actions,
-/// several can be queued or removed together.
+/// several can be saved or removed together.
 private struct PlaylistItemsMenu: View {
     @Environment(AppModel.self) private var model
     let playlistID: String
@@ -179,11 +179,12 @@ struct PlaylistActions: View {
     }
 }
 
-/// The sidebar's Playlists section: each playlist by name with its number of
-/// episodes, and a button in the header for a new one.
+/// The sidebar's Playlists section: `playlists` (all of them by name, or those
+/// a search found), each with its number of episodes, and a button in the
+/// header for a new one.
 struct PlaylistsSection: View {
     @Environment(AppModel.self) private var model
-    @Query private var playlists: [Playlist]
+    let playlists: [Playlist]
 
     var body: some View {
         Section {
@@ -192,7 +193,7 @@ struct PlaylistsSection: View {
                     .foregroundStyle(.secondary)
                     .selectionDisabled()
             }
-            ForEach(Playlist.byName(playlists), id: \.playlistID) { playlist in
+            ForEach(playlists, id: \.playlistID) { playlist in
                 PlaylistSidebarRow(playlist: playlist)
                     .tag(SidebarSelection.playlist(playlist.playlistID))
                     .contextMenu { PlaylistActions(playlist: playlist) }

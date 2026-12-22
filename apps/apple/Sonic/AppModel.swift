@@ -112,6 +112,12 @@ final class AppModel {
     /// Bumped to put the cursor in the search field (⌘F).
     private(set) var searchFocusRequests = 0
 
+    /// What the sidebar's own search field holds: it narrows the sidebar to the
+    /// playlists and shows that match, and finds nothing new.
+    var librarySearch = ""
+    /// Bumped to put the cursor in that field (⌥⌘F).
+    private(set) var librarySearchFocusRequests = 0
+
     var isFollowSheetShown = false
     /// The file picker, and what it is open for: one picker serves every kind of file.
     var isFilePickerShown = false
@@ -273,6 +279,19 @@ final class AppModel {
     /// Puts the cursor in the search field.
     func focusSearch() {
         searchFocusRequests += 1
+    }
+
+    /// Puts the cursor in the sidebar's search field.
+    func focusLibrarySearch() {
+        librarySearchFocusRequests += 1
+    }
+
+    /// Looks for new shows with the words the library had no use for.
+    func findNewShows() {
+        let words = librarySearch
+        librarySearch = ""
+        search.text = words
+        search.submit()
     }
 
     // MARK: - Library actions
