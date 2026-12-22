@@ -389,6 +389,11 @@ private fun SonicShell(
                             onOpenPlaylist = { backStack.add(PlaylistKey(it)) },
                             onOpenEpisode = openEpisode,
                             onEpisodeMore = { sheetFor = it },
+                            onSearchDirectory = { text ->
+                                searchText = text
+                                backStack.clear()
+                                backStack.add(SearchKey)
+                            },
                         )
                     }
                     entry<PlaylistKey> { key ->
@@ -896,6 +901,7 @@ private fun LibraryRoute(
     onOpenPlaylist: (String) -> Unit,
     onOpenEpisode: (EpisodeRef) -> Unit,
     onEpisodeMore: (EpisodeTarget) -> Unit,
+    onSearchDirectory: (String) -> Unit,
 ) {
     val saved by remember(container) { container.saved.observeAll() }.collectAsStateWithLifecycle(initialValue = null)
     val viewModel =
@@ -977,6 +983,7 @@ private fun LibraryRoute(
             onEpisodeMore(EpisodeTarget(EpisodeRef(row.podcastId, row.guid), row.title ?: row.guid, row.played == true))
         },
         nowPlaying = rememberNowPlaying(container),
+        onSearchDirectory = onSearchDirectory,
         snackbarHostState = snackbar,
     )
 }
