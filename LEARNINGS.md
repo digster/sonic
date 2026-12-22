@@ -312,6 +312,39 @@ Things that cost time once. Read before working in the area.
   first part is `Podcast`" passed every case until a page in another language
   was added.
 
+## The Spotify import (`fixtures/spotify-import/`)
+
+- **Spotify compares a loopback redirect without its port** in a PKCE request:
+  register `http://127.0.0.1:8888/callback` (the dashboard wants a port), then
+  listen on any free one with the same path. `localhost` is refused.
+- **Reading the library needs `user-library-read` alone** (checked December
+  2026); `user-read-playback-position` is only for resume points. An app on the
+  Personal tier needs an owner with Spotify Premium.
+- **`Retry-After` can be hours** when a quota, not a rate limit, is spent. Wait
+  out a minute; tell the owner about more.
+- **A near match by date can be the wrong episode.** Sorting candidates by date
+  first gave "Morning Brief 101" for a saved "Morning Brief 102" whose own date
+  was a day off (UTC against the publisher's evening), and "Part 2" for a "Part
+  1" that had left the feed. Exact titles first, and numbers must agree.
+- **A near name can be another show.** The real directory answers "Hardcore
+  History" with "Hardcore Historians", by someone else, at 0.857: past the
+  threshold. A near name now needs a publisher that agrees. No invented case had
+  shown it: try matching rules on real names before trusting them.
+- **`difflib.SequenceMatcher` drops frequent letters past 200 characters**
+  (`autojunk`), so long titles scored lower than they should. Turn it off.
+- **`str.casefold` has no counterpart in Swift or Kotlin.** Take each scalar's
+  lower-case mapping and settle sharp s and the final sigma by hand; that agrees
+  with the reference on every assigned character (checked once, all 149,877).
+- **Python's `round(x, 3)` and C's `%.3f` round alike** (the exact value, halves
+  to even); `(x * 1000).rounded() / 1000` does not always.
+- **A fixture can pass for another rule's reason.** "Exact beats near" was first
+  tried with 101 and 102, which the numbers rule alone tells apart: the mutation
+  check showed that nothing held the order. "Part One" and "Part Two" do. It
+  happened again with the publisher rule: run a new case against the old code
+  first, and see it fail.
+- **A mutation that does not compile proves nothing** (an unused variable is an
+  error here): read why the run failed before counting it as caught.
+
 ## SwiftData (the Mac library)
 
 - **Setting a property marks the row changed, even to the same value**, and
@@ -427,6 +460,12 @@ Things that cost time once. Read before working in the area.
   it gets a container of its own. Then watch `ps -o %cpu=` fall to 0, `sample`
   it if it does not, and quit it normally. macOS keeps its own stack traces of a
   freeze in `/Library/Logs/DiagnosticReports/Sonic_*.hang`.
+- **Closure parameters of an `async` protocol method differ between the
+  modules**: with the app's approachable concurrency, a conformance to a SonicKit
+  protocol writes `@escaping @Sendable @concurrent (Int) async -> Void` where
+  SonicKit's own says `@escaping @Sendable (Int) async -> Void`.
+- **`ContentUnavailableView` offers its actions the width of its description**,
+  so a long row of buttons is clipped or needs `.fixedSize()`: use a `Grid`.
 - **A plain Space shortcut on a menu item would take spaces from text
   fields**, so play/pause on Space is a local key monitor that lets the key
   through while an `NSText` (the field editor) is first responder.
