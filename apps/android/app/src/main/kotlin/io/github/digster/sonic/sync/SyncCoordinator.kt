@@ -55,7 +55,7 @@ data class SyncStatus(
  * owner's answers to what sync cannot settle, and disconnecting.
  *
  * One run at a time. A sync asked for while one runs is dropped (the running
- * one covers it); connecting and disconnecting wait their turn. Only the
+ * one covers it), or tried again later when a change asked for it; connecting and disconnecting wait their turn. Only the
  * owner starts the first merge with a folder; after that, sync runs when the
  * app opens, before every check for new episodes, and shortly after a change
  * (through [scheduleSync], which hands it to WorkManager so it waits for a
@@ -130,7 +130,9 @@ class SyncCoordinator(
         }
         if (!running.tryLock()) {
             log.d("sync (%s) skipped: one is running", trigger)
-            return Outcome.SKIPPED
+            // The one running may have read this device's side before the change that asked
+            // for this sync, so the background job comes back to look again.
+            return if (trigger == Trigger.CHANGE) Outcome.RETRY_LATER else Outcome.SKIPPED
         }
         busy.value = true
         try {
@@ -301,7 +303,9 @@ class SyncCoordinator(
             approvals.update { it - taken }
             val offset = drive.serverClockOffsetMillis()
             clock.setServerOffset(offset)
-            store.synced(clock.nowMillis(), report.issues, offset, local.fingerprint())
+            // The report's fingerprint, not one taken now: that would count a change made
+            // during the upload as sent.
+            store.synced(clock.nowMillis(), report.issues, offset, report.fingerprint)
             finished.tryEmit(Unit)
             if (report.toRefresh.isNotEmpty()) scope.launch { refreshShows(report.toRefresh) }
             // Keys that changed here mid-sync go in the next one.

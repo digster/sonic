@@ -3,6 +3,7 @@ package io.github.digster.sonic.core.data.sync
 import androidx.room.withTransaction
 import io.github.digster.sonic.core.data.db.SonicDatabase
 import io.github.digster.sonic.core.sync.Kind
+import io.github.digster.sonic.core.sync.Normalise
 import io.github.digster.sonic.core.sync.json.JsonArray
 import io.github.digster.sonic.core.sync.json.JsonNumber
 import io.github.digster.sonic.core.sync.json.JsonObject
@@ -65,6 +66,8 @@ class LocalSyncData(
         val skipped: Int,
         /** Shows to read from their feeds: new here, or moved to a new address. */
         val toRefresh: List<String>,
+        /** [digest] of what this device holds right after, read in the same transaction. */
+        val digest: String?,
     )
 
     /**
@@ -167,14 +170,19 @@ class LocalSyncData(
                     .orEmpty()
                     .map { it as JsonObject }
                     .filter { it.string("id") !in snapshot.historyIds }
-            db.withTransaction { added.forEach { db.history().insert(SyncRecords.toHistory(it)) } }
-            return Applied(added.size, 0, emptyList())
+            val digest =
+                db.withTransaction {
+                    added.forEach { db.history().insert(SyncRecords.toHistory(it)) }
+                    digest(snapshot(kind, snapshot.year))
+                }
+            return Applied(added.size, 0, emptyList(), digest)
         }
         val records = merged.array(kind.records).orEmpty().associateBy { kind.key(it as JsonObject)!! }
         val markers = merged.array(kind.removed!!).orEmpty().associateBy { kind.key(it as JsonObject)!! }
         var changed = 0
         var skipped = 0
         val toRefresh = mutableListOf<String>()
+        var digest: String? = null
         db.withTransaction {
             for (key in snapshot.states.keys + records.keys + markers.keys) {
                 val record = records[key] as JsonObject?
@@ -190,26 +198,37 @@ class LocalSyncData(
                 val wroteMarker = writeMarker(kind, key, marker, before.marker != null)
                 if (wroteRecord || wroteMarker) changed++
             }
+            digest = digest(snapshot(kind))
         }
         if (skipped > 0) log.i("%s: %d changed here during the sync; merged next time", kind.wireName, skipped)
-        return Applied(changed, skipped, toRefresh)
+        return Applied(changed, skipped, toRefresh, digest)
     }
 
     /**
      * A digest of everything this device would sync. Sync started by a local
-     * change compares it with the one taken after the last sync, so writes that
-     * change nothing Drive carries (a feed refresh's bookkeeping, sync's own
-     * writes) cost no request.
+     * change compares it with [SyncReport.fingerprint] of the last sync, so
+     * writes that change nothing Drive carries (a feed refresh's bookkeeping,
+     * sync's own writes) cost no request.
      */
     suspend fun fingerprint(): String {
-        val digest = MessageDigest.getInstance("SHA-256")
-        for (kind in Kind.entries.filter { it.keyed }) {
-            digest.update(SyncRecords.text(snapshot(kind).document).toByteArray())
-        }
-        for (year in historyYears().sorted()) {
-            digest.update(SyncRecords.text(snapshot(Kind.HISTORY, year).document).toByteArray())
-        }
-        return digest.digest().joinToString("") { "%02x".format(it) }
+        val digests = mutableMapOf<String, String?>()
+        for (kind in Kind.entries.filter { it.keyed }) digests[fileName(kind, null)] = digest(snapshot(kind))
+        for (year in historyYears()) digests[fileName(Kind.HISTORY, year)] = digest(snapshot(Kind.HISTORY, year))
+        return combine(digests)
+    }
+
+    /**
+     * A digest of the records and markers in [snapshot]; null when it holds
+     * none. The file's unknown top-level fields are left out: no table here
+     * holds them. In canonical order, since a query without one gives any.
+     */
+    internal fun digest(snapshot: Snapshot): String? {
+        val kind = snapshot.kind
+        val held =
+            listOfNotNull(kind.records, kind.removed)
+                .associateWith { JsonArray(snapshot.document.array(it).orEmpty()) }
+        if (held.values.all { it.items.isEmpty() }) return null
+        return sha256(SyncRecords.text(Normalise.document(kind, JsonObject(held))))
     }
 
     private suspend fun records(kind: Kind): List<JsonObject> =
@@ -376,6 +395,18 @@ class LocalSyncData(
         /** The years a history file may have (schema/history.schema.json). */
         const val MIN_YEAR = 2000
         const val MAX_YEAR = 9999
+
+        /** One fingerprint of the [digest] of each file, by name; an empty file is the same as none. */
+        internal fun combine(digests: Map<String, String?>): String =
+            sha256(
+                digests.entries
+                    .filter { it.value != null }
+                    .sortedBy { it.key }
+                    .joinToString("\n") { "${it.key} ${it.value}" },
+            )
+
+        private fun sha256(text: String): String =
+            MessageDigest.getInstance("SHA-256").digest(text.toByteArray()).joinToString("") { "%02x".format(it) }
 
         private val SYNCED_TABLES =
             arrayOf("podcasts", "saved", "progress", "playlists", "playlist_items", "history", "removals")

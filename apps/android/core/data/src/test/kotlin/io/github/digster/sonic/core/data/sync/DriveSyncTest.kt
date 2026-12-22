@@ -502,6 +502,41 @@ class DriveSyncTest {
         }
 
     @Test
+    fun `a sync's fingerprint is what this device holds after it, whatever the sync did`() =
+        runTest {
+            suspend fun check(
+                device: Device,
+                what: String,
+                report: SyncReport,
+            ) = assertEquals(what, device.local.fingerprint(), report.fingerprint)
+
+            check(a, "nothing on either side", a.run(MergeMode.FIRST_CONNECT))
+            a.follow(show)
+            a.saved.save(episode)
+            a.listening.saveProgress(show, "ep-1", 120, 3600, played = false)
+            a.listening.recordListening(show, "ep-1", t0, 120, completed = false)
+            a.playlists.add(a.playlists.create("Road trip"), episode)
+            check(a, "uploading", a.run())
+            check(b, "taking everything", b.run(MergeMode.FIRST_CONNECT))
+            check(b, "nothing new", b.run())
+
+            b.now += 60_000
+            b.library.unsubscribe(show)
+            b.saved.unsave(episode)
+            b.listening.recordListening(show, "old", Instant.parse("2025-06-01T10:00:00Z").toEpochMilli(), 60, true)
+            b.follow(other, title = "Their title")
+            check(b, "removals and another year", b.run())
+            a.now += 120_000
+            a.follow(other, title = "Local title") // kept here over the record's
+            check(a, "a merge of both", a.run())
+
+            drive.write(folder, "saved.json", "{".toByteArray())
+            drive.write(folder, "playlists.json", """{"schemaVersion": 2}""".toByteArray())
+            check(a, "files left alone", a.run())
+            assertNull(a.sync.preview(folder).fingerprint)
+        }
+
+    @Test
     fun `the fingerprint moves with synced data, not with a feed's bookkeeping`() =
         runTest {
             a.follow(show)
