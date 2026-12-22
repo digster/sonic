@@ -194,3 +194,5 @@
   - Whichever page supports search should show it on pulling down on that page, like Spotify.
 
   (with a screenshot of the phone's Library)
+
+- Create PR (the app's Create PR button, for the feedback and show settings, ready for review, against main)
