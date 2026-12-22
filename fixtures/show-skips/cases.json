@@ -1,0 +1,26 @@
+{
+  "cases": [
+    { "name": "no skips", "introSec": null, "outroSec": null, "durationSec": 1800, "introEnd": 0, "outroStart": null,
+      "starts": [{ "left": 0, "start": 0 }, { "left": 900, "start": 900 }] },
+    { "name": "skips of 0 are no skips", "introSec": 0, "outroSec": 0, "durationSec": 1800, "introEnd": 0, "outroStart": null,
+      "starts": [{ "left": 0, "start": 0 }] },
+    { "name": "an intro", "introSec": 30, "outroSec": null, "durationSec": 1800, "introEnd": 30, "outroStart": null,
+      "starts": [{ "left": 0, "start": 30 }, { "left": 12, "start": 30 }, { "left": 30, "start": 30 }, { "left": 31, "start": 31 }] },
+    { "name": "an outro", "introSec": null, "outroSec": 45, "durationSec": 1800, "introEnd": 0, "outroStart": 1755,
+      "starts": [{ "left": 0, "start": 0 }, { "left": 1770, "start": 1770 }] },
+    { "name": "both", "introSec": 30, "outroSec": 45, "durationSec": 1800, "introEnd": 30, "outroStart": 1755,
+      "starts": [{ "left": 0, "start": 30 }] },
+    { "name": "a length that is not known has an intro and no outro", "introSec": 30, "outroSec": 45, "durationSec": null, "introEnd": 30, "outroStart": null,
+      "starts": [{ "left": 0, "start": 30 }] },
+    { "name": "a length of 0 is not known", "introSec": 30, "outroSec": 45, "durationSec": 0, "introEnd": 30, "outroStart": null,
+      "starts": [{ "left": 0, "start": 30 }] },
+    { "name": "skips as long as the episode do nothing", "introSec": 60, "outroSec": 60, "durationSec": 120, "introEnd": 0, "outroStart": null,
+      "starts": [{ "left": 0, "start": 0 }] },
+    { "name": "skips that leave a second still apply", "introSec": 60, "outroSec": 60, "durationSec": 121, "introEnd": 60, "outroStart": 61,
+      "starts": [{ "left": 0, "start": 60 }] },
+    { "name": "an intro longer than the episode does nothing", "introSec": 600, "outroSec": null, "durationSec": 90, "introEnd": 0, "outroStart": null,
+      "starts": [{ "left": 0, "start": 0 }] },
+    { "name": "an outro longer than the episode does nothing", "introSec": null, "outroSec": 600, "durationSec": 90, "introEnd": 0, "outroStart": null,
+      "starts": [{ "left": 0, "start": 0 }] }
+  ]
+}
