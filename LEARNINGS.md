@@ -410,16 +410,23 @@ Things that cost time once. Read before working in the area.
   `SWIFT_DEFAULT_ACTOR_ISOLATION`): a test helper called from a `@Sendable`
   closure must be `nonisolated`.
 
-- **A `MenuBarExtra` in the test host stops hosted tests from starting**:
-  `xcodebuild test` reported "The test runner hung before establishing
-  connection" until the extra was left out while hosting tests
-  (`isInserted: .constant(false)`). The same tests passed on `main`, which had
-  none.
-- **`MenuBarExtra(isInserted:)` with a computed `Binding` looped**: SwiftUI
-  sets the binding while building the menu bar, the setter wrote
-  `@AppStorage`, and the write redrew the scene, without end (the main thread
-  stayed in `AppDelegate.makeMainMenu`). Bind it to the `@AppStorage`
-  property itself. A `sample` of the hung process found it.
+- **`MenuBarExtra(isInserted:)` writes its value back on every pass, changed or
+  not.** Bound to `@AppStorage`, directly or through a computed `Binding`, each
+  write announces a change, which draws the scenes again, without end: the
+  window appears, then the app freezes at 100% CPU (the main thread stays in
+  `AppDelegate.makeMainMenu` and `MenuBarExtraController.updateButton`). Bind it
+  to something that ignores a write of the same value (`MenuBarSetting`).
+- **"The test runner hung before establishing connection" can mean the app
+  hangs.** The loop above did that to the hosted tests. Leaving the menu-bar
+  item out of the test host made the tests pass and shipped the freeze, which
+  was in `main` for a day. Find out why a host hangs before working around it.
+- **Tests do not launch the app as a person does**: the test host skips
+  `AppModel.start`, the disk and the network. Before calling a change to scenes
+  or start-up done, launch the real app. To keep away from the owner's library,
+  build a copy with `PRODUCT_BUNDLE_IDENTIFIER=io.github.digster.sonic.<name>`:
+  it gets a container of its own. Then watch `ps -o %cpu=` fall to 0, `sample`
+  it if it does not, and quit it normally. macOS keeps its own stack traces of a
+  freeze in `/Library/Logs/DiagnosticReports/Sonic_*.hang`.
 - **A plain Space shortcut on a menu item would take spaces from text
   fields**, so play/pause on Space is a local key monitor that lets the key
   through while an `NSText` (the field editor) is first responder.

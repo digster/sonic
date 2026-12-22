@@ -17,19 +17,19 @@ struct SonicApp: App {
     /// Nil when the library could not be opened; the window then says why.
     @State private var model: AppModel?
     @State private var startupError: String?
-    @AppStorage(SettingsKey.menuBarPlayer) private var showsMenuBarPlayer = true
-    /// The app's tests run inside it; they get no menu-bar player.
-    private let isTestHost = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+    @State private var menuBar: MenuBarSetting
 
     init() {
         SonicLog.app.info("Sonic \(AppInfo.version, privacy: .public) started")
         do {
             let model = try AppModel.live()
             _model = State(initialValue: model)
+            _menuBar = State(initialValue: model.menuBar)
             AppDelegate.model = model
         } catch {
             SonicLog.db.fault("the library could not be opened: \(String(describing: error), privacy: .public)")
             _startupError = State(initialValue: error.localizedDescription)
+            _menuBar = State(initialValue: MenuBarSetting())
         }
     }
 
@@ -55,10 +55,10 @@ struct SonicApp: App {
             }
         }
 
-        // Bound straight to the setting: a computed binding here was set by
-        // SwiftUI on every pass, and each write redrew the scene again. The
-        // test host has none: with one, the test runner never connected.
-        MenuBarExtra(isInserted: isTestHost ? .constant(false) : $showsMenuBarPlayer) {
+        // SwiftUI writes this value back on every pass; `MenuBarSetting` ignores
+        // the ones that change nothing. The app's tests run with it in place, so
+        // a loop here keeps the test runner from connecting.
+        MenuBarExtra(isInserted: Binding(get: { menuBar.isShown }, set: { menuBar.setShown($0) })) {
             if let model {
                 MiniPlayer()
                     .environment(model)
@@ -227,9 +227,4 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         return .terminateLater
     }
-}
-
-/// Keys of the app's own settings in `UserDefaults` (`@AppStorage`).
-enum SettingsKey {
-    static let menuBarPlayer = "app.menuBarPlayer"
 }

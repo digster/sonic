@@ -94,6 +94,8 @@ final class AppModel {
     let downloads: Downloader
     /// Drive sync.
     let sync: SyncCoordinator
+    /// Whether the menu bar shows the player.
+    let menuBar: MenuBarSetting
     /// The system's media controls; nil while hosting tests.
     private let nowPlaying: NowPlaying?
 
@@ -157,7 +159,8 @@ final class AppModel {
             container: container, library: library, refresher: Refresher(library: library, defaults: defaults),
             search: testing ? .offline() : SearchModel(), player: player,
             downloads: Downloader(library: library, folder: folder, settings: DownloadSettings(defaults: defaults)),
-            sync: testing ? .offline(library) : .google(library, clock: clock, defaults: defaults))
+            sync: testing ? .offline(library) : .google(library, clock: clock, defaults: defaults),
+            menuBar: MenuBarSetting(defaults: defaults))
         if testing { SonicLog.app.info("hosting tests: the library is in memory and nothing is checked") }
         return model
     }
@@ -188,7 +191,7 @@ final class AppModel {
 
     init(
         container: ModelContainer, library: Library, refresher: Refresher, search: SearchModel, player: Player,
-        downloads: Downloader, sync: SyncCoordinator, isTestHost: Bool? = nil
+        downloads: Downloader, sync: SyncCoordinator, menuBar: MenuBarSetting? = nil, isTestHost: Bool? = nil
     ) {
         self.container = container
         self.library = library
@@ -197,6 +200,7 @@ final class AppModel {
         self.player = player
         self.downloads = downloads
         self.sync = sync
+        self.menuBar = menuBar ?? MenuBarSetting(defaults: UserDefaults(suiteName: "sonic-preview") ?? .standard)
         let isTestHost =
             isTestHost ?? (ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil)
         self.isTestHost = isTestHost

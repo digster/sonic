@@ -840,8 +840,10 @@ same names, so the two read side by side: `DriveSync` owns one run,
   and playlist files; what was asked for decides the types it offers and who
   reads the file.
 - **One library window** (a `Window` scene, so "Open Sonic" in the menu bar
-  brings it back rather than opening a second). The `MenuBarExtra` is bound
-  straight to its `@AppStorage` setting, and is left out of the test host.
+  brings it back rather than opening a second). The `MenuBarExtra` is bound to
+  `MenuBarSetting`, which ignores writes that change nothing: SwiftUI writes the
+  value back on every pass, and announcing each one redrew the scenes for ever.
+  The test host has the menu-bar item too, so such a loop fails the tests.
 - **Keys**: the Controls menu holds the player's shortcuts; Space is a local
   `NSEvent` monitor in `AppDelegate` that passes the key on while a text
   field (an `NSText` field editor) is first responder, since a plain-space

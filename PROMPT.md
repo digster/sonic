@@ -158,3 +158,7 @@
 - Do this task here: "Android: make sync safe with a second device"
 
 - Open both PRs (Mac Drive sync and Android sync safety, both into main)
+
+- When I ran scripts/mac.sh run, the app shows up and the landing screen shows, but then the loader keeps spinning and I have to force stop the app because it's not responding. Also I have merged both the PRs to main.
+
+- Create PR (the app's Create PR button, for the Mac freeze fix, ready for review, against main)
