@@ -10,6 +10,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
@@ -313,7 +315,9 @@ private fun SonicShell(
         NavDisplay(
             backStack = backStack,
             onBack = { if (backStack.size > 1) backStack.removeLastOrNull() },
-            modifier = Modifier.padding(padding),
+            // The bars are dealt with here. Saying so (consume) keeps every screen's own top
+            // bar from leaving room for the status bar again; what remains is the keyboard's.
+            modifier = Modifier.padding(padding).consumeWindowInsets(padding).imePadding(),
             entryDecorators =
                 listOf(
                     rememberSaveableStateHolderNavEntryDecorator(),
