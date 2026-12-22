@@ -157,8 +157,8 @@ Things that cost time once. Read before working in the area.
 - material-icons-core holds only about 50 filled icons. List them before
   reaching for one: `unzip -l` on the `material-icons-core-release-api.jar` in
   the Gradle cache (`KeyboardArrowDown` is there, `ExpandMore` is not).
-- `SyncCoordinator.disconnect()` forgets the folder, then revokes Google's
-  access: a test that waits for the first must also wait for the second.
+- `SyncCoordinator.disconnect()` forgets the folder, then Google's token: a
+  test that waits for the first must also wait for the second.
 - To test a download cut off midway, MockWebServer 5 has
   `onResponseBody(SocketEffect.ShutdownConnection)`: it sends part of the body
   and drops the connection.
@@ -221,12 +221,15 @@ Things that cost time once. Read before working in the area.
 
 - **Revoking a Google token signs out every client in the Cloud project**, not
   only the one that asked (Google's "OAuth 2.0 for Desktop Apps", December
-  2026). The Mac forgets its own refresh token instead; the phone's
-  `revokeAccess` on turning sync off still signs the Mac out.
+  2026); Play services' `revokeAccess` is such a revocation. Both apps only
+  forget their own token. Google then still remembers the consent, for every
+  account that gave one: ask for the account when connecting, and name it when
+  renewing (`setAccount`; `SELECT_ACCOUNT` overrides it).
 - **A fingerprint taken after a sync can hide a change.** Something saved while
   the files were uploading is in the fingerprint but not on Drive, so the next
   "did anything change?" says no. The Mac counts changes during the run
-  (`ChangeBell.count`); the phone does not yet.
+  (`ChangeBell.count`); the phone, whose change signals come late and include
+  sync's own writes, digests what the merge of each file read and wrote.
 - **A paused player holds an old place.** Saving it again on quitting, or when
   another episode starts, writes it over the newer one sync brought, with a
   newer time, and turns a finished episode back into an unplayed one. Pausing
@@ -512,6 +515,15 @@ Things that cost time once. Read before working in the area.
 - **A download task's file must be moved inside `didFinishDownloadingTo`**:
   the session deletes it when the callback returns, before
   `didCompleteWithError` runs.
+
+- **The real `PlaybackService` runs under Robolectric**, ExoPlayer and all:
+  `Robolectric.buildService`, then `onGetSession(createTestOnlyControllerInfo(…))`
+  for the player, with a test `Application` as `PlaybackEnvironment.Provider`
+  (`PlaybackServiceSyncTest`). Destroy it after each test ("Session ID must be
+  unique" otherwise), and never `runBlocking { flow.emit() }` on the main thread
+  to a collector that runs there: it deadlocks. Use a buffered flow and `tryEmit`.
+- **A seek starts an episode that has ended**: ExoPlayer keeps `playWhenReady`
+  true at the end, so pause before moving one nobody asked to play.
 
 ## Testing on the phone (adb)
 
