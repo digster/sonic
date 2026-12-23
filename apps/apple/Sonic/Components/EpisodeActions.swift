@@ -107,6 +107,7 @@ struct ShareMenu: View {
                         ShareEpisodeLink(episode: episode)
                         ShareEpisodeLink(episode: episode, positionSec: max(1, Int64(model.player.position)))
                     }
+                    Button("Share a Clip…", systemImage: "scissors") { model.clipThisMoment() }
                 }
             }
             .labelStyle(.iconOnly)
@@ -114,7 +115,7 @@ struct ShareMenu: View {
             .buttonStyle(.borderless)
             .menuIndicator(.hidden)
             .fixedSize()
-            .help("Share the episode, or this moment in it")
+            .help("Share the episode, this moment in it, or a clip")
         }
     }
 }

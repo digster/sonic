@@ -96,7 +96,7 @@ let package = Package(
             ]),
         .testTarget(
             name: "SonicPlaybackTests",
-            dependencies: ["SonicPlayback", "SonicLibrary", "SonicModel", "SonicTestSupport"]),
+            dependencies: ["SonicPlayback", "SonicLibrary", "SonicModel", "SonicTestSupport", "SonicWebTestSupport"]),
     ],
     swiftLanguageModes: [.v6]
 )

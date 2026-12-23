@@ -106,6 +106,9 @@ struct RootView: View {
         .sheet(item: $model.bookmarkRequest) { request in
             BookmarkSheet(request: request)
         }
+        .sheet(item: $model.clipRequest) { request in
+            ClipSheet(request: request, editor: model.clipEditor(for: request))
+        }
         .fileImporter(
             isPresented: $model.isFilePickerShown,
             allowedContentTypes: model.fileImport == .opml ? Self.opmlTypes : [.json]
