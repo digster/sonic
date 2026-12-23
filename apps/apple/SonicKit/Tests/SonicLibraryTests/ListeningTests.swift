@@ -28,6 +28,23 @@ struct ListeningTests {
 
     // MARK: - The episode to play
 
+    @Test("audio at a plain http address is played and downloaded over https, which is all macOS allows")
+    func plainAudio() async throws {
+        let fixture = try Fixture()
+        fixture.transport.serve("https://a.example.com/feed", rss(items: [Item("old")]))
+        guard case .followed(let showID, _) = await fixture.library.follow("https://a.example.com/feed")
+        else { throw CancellationError() }
+        let context = ModelContext(fixture.container)
+        for episode in try context.fetch(FetchDescriptor<Episode>()) {
+            episode.enclosureURL = "http://media.example.com/old.mp3"
+        }
+        try context.save()
+        let (ref, secure) = (EpisodeRef(showID: showID, guid: "old"), "https://media.example.com/old.mp3")
+        #expect(await fixture.library.playable(ref)?.audioURL.absoluteString == secure)
+        #expect(await fixture.library.requestDownload(ref, automatic: false)?.url.absoluteString == secure)
+        #expect(await fixture.library.unfinishedDownloads().map(\.url.absoluteString) == [secure])
+    }
+
     @Test("an episode never started plays from the start, with the feed's details")
     func playableFresh() async throws {
         let fixture = try await followed()

@@ -66,7 +66,7 @@ extension LibraryStore {
     func requestDownload(showID: String, guid: String, automatic: Bool, now: Int64) throws -> DownloadJob? {
         let ref = EpisodeRef(showID: showID, guid: guid)
         if let existing = try download(showID, guid) {
-            guard existing.state != DownloadState.done.rawValue, let url = URL(string: existing.url) else {
+            guard existing.state != DownloadState.done.rawValue, let url = URL(toFetch: existing.url) else {
                 return nil
             }
             try saving {
@@ -78,7 +78,7 @@ extension LibraryStore {
         }
         // An episode of a show not followed downloads from its cached address.
         let known = try episode(showID, guid)?.enclosureURL ?? cachedDetails(of: ref)?.enclosureURL
-        guard let address = known, let url = URL(string: address) else { return nil }
+        guard let address = known, let url = URL(toFetch: address) else { return nil }
         let fileName = DownloadRules.fileName(for: ref, url: address)
         try saving {
             modelContext.insert(
@@ -122,7 +122,7 @@ extension LibraryStore {
         return try modelContext.fetch(FetchDescriptor<Download>(sortBy: [SortDescriptor(\.requestedAt)]))
             .filter { wanted.contains($0.state) }
             .compactMap { row in
-                URL(string: row.url).map {
+                URL(toFetch: row.url).map {
                     DownloadJob(
                         ref: EpisodeRef(showID: row.showID, guid: row.episodeGuid), url: $0, fileName: row.fileName)
                 }

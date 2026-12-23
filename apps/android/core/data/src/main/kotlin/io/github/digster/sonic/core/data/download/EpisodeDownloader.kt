@@ -1,5 +1,6 @@
 package io.github.digster.sonic.core.data.download
 
+import io.github.digster.sonic.core.model.SecureAddress
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runInterruptible
 import okhttp3.OkHttpClient
@@ -55,7 +56,7 @@ class EpisodeDownloader(
             val request =
                 Request
                     .Builder()
-                    .url(url)
+                    .url(SecureAddress.of(url))
                     .header("User-Agent", USER_AGENT)
                     .apply { if (resumeFrom > 0) header("Range", "bytes=$resumeFrom-") }
                     .build()

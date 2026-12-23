@@ -189,6 +189,14 @@ wants a key. So the list of recommended shows reads the *top* of each show's own
 row comes into sight (`previewHead`): `fetchHead` stops at the first `<item`, and `FeedHead`
 closes the elements it is in, so that the strict feed reader can read it.
 
+## Plain `http://` addresses (`SecureAddress`)
+
+Android and macOS refuse requests to plain `http://` addresses, and neither app asks for an
+exception. Feeds still give some: `SecureAddress` (`:core:model`, `SonicModel`) turns one
+into `https://` wherever a publisher's address is fetched (feeds, audio, downloads, chapters,
+transcripts, artwork). What is stored and synced stays as the feed has it. A host that
+*redirects* to a plain address still fails: the BBC's does (Americast, of the 37 surveyed).
+
 ## Voice boost (`fixtures/voice-boost/`)
 
 One signal chain on both platforms (a high-pass, a presence filter, a slow gain towards

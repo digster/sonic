@@ -8,6 +8,7 @@ import io.github.digster.sonic.core.data.network.FeedFetcher
 import io.github.digster.sonic.core.model.Chapter
 import io.github.digster.sonic.core.model.Chapters
 import io.github.digster.sonic.core.model.EpisodeRef
+import io.github.digster.sonic.core.model.SecureAddress
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -105,7 +106,7 @@ class ChaptersRepository(
     /** The chapters file's text; files over [MAX_BYTES] are refused (real ones are a few kilobytes). */
     private suspend fun fetch(url: String): String =
         runInterruptible(Dispatchers.IO) {
-            client.newCall(Request.Builder().url(url).build()).execute().use { response ->
+            client.newCall(Request.Builder().url(SecureAddress.of(url)).build()).execute().use { response ->
                 if (!response.isSuccessful) throw IOException("HTTP ${response.code}")
                 val body = response.body
                 if (body.contentLength() > MAX_BYTES) throw IOException("the chapters file is too large")

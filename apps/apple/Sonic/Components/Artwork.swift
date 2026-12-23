@@ -47,7 +47,7 @@ actor ArtworkLoader {
     }
 
     private static func load(_ address: String, pixels: Int, session: URLSession) async -> CGImage? {
-        guard let url = URL(string: address), url.scheme == "https" || url.scheme == "http" else { return nil }
+        guard let url = URL(toFetch: address), url.scheme == "https" || url.scheme == "http" else { return nil }
         do {
             let (data, response) = try await session.data(from: url)
             guard (response as? HTTPURLResponse).map({ (200..<300).contains($0.statusCode) }) ?? true else {

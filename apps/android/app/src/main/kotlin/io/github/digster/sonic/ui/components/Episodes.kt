@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import io.github.digster.sonic.R
 import io.github.digster.sonic.core.data.db.EpisodeRow
+import io.github.digster.sonic.core.model.SecureAddress
 import io.github.digster.sonic.ui.theme.LocalCompactLists
 
 /** Where an episode stands, shown wherever it is listed (plan: "Progress is always visible"). */
@@ -241,7 +242,7 @@ fun Artwork(
     Box(sized.clip(shape).background(MaterialTheme.colorScheme.surfaceContainerHigh)) {
         if (url != null) {
             AsyncImage(
-                model = url,
+                model = SecureAddress.of(url),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.matchParentSize(),

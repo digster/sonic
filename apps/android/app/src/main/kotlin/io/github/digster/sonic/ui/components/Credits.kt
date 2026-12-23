@@ -36,6 +36,7 @@ import coil3.compose.AsyncImage
 import io.github.digster.sonic.R
 import io.github.digster.sonic.core.feed.Funding
 import io.github.digster.sonic.core.feed.Person
+import io.github.digster.sonic.core.model.SecureAddress
 
 /** Who is behind a show or in an episode, on one line that scrolls sideways; a tap opens a person's page. */
 @Composable
@@ -88,7 +89,12 @@ private fun Portrait(person: Person) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         person.imageUrl?.let {
-            AsyncImage(it, null, contentScale = ContentScale.Crop, modifier = Modifier.matchParentSize())
+            AsyncImage(
+                SecureAddress.of(it),
+                null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.matchParentSize(),
+            )
         }
     }
 }

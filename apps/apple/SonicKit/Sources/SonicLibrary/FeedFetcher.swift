@@ -114,7 +114,7 @@ public struct URLSessionFeedFetcher: FeedTransport {
     }
 
     public func fetch(_ url: String, etag: String?, lastModified: String?) async throws(FeedFetchError) -> FetchResult {
-        guard let address = URL(string: url), let scheme = address.scheme?.lowercased(),
+        guard let address = URL(toFetch: url), let scheme = address.scheme?.lowercased(),
             scheme == "https" || scheme == "http"
         else { throw FeedFetchError("not a web address: \(url)") }
         var request = URLRequest(url: address)
@@ -156,7 +156,7 @@ public struct URLSessionFeedFetcher: FeedTransport {
     }
 
     public func fetchHead(_ url: String) async throws(FeedFetchError) -> [UInt8] {
-        guard let address = URL(string: url) else { throw FeedFetchError("not a web address: \(url)") }
+        guard let address = URL(toFetch: url) else { throw FeedFetchError("not a web address: \(url)") }
         do {
             let (body, response) = try await session.bytes(for: URLRequest(url: address))
             guard let status = (response as? HTTPURLResponse)?.statusCode, (200..<300).contains(status)

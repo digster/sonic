@@ -1,5 +1,6 @@
 package io.github.digster.sonic.core.data.network
 
+import io.github.digster.sonic.core.model.SecureAddress
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
@@ -48,7 +49,7 @@ class FeedFetcher(
             val request =
                 Request
                     .Builder()
-                    .url(url)
+                    .url(SecureAddress.of(url))
                     .apply {
                         etag?.let { header("If-None-Match", it) }
                         lastModified?.let { header("If-Modified-Since", it) }
@@ -70,7 +71,7 @@ class FeedFetcher(
     suspend fun fetchHead(url: String): ByteArray =
         withContext(Dispatchers.IO) {
             try {
-                client.newCall(Request.Builder().url(url).build()).execute().use { response ->
+                client.newCall(Request.Builder().url(SecureAddress.of(url)).build()).execute().use { response ->
                     if (!response.isSuccessful) throw FeedFetchException("the server answered ${response.code}")
                     val out = ByteArrayOutputStream()
                     val input = response.body.byteStream()

@@ -12,6 +12,7 @@ import io.github.digster.sonic.core.model.EpisodeRef
 import io.github.digster.sonic.core.model.ListeningDay
 import io.github.digster.sonic.core.model.ListeningDays
 import io.github.digster.sonic.core.model.ListeningStretch
+import io.github.digster.sonic.core.model.SecureAddress
 import io.github.digster.sonic.core.model.SharedEpisode
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -75,8 +76,8 @@ class ListeningRepository(
             guid = guid,
             title = episode?.title ?: cached?.title,
             podcastTitle = podcast?.title ?: cached?.podcastTitle,
-            audioUrl = audio,
-            artworkUrl = episode?.imageUrl ?: podcast?.imageUrl,
+            audioUrl = SecureAddress.of(audio),
+            artworkUrl = (episode?.imageUrl ?: podcast?.imageUrl)?.let(SecureAddress::of),
             durationSec = progress?.durationSec ?: episode?.durationSec ?: cached?.durationSec,
             resumeAtSec = resume,
             show = podcast?.let(::ShowSettings) ?: ShowSettings(),
