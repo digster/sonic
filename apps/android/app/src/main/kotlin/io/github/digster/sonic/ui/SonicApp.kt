@@ -128,6 +128,7 @@ import io.github.digster.sonic.ui.settings.SettingsScreen
 import io.github.digster.sonic.ui.settings.SettingsStatus
 import io.github.digster.sonic.ui.show.ShowScreen
 import io.github.digster.sonic.ui.show.ShowViewModel
+import io.github.digster.sonic.ui.stats.StatsScreen
 import io.github.digster.sonic.ui.sync.DriveSyncActions
 import io.github.digster.sonic.ui.sync.DriveSyncSection
 import io.github.digster.sonic.ui.sync.FirstMergeDialog
@@ -184,6 +185,9 @@ data object SettingsKey : NavKey
 
 @Serializable
 data object HistoryKey : NavKey
+
+@Serializable
+data object StatsKey : NavKey
 
 @Serializable
 data object BookmarksKey : NavKey
@@ -454,6 +458,16 @@ private fun SonicShell(
                             onBack = { backStack.removeLastOrNull() },
                             onOpenEpisode = openEpisode,
                             onEpisodeMore = { sheetFor = it },
+                            onOpenStats = { backStack.add(StatsKey) },
+                        )
+                    }
+                    entry<StatsKey> {
+                        val heard by remember(container) { container.listening.observeHeard() }
+                            .collectAsStateWithLifecycle(initialValue = null)
+                        StatsScreen(
+                            heard,
+                            onBack = { backStack.removeLastOrNull() },
+                            onOpenShow = { backStack.add(ShowKey(it)) },
                         )
                     }
                     entry<BookmarksKey> {
@@ -1110,6 +1124,7 @@ private fun HistoryRoute(
     onBack: () -> Unit,
     onOpenEpisode: (EpisodeRef) -> Unit,
     onEpisodeMore: (EpisodeTarget) -> Unit,
+    onOpenStats: () -> Unit,
 ) {
     var limit by rememberSaveable { mutableIntStateOf(HISTORY_PAGE) }
     // One flow for every limit, so the list stays as it is while a longer one is read.
@@ -1125,6 +1140,7 @@ private fun HistoryRoute(
             onEpisodeMore(EpisodeTarget(EpisodeRef(row.podcastId, row.guid), row.title ?: row.guid, row.played == true))
         },
         onMore = { limit += HISTORY_PAGE },
+        onOpenStats = onOpenStats,
         nowPlaying = rememberNowPlaying(container),
     )
 }

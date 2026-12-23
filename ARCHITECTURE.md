@@ -98,7 +98,7 @@ with its own cases:
 White space in these rules is Unicode's `White_Space` property, spelt out in
 the reference because Python's `str.strip` counts four more characters.
 
-## Small shared rules (`fixtures/library-search/`, `episode-search/`, `show-skips/`, `show-folders/`, `listening-days/`, `bookmarks/`, `sharing/`)
+## Small shared rules (`fixtures/library-search/`, `episode-search/`, `show-skips/`, `show-folders/`, `listening-days/`, `listening-stats/`, `bookmarks/`, `sharing/`)
 
 Rules both apps need to agree on, too small for a reference in `tools/`: each
 folder has a README with the rule and one `cases.json` that both apps run.
@@ -128,6 +128,11 @@ folder has a README with the rule and one `cases.json` that both apps run.
   (`observeHistory`, `HistoryEntry.latest`), one more than it shows, to know whether
   the oldest day is whole. History keeps no titles, so an episode of a show no
   longer followed is named from a playlist or saved entry, or not at all.
+- **`ListeningStats`** (`:core:model`, `SonicModel`; `fixtures/listening-stats/`): the
+  history added up over a week, a month, a year or in all: a bar for each part of it, the
+  shows by time, and the episodes heard and finished. The day a week starts on comes from
+  the device's region. The stats pages read the whole history, which only grows by a row a
+  stretch (`ui/stats/StatsScreen` over `observeHeard`; `StatsView`, with Swift Charts).
 - **`SharedEpisode`** (`:core:model`, `SonicModel`; `fixtures/sharing/`): the text and the
   link that sharing an episode, or a moment in it, hands to another app. Never the
   audio's or the feed's address: a private feed's hold the listener's own key.

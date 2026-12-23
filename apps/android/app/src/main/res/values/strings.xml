@@ -141,6 +141,25 @@
     <string name="search_failed_title">Search didn\'t work</string>
     <string name="search_try_again">Try again</string>
     <string name="search_no_results">Nothing matches “%1$s”</string>
+    <string name="stats_title">Listening stats</string>
+    <string name="stats_week">Week</string>
+    <string name="stats_month">Month</string>
+    <string name="stats_year">Year</string>
+    <string name="stats_all">All time</string>
+    <string name="stats_earlier">Earlier</string>
+    <string name="stats_later">Later</string>
+    <string name="stats_nothing">Nothing heard</string>
+    <string name="stats_bar">%1$s: %2$s</string>
+    <plurals name="stats_episodes">
+        <item quantity="one">%d episode</item>
+        <item quantity="other">%d episodes</item>
+    </plurals>
+    <plurals name="stats_finished">
+        <item quantity="one">%d finished</item>
+        <item quantity="other">%d finished</item>
+    </plurals>
+    <string name="stats_shows">Shows</string>
+    <string name="stats_unknown_show">A show you no longer follow</string>
     <string name="problem_connection">Can\'t reach the episode. Check your connection.</string>
     <string name="problem_gone">The publisher\'s server no longer has this episode.</string>
     <string name="problem_unplayable">This episode\'s audio can\'t be played.</string>

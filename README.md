@@ -36,6 +36,7 @@ Phase 3 (power listening) has started, on both apps:
 | Transcripts from the feed, which follow the episode, with search and tap-to-seek | Done: in the player and on the episode's page | Done: in the player bar and on the episode's page |
 | Trim silence and voice boost | Done: with the speed in the player, and in Settings | Done: in the speed menu and in Settings; trim silence for downloaded episodes |
 | Searching what is in the library | Done: Library, a show's episodes, a playlist | Done: the sidebar's shows and playlists, a show's episodes, a playlist |
+| Listening stats: time by week, month and year, and by show | Done: from History | Done: Stats in History |
 | Sharing an episode, or a moment in it | Done: the player and every episode's menu | Done: the same |
 | Searching the episodes of every show, with filters, bookmarks' notes, transcripts and recent searches | Done: the Search tab | Done: the toolbar's search |
 
@@ -91,6 +92,7 @@ Phase 1 (the Android app) is built:
 | [fixtures/show-skips/README.md](fixtures/show-skips/README.md) | What a show's intro and outro skips do to an episode |
 | [fixtures/show-folders/README.md](fixtures/show-folders/README.md) | How a folder for shows is named, and when two names are one folder |
 | [fixtures/listening-days/README.md](fixtures/listening-days/README.md) | How listening history is put into days |
+| [fixtures/listening-stats/README.md](fixtures/listening-stats/README.md) | How the listening stats are added up |
 | [fixtures/bookmarks/README.md](fixtures/bookmarks/README.md) | The order bookmarks are listed in, and what their Markdown looks like |
 | [fixtures/sharing/README.md](fixtures/sharing/README.md) | What sharing an episode, or a moment in it, hands to another app |
 | [fixtures/transcripts/README.md](fixtures/transcripts/README.md) | Which transcript of an episode is read, and how the files say who speaks when |
@@ -369,7 +371,9 @@ appear for the episodes you already have with the next check for new episodes.
 
 The clock on Home opens your listening history: what you listened to, by day, on
 every device that syncs, with how long you spent on each episode. Scroll down for
-earlier days.
+earlier days. The bars at the top of
+that page open the stats: how long you listened in a week, a month, a year or in all, and
+which shows it went to. Tap a bar for its day and time; the arrows lead to earlier weeks.
 
 Shows can be kept in folders. New folder, in Library's menu (⋮), asks for a name
 and the shows to put in it; Move to folder, in a show's menu, puts that one show in
@@ -691,7 +695,9 @@ to keep it, or use `scripts/mac.sh install`.
   button copies it. Scroll away and it stays where you are, until you click Back to Now.
 - **History:** the History place (⌘5) lists what you listened to, by day, on this
   Mac and on the phone, with how long you spent on each episode. Show Earlier, at
-  the end of the list, goes further back.
+  the end of the list, goes further back. **Stats**, at the top, adds it all up: how
+  long you listened in a week, a month, a year or in all, as bars (point at one for its
+  day and time) and by show, with the arrows leading to earlier weeks.
 - **Folders:** File, New Folder (⌥⌘N) asks for a name and the shows to put in it;
   Move to Folder, in a show's menus, puts that one show in a folder or takes it
   out. Click a folder in the sidebar to open or close it; its context menu edits it

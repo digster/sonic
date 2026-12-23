@@ -3,6 +3,7 @@ package io.github.digster.sonic.core.data
 import android.net.Uri
 import androidx.room.withTransaction
 import io.github.digster.sonic.core.data.db.EpisodeRow
+import io.github.digster.sonic.core.data.db.HeardShow
 import io.github.digster.sonic.core.data.db.HistoryEntity
 import io.github.digster.sonic.core.data.db.ProgressEntity
 import io.github.digster.sonic.core.data.db.SonicDatabase
@@ -194,26 +195,37 @@ class ListeningRepository(
             db.history().observeLatestEpisodes(limit + 1),
         ) { entries, rows ->
             val more = entries.size > limit
-            val stretches =
-                entries.take(limit).map {
-                    ListeningStretch(
-                        EpisodeRef(it.podcastId, it.episodeGuid),
-                        it.startedAt,
-                        it.listenedSec,
-                        it.completed == true,
-                    )
-                }
             ListeningHistory(
-                days = ListeningDays.of(stretches, zone, more),
+                days = ListeningDays.of(entries.take(limit).map(::stretch), zone, more),
                 episodes = rows.associateBy { EpisodeRef(it.podcastId, it.guid) },
                 more = more,
             )
         }
 
+    /** Every stretch of listening there is, for the stats (`ListeningStats`), and the shows they are of. */
+    fun observeHeard(): Flow<Heard> =
+        combine(db.history().observeAll(), db.history().observeShows()) { entries, shows ->
+            Heard(entries.map(::stretch), shows.associateBy { it.podcastId })
+        }
+
+    private fun stretch(entry: HistoryEntity) =
+        ListeningStretch(
+            EpisodeRef(entry.podcastId, entry.episodeGuid),
+            entry.startedAt,
+            entry.listenedSec,
+            entry.completed == true,
+        )
+
     companion object {
         const val KIND_PROGRESS = "progress"
     }
 }
+
+/** All that was listened to, and the shows by id. */
+data class Heard(
+    val stretches: List<ListeningStretch>,
+    val shows: Map<String, HeardShow>,
+)
 
 /** Days of listening, and what to show of the episodes in them. */
 data class ListeningHistory(

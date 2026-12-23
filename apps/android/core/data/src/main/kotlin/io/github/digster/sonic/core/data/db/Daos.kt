@@ -333,6 +333,15 @@ data class PlaylistItemRow(
     val playable: Boolean,
 )
 
+/** A show that was listened to, whether or not it is still followed. */
+data class HeardShow(
+    val podcastId: String,
+    /** Null when nothing knows its name any more. */
+    val title: String?,
+    val imageUrl: String?,
+    val followed: Boolean,
+)
+
 @Dao
 interface HistoryDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE) // add-only: an entry never changes
@@ -347,6 +356,28 @@ interface HistoryDao {
     /** The latest [limit] stretches, for the days they make (`ListeningDays`). */
     @Query("SELECT * FROM history ORDER BY startedAt DESC, id LIMIT :limit")
     fun observeLatest(limit: Int): Flow<List<HistoryEntity>>
+
+    /** All of it, for the stats. */
+    @Query("SELECT * FROM history")
+    fun observeAll(): Flow<List<HistoryEntity>>
+
+    /** Every show in the history. One not followed is named from what is kept of its episodes. */
+    @Query(
+        """
+        SELECT h.podcastId,
+               COALESCE(p.title,
+                   (SELECT i.podcastTitle FROM playlist_items i
+                    WHERE i.podcastId = h.podcastId AND i.podcastTitle IS NOT NULL LIMIT 1),
+                   (SELECT s.podcastTitle FROM saved s
+                    WHERE s.podcastId = h.podcastId AND s.podcastTitle IS NOT NULL LIMIT 1),
+                   (SELECT b.podcastTitle FROM bookmarks b
+                    WHERE b.podcastId = h.podcastId AND b.podcastTitle IS NOT NULL LIMIT 1)) AS title,
+               p.imageUrl AS imageUrl, p.id IS NOT NULL AS followed
+        FROM (SELECT DISTINCT podcastId FROM history) h
+        LEFT JOIN podcasts p ON p.id = h.podcastId
+        """,
+    )
+    fun observeShows(): Flow<List<HeardShow>>
 
     /**
      * What lists show of the episodes heard in the latest [limit] stretches. The

@@ -4,16 +4,38 @@ import SwiftData
 import SwiftUI
 
 /// History (a sidebar place): what was listened to, by day, on every device
-/// that syncs, with the time spent on each episode. It reads the latest
-/// stretches first; Show Earlier goes further back.
+/// that syncs, with the time spent on each episode; and, a click away, the stats
+/// of it. It reads the latest stretches first; Show Earlier goes further back.
 struct HistoryView: View {
+    @Environment(AppModel.self) private var model
     /// How many stretches of listening are read at first, and with each Show Earlier.
     private static let page = 200
     @State private var limit = page
 
     var body: some View {
-        HistoryDays(limit: limit) { limit += Self.page }
-            .navigationTitle("History")
+        @Bindable var model = model
+        Group {
+            if model.showsStats {
+                StatsView()
+            } else {
+                HistoryDays(limit: limit) { limit += Self.page }
+            }
+        }
+        .navigationTitle("History")
+        .safeAreaInset(edge: .top, spacing: 0) {
+            Picker("Show", selection: $model.showsStats) {
+                Text("Days").tag(false)
+                Text("Stats").tag(true)
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .fixedSize()
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 20)
+            .padding(.vertical, 8)
+            .background(.bar)
+            .overlay(alignment: .bottom) { Divider() }
+        }
     }
 }
 

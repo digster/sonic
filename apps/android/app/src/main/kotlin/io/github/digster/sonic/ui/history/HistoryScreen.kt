@@ -43,6 +43,7 @@ import io.github.digster.sonic.core.model.HeardEpisode
 import io.github.digster.sonic.ui.components.EpisodeListItem
 import io.github.digster.sonic.ui.components.EpisodeState
 import io.github.digster.sonic.ui.components.Formatting
+import io.github.digster.sonic.ui.components.SonicIcons
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Date
@@ -65,6 +66,7 @@ fun HistoryScreen(
     modifier: Modifier = Modifier,
     /** The episode playing now, for its pause button; null while nothing plays. */
     nowPlaying: EpisodeRef? = null,
+    onOpenStats: () -> Unit = {},
     today: LocalDate = LocalDate.now(),
 ) {
     Scaffold(
@@ -76,6 +78,13 @@ fun HistoryScreen(
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
+                    }
+                },
+                actions = {
+                    if (history?.days?.isNotEmpty() == true) {
+                        IconButton(onClick = onOpenStats) {
+                            Icon(SonicIcons.Stats, contentDescription = stringResource(R.string.stats_title))
+                        }
                     }
                 },
             )

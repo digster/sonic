@@ -45,6 +45,9 @@ object SonicIcons {
     /** To the next chapter. */
     val SkipNext: ImageVector by lazy { icon("SkipNext", "M6,18l8.5,-6L6,6v12zM16,6v12h2V6h-2z") }
 
+    /** Three bars: listening stats. */
+    val Stats: ImageVector by lazy { icon("Stats", "M5,9.2h3V19H5V9.2zM10.6,5h2.8v14h-2.8V5zM16.2,13H19v6h-2.8v-6z") }
+
     /** A downloaded episode: a tick over a tray. */
     val DownloadDone: ImageVector by lazy {
         icon("DownloadDone", "M5,18h14v2H5v-2zM9.6,15.3L5,10.7l2,-1.9 2.6,2.6L17,4l2,2 -9.4,9.3z")

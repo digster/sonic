@@ -110,6 +110,8 @@ final class AppModel {
     var path: [Route] = []
     /// Home's open show groups. Kept here, not in Home, so they survive leaving Home.
     var openGroups: Set<String> = []
+    /// Whether History shows its stats rather than its days.
+    var showsStats = false
 
     /// Bumped to put the cursor in the search field (⌘F).
     private(set) var searchFocusRequests = 0

@@ -199,4 +199,27 @@ class ListeningRepositoryTest {
             db.saved().upsert(saved)
             assertEquals(SharedEpisode("Kept · Old show", null), repo.shared(EpisodeRef("gone", "x")))
         }
+
+    @Test
+    fun `all that was heard comes with its shows, named from what is kept of one not followed`() =
+        runTest {
+            repo.recordListening("p", "e1", 1_000, 60, completed = false)
+            repo.recordListening("gone", "x", 2_000, 90, completed = true)
+            repo.recordListening("unknown", "y", 3_000, 30, completed = false)
+            db.saved().upsert(SavedEntity("gone", "x", savedAt = 0, changedAt = 0, podcastTitle = "Old show"))
+            val heard = repo.observeHeard().first()
+            assertEquals(listOf(60L, 90L, 30L), heard.stretches.sortedBy { it.startedAt }.map { it.listenedSec })
+            assertEquals(
+                setOf("p" to "Show", "gone" to "Old show", "unknown" to null),
+                heard.shows.values
+                    .map { it.podcastId to it.title }
+                    .toSet(),
+            )
+            assertEquals(
+                listOf("p"),
+                heard.shows.values
+                    .filter { it.followed }
+                    .map { it.podcastId },
+            )
+        }
 }
