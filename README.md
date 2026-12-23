@@ -70,6 +70,7 @@ Phase 1 (the Android app) is built:
 | Search (directory, pasted Apple Podcasts, Spotify and feed links), with a preview of a show before following it (`:core:directory`, `ui/search`) | Done; checked on an Android 16 emulator, not yet on the phone |
 | Home, Library and Show screens | Done. Home groups "New from your shows" (the last 30 days) by show |
 | Playback service, Player screen and mini player | Done: background audio, lock-screen and notification controls, resume, speed, sleep timer |
+| Casting to Google Home speakers, speaker groups and TVs | Done; played on a Google Nest Mini |
 | Listening history and progress recorded from the first build | Done |
 | Up Next: play next or last, reorder, continuous play | Done |
 | Manual playlists, with playlist-file import (the Spotify import's included) | Done |
@@ -87,6 +88,7 @@ Phase 1 (the Android app) is built:
 | File | Contents |
 | --- | --- |
 | [docs/plan.html](docs/plan.html) | The build plan in one document: requirements, open decisions, architecture, Google Drive sync design, feature scope, mockups of the phone and Mac screens with the design rules, colour themes and design options, roadmap, testing approach, risks, and the feature comparison of the leading podcast apps |
+| [docs/casting-from-the-mac.md](docs/casting-from-the-mac.md) | Research for playing on Google Home speakers from the Mac: what works, what macOS asks for, and where it would go. Not built |
 | [schema/README.md](schema/README.md) | The Drive file contract both apps implement: formats, reading checks, canonical form, merge rules, fixtures |
 | [fixtures/feeds/README.md](fixtures/feeds/README.md) | How both apps must read a feed: the rules, the synthetic cases, the survey of real feeds, the live check |
 | [fixtures/directory/README.md](fixtures/directory/README.md) | How search reads the directory's answers, pasted links and Spotify pages: the rules and their cases |
@@ -371,10 +373,22 @@ Where a feed names them, a show's page lists the people behind it, an episode's 
 is in it; tap a person for their page. Support the show opens the publisher's own page for
 that. A show can also recommend others: "Recommends 8 shows" lists them, each with Follow.
 
+To play on a Google Home speaker, or a TV with Google Cast, tap the button between the speed
+and the sleep timer in the player and choose it; speaker groups are in the list too. The
+speaker streams the episode from its publisher, and the phone is its remote: the controls, the
+notification, the volume keys, Up Next, your place, the skips and the sleep timer work as
+always. Trim silence and voice boost are the phone's only, and a speaker plays at up to 2×.
+Choose This phone to go on there; if the speaker is lost, the episode waits on the phone.
+Phone and speaker have to be on the same Wi-Fi.
+
 Share, in the player or in an episode's menu, hands an episode to another app as its
 name and a link to its page; from the player also with the moment it is at ("12:34"). The
 time is in the text, and in the link for sites that can start there. It never shares the
 audio's address, which in a private feed holds your own key.
+
+Share a clip… in the player makes an audio file of up to two minutes. It starts with the
+half minute you just heard: drag the ends, or move them by a second, Listen, and Share. What
+you hear is the file that is sent, with the episode's name and link beside it.
 
 The speed button in the player also has Trim silence, which shortens the pauses
 between words, and Voice boost, which brings quiet and loud voices to one level and
@@ -776,6 +790,10 @@ to keep it, or use `scripts/mac.sh install`.
 - **Share an episode:** the share button on its page, its context menu, or the player
   bar, which also offers the moment it is at. What is shared is its name and a link to its
   page, never the audio's address (in a private feed that holds your own key).
+- **Share a clip:** Share a Clip… in the player bar's share button makes an audio file of up
+  to two minutes, starting with the half minute you just heard. Drag the ends or step them by
+  a second, Listen, then Share or Save. An episode that is not downloaded is fetched first,
+  and let go again afterwards.
 - **Mark as played or unplayed:** on the episode's page or its context menu.
 - **Downloads:** Download on an episode's page or in its context menu keeps
   it on this Mac; it then plays from the file, offline too. The Downloads

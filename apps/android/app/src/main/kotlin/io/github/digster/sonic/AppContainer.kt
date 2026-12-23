@@ -24,9 +24,13 @@ import io.github.digster.sonic.core.data.sync.SyncCache
 import io.github.digster.sonic.core.data.transcripts.TranscriptRepository
 import io.github.digster.sonic.core.directory.ShowFinder
 import io.github.digster.sonic.core.drive.DriveRestClient
+import io.github.digster.sonic.core.playback.CastSpeakers
+import io.github.digster.sonic.core.playback.ClipMaker
 import io.github.digster.sonic.core.playback.PlaybackEnvironment
 import io.github.digster.sonic.core.playback.PlayerConnection
 import io.github.digster.sonic.core.playback.SkipLengths
+import io.github.digster.sonic.core.playback.Speakers
+import io.github.digster.sonic.core.playback.TransformerClipMaker
 import io.github.digster.sonic.download.DownloadEnvironment
 import io.github.digster.sonic.download.Downloads
 import io.github.digster.sonic.logging.LogCategory
@@ -179,6 +183,11 @@ class AppContainer(
         if (podcastId == null || !library.setOwnSpeed(podcastId, chosen)) settings.setPlaybackSpeed(chosen)
     }
 
+    val clips: ClipMaker by lazy { TransformerClipMaker(context) }
+
+    /** Google Cast; it looks for speakers only while they are shown. */
+    val speakers: Speakers by lazy { CastSpeakers(context) }
+
     /** What the playback service needs (it runs in this process and asks the application). */
     val playbackEnvironment: PlaybackEnvironment by lazy {
         PlaybackEnvironment(
@@ -197,6 +206,7 @@ class AppContainer(
             synced = flow { emitAll(sync.synced) },
             speed = settings.settings.map { it.playbackSpeed }.distinctUntilChanged(),
             sound = settings.settings.map { it.sound }.distinctUntilChanged(),
+            speakers = speakers,
         )
     }
 

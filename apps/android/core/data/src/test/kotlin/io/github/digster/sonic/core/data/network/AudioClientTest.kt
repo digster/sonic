@@ -1,5 +1,6 @@
 package io.github.digster.sonic.core.data.network
 
+import kotlinx.coroutines.test.runTest
 import okhttp3.Interceptor
 import okhttp3.OkHttpClient
 import okhttp3.Protocol
@@ -23,11 +24,8 @@ class AudioClientTest {
     private val asked = mutableListOf<String>()
     private val ranges = mutableListOf<String?>()
 
-    /** What is asked for [url], where only [web] answers. */
-    private fun get(
-        url: String,
-        web: Map<String, Answer>,
-    ): Response {
+    /** A client for which only [web] answers. */
+    private fun client(web: Map<String, Answer>): OkHttpClient {
         val network =
             Interceptor { chain ->
                 val request = chain.request()
@@ -45,19 +43,25 @@ class AudioClientTest {
                     .body("".toResponseBody())
                     .build()
             }
-        val client =
-            OkHttpClient
-                .Builder()
-                .addInterceptor(SecureSteps())
-                .addInterceptor(network)
-                .build()
+        return OkHttpClient
+            .Builder()
+            .addInterceptor(SecureSteps())
+            .addInterceptor(network)
+            .build()
+    }
+
+    /** What is asked for [url], where only [web] answers. */
+    private fun get(
+        url: String,
+        web: Map<String, Answer>,
+    ): Response {
         val request =
             Request
                 .Builder()
                 .url(url)
                 .header("Range", "bytes=100-")
                 .build()
-        return client.newCall(request).execute()
+        return client(web).newCall(request).execute()
     }
 
     @Test
@@ -95,4 +99,23 @@ class AudioClientTest {
         val web = mapOf("https://a.example/1.mp3" to Answer(302, "https://a.example/1.mp3"))
         assertThrows(IOException::class.java) { get("https://a.example/1.mp3", web) }
     }
+
+    @Test
+    fun `a speaker is given the end of a plain address's way, and any other as it is`() =
+        runTest {
+            val web =
+                mapOf(
+                    "https://bbc.example/p0.mp3" to Answer(302, "http://cdn.example/p0.mp3"),
+                    "https://cdn.example/p0.mp3" to Answer(206),
+                )
+            assertEquals("https://cdn.example/p0.mp3", AudioClient.forSpeaker("http://bbc.example/p0.mp3", client(web)))
+            assertEquals(setOf<String?>("bytes=0-0"), ranges.toSet())
+            asked.clear()
+            assertEquals("https://a.example/1.mp3", AudioClient.forSpeaker("https://a.example/1.mp3", client(web)))
+            assertEquals(emptyList<String>(), asked)
+
+            // Nobody answers: the speaker may as well try, over https.
+            val down = mapOf("https://a.example/1.mp3" to Answer(error = ConnectException("refused")))
+            assertEquals("https://a.example/1.mp3", AudioClient.forSpeaker("http://a.example/1.mp3", client(down)))
+        }
 }

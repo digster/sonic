@@ -71,7 +71,9 @@ import io.github.digster.sonic.core.playback.PlaybackProblem
 import io.github.digster.sonic.core.playback.PlayerState
 import io.github.digster.sonic.core.playback.SkipLengths
 import io.github.digster.sonic.core.playback.SleepSetting
+import io.github.digster.sonic.core.playback.SoundOutput
 import io.github.digster.sonic.core.playback.SoundSettings
+import io.github.digster.sonic.core.playback.Speaker
 import io.github.digster.sonic.ui.components.Artwork
 import io.github.digster.sonic.ui.components.SonicIcons
 import kotlinx.coroutines.delay
@@ -149,6 +151,12 @@ fun PlayerScreen(
     onOpenTranscript: (() -> Unit)? = null,
     /** Shares the playing episode, at a place in it when one is given. */
     onShare: (ref: EpisodeRef, positionSec: Long?) -> Unit = { _, _ -> },
+    /** Makes a clip of the playing episode, around a place in it. */
+    onClip: (positionSec: Long) -> Unit = {},
+    /** Where the sound comes out. */
+    output: SoundOutput = SoundOutput.Phone(),
+    /** Asks where to play; null when there is no choice (no Google Play services). */
+    onChooseOutput: (() -> Unit)? = null,
     nowMillis: () -> Long = System::currentTimeMillis,
 ) {
     var showChapters by rememberSaveable { mutableStateOf(false) }
@@ -179,7 +187,7 @@ fun PlayerScreen(
                     ) {
                         Icon(SonicIcons.Flag, contentDescription = stringResource(R.string.bookmark_add))
                     }
-                    if (episode != null) ShareButton(state.positionMs / 1000) { onShare(episode, it) }
+                    if (episode != null) ShareButton(state.positionMs / 1000, onClip) { onShare(episode, it) }
                     IconButton(onClick = onOpenUpNext) {
                         Icon(SonicIcons.QueueMusic, contentDescription = stringResource(R.string.up_next))
                     }
@@ -279,10 +287,16 @@ fun PlayerScreen(
                     }
                 }
             }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 TextButton(
                     onClick = { showSpeed = true },
                 ) { Text(stringResource(R.string.speed_button, speedLabel(state.speed))) }
+                // A long name gives way, so the speed and the timer stay whole.
+                if (onChooseOutput != null) OutputButton(output, onChooseOutput, Modifier.weight(1f, fill = false))
                 TextButton(onClick = { showSleep = true }) {
                     Icon(SonicIcons.Timer, contentDescription = null, modifier = Modifier.padding(end = 8.dp))
                     Text(sleepLabel(sleep, nowMillis))
@@ -291,7 +305,8 @@ fun PlayerScreen(
         }
     }
     if (showSpeed) {
-        SpeedDialog(state.speed, sound, onSound, onDismiss = { showSpeed = false }) {
+        val isCasting = output is SoundOutput.On
+        SpeedDialog(state.speed, sound.takeUnless { isCasting }, onSound, onDismiss = { showSpeed = false }) {
             actions.setSpeed(it)
             showSpeed = false
         }
@@ -310,10 +325,48 @@ fun PlayerScreen(
     }
 }
 
+/** The speaker that plays, by name; or a button to choose one. */
+@Composable
+private fun OutputButton(
+    output: SoundOutput,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val name = (output as? SoundOutput.On)?.speaker?.name
+    val connecting = (output as? SoundOutput.Connecting)?.name
+    if (name == null && connecting == null) {
+        IconButton(onClick = onClick, modifier = modifier) {
+            Icon(
+                SonicIcons.Cast,
+                contentDescription = stringResource(R.string.cast),
+                tint = MaterialTheme.colorScheme.primary,
+            )
+        }
+        return
+    }
+    val label =
+        if (name !=
+            null
+        ) {
+            stringResource(R.string.cast_on, name)
+        } else {
+            stringResource(R.string.cast_connecting, connecting.orEmpty())
+        }
+    TextButton(onClick = onClick, modifier = modifier) {
+        Icon(
+            if (name != null) SonicIcons.CastConnected else SonicIcons.Cast,
+            contentDescription = label,
+            modifier = Modifier.padding(end = 8.dp),
+        )
+        Text(name ?: connecting.orEmpty(), maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
 /** Asks whether to share the episode, or the moment it was at when the button was tapped. */
 @Composable
 private fun ShareButton(
     positionSec: Long,
+    onClip: (positionSec: Long) -> Unit,
     onShare: (positionSec: Long?) -> Unit,
 ) {
     // The moment of the tap: the episode plays on while the menu is open.
@@ -336,6 +389,10 @@ private fun ShareButton(
                     onShare(at)
                 },
             )
+            DropdownMenuItem(text = { Text(stringResource(R.string.share_clip)) }, onClick = {
+                moment = null
+                onClip(at)
+            })
         }
     }
 }
@@ -435,13 +492,16 @@ private fun sleepLabel(
 @Composable
 private fun SpeedDialog(
     current: Float,
-    sound: SoundSettings,
+    /** Null on a speaker, which plays the episode as it is, and at twice the speed at most. */
+    sound: SoundSettings?,
     onSound: (SoundSettings) -> Unit,
     onDismiss: () -> Unit,
     onSet: (Float) -> Unit,
 ) {
-    // 0.5x to 3x in steps of 0.1: 25 values, so 24 steps between the ends.
-    val slider = rememberSliderState(current, 24, 0.5f..3f)
+    // 0.5x to 3x in steps of 0.1: 26 values, so 24 steps between the ends; to 2x on a speaker.
+    val speeds = if (sound == null) Speaker.SPEEDS else 0.5f..3f
+    val steps = ((speeds.endInclusive - speeds.start) * 10).roundToInt() - 1
+    val slider = rememberSliderState(current.coerceIn(speeds), steps, speeds)
     val speed = (slider.value * 10).roundToInt() / 10f
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -459,7 +519,15 @@ private fun SpeedDialog(
                     }
                 }
                 HorizontalDivider(Modifier.padding(vertical = 8.dp))
-                SoundSwitches(sound, onSound)
+                if (sound != null) {
+                    SoundSwitches(sound, onSound)
+                } else {
+                    Text(
+                        stringResource(R.string.cast_sound),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
         },
         confirmButton = { TextButton(onClick = { onSet(speed) }) { Text(stringResource(R.string.done)) } },
@@ -573,6 +641,8 @@ fun MiniPlayer(
     onTogglePlayPause: () -> Unit,
     onOpen: () -> Unit,
     modifier: Modifier = Modifier,
+    /** The speaker that plays; null for the phone. */
+    speaker: String? = null,
 ) {
     Surface(modifier = modifier.fillMaxWidth().clickable(onClick = onOpen), tonalElevation = 3.dp) {
         Column {
@@ -600,13 +670,17 @@ fun MiniPlayer(
                     )
                     val problem = state.problem
                     Text(
-                        if (problem != null) stringResource(problem.message) else state.podcastTitle.orEmpty(),
+                        when {
+                            problem != null -> stringResource(problem.message)
+                            speaker != null -> stringResource(R.string.cast_on, speaker)
+                            else -> state.podcastTitle.orEmpty()
+                        },
                         style = MaterialTheme.typography.bodySmall,
                         color =
-                            if (problem != null) {
-                                MaterialTheme.colorScheme.error
-                            } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
+                            when {
+                                problem != null -> MaterialTheme.colorScheme.error
+                                speaker != null -> MaterialTheme.colorScheme.primary
+                                else -> MaterialTheme.colorScheme.onSurfaceVariant
                             },
                         // The show's name on one line; why it does not play is worth two.
                         maxLines = if (problem != null) 2 else 1,

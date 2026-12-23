@@ -1,11 +1,7 @@
 package io.github.digster.sonic.core.playback
 
-import androidx.annotation.OptIn
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
-import androidx.media3.common.util.UnstableApi
-import androidx.media3.exoplayer.ExoPlayer
-import androidx.media3.exoplayer.PlayerMessage
 import io.github.digster.sonic.core.model.ChapterSkips
 
 /**
@@ -14,9 +10,9 @@ import io.github.digster.sonic.core.model.ChapterSkips
  * listener asked for is kept, inside such a chapter too, which then plays to its end.
  * Used on the player's thread.
  */
-@OptIn(UnstableApi::class)
 internal class ChapterSkipper(
-    private val player: ExoPlayer,
+    private val player: Player,
+    private val places: Places,
     /** Where the show's outro begins, in milliseconds; null without one. */
     private val outroStartMs: () -> Long?,
     /** Whether playing stops at this place anyway: the sleep timer, at the end of a chapter. */
@@ -24,10 +20,11 @@ internal class ChapterSkipper(
     /** There is nothing left to play of the episode. */
     private val onFinish: () -> Unit,
 ) : Player.Listener {
-    private val planned = mutableListOf<PlayerMessage>()
+    private val planned = mutableListOf<Places.Plan>()
 
     /** Where the listener last asked to be; null while the episode goes its own way. */
-    private var askedMs: Long? = null
+    var askedMs: Long? = null
+        private set
 
     /** Where this just sent the player, until the player reports the jump. */
     private var movingTo: Long? = null
@@ -75,14 +72,7 @@ internal class ChapterSkipper(
     private fun plan() {
         planned.forEach { it.cancel() }
         planned.clear()
-        skips.ranges.mapTo(planned) { range ->
-            player
-                .createMessage { _, _ -> skip(range, reached = true) }
-                .setLooper(player.applicationLooper)
-                .setPosition(range.startMs)
-                .setDeleteAfterDelivery(false) // reached again after jumping back
-                .send()
-        }
+        skips.ranges.mapTo(planned) { range -> places.on(range.startMs) { skip(range, reached = true) } }
     }
 
     /** Out of the range the player is in, if it is in one that nobody asked for. */
@@ -94,7 +84,7 @@ internal class ChapterSkipper(
         range: ChapterSkips.Range,
         reached: Boolean,
     ) {
-        // A message takes a moment to get here: the listener may have paused or jumped away.
+        // It takes a moment to get here: the listener may have paused or jumped away.
         val position = player.currentPosition
         if (!player.isPlaying || position < range.startMs - 1_000 ||
             (range.endMs != null && position >= range.endMs!!)

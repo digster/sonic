@@ -30,8 +30,9 @@ neither. This file is for you and for any session that continues the work.
   - Drive is connected on the Mac and on the phone, and the two sync with each
     other (the owner's word, 22 December 2026). Left of step 5: whether sign-in
     still holds after 7 days, about 29 December, which is the phase 0 check.
-  - Install 0.1.6 on the phone (`scripts/android.sh install`) and the new Mac app
-    (`scripts/mac.sh install`): the checklist is in step 4, "Since 0.1.6". If 0.1.5 was
+  - Install 0.1.7 on the phone (`scripts/android.sh install`) and the new Mac app
+    (`scripts/mac.sh install`): the checklist is in step 4, "Since 0.1.7", and "Since 0.1.6"
+    if that was not installed yet. If 0.1.5 was
     not installed yet, its list applies too: what 0.1.4 brought (the compact Library, searching
     by pulling down, a show's own speed and skips), and folders, listening history,
     bookmarks, transcripts, trim silence and voice boost. The checklist is in
@@ -158,6 +159,25 @@ neither. This file is for you and for any session that continues the work.
   - Not checked: choosing a result in Spotlight itself (the app's side of it is tested), the
     Mac's sidebar in a dark theme (renders cannot show its glass), chapter skips and settings
     through the real Drive, and CI (its Mac job hangs; see the pull request before this one).
+
+- **Casting from the phone, clips on both apps, and the Mac's CI** (23 December 2026, branches
+  `mac-ci-hang` and, built on it, `cast-and-clips`, Android 0.1.7).
+  - Casting: the player's button lists the Google Home speakers, groups and TVs in reach, and the
+    episode goes over with its place, skips, Up Next and sleep timer. Checked by tests with a
+    speaker that has no network, over the real playback service, and on a real Google Nest Mini
+    from the Android 16 emulator: the handover with its place, play, skip, pause, the end and Up
+    Next, a pause and a stop from elsewhere, and back to the phone. It found two faults, both
+    fixed: a speaker that gave up once ended the playing, and a stop from elsewhere would have
+    put an episode back to where its playing began. Not tried: the owner's phone, the volume
+    keys, a speaker group, a long stretch with the phone locked, a speaker that is unplugged.
+  - Clips: up to two minutes, as an M4A file. Checked by tests, on the emulator (cut from a
+    stream, heard, and handed to Android's list of apps), and on the Mac by rendered screens and
+    by cutting a real streamed episode inside the sandbox. By hand on the Mac: dragging the
+    ends, and the share and save panels.
+  - The Mac job on GitHub hung since `power-listening` because reading a file for trim silence
+    waited on Swift's threads. Fixed, and the whole job passed on GitHub in 8 minutes.
+  - Casting from the Mac was researched, not built: `docs/casting-from-the-mac.md` has what was
+    found, the steps in order, and what to decide first.
 
 ## Results of the device runs
 
@@ -466,6 +486,19 @@ Since 0.1.6, on the phone and on the Mac:
       window was closed.
 - [ ] In flight mode, play an episode that is not downloaded: the phone says why it does not
       play, and Play tries again once there is a network.
+
+Since 0.1.7, on the phone and on the Mac:
+
+- [ ] In the player, the button between the speed and the sleep timer lists your speakers.
+      Choose one: the episode goes on there from the same place, and its name is in the player.
+- [ ] While it plays there: pause, skip, a chapter, the volume keys, the notification, and "Hey
+      Google, pause". Lock the phone for ten minutes: it plays on, and the place is kept.
+- [ ] Let an episode end on the speaker: it is played, and Up Next goes on there.
+- [ ] A downloaded episode plays on the speaker too, and so does the speaker group. A speaker
+      that Spotify is using may be missing from the list for a while.
+- [ ] Choose This phone: it goes on here. Unplug the speaker instead: the phone waits, paused.
+- [ ] Share a clip… on both: listen, move an end, listen again, and send it to someone. On the
+      Mac also Save…, and AirDrop.
 
 ## 5. Connect Google Drive
 

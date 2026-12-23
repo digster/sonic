@@ -98,7 +98,7 @@ with its own cases:
 White space in these rules is Unicode's `White_Space` property, spelt out in
 the reference because Python's `str.strip` counts four more characters.
 
-## Small shared rules (`fixtures/library-search/`, `episode-search/`, `show-skips/`, `chapter-skips/`, `show-folders/`, `listening-days/`, `listening-stats/`, `bookmarks/`, `sharing/`)
+## Small shared rules (`fixtures/library-search/`, `episode-search/`, `show-skips/`, `chapter-skips/`, `show-folders/`, `listening-days/`, `listening-stats/`, `bookmarks/`, `sharing/`, `clips/`)
 
 Rules both apps need to agree on, too small for a reference in `tools/`: each
 folder has a README with the rule and one `cases.json` that both apps run.
@@ -147,6 +147,15 @@ folder has a README with the rule and one `cases.json` that both apps run.
 - **`SharedEpisode`** (`:core:model`, `SonicModel`; `fixtures/sharing/`): the text and the
   link that sharing an episode, or a moment in it, hands to another app. Never the
   audio's or the feed's address: a private feed's hold the listener's own key.
+- **`Clip`** (`:core:model`, `SonicModel`; `fixtures/clips/`): which stretch of an episode a
+  clip is proposed with, how its ends move and take each other along, and its file's name.
+  `ClipEditor` (`ui/clip` on the phone, `SonicPlayback` on the Mac) is what the sheet does:
+  it cuts when a file is first needed, and what is heard is the file that is shared. The
+  phone cuts with Media3's Transformer, straight from the stream (`TransformerClipMaker`),
+  and hands the file over through a `FileProvider` that knows only `cache/clips`. The Mac's
+  AVFoundation cuts files only, so `ClipMaker` fetches an episode that is not downloaded into
+  the caches first, for as long as the sheet is open. Finished clips are kept for a day, as
+  the app they went to may still be reading them.
 - **`BookmarkedEpisodes`** (`:core:model`; `BookmarkedEpisode` in `SonicModel`):
   bookmarks by episode and as Markdown. A note is the owner's own Markdown and is
   written as it is; titles are escaped.
@@ -341,7 +350,7 @@ Compose BOM 2026.12.00, versions in `gradle/libs.versions.toml`.
 | Module | Kind | Role |
 | --- | --- | --- |
 | `:app` | application | `SonicApplication` (logging, `AppContainer`, starts the downloads' upkeep and the refresh schedule), `MainActivity` (single activity; opens a show from a notification; refreshes when stale), `ui/SonicApp` (Navigation 3 shell: Home, Library and Downloads tabs; Show, Episode, Player, Up Next, Playlist and Settings pages; the episode actions sheet), `refresh/` (`Refresher`, `RefreshWorker`, `RefreshScheduler`, `NewEpisodeNotifier`), `sync/` (`SyncCoordinator`, `GoogleDriveAccess`, `SyncWorker`, `SyncStore`), `battery/` (`BackgroundAccess`), `ui/sync` (Settings' Drive section, the first-merge dialog, Home's card), `ui/home`, `ui/library` (Shows and Playlists tabs), `ui/show`, `ui/player`, `ui/upnext`, `ui/playlist`, `ui/downloads`, `ui/settings`, `ui/episode` (actions sheet), `ui/components` (episode rows, the shared reorderable list, artwork, `SonicIcons`), `ui/theme`; `download/` (`DownloadWorker`, `Downloads`), `settings/` (DataStore) |
-| `:core:playback` | Android library | `PlaybackService` (Media3 `MediaSessionService` + ExoPlayer), `PlaybackRecorder`, `PlayerConnection` (the app's `MediaController`), `SleepTimer` |
+| `:core:playback` | Android library | `PlaybackService` (Media3 `MediaSessionService` + ExoPlayer), `PlaybackRecorder`, `PlayerConnection` (the app's `MediaController`), `SleepTimer`, casting (`Speakers`, `SpeakerPlayer`, `CastSpeakers`) |
 | `:core:data` | Android library | Room database (`db/`), `FeedFetcher` (OkHttp), `LibraryRepository` (follow, unfollow, refresh, OPML import), `ListeningRepository` (progress, history, playable episodes), `QueueRepository` (Up Next), `PlaylistRepository` (playlists and playlist-file import), `download/` (`DownloadRepository`, `EpisodeDownloader`, `AutoDownload`), `sync/` (`DriveSync`, `LocalSyncData`, `SyncRecords`, `SyncCache`, `CorrectedClock`), `opml/` |
 | `:core:feed` | Android library | `FeedReader`: the Kotlin port of the reference feed reader, on Android's XML pull parser |
 | `:core:sync` | Kotlin (JVM) | The Drive file rules: strict JSON, canonical writer, validation, merge |
@@ -412,7 +421,7 @@ own settings (`ShowSettings`). While a show is in the player the service follows
 its settings and the general speed as flows (`followShow`, `take`), so a change
 from the player, the show's page or sync counts at once; `AppContainer.rememberSpeed`
 decides whether a speed chosen in the player is the show's or the general one.
-`OutroSkip` asks ExoPlayer for a message where the outro begins, which it delivers
+`OutroSkip` asks `Places` to be told where the outro begins, which happens
 only when playing gets there; the service then finishes the episode as at its end
 (`finishAtOutro`) without seeking there, which for a stream would need the network.
 Player events feed
@@ -436,6 +445,38 @@ position. Player errors are logged under `sonic.player`, and reach the screens t
 controller: `PlayerState.problem` says why (`PlaybackProblem`, by what can be done about
 it) once an error has lasted 0.7 s (`LastingProblem`), so that one that is mended at once
 does not flash. After an error the player is idle: `playAgain` prepares it before playing.
+
+Casting (`Speaker.kt`, `SpeakerPlayer`, `CastSpeakers`): the service has two outputs, the
+phone's ExoPlayer and, while casting, a `SpeakerPlayer`. An `Output` is a player with
+everything that listens to it (recorder events, `OutroSkip`, `ChapterSkipper`, `SyncedPlace`);
+one is attached at a time, and `player` is that one's. `followOutput` watches
+`Speakers.output`, and `moveTo` hands the episode over: it looks the episode up for the other
+output first, saves its place as when another episode takes over, sets it on the new player,
+and only then gives that player to the session, so no screen sees a player without it. The
+phone's own playback is the same with and without casting.
+
+- A speaker fetches the audio itself, so it is given `PlayableEpisode.streamUrl`, never a
+  downloaded file; a plain `http://` address is walked to its end over https first
+  (`AudioClient.forSpeaker`), as a speaker follows redirects its own way.
+- `SpeakerPlayer` is Sonic's own Media3 player (`SimpleBasePlayer`) over the small `Speaker`
+  interface. Media3's `CastPlayer` was not used: it never says that an episode ended or failed,
+  and is empty until the speaker has loaded.
+- `Places` says when playing reaches a place. ExoPlayer knows (`PhonePlaces`); for a speaker it
+  is looked at twice a second (`SpeakerPlaces`), under a wake lock the service holds while a
+  speaker plays, since no ExoPlayer does.
+- A speaker speaks up only when something changes, so where an episode is when it stops comes from
+  `Speaker.status`, which keeps the last known place. One that gives up in the middle of an episode
+  is given it once more from there; only then, or at the same place again, is it an error.
+- `CastSpeaker` is all there is of Google's SDK. Google Play services finds the speakers and
+  carries the commands, and the receiver is Google's own, which needs no registration. Without
+  Play services `Speakers.isAvailable` stays false and there is no button.
+- Chosen the phone, an episode plays on there; with the speaker lost it waits, paused
+  (`SoundOutput.Phone.goesOn`).
+- From Android 17 the button opens the system's list (`SystemOutputs`): an app that looks for
+  speakers itself needs a permission for the local network there. `MediaTransferReceiver` in the
+  manifest puts the speakers in that list.
+- Tests: `FakeSpeaker` in `:core:playback`'s test fixtures; `PlaybackServiceSpeakerTest` runs the
+  real service with it.
 
 Sound (`SoundSettings`, from Settings through `PlaybackEnvironment.sound`): trim silence
 is Media3's own silence skipping; voice boost is an audio processor

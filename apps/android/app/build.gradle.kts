@@ -36,8 +36,8 @@ android {
         applicationId = "io.github.digster.sonic"
         minSdk = 36 // Android 16, the phone's version (decision D7)
         targetSdk = 37
-        versionCode = 7
-        versionName = "0.1.6"
+        versionCode = 8
+        versionName = "0.1.7"
     }
 
     signingConfigs {
@@ -130,5 +130,6 @@ dependencies {
     testImplementation(libs.okhttp.mockwebserver)
     testImplementation(libs.kotlinx.serialization.json) // shared fixtures
     testImplementation(testFixtures(project(":core:drive"))) // InMemoryDrive
+    testImplementation(testFixtures(project(":core:playback"))) // FakeSpeaker
     debugImplementation(libs.compose.ui.test.manifest)
 }

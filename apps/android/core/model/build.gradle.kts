@@ -26,5 +26,6 @@ tasks.test {
     systemProperty("sonic.repoRoot", rootDir.resolve("../..").canonicalPath)
     inputs.dir(rootDir.resolve("../../schema/fixtures")).withPropertyName("contractFixtures")
     inputs.dir(rootDir.resolve("../../fixtures/library-search")).withPropertyName("librarySearchFixtures")
+    inputs.dir(rootDir.resolve("../../fixtures/clips")).withPropertyName("clipsFixtures")
     inputs.dir(rootDir.resolve("../../fixtures/show-skips")).withPropertyName("showSkipsFixtures")
 }

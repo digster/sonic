@@ -8,8 +8,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -17,13 +19,17 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import io.github.digster.sonic.core.model.EpisodeRef
+import io.github.digster.sonic.core.playback.FakeSpeaker
 import io.github.digster.sonic.core.playback.PlaybackProblem
 import io.github.digster.sonic.core.playback.PlayerState
 import io.github.digster.sonic.core.playback.SleepSetting
+import io.github.digster.sonic.core.playback.SoundOutput
 import io.github.digster.sonic.core.playback.SoundSettings
+import io.github.digster.sonic.core.playback.SpeakerDevice
 import io.github.digster.sonic.ui.player.MiniPlayer
 import io.github.digster.sonic.ui.player.PlayerActions
 import io.github.digster.sonic.ui.player.PlayerScreen
+import io.github.digster.sonic.ui.player.SpeakersList
 import io.github.digster.sonic.ui.player.clock
 import io.github.digster.sonic.ui.player.speedLabel
 import io.github.digster.sonic.ui.theme.SonicTheme
@@ -237,5 +243,85 @@ class PlayerScreenTest {
         assertEquals("1.2×", speedLabel(1.2f))
         assertEquals("0.5×", speedLabel(0.5f))
         assertEquals("3×", speedLabel(3f))
+    }
+
+    @Test
+    fun `without a choice of speakers there is no button, and with one it asks where to play`() {
+        var asked = 0
+        var canChoose by mutableStateOf(false)
+        compose.setContent {
+            SonicTheme {
+                PlayerScreen(
+                    playing,
+                    SleepSetting.Off,
+                    RecordingActions(),
+                    onClose = {},
+                    onChooseOutput = if (canChoose) ({ asked++ }) else null,
+                )
+            }
+        }
+        compose.onNodeWithContentDescription("Play on a speaker").assertDoesNotExist()
+        canChoose = true
+        compose.onNodeWithContentDescription("Play on a speaker").performClick()
+        assertEquals(1, asked)
+    }
+
+    @Test
+    fun `while a speaker plays its name is shown, and what it cannot do is not offered`() {
+        compose.setContent {
+            SonicTheme {
+                Column {
+                    Box(Modifier.weight(1f)) {
+                        PlayerScreen(
+                            playing.copy(speed = 2f),
+                            SleepSetting.Off,
+                            RecordingActions(),
+                            onClose = {},
+                            output = SoundOutput.On(FakeSpeaker("Kitchen")),
+                            onChooseOutput = {},
+                        )
+                    }
+                    MiniPlayer(playing, onTogglePlayPause = {}, onOpen = {}, speaker = "Kitchen")
+                }
+            }
+        }
+        compose.onNodeWithText("Kitchen", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithText("On Kitchen").assertIsDisplayed() // the mini player
+        compose.onNodeWithText("Speed 2×").performClick()
+        compose.onNodeWithText("Trim silence", substring = false).assertDoesNotExist()
+        compose.onNodeWithText("work on the phone only", substring = true).performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun `the list of speakers says where it plays, and what went wrong`() {
+        val chosen = mutableListOf<String>()
+        var output by mutableStateOf<SoundOutput>(SoundOutput.Phone())
+        var devices by mutableStateOf(emptyList<SpeakerDevice>())
+        compose.setContent {
+            SonicTheme {
+                SpeakersList(output, devices, onPhone = { chosen += "phone" }, onDevice = { chosen += it.id })
+            }
+        }
+        compose.onNodeWithText("This phone").assertIsSelected()
+        compose.onNodeWithText("Looking for speakers…").assertIsDisplayed()
+
+        devices =
+            listOf(
+                SpeakerDevice("1", "Kitchen", SpeakerDevice.Kind.SPEAKER),
+                SpeakerDevice("2", "Upstairs", SpeakerDevice.Kind.GROUP),
+            )
+        compose.onNodeWithText("Looking for speakers…").assertDoesNotExist()
+        compose.onNodeWithText("Speaker group").assertIsDisplayed()
+        compose.onNodeWithText("Kitchen").performClick()
+        output = SoundOutput.Connecting("Kitchen")
+        compose.onNodeWithText("Connecting to Kitchen…").assertIsDisplayed()
+        compose.onNodeWithText("This phone").assertIsNotSelected()
+        output = SoundOutput.On(FakeSpeaker("Kitchen"))
+        compose.onNodeWithText("Kitchen").assertIsSelected()
+        compose.onNodeWithText("This phone").performClick()
+        assertEquals(listOf("1", "phone"), chosen)
+
+        output = SoundOutput.Phone(failed = "Kitchen")
+        compose.onNodeWithText("Can't connect to Kitchen", substring = true).assertIsDisplayed()
     }
 }

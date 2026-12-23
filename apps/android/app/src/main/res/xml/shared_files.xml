@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What other apps may be given a file from: clips made to be shared. -->
+<paths>
+    <cache-path
+        name="clips"
+        path="clips/" />
+</paths>

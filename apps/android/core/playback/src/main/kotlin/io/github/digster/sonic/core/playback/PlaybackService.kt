@@ -2,6 +2,7 @@ package io.github.digster.sonic.core.playback
 
 import android.app.PendingIntent
 import android.content.Intent
+import android.os.PowerManager
 import androidx.annotation.OptIn
 import androidx.core.net.toUri
 import androidx.media3.common.AudioAttributes
@@ -12,9 +13,6 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.datasource.DataSource
-import androidx.media3.datasource.DefaultDataSource
-import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.session.CommandButton
@@ -27,7 +25,6 @@ import io.github.digster.sonic.core.data.ListeningRepository
 import io.github.digster.sonic.core.data.QueueRepository
 import io.github.digster.sonic.core.data.ShowSettings
 import io.github.digster.sonic.core.data.chapters.ChaptersRepository
-import io.github.digster.sonic.core.data.download.EpisodeDownloader
 import io.github.digster.sonic.core.data.network.AudioClient
 import io.github.digster.sonic.core.model.ChapterSkips
 import io.github.digster.sonic.core.model.Chapters
@@ -39,6 +36,7 @@ import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flatMapLatest
@@ -59,12 +57,17 @@ import timber.log.Timber
  */
 class PlaybackService : MediaSessionService() {
     private val scope = MainScope()
-    private lateinit var player: ExoPlayer
+
+    /** The phone's own player; [player] is the one in use. */
+    private lateinit var phonePlayer: ExoPlayer
+    private lateinit var phone: Output
+    private lateinit var output: Output
+    private lateinit var speakers: Speakers
+    private val player: Player get() = output.player
     private lateinit var recorder: PlaybackRecorder
     private lateinit var listening: ListeningRepository
     private lateinit var queue: QueueRepository
     private lateinit var chapters: ChaptersRepository
-    private lateinit var syncedPlace: SyncedPlace
     private var session: MediaSession? = null
     private var sleepJob: Job? = null
 
@@ -76,8 +79,13 @@ class PlaybackService : MediaSessionService() {
 
     /** The settings of the show in the player. */
     @Volatile private var show = ShowSettings()
-    private lateinit var outro: OutroSkip
-    private lateinit var chapterSkipper: ChapterSkipper
+
+    /** Keeps the phone awake for what a speaker's player needs of it: the skips, the sleep timer, Up Next. */
+    private val castingLock by lazy {
+        getSystemService(PowerManager::class.java)
+            .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "sonic:casting")
+            .apply { setReferenceCounted(false) }
+    }
 
     /** The show in the player, so its settings are followed while it is there. */
     private val showId = MutableStateFlow<String?>(null)
@@ -103,7 +111,8 @@ class PlaybackService : MediaSessionService() {
         queue = environment.queue
         chapters = environment.chapters
         recorder = PlaybackRecorder(RepositorySink(listening), System::currentTimeMillis)
-        player =
+        speakers = environment.speakers
+        phonePlayer =
             ExoPlayer
                 .Builder(this, SoundRenderersFactory(this, voiceBoost))
                 .setAudioAttributes(
@@ -116,35 +125,21 @@ class PlaybackService : MediaSessionService() {
                     true,
                 ).setHandleAudioBecomingNoisy(true) // pause when headphones come out
                 .setWakeMode(C.WAKE_MODE_NETWORK)
-                .setMediaSourceFactory(DefaultMediaSourceFactory(audioSource()))
+                .setMediaSourceFactory(DefaultMediaSourceFactory(episodeAudio(this)))
                 .build()
-        syncedPlace =
-            SyncedPlace(player) { mediaId ->
-                recorder.settle() // a pause just before this is in the library first
-                resolve(mediaId)?.let { SyncedPlace.Place(it.startAtSec, it.introEndSec) }
-            }
-        outro = OutroSkip(player) { finishEarly("outro") }
-        chapterSkipper =
-            ChapterSkipper(
-                player,
-                outroStartMs = { show.trim.outroStart(player.durationOrNull()?.div(1000))?.times(1000) },
-                stopsAt = { SleepTimer.setting.value == SleepSetting.EndOfChapter && chapterStop == it },
-                onFinish = { finishEarly("last chapters") },
-            )
-        player.addListener(PlayerEvents())
-        player.addListener(outro)
-        player.addListener(chapterSkipper)
-        player.addListener(MissingFileRecovery(player, scope) { resolve(it)?.item })
+        phone = Output(phonePlayer, PhonePlaces(phonePlayer))
+        output = phone
+        phone.attach()
         session =
             MediaSession
-                .Builder(this, SkippingPlayer(player, startMs = { introEndMs() }) { skips })
+                .Builder(this, controlled(phone))
                 .setCallback(SessionCallback())
                 .setMediaButtonPreferences(skipButtons(skips))
                 .apply { sessionActivity()?.let(::setSessionActivity) }
                 .build()
         scope.launch { tickWhilePlaying() }
         scope.launch { SleepTimer.setting.collect(::applySleep) }
-        scope.launch { environment.synced.collect { syncedPlace.follow() } }
+        scope.launch { environment.synced.collect { output.syncedPlace.follow() } }
         // Whoever changes them (the player's speed button, the show's page, sync), the
         // player keeps in step with the general speed and its show's settings.
         scope.launch {
@@ -157,7 +152,7 @@ class PlaybackService : MediaSessionService() {
         scope.launch { followSkips() }
         scope.launch {
             environment.sound.collect {
-                player.skipSilenceEnabled = it.trimSilence
+                phonePlayer.skipSilenceEnabled = it.trimSilence
                 voiceBoost.enabled = it.voiceBoost
             }
         }
@@ -167,6 +162,118 @@ class PlaybackService : MediaSessionService() {
                 session?.setMediaButtonPreferences(skipButtons(it))
             }
         }
+        speakers.start()
+        scope.launch { followOutput() }
+    }
+
+    /**
+     * A player with what listens to it: the phone's own, or a speaker's. One is
+     * in use at a time, and only that one is listened to.
+     */
+    private inner class Output(
+        val player: Player,
+        places: Places,
+        val speaker: Speaker? = null,
+    ) {
+        val syncedPlace =
+            SyncedPlace(player) { mediaId ->
+                recorder.settle() // a pause just before this is in the library first
+                resolve(mediaId, this)?.let { SyncedPlace.Place(it.startAtSec, it.introEndSec) }
+            }
+        val outro = OutroSkip(player, places) { finishEarly("outro") }
+        val chapterSkipper =
+            ChapterSkipper(
+                player,
+                places,
+                outroStartMs = { show.trim.outroStart(player.durationOrNull()?.div(1000))?.times(1000) },
+                stopsAt = { SleepTimer.setting.value == SleepSetting.EndOfChapter && chapterStop == it },
+                onFinish = { finishEarly("last chapters") },
+            )
+        private val listeners =
+            listOfNotNull(
+                places as? Player.Listener, // first: the others plan by it
+                PlayerEvents(),
+                outro,
+                chapterSkipper,
+                // Only the phone plays files.
+                if (speaker == null) MissingFileRecovery(player, scope) { resolve(it, this)?.item } else null,
+            )
+
+        fun attach() = listeners.forEach(player::addListener)
+
+        fun detach() = listeners.forEach(player::removeListener)
+    }
+
+    /** The player as the session, and so every control, sees it. */
+    private fun controlled(output: Output) = SkippingPlayer(output.player, startMs = { introEndMs() }) { skips }
+
+    /** Playback goes where the listener wants to hear it. */
+    private suspend fun followOutput(): Nothing =
+        speakers.output.collectLatest { chosen ->
+            when (chosen) {
+                is SoundOutput.On -> {
+                    if (output.speaker !== chosen.speaker) {
+                        val player = SpeakerPlayer(chosen.speaker)
+                        moveTo(Output(player, SpeakerPlaces(player, scope), chosen.speaker), goesOn = true)
+                    }
+                }
+
+                is SoundOutput.Phone -> {
+                    if (output !== phone) moveTo(phone, chosen.goesOn)
+                }
+
+                // It plays on where it is until the speaker is there.
+                is SoundOutput.Connecting -> {}
+            }
+        }
+
+    /** Takes the episode over to [next], where it goes on from the same place, playing if it was and [goesOn]. */
+    private suspend fun moveTo(
+        next: Output,
+        goesOn: Boolean,
+    ) {
+        val old = output
+        val from = old.player
+        // Looked up before anything stops. Another episode may start meanwhile.
+        var mediaId: String?
+        var episode: Resolved?
+        do {
+            mediaId = from.currentMediaItem?.mediaId
+            episode = mediaId?.let { resolve(it, next) }
+        } while (mediaId != from.currentMediaItem?.mediaId)
+
+        val position = from.currentPosition
+        val duration = from.durationOrNull()
+        // Also one that could not be played there: it is tried here.
+        val isUnderWay =
+            from.playbackState == Player.STATE_READY ||
+                from.playbackState == Player.STATE_BUFFERING ||
+                from.playerError != null
+        val plays = goesOn && isUnderWay && from.playWhenReady
+        log.i("%s goes on on %s at %d ms", mediaId, if (next === phone) "the phone" else "a speaker", position)
+        old.detach()
+        // As when another episode takes over: what was heard here is one stretch, and its place is saved.
+        scope.launch { recorder.leaving(position, duration) }
+        from.stop()
+        if (old === phone) from.clearMediaItems() else from.release()
+        castingLock.release()
+
+        next.outro.trim = show.trim
+        next.chapterSkipper.skips = old.chapterSkipper.skips
+        next.chapterSkipper.nextStartsAt = old.chapterSkipper.askedMs
+        output = next
+        next.attach()
+        if (episode != null) {
+            // One that was over, or never begun, stays so: it starts at its beginning when played.
+            // Whether it plays comes first: a speaker is told so along with the episode.
+            next.player.playWhenReady = plays
+            take(show)
+            next.player.setMediaItem(episode.item, if (isUnderWay) position else episode.startAtSec * 1000)
+            if (isUnderWay) next.player.prepare()
+        }
+        // Last, so that no screen sees a player without the episode.
+        session?.player = controlled(next)
+        applySleep(SleepTimer.setting.value)
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = session
@@ -184,7 +291,12 @@ class PlaybackService : MediaSessionService() {
         scope.cancel()
         session?.release()
         session = null
-        player.release()
+        if (output !== phone) {
+            speakers.disconnect(goesOn = false) // nobody is left to look after it
+            output.player.release()
+        }
+        phonePlayer.release()
+        castingLock.release()
         super.onDestroy()
     }
 
@@ -224,16 +336,34 @@ class PlaybackService : MediaSessionService() {
     private suspend fun tickWhilePlaying() {
         while (scope.isActive) {
             delay(TICK_MS)
-            if (player.isPlaying) recorder.tick(player.currentPosition, player.durationOrNull())
+            if (!player.isPlaying) continue
+            stayAwake()
+            recorder.tick(player.currentPosition, player.durationOrNull())
         }
+    }
+
+    /**
+     * The phone's player keeps the phone awake itself. While a speaker plays, this
+     * does, a little longer than until the next call.
+     */
+    private fun stayAwake() {
+        if (output.speaker != null && player.isPlaying) castingLock.acquire(TICK_MS * 4) else castingLock.release()
+    }
+
+    /**
+     * Fades the phone's sound. A speaker's volume is left alone: it belongs to the
+     * room, and every step would be a message over the network.
+     */
+    private fun fadeTo(volume: Float) {
+        phonePlayer.volume = if (output === phone) volume else 1f
     }
 
     // pauseAtEndOfMediaItems (for "end of episode") is also one of Media3's "unstable" APIs.
     @OptIn(UnstableApi::class)
     private fun applySleep(setting: SleepSetting) {
         sleepJob?.cancel()
-        player.volume = 1f
-        player.pauseAtEndOfMediaItems = setting == SleepSetting.EndOfEpisode
+        fadeTo(1f)
+        phonePlayer.pauseAtEndOfMediaItems = setting == SleepSetting.EndOfEpisode
         if (setting == SleepSetting.EndOfChapter) {
             sleepJob = scope.launch { sleepAtChapterEnd() }
             return
@@ -249,7 +379,7 @@ class PlaybackService : MediaSessionService() {
                         SleepTimer.set(SleepSetting.Off) // restores the volume through applySleep
                         break
                     }
-                    player.volume = SleepTimer.volume(remaining)
+                    fadeTo(SleepTimer.volume(remaining))
                     delay(250)
                 }
             }
@@ -274,7 +404,7 @@ class PlaybackService : MediaSessionService() {
                     return
                 }
                 // The fade follows listening time, so a faster speed fades sooner in the file.
-                player.volume = SleepTimer.volume((remaining / player.playbackParameters.speed).toLong())
+                fadeTo(SleepTimer.volume((remaining / player.playbackParameters.speed).toLong()))
             }
             delay(250)
         }
@@ -291,8 +421,8 @@ class PlaybackService : MediaSessionService() {
             return
         }
         chapterStop = Chapters.nextStart(known, player.currentPosition)
-        player.pauseAtEndOfMediaItems = chapterStop == null
-        player.volume = 1f
+        phonePlayer.pauseAtEndOfMediaItems = chapterStop == null
+        fadeTo(1f)
     }
 
     private fun Player.durationOrNull(): Long? = duration.takeIf { it != C.TIME_UNSET && it > 0 }
@@ -310,12 +440,12 @@ class PlaybackService : MediaSessionService() {
                 combine(chapters.observe(ref), listening.observeShowSettings(ref.podcastId)) { known, settings ->
                     ChapterSkips.of(settings.skipChapters, known)
                 }
-            }.collect { chapterSkipper.skips = it }
+            }.collect { output.chapterSkipper.skips = it }
 
     /** Plays by these settings: the speed now, the skips from here on. */
     private fun take(settings: ShowSettings) {
         show = settings
-        outro.trim = settings.trim
+        output.outro.trim = settings.trim
         val speed = (settings.playbackSpeed ?: generalSpeed).toFloat()
         if (player.playbackParameters.speed != speed) player.setPlaybackSpeed(speed)
     }
@@ -330,19 +460,16 @@ class PlaybackService : MediaSessionService() {
         val show: ShowSettings,
     )
 
-    /** Reads files, and streams over https at every step (AudioClient), which the default client does not. */
-    private fun audioSource(): DataSource.Factory =
-        DefaultDataSource.Factory(
-            this,
-            OkHttpDataSource
-                .Factory(AudioClient.create(connectTimeoutSec = 8, readTimeoutSec = 8))
-                .setUserAgent(EpisodeDownloader.USER_AGENT),
-        )
-
-    /** The playable item, where it starts and its show's settings, or null if it cannot play. */
-    private suspend fun resolve(mediaId: String): Resolved? {
+    /** The playable item, where it starts and its show's settings, or null if it cannot play on [output]. */
+    private suspend fun resolve(
+        mediaId: String,
+        output: Output = this.output,
+    ): Resolved? {
         val ref = MediaIds.decode(mediaId) ?: return null
         val episode = listening.playable(ref.podcastId, ref.guid) ?: return null
+        val isForSpeaker = output.speaker != null
+        // A speaker fetches the audio itself: it cannot read a downloaded file on this phone.
+        val address = if (isForSpeaker) AudioClient.forSpeaker(episode.streamUrl ?: return null) else episode.audioUrl
         val metadata =
             MediaMetadata
                 .Builder()
@@ -357,7 +484,9 @@ class PlaybackService : MediaSessionService() {
             MediaItem
                 .Builder()
                 .setMediaId(mediaId)
-                .setUri(episode.audioUrl)
+                .setUri(address)
+                // The phone's player finds out by itself, and is right more often than feeds are.
+                .setMimeType(episode.audioType.takeIf { isForSpeaker })
                 .setMediaMetadata(metadata)
                 .build()
         return Resolved(item, episode.startAtSec, episode.show.trim.introEnd(episode.durationSec), episode.show)
@@ -375,7 +504,7 @@ class PlaybackService : MediaSessionService() {
         player.pause()
         episodeEnded(duration) {
             // Nothing follows: Play starts the episode over, as at its real end.
-            chapterSkipper.moveTo(introEndMs())
+            output.chapterSkipper.moveTo(introEndMs())
         }
     }
 
@@ -430,7 +559,7 @@ class PlaybackService : MediaSessionService() {
             voiceBoost.startAnotherEpisode()
             val ref = mediaItem?.mediaId?.let(MediaIds::decode) ?: return
             showId.value = ref.podcastId
-            if (playing.value != ref) chapterSkipper.skips = ChapterSkips.NONE // the last episode's
+            if (playing.value != ref) output.chapterSkipper.skips = ChapterSkips.NONE // the last episode's
             playing.value = ref
             scope.launch { recorder.started(ref) }
             // The chapters file, if the feed names one; the screens show it from the database.
@@ -452,8 +581,8 @@ class PlaybackService : MediaSessionService() {
             if (reason != Player.DISCONTINUITY_REASON_SEEK) return
             // Saved at once: a jump made while paused is otherwise lost when Sonic is closed.
             // Moving to a place sync brought is not the listener's jump, and is already saved.
-            val synced = syncedPlace.isOwnJump(newPosition.positionMs)
-            chapterSkipper.jumped(newPosition.positionMs, byListener = !synced)
+            val synced = output.syncedPlace.isOwnJump(newPosition.positionMs)
+            output.chapterSkipper.jumped(newPosition.positionMs, byListener = !synced)
             if (!synced) {
                 val duration = player.durationOrNull()
                 scope.launch { recorder.seeked(newPosition.positionMs, duration) }
@@ -469,6 +598,7 @@ class PlaybackService : MediaSessionService() {
         }
 
         override fun onIsPlayingChanged(isPlaying: Boolean) {
+            stayAwake()
             val position = player.currentPosition
             val duration = player.durationOrNull()
             val ended = player.playbackState == Player.STATE_ENDED
@@ -533,7 +663,7 @@ class PlaybackService : MediaSessionService() {
                     future.setException(IllegalArgumentException("no playable episode in $mediaItems"))
                     return@launch
                 }
-                chapterSkipper.nextStartsAt = startPositionMs.takeIf { it != C.TIME_UNSET }
+                output.chapterSkipper.nextStartsAt = startPositionMs.takeIf { it != C.TIME_UNSET }
                 val index = if (startIndex == C.INDEX_UNSET) 0 else startIndex.coerceIn(resolved.indices)
                 val start =
                     if (startPositionMs != C.TIME_UNSET) {

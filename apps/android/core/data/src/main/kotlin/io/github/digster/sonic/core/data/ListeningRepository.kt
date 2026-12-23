@@ -35,6 +35,10 @@ data class PlayableEpisode(
     val resumeAtSec: Long,
     /** What its show has of its own; for playback, its speed and skips. */
     val show: ShowSettings,
+    /** Where it streams from, also when it plays from a download: a speaker cannot read this phone's files. */
+    val streamUrl: String? = null,
+    /** The audio's type as the feed gives it. */
+    val audioType: String? = null,
 ) {
     /** Where it goes on by itself: where it was left, or the end of the show's intro. */
     val startAtSec: Long get() = show.trim.start(resumeAtSec, durationSec)
@@ -68,7 +72,8 @@ class ListeningRepository(
         val episode = db.episodes().get(podcastId, guid)
         val cached = if (episode?.enclosureUrl != null) null else db.cachedEpisode(podcastId, guid)
         val local = downloads?.localFile(EpisodeRef(podcastId, guid))?.let { Uri.fromFile(it).toString() }
-        val audio = local ?: episode?.enclosureUrl ?: cached?.audioUrl ?: return null
+        val stream = episode?.enclosureUrl ?: cached?.audioUrl
+        val audio = local ?: stream ?: return null
         val progress = db.progress().get(podcastId, guid)
         val resume = if (progress == null || progress.played) 0 else progress.positionSec
         return PlayableEpisode(
@@ -81,6 +86,8 @@ class ListeningRepository(
             durationSec = progress?.durationSec ?: episode?.durationSec ?: cached?.durationSec,
             resumeAtSec = resume,
             show = podcast?.let(::ShowSettings) ?: ShowSettings(),
+            streamUrl = stream,
+            audioType = episode?.enclosureType,
         )
     }
 

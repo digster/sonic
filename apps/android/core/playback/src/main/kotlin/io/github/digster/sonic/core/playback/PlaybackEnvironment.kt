@@ -23,6 +23,8 @@ class PlaybackEnvironment(
     val speed: Flow<Double> = flowOf(1.0),
     /** Whether pauses are shortened and speech is evened out, as that changes. */
     val sound: Flow<SoundSettings> = flowOf(SoundSettings()),
+    /** The speakers that playback can go to. */
+    val speakers: Speakers = Speakers.None,
 ) {
     /** Implemented by the Application. */
     interface Provider {

@@ -113,6 +113,65 @@ object SonicIcons {
     /** A flag: a moment that was marked (a bookmark; the bookmark's own shape says Saved). */
     val Flag: ImageVector by lazy { icon("Flag", "M14.4,6L14,4H5v17h2v-7h5.6l0.4,2h7V6z") }
 
+    /** A screen with waves in its corner: play somewhere else (Google Cast's own mark). */
+    val Cast: ImageVector by lazy {
+        icon(
+            "Cast",
+            "M21,3H3c-1.1,0 -2,0.9 -2,2v3h2V5h18v14h-7v2h7c1.1,0 2,-0.9 2,-2V5c0,-1.1 -0.9,-2 -2,-2z" +
+                "M1,18v3h3c0,-1.66 -1.34,-3 -3,-3zM1,14v2c2.76,0 5,2.24 5,5h2c0,-3.87 -3.13,-7 -7,-7z" +
+                "M1,10v2c4.97,0 9,4.03 9,9h2c0,-6.08 -4.93,-11 -11,-11z",
+        )
+    }
+
+    /** The same with a filled screen: playing there. */
+    val CastConnected: ImageVector by lazy {
+        icon(
+            "CastConnected",
+            "M1,18v3h3c0,-1.66 -1.34,-3 -3,-3zM1,14v2c2.76,0 5,2.24 5,5h2c0,-3.87 -3.13,-7 -7,-7z" +
+                "M19,7H5v1.63c3.96,1.28 7.09,4.41 8.37,8.37H19V7z" +
+                "M1,10v2c4.97,0 9,4.03 9,9h2c0,-6.08 -4.93,-11 -11,-11z" +
+                "M21,3H3c-1.1,0 -2,0.9 -2,2v3h2V5h18v14h-7v2h7c1.1,0 2,-0.9 2,-2V5c0,-1.1 -0.9,-2 -2,-2z",
+        )
+    }
+
+    val Phone: ImageVector by lazy {
+        icon(
+            "Phone",
+            "M17,1.01L7,1c-1.1,0 -2,0.9 -2,2v18c0,1.1 0.9,2 2,2h10c1.1,0 2,-0.9 2,-2V3c0,-1.1 -0.9,-1.99 -2,-1.99z" +
+                "M17,19H7V5h10v14z",
+        )
+    }
+
+    val Speaker: ImageVector by lazy {
+        icon(
+            "Speaker",
+            "M17,2H7c-1.1,0 -2,0.9 -2,2v16c0,1.1 0.9,1.99 2,1.99L17,22c1.1,0 2,-0.9 2,-2V4c0,-1.1 -0.9,-2 -2,-2z" +
+                "M12,4c1.1,0 2,0.9 2,2s-0.9,2 -2,2c-1.11,0 -2,-0.9 -2,-2s0.89,-2 2,-2z" +
+                "M12,20c-2.76,0 -5,-2.24 -5,-5s2.24,-5 5,-5 5,2.24 5,5 -2.24,5 -5,5z" +
+                "M12,12c-1.66,0 -3,1.34 -3,3s1.34,3 3,3 3,-1.34 3,-3 -1.34,-3 -3,-3z",
+        )
+    }
+
+    /** Several speakers that play together. */
+    val SpeakerGroup: ImageVector by lazy {
+        icon(
+            "SpeakerGroup",
+            "M18.2,1H9.8C8.81,1 8,1.81 8,2.8v14.4c0,0.99 0.81,1.79 1.8,1.79l8.4,0.01c0.99,0 1.8,-0.81 1.8,-1.8V2.8" +
+                "C20,1.81 19.19,1 18.2,1zM14,3c1.1,0 2,0.89 2,2s-0.9,2 -2,2 -2,-0.89 -2,-2 0.9,-2 2,-2z" +
+                "M14,16.5c-2.21,0 -4,-1.79 -4,-4s1.79,-4 4,-4 4,1.79 4,4 -1.79,4 -4,4z" +
+                "M14,10c-1.38,0 -2.5,1.12 -2.5,2.5S12.62,15 14,15s2.5,-1.12 2.5,-2.5S15.38,10 14,10z" +
+                "M6,5H4v16c0,1.1 0.89,2 2,2h10v-2H6V5z",
+        )
+    }
+
+    val Tv: ImageVector by lazy {
+        icon(
+            "Tv",
+            "M21,3H3c-1.1,0 -2,0.9 -2,2v12c0,1.1 0.9,2 2,2h5v2h8v-2h5c1.1,0 1.99,-0.9 1.99,-2L23,5" +
+                "c0,-1.1 -0.9,-2 -2,-2zM21,17H3V5h18v12z",
+        )
+    }
+
     /** A clock running backwards: listening history. */
     val History: ImageVector by lazy {
         icon(

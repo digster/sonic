@@ -123,6 +123,8 @@ Things that cost time once. Read before working in the area.
   `rememberSliderState` takes the range positionally. To read a library's
   real signatures, unzip `classes.jar` from the AAR in the Gradle cache and run
   `javap`.
+- `RangeSlider` too: `rememberRangeSliderState` with `RangeSlider(state, onValueChange)`. Its
+  start can never be set past its end, so when both move, move the start out of the way first.
 - A partial `ColorScheme` lets Material's purple defaults show in sliders and
   tracks: give the fallback palette its secondary and surface-container tones.
 - Media3 marks media button preferences, `pauseAtEndOfMediaItems` and the
@@ -175,6 +177,26 @@ Things that cost time once. Read before working in the area.
 - Media3 1.11 reports chapters from MP3 (ID3 CHAP) and M4A (QuickTime) alike
   as `androidx.media3.extractor.metadata.Chapter` entries in the tracks'
   format metadata; use that interface rather than `ChapterFrame`.
+- **Media3's Cast player never ends and never fails.** `RemoteCastPlayer` (1.11) maps a finished
+  episode and an unplayable one to `STATE_IDLE`, `getPlayerError()` is always null, its speeds
+  end at 2, and its timeline is empty until the speaker has loaded. Whatever hangs on "ended"
+  (Up Next, the played mark, sleeping at the end) stops without a word. The Cast SDK does say
+  why it is idle (`MediaStatus.getIdleReason`): hence `SpeakerPlayer`.
+- **A player without `COMMAND_CHANGE_MEDIA_ITEMS` throws on `clearMediaItems()`**, and
+  `SimpleBasePlayer` throws for each command it offers without a handler. In a coroutine that
+  just stops the work: the handover to a speaker went missing that way, without a crash.
+- **Commands to a speaker answer into each other**: after a jump its status still says "paused"
+  while the play that follows is on its way. Note what is wanted before sending the first.
+- **An emulator with Google Play finds the real speakers of the house** it runs in. Connecting ends
+  what plays there: ask the owner first, and ask the speaker what it is doing
+  (docs/casting-from-the-mac.md has how). Muted, it can be tested at any hour.
+- **A speaker can be missing from the list though Android knows it.** Google Play services lists it
+  for an app only once the speaker has said that it can play for it, and seems to remember a
+  "no", or none, for a while: with Spotify on one speaker, it and the group it leads were gone for
+  ten minutes, and back at once after Play services was restarted. `dumpsys media_router` shows
+  all of them; `MediaRouter2.getRoutes()` only those that count.
+- **A fake that is kinder than the real thing hides faults.** The fake speaker told its place with
+  every change; a real one is silent while it plays, so its last word can be an hour old.
 - `SimpleBasePlayer` caches its state: a test stub that changes position by
   hand must call `invalidateState()`.
 - `SliderState` in material3 1.5 has no public value range; with the
@@ -634,6 +656,12 @@ Things that cost time once. Read before working in the area.
   entitlement). macOS knows such an app by the build's own fingerprint, so each
   new build is asked about once. Replace the item (delete, add) rather than
   update it, and call it off the main thread: it blocks while macOS asks.
+- **The Mac's local network permission goes by the code signature** (Apple's TN3179), and is
+  unreliable for an app signed to run locally, whose signature is another with every build.
+  Anything that browses Bonjour or connects to a device in the house needs an Apple-issued
+  certificate first (a free account's will do), `NSLocalNetworkUsageDescription`, and its
+  service types in `NSBonjourServices`. Nothing in Sonic for the Mac does so yet; `dns-sd` in a
+  terminal is allowed as it is, and proves nothing about the app.
 - **Listening on 127.0.0.1 needs the sandbox's incoming connections**
   (`ENABLE_INCOMING_NETWORK_CONNECTIONS`), which `swift test` cannot show, since
   it runs outside the sandbox: check with a hosted test.
@@ -697,6 +725,12 @@ Things that cost time once. Read before working in the area.
   over repeated runs.
 - **Mutation checks need git to restore.** `git checkout -- file` restores
   nothing for a file not yet committed: copy it aside first.
+- **AVFoundation cuts files, not streams.** `AVAssetExportSession` on an https address fails
+  with `AVFoundationErrorDomain` -11838 ("not supported for this media"), though the same asset
+  plays. Fetch the file first: a 13-minute episode took 0.7 s, cutting included. Media3's
+  Transformer does cut a stream, and fetches only the stretch.
+- **`URLSession.download(from:delegate:)` tells its delegate nothing about progress**, only
+  that the task was made: keep the task and look at its `progress`.
 - `AVAudioFile` writes a test tone to a CAF file in a few lines, so the real
   engine can be tested on a real file without playing anything aloud.
 - **`URLProtocol` is not `Sendable`, and saying `@unchecked Sendable` on a
@@ -788,6 +822,8 @@ Things that cost time once. Read before working in the area.
 - **`adb shell input text` reads `%s` as a space**, so "99% invisible" types
   as "9 invisible"; and text typed straight after clearing a field can lose a
   character while the keyboard restarts. Wait a second after clearing.
+- **An emulator that stays `unauthorized`** after the adb server was stopped: `adb kill-server`, then
+  `adb start-server`.
 - **An emulator for a quick check without the phone**: boot it with
   `-no-window -no-audio -no-snapshot -read-only` (headless, and nothing it
   writes is kept), then drive it with `uiautomator dump` and `input tap` as

@@ -1,6 +1,7 @@
 package io.github.digster.sonic.ui
 
 import android.Manifest
+import android.content.ClipData
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -26,8 +27,10 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -44,6 +47,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
+import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -70,12 +74,18 @@ import io.github.digster.sonic.core.data.transcripts.indexAt
 import io.github.digster.sonic.core.directory.DirectoryShow
 import io.github.digster.sonic.core.directory.SearchInput
 import io.github.digster.sonic.core.model.BookmarkedEpisodes
+import io.github.digster.sonic.core.model.Clip
 import io.github.digster.sonic.core.model.EpisodeFilter
 import io.github.digster.sonic.core.model.EpisodeRef
+import io.github.digster.sonic.core.model.SharedEpisode
+import io.github.digster.sonic.core.playback.ExoClipPreview
 import io.github.digster.sonic.core.playback.SkipLengths
 import io.github.digster.sonic.core.playback.SleepSetting
 import io.github.digster.sonic.core.playback.SleepTimer
+import io.github.digster.sonic.core.playback.SoundOutput
 import io.github.digster.sonic.core.playback.SoundSettings
+import io.github.digster.sonic.core.playback.Speakers
+import io.github.digster.sonic.core.playback.SystemOutputs
 import io.github.digster.sonic.logging.LogCategory
 import io.github.digster.sonic.refresh.Refresher
 import io.github.digster.sonic.search.FollowedShows
@@ -85,6 +95,10 @@ import io.github.digster.sonic.ui.bookmarks.BookmarkDialog
 import io.github.digster.sonic.ui.bookmarks.BookmarkDraft
 import io.github.digster.sonic.ui.bookmarks.BookmarksScreen
 import io.github.digster.sonic.ui.bookmarks.summary
+import io.github.digster.sonic.ui.clip.ClipActions
+import io.github.digster.sonic.ui.clip.ClipDraft
+import io.github.digster.sonic.ui.clip.ClipEditor
+import io.github.digster.sonic.ui.clip.ClipSheet
 import io.github.digster.sonic.ui.components.EpisodeState
 import io.github.digster.sonic.ui.components.ImportFileTypes
 import io.github.digster.sonic.ui.components.SonicIcons
@@ -114,6 +128,7 @@ import io.github.digster.sonic.ui.onboarding.SetupStatus
 import io.github.digster.sonic.ui.player.MiniPlayer
 import io.github.digster.sonic.ui.player.PlayerActions
 import io.github.digster.sonic.ui.player.PlayerScreen
+import io.github.digster.sonic.ui.player.SpeakersSheet
 import io.github.digster.sonic.ui.playlist.AddToPlaylistDialog
 import io.github.digster.sonic.ui.playlist.PlaylistActions
 import io.github.digster.sonic.ui.playlist.PlaylistNameDialog
@@ -154,6 +169,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
+import java.io.File
+import java.io.IOException
 import java.time.LocalDate
 import java.time.ZoneId
 
@@ -330,8 +347,14 @@ private fun SonicShell(
     var sheetFor by remember { mutableStateOf<EpisodeTarget?>(null) }
     var pickPlaylistFor by remember { mutableStateOf<EpisodeTarget?>(null) }
     var newPlaylistFor by remember { mutableStateOf<EpisodeTarget?>(null) }
+    // Where the sound comes out, and whether the list of speakers is open.
+    val output by container.speakers.output.collectAsStateWithLifecycle()
+    val canCast by container.speakers.isAvailable.collectAsStateWithLifecycle()
+    var choosingOutput by rememberSaveable { mutableStateOf(false) }
     // The bookmark being made or changed, whichever screen that started on.
     var bookmarkDraft by rememberSaveable(stateSaver = BookmarkDraft.Saver) { mutableStateOf(null) }
+    // The clip being made to share.
+    var clipDraft by rememberSaveable(stateSaver = ClipDraft.Saver) { mutableStateOf(null) }
     val bookmarkActions = remember(container) { AppBookmarkActions(container, edit = { bookmarkDraft = it }) }
     // Home's open show groups. Kept here, above the tabs: leaving Home clears its
     // entry's own state, and the groups should stay as they were left.
@@ -385,6 +408,7 @@ private fun SonicShell(
                         playerState,
                         onTogglePlayPause = actions::togglePlayPause,
                         onOpen = { backStack.add(PlayerKey) },
+                        speaker = (output as? SoundOutput.On)?.speaker?.name,
                     )
                 }
                 NavigationBar {
@@ -525,6 +549,24 @@ private fun SonicShell(
                                 },
                             onBookmark = { ref, positionSec -> bookmarkDraft = BookmarkDraft(ref, positionSec) },
                             onShare = episodeActions::share,
+                            onClip = { positionSec ->
+                                playerState.episode?.let { ref ->
+                                    clipDraft =
+                                        ClipDraft(
+                                            ref,
+                                            playerState.title,
+                                            positionSec,
+                                            playerState.durationMs?.div(1000),
+                                        )
+                                }
+                            },
+                            output = output,
+                            onChooseOutput =
+                                if (canCast) {
+                                    { if (!SystemOutputs.show(context)) choosingOutput = true }
+                                } else {
+                                    null
+                                },
                         )
                     }
                     entry<UpNextKey> { UpNextRoute(container, onBack = { backStack.removeLastOrNull() }) }
@@ -630,6 +672,8 @@ private fun SonicShell(
             onDismiss = { pickPlaylistFor = null },
         )
     }
+    clipDraft?.let { draft -> ClipRoute(container, draft, onDismiss = { clipDraft = null }) }
+    if (choosingOutput) SpeakersRoute(container.speakers, output, onDismiss = { choosingOutput = false })
     bookmarkDraft?.let { draft ->
         BookmarkDialog(
             draft,
@@ -655,6 +699,111 @@ private fun SonicShell(
             onDismiss = { newPlaylistFor = null },
         )
     }
+}
+
+/** The clip sheet, wired to what cuts clips; sharing opens Android's own list of apps. */
+@Composable
+private fun ClipRoute(
+    container: AppContainer,
+    draft: ClipDraft,
+    onDismiss: () -> Unit,
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val preview = remember(context) { ExoClipPreview(context) }
+    var kept by rememberSaveable(draft) {
+        val clip = Clip.proposed(draft.momentSec, draft.durationSec)
+        mutableStateOf(clip.startSec to clip.endSec)
+    }
+    val editor =
+        remember(draft) {
+            ClipEditor(
+                draft,
+                Clip(kept.first, kept.second),
+                make = { clip ->
+                    val episode =
+                        container.listening.playable(draft.ref.podcastId, draft.ref.guid)
+                            ?: throw IOException("the episode has no audio")
+                    container.clips.make(episode.audioUrl, clip, draft.title)
+                },
+                preview,
+                scope,
+            )
+        }
+    SideEffect { kept = editor.clip.startSec to editor.clip.endSec }
+    DisposableEffect(editor) { onDispose(editor::stop) }
+    val isListening by preview.isPlaying.collectAsStateWithLifecycle()
+    ClipSheet(
+        draft,
+        editor.clip,
+        editor.isMaking,
+        isListening,
+        editor.hasFailed,
+        object : ClipActions {
+            override fun startAt(sec: Long) = editor.startAt(sec)
+
+            override fun endAt(sec: Long) = editor.endAt(sec)
+
+            override fun listen() {
+                // On this phone the clip takes the sound over; an episode on a speaker would talk on.
+                if (container.player.state.value.isPlaying) container.player.togglePlayPause()
+                editor.listen()
+            }
+
+            override fun share() =
+                editor.share { file ->
+                    scope.launch {
+                        val about = container.listening.shared(draft.ref, editor.clip.startSec)
+                        context.startActivity(Intent.createChooser(clipIntent(context, file, about), null))
+                        onDismiss()
+                    }
+                }
+        },
+        onDismiss,
+    )
+}
+
+/** The clip for another app, which may read this one file; with it, what it is from. */
+private fun clipIntent(
+    context: Context,
+    file: File,
+    about: SharedEpisode?,
+): Intent {
+    val uri = FileProvider.getUriForFile(context, "${context.packageName}.clips", file)
+    return Intent(Intent.ACTION_SEND)
+        .setType("audio/mp4")
+        .putExtra(Intent.EXTRA_STREAM, uri)
+        .putExtra(Intent.EXTRA_TEXT, about?.message)
+        .putExtra(Intent.EXTRA_SUBJECT, about?.text)
+        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        .apply { clipData = ClipData.newUri(context.contentResolver, file.name, uri) }
+}
+
+/** The list of speakers. It closes itself once the speaker that was chosen in it plays. */
+@Composable
+private fun SpeakersRoute(
+    speakers: Speakers,
+    output: SoundOutput,
+    onDismiss: () -> Unit,
+) {
+    // Speakers are looked for while this is on screen.
+    val devices by speakers.found.collectAsStateWithLifecycle(initialValue = emptyList())
+    var hasChosen by rememberSaveable { mutableStateOf(false) }
+    val currentOnDismiss by rememberUpdatedState(onDismiss)
+    LaunchedEffect(output) { if (hasChosen && output is SoundOutput.On) currentOnDismiss() }
+    SpeakersSheet(
+        output,
+        devices,
+        onPhone = {
+            if (output !is SoundOutput.Phone) speakers.disconnect(goesOn = true)
+            onDismiss()
+        },
+        onDevice = {
+            hasChosen = true
+            speakers.connect(it.id)
+        },
+        onDismiss = onDismiss,
+    )
 }
 
 @Composable

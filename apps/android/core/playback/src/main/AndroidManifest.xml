@@ -20,6 +20,13 @@
                 <action android:name="androidx.media3.session.MediaSessionService" />
             </intent-filter>
         </service>
+
+        <!-- Puts Google Cast speakers in the system's list of outputs, the one that opens
+             from the notification. It has no code of Sonic's; exported because the system calls it. -->
+        <receiver
+            android:name="androidx.mediarouter.media.MediaTransferReceiver"
+            android:exported="true"
+            tools:ignore="ExportedReceiver" />
     </application>
 
 </manifest>

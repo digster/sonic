@@ -146,6 +146,8 @@ class DownloadRepositoryTest {
             assertEquals(file, downloads.localFile(a))
 
             val listening = ListeningRepository(db, Clock { now }, downloads)
+            // A speaker cannot read this phone's files: it is given the address it came from.
+            assertEquals("https://media.example.com/a.mp3?token=1", listening.playable(a.podcastId, a.guid)!!.streamUrl)
             assertEquals(
                 android.net.Uri
                     .fromFile(file)

@@ -95,6 +95,8 @@ final class AppModel {
     let search: SearchModel
     /// What is playing, and every control.
     let player: Player
+    /// Cuts clips out of episodes, to share.
+    let clips = ClipMaker()
     /// Episodes kept on this Mac.
     let downloads: Downloader
     /// Drive sync.
@@ -139,6 +141,8 @@ final class AppModel {
     var showSettingsRequest: ShowSettingsRequest?
     /// The bookmark sheet, when it is open.
     var bookmarkRequest: BookmarkRequest?
+    /// The clip sheet, when it is open.
+    var clipRequest: ClipRequest?
     /// The folder sheet, when it is open.
     var folderRequest: FolderRequest?
     /// The chapter whose like is to be skipped, while the words for it are chosen.
