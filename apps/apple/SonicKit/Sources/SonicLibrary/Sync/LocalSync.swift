@@ -337,6 +337,7 @@ extension LibraryStore {
                 // As unfollowing here does: progress and saves stay, they are the owner's.
                 modelContext.delete(show)
                 try removeTranscripts(of: showID)
+                try removeCredits(of: showID)
                 SonicLog.sync.info("unfollowed \(showID, privacy: .public) (from Drive)")
             }
             return nil

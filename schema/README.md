@@ -47,6 +47,9 @@ All live in one `Sonic` folder in the owner's Drive.
 | `playlists.json` | `playlists`: manual playlists, items in play order | `id` | `removed` |
 | `bookmarks.json` | `bookmarks`: moments in episodes, with notes | `id` | `removed` |
 
+A show's `settings.skipChapters` came later than the rest of its settings (December
+2026). An app from before it keeps it, as any field it does not know.
+
 `bookmarks.json` came later than the others (December 2026). A file whose name an
 app does not know is no concern of its: it neither reads, changes nor removes it, so
 a new kind of file does not raise `schemaVersion`.
@@ -163,6 +166,7 @@ Two devices holding the same data write the same bytes. The writer:
 | `episodes` (saved, progress), episode markers | `podcastId`, then `episodeGuid` |
 | history `entries` | `startedAt` (canonical form), then `id` |
 | playlist `items` | not sorted: play order |
+| a show's `skipChapters` | not sorted: the order they were added in |
 | arrays inside unknown fields | not sorted |
 
 "By code point" is the same order as comparing the strings' UTF-8 bytes,

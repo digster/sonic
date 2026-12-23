@@ -100,7 +100,7 @@ private struct PreviewHeader: View {
                         .lineLimit(summaryExpanded ? nil : 3)
                         .textSelection(.enabled)
                     Button(summaryExpanded ? "Less" : "More") { summaryExpanded.toggle() }
-                        .buttonStyle(.link)
+                        .buttonStyle(.themedLink)
                 }
                 HStack {
                     FollowButton(feedURL: request.feedURL, followedID: followedID, prominent: true)
@@ -109,6 +109,7 @@ private struct PreviewHeader: View {
                     }
                     if let link = preview?.link, ShowNotes.isWebOrMail(link), let url = URL(string: link) {
                         Link("Website", destination: url)
+                            .buttonStyle(.themedLink)
                     }
                 }
                 .padding(.top, 4)

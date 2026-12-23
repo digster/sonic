@@ -13,6 +13,7 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -37,14 +38,25 @@ import io.github.digster.sonic.R
 import io.github.digster.sonic.core.data.ShowSettings
 import io.github.digster.sonic.core.data.download.AutoDownload
 import io.github.digster.sonic.ui.components.SonicIcons
+import io.github.digster.sonic.ui.player.SkipChapterDialog
 import io.github.digster.sonic.ui.player.speedLabel
 
 /** Keeps the choices made so far when the phone is turned. */
 private val ShowSettingsSaver =
     listSaver<ShowSettings, Any?>(
-        save = { listOf(it.playbackSpeed, it.skipIntroSec, it.skipOutroSec, it.autoDownload, it.notifyNewEpisodes) },
+        save = {
+            listOf(it.playbackSpeed, it.skipIntroSec, it.skipOutroSec, it.autoDownload, it.notifyNewEpisodes) +
+                it.skipChapters
+        },
         restore = {
-            ShowSettings(it[0] as Double?, it[1] as Int?, it[2] as Int?, it[3] as String?, it[4] as Boolean?)
+            ShowSettings(
+                it[0] as Double?,
+                it[1] as Int?,
+                it[2] as Int?,
+                it[3] as String?,
+                it[4] as Boolean?,
+                it.drop(5).filterIsInstance<String>(),
+            )
         },
     )
 
@@ -81,6 +93,7 @@ fun ShowSettingsDialog(
                     onLess = skipBelow(chosen.skipOutroSec)?.let { { chosen = chosen.copy(skipOutroSec = it) } },
                     onMore = skipAbove(chosen.skipOutroSec)?.let { { chosen = chosen.copy(skipOutroSec = it) } },
                 )
+                SkipChapters(chosen.skipChapters, onChange = { chosen = chosen.copy(skipChapters = it) })
                 Group(
                     title = stringResource(R.string.show_choices_notify),
                     options =
@@ -175,6 +188,54 @@ private fun Stepper(
         IconButton(onClick = { onMore?.invoke() }, enabled = onMore != null) {
             Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.step_more, label))
         }
+    }
+}
+
+/** The words by which chapters are skipped, each with a way to take it out, and a way to add more. */
+@Composable
+internal fun SkipChapters(
+    rules: List<String>,
+    onChange: (List<String>) -> Unit,
+    /** Asks for the words; a test puts its own here, as a dialog with a text field never settles in one. */
+    askForWords: @Composable (onSkip: (String) -> Unit, onDismiss: () -> Unit) -> Unit =
+        { onSkip, onDismiss -> SkipChapterDialog("", onSkip, onDismiss) },
+) {
+    var adding by rememberSaveable { mutableStateOf(false) }
+    Column {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.show_skip_chapters), style = MaterialTheme.typography.bodyLarge)
+                if (rules.isEmpty()) {
+                    Text(
+                        stringResource(R.string.show_skip_chapters_none),
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+            }
+            IconButton(onClick = { adding = true }) {
+                Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.show_skip_chapters_add))
+            }
+        }
+        rules.forEach { rule ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(rule, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                IconButton(onClick = { onChange(rules - rule) }) {
+                    Icon(
+                        Icons.Filled.Clear,
+                        contentDescription = stringResource(R.string.show_skip_chapters_remove, rule),
+                    )
+                }
+            }
+        }
+    }
+    if (adding) {
+        askForWords(
+            {
+                adding = false
+                if (it !in rules) onChange(rules + it)
+            },
+            { adding = false },
+        )
     }
 }
 

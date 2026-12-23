@@ -11,6 +11,8 @@ import SwiftUI
 struct TranscriptView: View {
     @Environment(AppModel.self) private var model
     let ref: EpisodeRef
+    /// The paragraph that search found: the page opens there, with it marked.
+    var found: Int?
     /// What asking for it came to; nil while it is on its way.
     @State private var result: TranscriptResult?
     /// Bumped to ask again.
@@ -23,7 +25,7 @@ struct TranscriptView: View {
                 ProgressView()
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             case .found(let paragraphs):
-                TranscriptText(ref: ref, paragraphs: paragraphs)
+                TranscriptText(ref: ref, paragraphs: paragraphs, found: found)
             case .missing:
                 ContentUnavailableView(
                     "No transcript", systemImage: "text.quote",
@@ -51,11 +53,19 @@ private struct TranscriptText: View {
     @Environment(AppModel.self) private var model
     let ref: EpisodeRef
     let paragraphs: [TranscriptParagraph]
+    let found: Int?
     @State private var search = ""
     /// The paragraph being said, when this episode is the one in the player.
     @State private var current: Int?
-    /// Scrolling by hand stops the page from following the episode.
-    @State private var follows = true
+    /// Scrolling by hand stops the page from following the episode; so does opening it at a place.
+    @State private var follows: Bool
+
+    init(ref: EpisodeRef, paragraphs: [TranscriptParagraph], found: Int?) {
+        self.ref = ref
+        self.paragraphs = paragraphs
+        self.found = found
+        _follows = State(initialValue: found == nil)
+    }
 
     var body: some View {
         let terms = SearchTerms(search)
@@ -64,7 +74,9 @@ private struct TranscriptText: View {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 0) {
                     ForEach(shown) { row in
-                        TranscriptParagraphView(row: row, isCurrent: row.id == current) { play(from: row.paragraph) }
+                        TranscriptParagraphView(row: row, isCurrent: row.id == current, isFound: row.id == found) {
+                            play(from: row.paragraph)
+                        }
                     }
                 }
                 .frame(maxWidth: 760)
@@ -75,6 +87,7 @@ private struct TranscriptText: View {
                 // Its own scrolling is `.animating`.
                 if phase == .interacting || phase == .tracking { follows = false }
             }
+            .onAppear { if let found { page.scrollTo(found, anchor: Self.place) } }
             .onChange(of: current) { if terms.isEmpty { follow(page) } }
             .onChange(of: follows) { follow(page) }
             .onChange(of: terms.isEmpty) { if terms.isEmpty { follow(page, animated: false) } }
@@ -114,13 +127,15 @@ private struct TranscriptText: View {
 
     private func follow(_ page: ScrollViewProxy, animated: Bool = true) {
         guard follows, let current else { return }
-        let place = UnitPoint(x: 0.5, y: 0.33)
         if animated {
-            withAnimation { page.scrollTo(current, anchor: place) }
+            withAnimation { page.scrollTo(current, anchor: Self.place) }
         } else {
-            page.scrollTo(current, anchor: place)
+            page.scrollTo(current, anchor: Self.place)
         }
     }
+
+    /// Where on the page the paragraph that matters is put.
+    private static let place = UnitPoint(x: 0.5, y: 0.33)
 
     private func play(from paragraph: TranscriptParagraph) {
         guard let start = paragraph.startMs else { return }
@@ -174,6 +189,7 @@ struct TranscriptRow: Identifiable, Equatable {
 private struct TranscriptParagraphView: View {
     let row: TranscriptRow
     let isCurrent: Bool
+    let isFound: Bool
     let play: () -> Void
 
     var body: some View {
@@ -199,9 +215,7 @@ private struct TranscriptParagraphView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
-            .background(
-                isCurrent ? AnyShapeStyle(.tint.opacity(0.18)) : AnyShapeStyle(.clear), in: .rect(cornerRadius: 8)
-            )
+            .background(background, in: .rect(cornerRadius: 8))
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
@@ -215,6 +229,11 @@ private struct TranscriptParagraphView: View {
                 NSPasteboard.general.setString(row.paragraph.text, forType: .string)
             }
         }
+    }
+
+    private var background: AnyShapeStyle {
+        if isCurrent { return AnyShapeStyle(.tint.opacity(0.18)) }
+        return isFound ? AnyShapeStyle(.yellow.opacity(0.22)) : AnyShapeStyle(.clear)
     }
 }
 

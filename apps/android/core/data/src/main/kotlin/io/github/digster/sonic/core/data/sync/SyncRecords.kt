@@ -53,6 +53,34 @@ internal object SyncRecords {
 
     private val UUID = Regex("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
 
+    // Settings newer than the table that keeps the rest.
+
+    /**
+     * The chapters a show skips. They came after the tables had been made, and stay among
+     * the fields that a version without them keeps for later ones: nothing has to be moved
+     * when that version is updated, and records write them back as they do the others.
+     */
+    fun skipChapters(extrasJson: String?): List<String> {
+        val settings = extras(extrasJson)?.get("settings") as? JsonObject
+        return (settings?.get("skipChapters") as? JsonArray)?.items.orEmpty().mapNotNull { (it as? JsonString)?.value }
+    }
+
+    /** [extrasJson] with these [rules] in place of the ones it has; null when nothing is left in it. */
+    fun withSkipChapters(
+        extrasJson: String?,
+        rules: List<String>,
+    ): String? {
+        val out = LinkedHashMap(extras(extrasJson)?.members.orEmpty())
+        val settings = LinkedHashMap((out["settings"] as? JsonObject)?.members.orEmpty())
+        if (rules.isEmpty()) {
+            settings.remove("skipChapters")
+        } else {
+            settings["skipChapters"] = JsonArray(rules.map(::JsonString))
+        }
+        if (settings.isEmpty()) out.remove("settings") else out["settings"] = JsonObject(settings)
+        return if (out.isEmpty()) null else CanonicalJson.write(JsonObject(out)).trim()
+    }
+
     // Writing rows as records.
 
     fun podcast(row: PodcastEntity): JsonObject {

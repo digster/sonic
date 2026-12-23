@@ -131,6 +131,11 @@ def decode_once(text: str) -> str:
     return _ENTITY.sub(replace, text)
 
 
+def ascii_lower(text: str) -> str:
+    """ASCII capitals made small and nothing else changed, as every platform can do alike."""
+    return "".join(chr(ord(c) + 32) if "A" <= c <= "Z" else c for c in text)
+
+
 def title_text(text: str | None) -> str | None:
     """Titles and names: decode once more, then make one line."""
     return None if text is None else line(decode_once(text))

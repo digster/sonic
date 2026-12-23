@@ -41,17 +41,18 @@ struct EpisodeStateMark: View {
 /// One episode in a list: its title, then its state with the date and length
 /// (or the time left, once started). Lists that mix shows add the artwork.
 struct EpisodeRow: View {
+    @Environment(\.compactLists) private var isCompact
     let episode: EpisodeSummary
     var showsArtwork = false
 
     var body: some View {
         HStack(alignment: .center, spacing: 12) {
             if showsArtwork {
-                Artwork(address: episode.artworkURL, title: episode.showTitle, size: 40)
+                Artwork(address: episode.artworkURL, title: episode.showTitle, size: isCompact ? 28 : 40)
             }
-            VStack(alignment: .leading, spacing: 3) {
+            VStack(alignment: .leading, spacing: isCompact ? 0 : 3) {
                 Text(episode.title ?? "Untitled episode")
-                    .lineLimit(2)
+                    .lineLimit(isCompact ? 1 : 2)
                     .foregroundStyle(episode.state == .played ? .secondary : .primary)
                 HStack(spacing: 6) {
                     EpisodeStateMark(state: episode.state)
@@ -62,7 +63,7 @@ struct EpisodeRow: View {
                 }
             }
         }
-        .padding(.vertical, 3)
+        .padding(.vertical, isCompact ? 0 : 3)
         .accessibilityElement(children: .combine)
     }
 

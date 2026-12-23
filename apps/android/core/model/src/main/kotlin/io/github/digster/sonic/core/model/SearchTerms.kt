@@ -13,12 +13,17 @@ class SearchTerms private constructor(
     /** Nothing to search for: everything matches. */
     val isEmpty: Boolean get() = words.isEmpty()
 
+    /** How many characters the words come to. */
+    internal val length: Int get() = words.sumOf { it.codePointCount(0, it.length) }
+
     /** Whether every word is somewhere in one of [fields] (null for one that is missing). */
-    fun matches(vararg fields: String?): Boolean {
-        if (words.isEmpty()) return true
-        val folded = fields.mapNotNull { it?.let(::fold) }
-        return words.all { word -> folded.any { word in it } }
-    }
+    fun matches(vararg fields: String?): Boolean = isEmpty || matches(*Array(fields.size) { SearchText(fields[it]) })
+
+    /** The same, for text that is searched again and again. */
+    fun matches(vararg fields: SearchText): Boolean = words.all { word -> fields.any { word in it.folded } }
+
+    /** Whether any word at all is in [field]. */
+    internal fun touches(field: SearchText): Boolean = words.any { it in field.folded }
 
     companion object {
         fun of(query: String): SearchTerms = SearchTerms(words(query))
@@ -32,7 +37,7 @@ class SearchTerms private constructor(
         private val WHITE_SPACE = (Char.MIN_VALUE..Char.MAX_VALUE).filter(Text::isWhiteSpace).toCharArray()
 
         /** Text as it is compared: without marks, case and apostrophes, dashes as spaces. */
-        private fun fold(text: String): String {
+        internal fun fold(text: String): String {
             val decomposed = Normalizer.normalize(text, Normalizer.Form.NFD)
             val out = StringBuilder(decomposed.length)
             // By code point: some marks lie outside the Basic Multilingual Plane.
@@ -57,4 +62,16 @@ class SearchTerms private constructor(
 
         private val APOSTROPHES = setOf(0x27, 0x60, 0x2018, 0x2019, 0x02BC)
     }
+}
+
+/**
+ * Text to be searched, folded once. Folding takes far longer than looking for a
+ * word, so what is searched with every keystroke is kept this way. Several fields
+ * are kept on lines of their own: words hold no white space, so none is found
+ * across two of them.
+ */
+class SearchText(
+    vararg fields: String?,
+) {
+    internal val folded: String = fields.filterNotNull().joinToString("\n", transform = SearchTerms::fold)
 }

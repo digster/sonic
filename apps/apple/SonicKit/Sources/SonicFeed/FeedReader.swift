@@ -20,6 +20,46 @@ public struct Transcript: Sendable, Hashable {
     }
 }
 
+/// Someone behind a show or in an episode.
+public struct Person: Sendable, Hashable, Codable {
+    public let name: String
+    /// Lowercase; `host` when the feed does not say.
+    public let role: String
+    public let link: String?
+    public let imageURL: String?
+
+    public init(name: String, role: String, link: String? = nil, imageURL: String? = nil) {
+        self.name = name
+        self.role = role
+        self.link = link
+        self.imageURL = imageURL
+    }
+}
+
+/// A way to support a show.
+public struct Funding: Sendable, Hashable, Codable {
+    public let url: String
+    /// What the publisher calls it.
+    public let text: String?
+
+    public init(url: String, text: String?) {
+        self.url = url
+        self.text = text
+    }
+}
+
+/// A show that another one recommends.
+public struct Recommendation: Sendable, Hashable, Codable {
+    public let feedURL: String
+    /// Real feeds rarely give it.
+    public let title: String?
+
+    public init(feedURL: String, title: String?) {
+        self.feedURL = feedURL
+        self.title = title
+    }
+}
+
 public struct FeedItem: Sendable, Hashable {
     /// The Drive contract's episodeGuid: the trimmed guid, else the enclosure URL.
     public let key: String
@@ -37,6 +77,9 @@ public struct FeedItem: Sendable, Hashable {
     public let description: String?
     public let chaptersURL: String?
     public let transcripts: [Transcript]
+    /// In place of the show's, when there are any.
+    public let people: [Person]
+    public let funding: [Funding]
 }
 
 public struct SkippedItem: Sendable, Hashable {
@@ -63,6 +106,10 @@ public struct Feed: Sendable, Hashable {
     public let explicit: Bool?
     public let type: String?
     public let newFeedURL: String?
+    public let people: [Person]
+    public let funding: [Funding]
+    /// The shows it recommends.
+    public let podroll: [Recommendation]
     public let items: [FeedItem]
     public let skipped: [SkippedItem]
 }
@@ -118,8 +165,58 @@ public enum FeedReader {
             explicit: FeedValues.explicitFlag(channel.child(itunes, "explicit")?.text),
             type: FeedValues.keyword(channel.child(itunes, "type")?.text, allowed: feedTypes),
             newFeedURL: FeedValues.httpURL(channel.child(itunes, "new-feed-url")?.text),
+            people: people(channel),
+            funding: funding(channel),
+            podroll: podroll(channel),
             items: items,
             skipped: skipped)
+    }
+
+    private static func people(_ parent: XMLNode) -> [Person] {
+        distinct(
+            parent.children(podcast, "person").compactMap { person in
+                guard let name = FeedValues.titleText(person.text) else { return nil }
+                return Person(
+                    name: name, role: asciiLowercased(FeedValues.line(person.attributes["role"]) ?? "host"),
+                    link: FeedValues.httpURL(person.attributes["href"]),
+                    imageURL: FeedValues.httpURL(person.attributes["img"]))
+            }
+        ) { [$0.name, $0.role, $0.link, $0.imageURL].map { $0.map(ExactString.init) } }
+    }
+
+    private static func funding(_ parent: XMLNode) -> [Funding] {
+        distinct(
+            parent.children(podcast, "funding").compactMap { funding in
+                FeedValues.httpURL(funding.attributes["url"]).map {
+                    Funding(url: $0, text: FeedValues.titleText(funding.text))
+                }
+            }
+        ) { ExactString($0.url) }
+    }
+
+    /// Without a feed address there is nothing to open: the namespace's guids need a
+    /// directory of them.
+    private static func podroll(_ channel: XMLNode) -> [Recommendation] {
+        let shows = (channel.child(podcast, "podroll")?.children(podcast, "remoteItem") ?? []).filter {
+            asciiLowercased(FeedValues.trim($0.attributes["medium"]) ?? "podcast") == "podcast"
+        }
+        return distinct(
+            shows.compactMap { show in
+                FeedValues.httpURL(show.attributes["feedUrl"]).map {
+                    Recommendation(feedURL: $0, title: FeedValues.titleText(show.attributes["title"]))
+                }
+            }
+        ) { ExactString($0.feedURL) }
+    }
+
+    /// The first of those with the same `key`, in order.
+    private static func distinct<T, Key: Hashable>(_ all: [T], by key: (T) -> Key) -> [T] {
+        var seen = Set<Key>()
+        return all.filter { seen.insert(key($0)).inserted }
+    }
+
+    private static func asciiLowercased(_ text: String) -> String {
+        String(decoding: text.utf8.map(\.asciiLowercased), as: UTF8.self)
     }
 
     private static func item(_ element: XMLNode, key: String) -> FeedItem {
@@ -146,7 +243,9 @@ public enum FeedReader {
                     type: FeedValues.trim(transcript.attributes["type"]),
                     language: FeedValues.trim(transcript.attributes["language"]),
                     rel: FeedValues.trim(transcript.attributes["rel"]))
-            })
+            },
+            people: people(element),
+            funding: funding(element))
     }
 
     /// The first enclosure only: if its URL is unusable, the episode has none.

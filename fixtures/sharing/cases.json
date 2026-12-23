@@ -1,0 +1,144 @@
+{
+  "cases": [
+    {
+      "name": "an episode with its page",
+      "title": "Rye bread, slowly",
+      "show": "Our Daily Bread",
+      "page": "https://example.com/e/1",
+      "showPage": "https://example.com",
+      "positionSec": null,
+      "text": "Rye bread, slowly · Our Daily Bread",
+      "link": "https://example.com/e/1"
+    },
+    {
+      "name": "at a moment",
+      "title": "Rye bread, slowly",
+      "show": "Our Daily Bread",
+      "page": "https://example.com/e/1",
+      "showPage": "https://example.com",
+      "positionSec": 754,
+      "text": "Rye bread, slowly · Our Daily Bread · 12:34",
+      "link": "https://example.com/e/1#t=754"
+    },
+    {
+      "name": "past the first hour",
+      "title": "Rye",
+      "show": "Bread",
+      "page": "https://example.com/e/1",
+      "showPage": "https://example.com",
+      "positionSec": 3723,
+      "text": "Rye · Bread · 1:02:03",
+      "link": "https://example.com/e/1#t=3723"
+    },
+    {
+      "name": "the very start is no moment",
+      "title": "Rye",
+      "show": "Bread",
+      "page": "https://example.com/e/1",
+      "showPage": "https://example.com",
+      "positionSec": 0,
+      "text": "Rye · Bread",
+      "link": "https://example.com/e/1"
+    },
+    {
+      "name": "a page with a fragment keeps its own",
+      "title": "Rye",
+      "show": "Bread",
+      "page": "https://example.com/e/1#notes",
+      "showPage": "https://example.com",
+      "positionSec": 754,
+      "text": "Rye · Bread · 12:34",
+      "link": "https://example.com/e/1#notes"
+    },
+    {
+      "name": "a page with a query",
+      "title": "Rye",
+      "show": "Bread",
+      "page": "https://example.com/e/1?ref=rss",
+      "showPage": "https://example.com",
+      "positionSec": 60,
+      "text": "Rye · Bread · 1:00",
+      "link": "https://example.com/e/1?ref=rss#t=60"
+    },
+    {
+      "name": "without a page, the show's website, and no moment in it",
+      "title": "Rye",
+      "show": "Bread",
+      "page": null,
+      "showPage": "https://example.com",
+      "positionSec": 754,
+      "text": "Rye · Bread · 12:34",
+      "link": "https://example.com"
+    },
+    {
+      "name": "a page that is not on the web",
+      "title": "Rye",
+      "show": "Bread",
+      "page": "ftp://example.com/1",
+      "showPage": "https://example.com",
+      "positionSec": null,
+      "text": "Rye · Bread",
+      "link": "https://example.com"
+    },
+    {
+      "name": "schemes in capitals count",
+      "title": "Rye",
+      "show": "Bread",
+      "page": "HTTPS://example.com/1",
+      "showPage": "https://example.com",
+      "positionSec": null,
+      "text": "Rye · Bread",
+      "link": "HTTPS://example.com/1"
+    },
+    {
+      "name": "without any address, the text alone",
+      "title": "Rye",
+      "show": "Bread",
+      "page": null,
+      "showPage": "mailto:a@example.com",
+      "positionSec": 754,
+      "text": "Rye · Bread · 12:34",
+      "link": null
+    },
+    {
+      "name": "without a title",
+      "title": "",
+      "show": "Bread",
+      "page": "https://example.com/e/1",
+      "showPage": "https://example.com",
+      "positionSec": null,
+      "text": "Bread",
+      "link": "https://example.com/e/1"
+    },
+    {
+      "name": "without a show",
+      "title": "Rye",
+      "show": null,
+      "page": "https://example.com/e/1",
+      "showPage": null,
+      "positionSec": null,
+      "text": "Rye",
+      "link": "https://example.com/e/1"
+    },
+    {
+      "name": "white space around the names is dropped",
+      "title": " Rye\n",
+      "show": " Bread ",
+      "page": "https://example.com/e/1",
+      "showPage": null,
+      "positionSec": null,
+      "text": "Rye · Bread",
+      "link": "https://example.com/e/1"
+    },
+    {
+      "name": "nothing is known",
+      "title": null,
+      "show": " ",
+      "page": null,
+      "showPage": null,
+      "positionSec": 754,
+      "text": null,
+      "link": null
+    }
+  ]
+}

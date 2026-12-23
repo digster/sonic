@@ -15,12 +15,14 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import io.github.digster.sonic.core.data.db.EpisodeRow
 import io.github.digster.sonic.core.data.db.PlaylistSummary
+import io.github.digster.sonic.core.model.EpisodeFacts
 import io.github.digster.sonic.ui.components.EpisodeState
 import io.github.digster.sonic.ui.library.AddShowState
 import io.github.digster.sonic.ui.library.LibraryScreen
@@ -246,6 +248,31 @@ class PullDownSearchTest {
         field.performTextInput(" zinc")
         compose.onNodeWithText("Nothing matches", substring = true).assertIsDisplayed()
         compose.onAllNodes(hasScrollToIndexAction()).assertCountEquals(0)
+    }
+
+    @Test
+    fun `chips narrow a show's episodes, with the page around them`() {
+        val episodes =
+            listOf(
+                ShowEpisode(episode("a", "Copper"), EpisodeState.Unplayed, EpisodeFacts(saved = true)),
+                ShowEpisode(episode("b", "Tin"), EpisodeState.Unplayed),
+                ShowEpisode(episode("c", "Zinc"), EpisodeState.Played, EpisodeFacts(played = true, saved = true)),
+            )
+        compose.setContent {
+            SonicTheme(dynamicColor = false) {
+                ShowScreen(ShowUiState(podcast, episodes), onBack = {}, onUnfollow = {}, onEpisode = {})
+            }
+        }
+        compose.onNodeWithText("Unplayed").performClick()
+        compose.onNodeWithText("Zinc").assertDoesNotExist()
+        compose.onNodeWithText("Saved").performScrollTo().performClick()
+        compose.onNodeWithText("1 episode").assertIsDisplayed()
+        compose.onNodeWithText("Tin").assertDoesNotExist()
+        compose.onNodeWithText("Example Audio").assertIsDisplayed()
+        compose.onNodeWithText("Downloaded").performClick()
+        compose.onNodeWithText("No episode passes these filters").assertIsDisplayed()
+        compose.onNodeWithText("Downloaded").performClick()
+        compose.onNodeWithText("Copper").assertIsDisplayed()
     }
 
     @Test

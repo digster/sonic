@@ -187,6 +187,7 @@ internal object Schemas {
                     "playbackSpeed" to NumberShape(integer = false, minimum = 0.5, maximum = 3.0),
                     "skipIntroSec" to NumberShape(integer = true, minimum = 0.0, maximum = 600.0),
                     "skipOutroSec" to NumberShape(integer = true, minimum = 0.0, maximum = 600.0),
+                    "skipChapters" to ArrayShape(StringShape(minLength = 1, maxLength = 200)),
                     "autoDownload" to EnumShape(setOf("off", "latest", "all")),
                     "notifyNewEpisodes" to BooleanShape,
                 ),

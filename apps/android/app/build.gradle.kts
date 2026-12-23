@@ -36,8 +36,8 @@ android {
         applicationId = "io.github.digster.sonic"
         minSdk = 36 // Android 16, the phone's version (decision D7)
         targetSdk = 37
-        versionCode = 6
-        versionName = "0.1.5"
+        versionCode = 7
+        versionName = "0.1.6"
     }
 
     signingConfigs {
@@ -128,6 +128,7 @@ dependencies {
     // The tests build a database through :core:data, whose Room classes are internal to it.
     testImplementation(libs.room.runtime)
     testImplementation(libs.okhttp.mockwebserver)
+    testImplementation(libs.kotlinx.serialization.json) // shared fixtures
     testImplementation(testFixtures(project(":core:drive"))) // InMemoryDrive
     debugImplementation(libs.compose.ui.test.manifest)
 }

@@ -27,7 +27,9 @@ import io.github.digster.sonic.ui.episode.EpisodeTarget
 import io.github.digster.sonic.ui.settings.SettingsActions
 import io.github.digster.sonic.ui.settings.SettingsScreen
 import io.github.digster.sonic.ui.settings.SettingsStatus
+import io.github.digster.sonic.ui.theme.Look
 import io.github.digster.sonic.ui.theme.SonicTheme
+import io.github.digster.sonic.ui.theme.ThemeChoice
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -119,6 +121,10 @@ class DownloadScreensTest {
 
                 override fun setSound(sound: SoundSettings) = Unit
 
+                override fun setLook(look: Look) {
+                    calls += "look=$look"
+                }
+
                 override fun setNotifyNewEpisodes(value: Boolean) {
                     calls += "notify=$value"
                 }
@@ -153,12 +159,26 @@ class DownloadScreensTest {
         compose.onNode(isToggleable() and hasText("Download on Wi-Fi only", substring = true)).assertIsOn()
         compose.onNode(isToggleable() and hasText("Remove after playing", substring = true)).assertIsOff()
         compose.onNodeWithText("Off").assertIsSelected()
+        compose.onNodeWithText("Wallpaper").assertIsSelected()
         compose.onNodeWithText("Version 0.1.0").performScrollTo().assertIsDisplayed()
 
         compose.onNodeWithText("Download on Wi-Fi only").performScrollTo().performClick()
         compose.onNodeWithText("Newest").performScrollTo().performClick()
         compose.onNodeWithText("Remove after playing").performScrollTo().performClick()
-        assertEquals(listOf("wifi=false", "auto=latest", "remove=true"), calls)
+        // Up to the section first: a theme's own scrolling is only sideways.
+        compose.onNodeWithText("Appearance").performScrollTo()
+        compose.onNodeWithText("Moss").performScrollTo().performClick()
+        compose.onNodeWithText("True black").performScrollTo().performClick()
+        assertEquals(
+            listOf(
+                "wifi=false",
+                "auto=latest",
+                "remove=true",
+                "look=${Look(ThemeChoice.MOSS)}",
+                "look=${Look(trueBlack = true)}",
+            ),
+            calls,
+        )
     }
 
     @Test
@@ -166,6 +186,13 @@ class DownloadScreensTest {
         val calls = mutableListOf<String>()
         val handler =
             object : EpisodeActionHandler {
+                override fun share(
+                    ref: EpisodeRef,
+                    positionSec: Long?,
+                ) {
+                    calls += "share ${ref.guid}"
+                }
+
                 override fun play(ref: EpisodeRef) = Unit
 
                 override fun playNext(ref: EpisodeRef) = Unit

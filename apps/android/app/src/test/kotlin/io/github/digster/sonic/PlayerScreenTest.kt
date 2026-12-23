@@ -1,17 +1,23 @@
 package io.github.digster.sonic
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import io.github.digster.sonic.core.model.EpisodeRef
+import io.github.digster.sonic.core.playback.PlaybackProblem
 import io.github.digster.sonic.core.playback.PlayerState
 import io.github.digster.sonic.core.playback.SleepSetting
 import io.github.digster.sonic.core.playback.SoundSettings
@@ -97,6 +103,42 @@ class PlayerScreenTest {
         compose.onNodeWithContentDescription("Back 15 seconds").performClick()
         compose.onNodeWithContentDescription("Forward 30 seconds").performClick()
         assertEquals(listOf("toggle", "back", "forward"), actions.calls)
+    }
+
+    @Test
+    fun `an episode that does not play says why, in both players, and can be tried again`() {
+        val actions = RecordingActions()
+        val failed = playing.copy(isPlaying = false, problem = PlaybackProblem.CONNECTION)
+        compose.setContent {
+            SonicTheme(dynamicColor = false) {
+                Column {
+                    Box(Modifier.weight(1f)) { PlayerScreen(failed, SleepSetting.Off, actions, onClose = {}) }
+                    MiniPlayer(failed, onTogglePlayPause = {}, onOpen = {})
+                }
+            }
+        }
+        compose.onAllNodesWithText("Can't reach the episode. Check your connection.").assertCountEquals(2)
+        compose.onNodeWithText("Try again").performClick()
+        assertEquals(listOf("toggle"), actions.calls)
+    }
+
+    @Test
+    fun `sharing offers the episode, or the moment of the tap`() {
+        val shared = mutableListOf<Long?>()
+        var state by mutableStateOf(playing)
+        compose.setContent {
+            SonicTheme(dynamicColor = false) {
+                PlayerScreen(state, SleepSetting.Off, RecordingActions(), onClose = {}, onShare = { _, at ->
+                    shared += at
+                })
+            }
+        }
+        compose.onNodeWithContentDescription("Share").performClick()
+        state = playing.copy(positionMs = 800_000)
+        compose.onNodeWithText("Share from 12:34").performClick()
+        compose.onNodeWithContentDescription("Share").performClick()
+        compose.onNodeWithText("Share episode").performClick()
+        assertEquals(listOf(754L, null), shared)
     }
 
     @Test

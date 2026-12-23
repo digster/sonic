@@ -48,6 +48,30 @@ Things that cost time once. Read before working in the area.
   7 feeds): JSON word by word, or as a bare list with other names; speakers as prefixes in
   VTT; SRT sent as `text/plain`. Look at the shape of real files (letters masked, so no
   text is copied) before writing the rules.
+- **Feeds still give plain `http://` audio** (three of the 37 surveyed shows: all 685 episodes
+  of Americast, 204 of The Talk Show, 8 of Hardcore History), which Android and macOS refuse.
+  It only showed once playback errors did. Fetch with `SecureAddress`, and at every redirect:
+  the BBC's hosts answer over https and still redirect to plain addresses.
+- **Ask a host the way the app does before saying what it cannot do.** `curl` under its own
+  name got a 403 from the BBC's audio host over https, and that was written down as "no
+  https". With Sonic's user agent the same address answers, for old and new episodes alike.
+- **A debug build made outside this folder is signed with another key**: `keystore.properties`
+  is git-ignored, so a second worktree falls back to Android's debug key, and an update test
+  between the two fails with `INSTALL_FAILED_UPDATE_INCOMPATIBLE`. Build both versions in the
+  same worktree.
+- **A copy of the Mac app with its own bundle id also fills the real Spotlight.** Empty its
+  library and let it run once more before deleting it, so that it takes its items out.
+- **A `CSSearchQuery` needs an attribute by name** (`title == "*word*"cd`); the `** ==` form of
+  `mdfind` finds nothing and reports no error. Items need no signing identity: an ad-hoc
+  signed, sandboxed app is indexed.
+- **SwiftUI on the Mac: `.buttonStyle(.link)` and `Link` ignore `.tint`** and stay the system's
+  blue. `ThemedLinkStyle` takes the theme's. `.borderedProminent` does follow the tint, and
+  picks a dark label by itself on a light one.
+- **`performScrollTo` scrolls only the nearest scrolling parent.** For something in a sideways
+  row on a page that scrolls down, scroll to a neighbour in the page first.
+- **Podrolls give addresses and no names** (85 shows in 2 of 37 feeds, December 2026), and
+  the specification's guids can only be looked up with a key. The top of a feed names its
+  show: cut it before the first `<item` and close what is open, and the strict reader takes it.
 - **A new field of the feed stays empty for a feed that does not change**: conditional
   requests get "not modified", and nothing is read. Clear the validators once.
 
@@ -214,6 +238,10 @@ Things that cost time once. Read before working in the area.
   a phone does not. Do not raise the time limit: have the screen hand out what its
   dialog is for, and test that. (`PlaylistScreenTest` types into a one-line field in a
   dialog and passes; a field of several lines did not.)
+- **The same goes for a field beside a line of text, or in a dialog that scrolls**: a
+  minute's wait, then out of memory, which fails the tests after it as well ("Array index
+  out of bounds"). Give the screen its dialog as a parameter and test with a stand-in
+  (`ChapterList.askForWords`), and test the field's part outside the dialog.
 - **A dialog must hold what it is about.** The bookmark dialog first asked the player
   for its episode when Save was tapped; had Up Next moved on while the note was
   written, the bookmark would have gone to the wrong episode.
@@ -225,7 +253,13 @@ Things that cost time once. Read before working in the area.
   the transaction that writes. MockWebServer's `Dispatcher` can make the change while
   it answers, which reproduces it every time.
 
+- **`hasScrollAction()` finds sideways scrollers too**: a row of chips above a list makes
+  two. Use `hasScrollToNodeAction()` for the list.
+
 ## Android build (AGP 9)
+
+- **An "unresolved reference" to a file that is there** can be a stale incremental
+  compile, after several files changed at once: compile again before looking for a cause.
 
 - AGP 9 has **built-in Kotlin**: do not apply `org.jetbrains.kotlin.android`.
   Configure the compiler with the `kotlin { compilerOptions { … } }` block.
@@ -549,6 +583,12 @@ Things that cost time once. Read before working in the area.
   `shouldSelectRow` says true for every row all the same: select a row and read the
   binding to know.
 
+- **"Failed to produce diagnostic for expression"** came from an optional closure made in
+  the middle of a view (`.onMove(perform: ready ? move : nil)`): give it a name and a type
+  first, and the list a function of its own.
+- **A page that does not fill its pane takes its `safeAreaInset` bar with it** to the middle:
+  give `ContentUnavailableView` an infinite frame before adding the inset.
+
 ## Mac app and Xcode
 
 - **GitHub's `xcode-27` runner label** (arm64, macOS 27) carries Xcode 27, so
@@ -769,6 +809,12 @@ Things that cost time once. Read before working in the area.
   `rich.text.Text`: show and episode names can hold `[` and `]`.
 - Headless screenshots: `app.save_screenshot()` writes an SVG; on macOS
   `qlmanage -t -s 1400 -o <dir> <file>.svg` turns it into a PNG to look at.
+
+- **A skip must not hold its own end**: a place exactly at the end of a range that counted as
+  inside would be skipped to again, for ever. Breaking the rule on purpose showed that no
+  case held it.
+- **ExoPlayer delivers a message at the place a seek lands on too**, not only when playing
+  gets there. To leave a chapter alone that the listener tapped, remember what was asked for.
 
 ## Checking a claim
 

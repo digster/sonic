@@ -30,8 +30,9 @@ neither. This file is for you and for any session that continues the work.
   - Drive is connected on the Mac and on the phone, and the two sync with each
     other (the owner's word, 22 December 2026). Left of step 5: whether sign-in
     still holds after 7 days, about 29 December, which is the phase 0 check.
-  - Install 0.1.5 on the phone (`scripts/android.sh install`) and the new Mac app
-    (`scripts/mac.sh install`): what 0.1.4 brought (the compact Library, searching
+  - Install 0.1.6 on the phone (`scripts/android.sh install`) and the new Mac app
+    (`scripts/mac.sh install`): the checklist is in step 4, "Since 0.1.6". If 0.1.5 was
+    not installed yet, its list applies too: what 0.1.4 brought (the compact Library, searching
     by pulling down, a show's own speed and skips), and folders, listening history,
     bookmarks, transcripts, trim silence and voice boost. The checklist is in
     step 4, "Since 0.1.5". Both have to be new for bookmarks to go between them.
@@ -133,6 +134,31 @@ neither. This file is for you and for any session that continues the work.
   - Not checked: how trim silence and voice boost sound, bookmarks through the real
     Drive, and the Mac's save panel for the Markdown file.
 
+- **Search, stats, chapter skips, show extras, sharing, themes, Spotlight and playback
+  errors** (23 December 2026, branch `search-everywhere`, Android 0.1.6), on both apps unless
+  said.
+  - Search finds episodes of every show, bookmark notes and transcripts, with filters and
+    recent searches; the Mac also searches inside a show and a playlist, and its shows and
+    episodes are in Spotlight. Stats are in History. Chapters like one you choose are always
+    skipped for that show, on both devices. A show's page has its people, support links and
+    the shows it recommends. Share an episode, or a moment in it. Six themes, true black and
+    compact lists are in Settings.
+  - The phone says why an episode does not play. That showed that audio at plain `http://`
+    addresses never played, on either app: it is now asked for over https.
+  - The libraries on disk move to a new version at the first launch (Room 6, SwiftData 6);
+    nothing is lost. Every feed is read whole once more, for the new fields.
+  - Checked on the Android 16 emulator by updating 0.1.5 with a real show in it and then
+    going through search, chapters, skipping, sharing, stats and themes with real episodes;
+    on the Mac by rendered screens, by a real Spotlight index of its own, and by opening a
+    library of 6,000 made-up episodes from the version before with a copy of the app. The
+    owner's library was not touched.
+  - The BBC's shows (Americast) play: their hosts redirect to plain addresses, and each step is
+    now asked for over https. Unencrypted audio was allowed by the owner if it had to be; no
+    surveyed show needs it, so it stays off.
+  - Not checked: choosing a result in Spotlight itself (the app's side of it is tested), the
+    Mac's sidebar in a dark theme (renders cannot show its glass), chapter skips and settings
+    through the real Drive, and CI (its Mac job hangs; see the pull request before this one).
+
 ## Results of the device runs
 
 ### Second run: the fixes and the grouped Home
@@ -221,8 +247,8 @@ session of 19 December 2026), and confirmed on the phone in the second run:
 
 Smaller observations:
 
-- Playback errors show nothing on screen (a known gap). They are now logged
-  under `sonic.player` too ("playback of … failed: ERROR_CODE_…").
+- Playback errors show nothing on screen (a known gap, closed in 0.1.6). They are
+  logged under `sonic.player` too ("playback of … failed: ERROR_CODE_…").
 - Once Background activity is allowed, Android sets Sonic to Unrestricted and
   Samsung's Never sleeping apps picker no longer offers Sonic, so the
   "Add Sonic with + in the list" step cannot be followed (One UI on Android
@@ -423,6 +449,23 @@ Since 0.1.5, on the phone and on the Mac:
       and plays from there. Then change the note, and remove it.
 - [ ] Save the bookmarks as Markdown on the Mac, and on the phone.
 - [ ] A transcript follows the playback, finds a word, and plays from a paragraph.
+
+Since 0.1.6, on the phone and on the Mac:
+
+- [ ] After the update the shows, places and playlists are as they were. After one check for
+      new episodes, a show that names its people lists them (Podcasting 2.0 does).
+- [ ] Search finds an episode by a word in its title, and a bookmark by its note; the filters
+      narrow the episodes.
+- [ ] In an episode with chapters, mark a sponsor's chapter to be always skipped: playing
+      jumps over the next one. After a sync the other device skips it too.
+- [ ] Share from a moment: the message has the episode's page and the time.
+- [ ] Stats, from History, look right for this week.
+- [ ] Choose a theme, true black and compact lists. On the Mac, look at the sidebar and the
+      player bar in dark mode.
+- [ ] On the Mac: ⌘Space, an episode's title, Return: Sonic opens its page, also after its
+      window was closed.
+- [ ] In flight mode, play an episode that is not downloaded: the phone says why it does not
+      play, and Play tries again once there is a network.
 
 ## 5. Connect Google Drive
 

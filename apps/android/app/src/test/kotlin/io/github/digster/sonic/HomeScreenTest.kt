@@ -4,7 +4,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasContentDescription
-import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -191,7 +191,7 @@ class HomeScreenTest {
         compose.onNodeWithContentDescription("In progress").assertIsDisplayed()
         compose.onNodeWithText("22 min left", substring = true).assertIsDisplayed()
         // The last row may sit below the fold: scroll to it as a person would.
-        compose.onNode(hasScrollAction()).performScrollToNode(hasContentDescription("Played"))
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasContentDescription("Played"))
         compose.onNodeWithContentDescription("Played").assertIsDisplayed()
     }
 

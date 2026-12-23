@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -39,6 +40,8 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import io.github.digster.sonic.R
 import io.github.digster.sonic.core.data.db.EpisodeRow
+import io.github.digster.sonic.core.model.SecureAddress
+import io.github.digster.sonic.ui.theme.LocalCompactLists
 
 /** Where an episode stands, shown wherever it is listed (plan: "Progress is always visible"). */
 sealed interface EpisodeState {
@@ -98,19 +101,27 @@ fun EpisodeListItem(
     noteColor: Color = Color.Unspecified,
 ) {
     val hasTrailing = onPlay != null || onMore != null || trailing != null
+    val compact = LocalCompactLists.current
     Row(
         modifier =
             modifier
                 .fillMaxWidth()
                 .combinedClickable(onClick = onClick, onLongClick = onMore)
                 .padding(start = 16.dp, end = if (hasTrailing) 4.dp else 16.dp)
-                .padding(vertical = 12.dp),
+                .padding(vertical = if (compact) 4.dp else 12.dp)
+                // Low, and still as high as a finger needs.
+                .heightIn(min = 48.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Artwork(imageUrl, size = 48.dp)
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Artwork(imageUrl, size = if (compact) 36.dp else 48.dp)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(if (compact) 0.dp else 2.dp)) {
+            Text(
+                title,
+                style = MaterialTheme.typography.titleSmall,
+                maxLines = if (compact) 1 else 2,
+                overflow = TextOverflow.Ellipsis,
+            )
             val length =
                 when (state) {
                     is EpisodeState.InProgress -> Formatting.remaining(state.positionSec, durationSec)
@@ -231,7 +242,7 @@ fun Artwork(
     Box(sized.clip(shape).background(MaterialTheme.colorScheme.surfaceContainerHigh)) {
         if (url != null) {
             AsyncImage(
-                model = url,
+                model = SecureAddress.of(url),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.matchParentSize(),

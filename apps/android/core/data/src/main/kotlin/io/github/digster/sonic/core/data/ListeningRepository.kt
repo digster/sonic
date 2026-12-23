@@ -3,6 +3,7 @@ package io.github.digster.sonic.core.data
 import android.net.Uri
 import androidx.room.withTransaction
 import io.github.digster.sonic.core.data.db.EpisodeRow
+import io.github.digster.sonic.core.data.db.HeardShow
 import io.github.digster.sonic.core.data.db.HistoryEntity
 import io.github.digster.sonic.core.data.db.ProgressEntity
 import io.github.digster.sonic.core.data.db.SonicDatabase
@@ -11,6 +12,8 @@ import io.github.digster.sonic.core.model.EpisodeRef
 import io.github.digster.sonic.core.model.ListeningDay
 import io.github.digster.sonic.core.model.ListeningDays
 import io.github.digster.sonic.core.model.ListeningStretch
+import io.github.digster.sonic.core.model.SecureAddress
+import io.github.digster.sonic.core.model.SharedEpisode
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -74,7 +77,7 @@ class ListeningRepository(
             title = episode?.title ?: cached?.title,
             podcastTitle = podcast?.title ?: cached?.podcastTitle,
             audioUrl = audio,
-            artworkUrl = episode?.imageUrl ?: podcast?.imageUrl,
+            artworkUrl = (episode?.imageUrl ?: podcast?.imageUrl)?.let(SecureAddress::of),
             durationSec = progress?.durationSec ?: episode?.durationSec ?: cached?.durationSec,
             resumeAtSec = resume,
             show = podcast?.let(::ShowSettings) ?: ShowSettings(),
@@ -94,6 +97,23 @@ class ListeningRepository(
      * all there is to show of an episode the library does not have.
      */
     suspend fun cachedDetails(ref: EpisodeRef): CachedEpisode? = db.cachedEpisode(ref.podcastId, ref.guid)
+
+    /** What is handed to another app to share the episode, at [positionSec] when given; null when nothing is known of it. */
+    suspend fun shared(
+        ref: EpisodeRef,
+        positionSec: Long? = null,
+    ): SharedEpisode? {
+        val episode = db.episodes().get(ref.podcastId, ref.guid)
+        val podcast = db.podcasts().get(ref.podcastId)
+        val cached = cachedDetails(ref)
+        return SharedEpisode.of(
+            title = episode?.title ?: cached?.title,
+            show = podcast?.title ?: cached?.podcastTitle,
+            page = episode?.link,
+            showPage = podcast?.link,
+            positionSec = positionSec,
+        )
+    }
 
     /** Where one episode stands, as it changes; null before it is first played or marked. */
     fun observeProgress(ref: EpisodeRef): Flow<ProgressEntity?> = db.progress().observe(ref.podcastId, ref.guid)
@@ -176,26 +196,37 @@ class ListeningRepository(
             db.history().observeLatestEpisodes(limit + 1),
         ) { entries, rows ->
             val more = entries.size > limit
-            val stretches =
-                entries.take(limit).map {
-                    ListeningStretch(
-                        EpisodeRef(it.podcastId, it.episodeGuid),
-                        it.startedAt,
-                        it.listenedSec,
-                        it.completed == true,
-                    )
-                }
             ListeningHistory(
-                days = ListeningDays.of(stretches, zone, more),
+                days = ListeningDays.of(entries.take(limit).map(::stretch), zone, more),
                 episodes = rows.associateBy { EpisodeRef(it.podcastId, it.guid) },
                 more = more,
             )
         }
 
+    /** Every stretch of listening there is, for the stats (`ListeningStats`), and the shows they are of. */
+    fun observeHeard(): Flow<Heard> =
+        combine(db.history().observeAll(), db.history().observeShows()) { entries, shows ->
+            Heard(entries.map(::stretch), shows.associateBy { it.podcastId })
+        }
+
+    private fun stretch(entry: HistoryEntity) =
+        ListeningStretch(
+            EpisodeRef(entry.podcastId, entry.episodeGuid),
+            entry.startedAt,
+            entry.listenedSec,
+            entry.completed == true,
+        )
+
     companion object {
         const val KIND_PROGRESS = "progress"
     }
 }
+
+/** All that was listened to, and the shows by id. */
+data class Heard(
+    val stretches: List<ListeningStretch>,
+    val shows: Map<String, HeardShow>,
+)
 
 /** Days of listening, and what to show of the episodes in them. */
 data class ListeningHistory(

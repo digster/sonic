@@ -1,5 +1,6 @@
 package io.github.digster.sonic.core.data.download
 
+import io.github.digster.sonic.core.data.network.AudioClient
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runInterruptible
 import okhttp3.OkHttpClient
@@ -9,7 +10,6 @@ import timber.log.Timber
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
-import java.util.concurrent.TimeUnit
 
 /**
  * Why a download stopped. [retryable] failures (the network dropped, the server
@@ -33,7 +33,7 @@ class DownloadException(
  * start again (WorkManager stops a job after about ten minutes).
  */
 class EpisodeDownloader(
-    private val client: OkHttpClient = defaultClient(),
+    private val client: OkHttpClient = AudioClient.create(),
 ) {
     private val log get() = Timber.tag("sonic.downloads")
 
@@ -152,14 +152,6 @@ class EpisodeDownloader(
 
         /** Generic on purpose: nothing about the listener goes to the publisher's server. */
         const val USER_AGENT = "Sonic/0.1 (podcast app; Android)"
-
-        fun defaultClient(): OkHttpClient =
-            OkHttpClient
-                .Builder()
-                .connectTimeout(20, TimeUnit.SECONDS)
-                .readTimeout(60, TimeUnit.SECONDS)
-                .followRedirects(true)
-                .build()
 
         /** "bytes 100-199/1000" as (100, 1000); the total is null when it is "*". */
         internal fun parseContentRange(header: String?): Pair<Long, Long?>? {

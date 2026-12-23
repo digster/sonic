@@ -189,7 +189,7 @@ private struct ImportShowDetail: View {
                 }
                 if show.candidates.count > listedCandidates.count {
                     Button("Show All \(show.candidates.count) Results") { showsAll = true }
-                        .buttonStyle(.link)
+                        .buttonStyle(.themedLink)
                 }
                 FeedChoiceRow(
                     title: "None of these", detail: show.isFollowed ? "Leave the show out" : "Leave its episodes out",
@@ -244,6 +244,7 @@ private struct ImportShowDetail: View {
                     }
                     if let page = show.show.url.flatMap(URL.init(string:)) {
                         Link("Open on Spotify", destination: page)
+                            .buttonStyle(.themedLink)
                     }
                 }
             }

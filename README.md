@@ -30,12 +30,19 @@ Phase 3 (power listening) has started, on both apps:
 | Phase 3 piece | Android | Mac |
 | --- | --- | --- |
 | A show's own settings, synced: speed, skipping its intro and outro, downloads, notifications | Done | Done, but for notifications, which the Mac app has none of |
+| Chapters a show always skips ("Sponsors"), synced | Done: on every chapter, and in the show's settings | Done: the same |
 | Folders for shows, synced | Done: tiles in Library | Done: groups in the sidebar |
 | Listening history, by day | Done: the clock on Home | Done: History in the sidebar |
 | Bookmarks with notes, synced, and exported as Markdown | Done: the flag in the player | Done: the flag in the player bar, ⌘B |
 | Transcripts from the feed, which follow the episode, with search and tap-to-seek | Done: in the player and on the episode's page | Done: in the player bar and on the episode's page |
 | Trim silence and voice boost | Done: with the speed in the player, and in Settings | Done: in the speed menu and in Settings; trim silence for downloaded episodes |
-| Searching what is in the library | Done: Library, a show's episodes, a playlist | Done: the sidebar's shows and playlists |
+| Searching what is in the library | Done: Library, a show's episodes, a playlist | Done: the sidebar's shows and playlists, a show's episodes, a playlist |
+| Who is behind a show or in an episode, ways to support it, and the shows it recommends, from the feed | Done: on both pages | Done: the same |
+| Spotlight: followed shows and their episodes by title; a result opens its page | The Mac's | Done |
+| Themes: six palettes beside the system's own colours, true black in dark mode, compact lists | Done: Settings, Appearance | Done: the same |
+| Listening stats: time by week, month and year, and by show | Done: from History | Done: Stats in History |
+| Sharing an episode, or a moment in it | Done: the player and every episode's menu | Done: the same |
+| Searching the episodes of every show, with filters, bookmarks' notes, transcripts and recent searches | Done: the Search tab | Done: the toolbar's search |
 
 Phase 2 (the Mac app) is built:
 
@@ -85,12 +92,17 @@ Phase 1 (the Android app) is built:
 | [fixtures/directory/README.md](fixtures/directory/README.md) | How search reads the directory's answers, pasted links and Spotify pages: the rules and their cases |
 | [fixtures/spotify-import/README.md](fixtures/spotify-import/README.md) | How the Spotify import reads a Spotify library and matches it to feeds: the rules and their cases |
 | [fixtures/library-search/README.md](fixtures/library-search/README.md) | How both apps match what is typed against shows, episodes and playlists they already have |
+| [fixtures/episode-search/README.md](fixtures/episode-search/README.md) | Searching the episodes of every show: what is found, in which order, the filters, moments, and recent searches |
 | [fixtures/show-skips/README.md](fixtures/show-skips/README.md) | What a show's intro and outro skips do to an episode |
+| [fixtures/chapter-skips/README.md](fixtures/chapter-skips/README.md) | Which chapters a show's skip words mean, and what is skipped |
 | [fixtures/show-folders/README.md](fixtures/show-folders/README.md) | How a folder for shows is named, and when two names are one folder |
 | [fixtures/listening-days/README.md](fixtures/listening-days/README.md) | How listening history is put into days |
+| [fixtures/listening-stats/README.md](fixtures/listening-stats/README.md) | How the listening stats are added up |
 | [fixtures/bookmarks/README.md](fixtures/bookmarks/README.md) | The order bookmarks are listed in, and what their Markdown looks like |
+| [fixtures/sharing/README.md](fixtures/sharing/README.md) | What sharing an episode, or a moment in it, hands to another app |
 | [fixtures/transcripts/README.md](fixtures/transcripts/README.md) | Which transcript of an episode is read, and how the files say who speaks when |
 | [fixtures/voice-boost/README.md](fixtures/voice-boost/README.md) | What voice boost does to the sound, and the levels it has to reach |
+| [fixtures/themes/README.md](fixtures/themes/README.md) | The six colour themes, as both apps must have them |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Architecture of what is built so far, with build and test commands |
 | [LEARNINGS.md](LEARNINGS.md) | Pitfalls met while building, so they are not met twice |
 | [HANDOFF.md](HANDOFF.md) | Running this branch on your own computer: setup, signing key, phone, install, first-run and Drive checklists, troubleshooting |
@@ -110,7 +122,9 @@ fixtures/feeds/  Feed corpus for both parsers: synthetic cases, live-check list
 fixtures/directory/  Search's cases: directory answers, pasted links, Spotify pages
 fixtures/spotify-import/  The Spotify import's cases: titles, shows, saved episodes, library pages
 fixtures/library-search/  Searching the library: what matches what was typed
+fixtures/episode-search/  Searching every show's episodes, filters, moments, recent searches
 fixtures/show-skips/  Skipping a show's intro and outro
+fixtures/themes/  The six colour themes
 tools/           uv-managed Python: contract reference implementation, Spotify import
 scripts/         android.sh and mac.sh: build, install and check each app
 docs/            The build plan
@@ -267,8 +281,16 @@ or follow a show by its address. The second asks for notifications,
 background activity and, on a Samsung phone, Never sleeping apps. Both can
 be skipped; everything in them is also in Library and Settings.
 
-The Search tab finds shows by name in Apple's podcast directory (for the
-phone's region), and reads pasted links: an Apple Podcasts show or episode
+The Search tab looks through your library as you type: your shows, the episodes of
+all of them, and moments (the notes of your bookmarks, and the transcripts you have
+opened). The chips choose which of these are listed; under Episodes, more chips narrow
+them to unplayed, in progress, played, downloaded or saved ones, or by length. An episode
+is found by its title, with words of its show's name if you like ("daily bread"). A
+transcript opens at what was found, a bookmark plays from its moment. An empty field
+offers your last ten searches. The same filters are beside Episodes on a show's page.
+
+Below what you have, it finds new shows by name in Apple's podcast directory (for the
+phone's region), and it reads pasted links: an Apple Podcasts show or episode
 link finds that show, a Spotify show or episode link finds it by name (Spotify
 shares no feeds; pick the one by the same publisher), and a feed address can
 be followed or previewed as it is. Follow works from the results; tapping a
@@ -317,8 +339,20 @@ scrubber cut into chapters, previous and next chapter buttons; tap the
 chapter name for the list) and on the episode page. Sonic reads them from
 the chapters file a feed names (Podcasting 2.0) or from the audio file
 itself (MP3 and M4A). The sleep timer can stop at the end of a chapter.
+The button beside a chapter has its like skipped in every episode of the show: choose
+the words that mean it ("Sponsor", rather than "Sponsor: Acme"). They are listed in the
+show's settings too, and sync. A chapter you tap yourself still plays.
+Settings, Appearance chooses the colours: the wallpaper's (as Android's own apps do) or
+one of six palettes. True black makes the background black in dark mode, and Compact
+lists gives episodes lower rows. The Mac has the same in its Settings, with the system's
+own colours in the wallpaper's place. Each device keeps its own choice.
+
 Skip lengths are in Settings, under Playback: back 5 to 60 seconds, forward
 10 to 90; the notification and headset buttons follow them.
+
+When an episode cannot be played, the player and the bar above the tabs say why (no
+connection, gone from the publisher's server, audio that cannot be played); Try again, or
+the play button, goes on from where it stopped.
 
 Downloaded episodes are kept in the app's own folder,
 `Android/data/io.github.digster.sonic/files/Podcasts`: no storage permission
@@ -332,6 +366,15 @@ that opens them all: tap one to play from there, the pencil to change its note o
 remove it. Export writes every bookmark to a Markdown file where you choose. Notes
 are kept as you wrote them, so links and tags for a notes app work there. Bookmarks
 sync, and stay when you unfollow their show.
+
+Where a feed names them, a show's page lists the people behind it, an episode's page who
+is in it; tap a person for their page. Support the show opens the publisher's own page for
+that. A show can also recommend others: "Recommends 8 shows" lists them, each with Follow.
+
+Share, in the player or in an episode's menu, hands an episode to another app as its
+name and a link to its page; from the player also with the moment it is at ("12:34"). The
+time is in the text, and in the link for sites that can start there. It never shares the
+audio's address, which in a private feed holds your own key.
 
 The speed button in the player also has Trim silence, which shortens the pauses
 between words, and Voice boost, which brings quiet and loud voices to one level and
@@ -347,7 +390,9 @@ appear for the episodes you already have with the next check for new episodes.
 
 The clock on Home opens your listening history: what you listened to, by day, on
 every device that syncs, with how long you spent on each episode. Scroll down for
-earlier days.
+earlier days. The bars at the top of
+that page open the stats: how long you listened in a week, a month, a year or in all, and
+which shows it went to. Tap a bar for its day and time; the arrows lead to earlier weeks.
 
 Shows can be kept in folders. New folder, in Library's menu (⋮), asks for a name
 and the shows to put in it; Move to folder, in a show's menu, puts that one show in
@@ -598,9 +643,16 @@ to keep it, or use `scripts/mac.sh install`.
 
 ### Using it
 
-- **Find a show:** type its name in the toolbar's search field (Edit, Search
-  Shows, ⌘F). Results come from Apple's podcast directory for your Mac's
-  region; Follow adds a show without leaving the results, and clicking a show
+- **Find an episode:** type in the toolbar's search field (Edit, Search, ⌘F). As you
+  type it looks through your shows, the episodes of all of them, and moments: the notes
+  of your bookmarks, and the transcripts you have opened. The bar above the results
+  chooses which of these are listed, and under Episodes a Filter menu narrows them
+  (unplayed, in progress, played, downloaded, saved, length). An episode is found by its
+  title, with words of its show's name if you like ("daily bread"). A transcript opens at
+  what was found; a bookmark plays from its moment. While the field is empty it offers
+  your last ten searches.
+- **Find a new show:** the same results end with shows from Apple's podcast directory
+  for your Mac's region; Follow adds a show without leaving the results, and clicking a show
   opens a preview with its description and every episode, read from its feed,
   before you follow it.
 - **Paste a link** into the same field: an Apple Podcasts show or episode link
@@ -640,11 +692,16 @@ to keep it, or use `scripts/mac.sh install`.
 - **A show:** pick it in the sidebar. Its page has every episode Sonic has
   seen, Check for New Episodes and Unfollow; right-click it in the sidebar for
   the same. Go, Back (⌘[) returns from an episode's page.
+- **People, support and recommendations:** where a feed names them, a show's page and an
+  episode's list who is behind them (click a person for their page) and have Support the
+  Show, which opens the publisher's own page. Recommends 8 Shows lists the shows that this
+  one recommends, each with Follow.
 - **Search your library:** the field at the top of the sidebar (Edit, Search Your
   Library, ⌥⌘F) narrows it to the playlists and shows that match, by name or by
   who makes the show. Return opens the first; Find New Shows looks for the same
   words in the podcast directory. Accents, capitals, apostrophes and hyphens do
-  not matter.
+  not matter. A show's page and a playlist's have a field of their own beside their
+  heading, and a show's has the Filter menu too.
 - **Trim silence and voice boost:** in the player's speed menu, the Controls menu and
   Settings. Trim silence shortens the pauses between words in episodes you have
   downloaded (a stream plays as it is); on a playing episode it starts at the next
@@ -661,7 +718,9 @@ to keep it, or use `scripts/mac.sh install`.
   button copies it. Scroll away and it stays where you are, until you click Back to Now.
 - **History:** the History place (⌘5) lists what you listened to, by day, on this
   Mac and on the phone, with how long you spent on each episode. Show Earlier, at
-  the end of the list, goes further back.
+  the end of the list, goes further back. **Stats**, at the top, adds it all up: how
+  long you listened in a week, a month, a year or in all, as bars (point at one for its
+  day and time) and by show, with the arrows leading to earlier weeks.
 - **Folders:** File, New Folder (⌥⌘N) asks for a name and the shows to put in it;
   Move to Folder, in a show's menus, puts that one show in a folder or takes it
   out. Click a folder in the sidebar to open or close it; its context menu edits it
@@ -710,8 +769,13 @@ to keep it, or use `scripts/mac.sh install`.
   shows; an episode's page offers to follow, for the artwork and show notes.
 - **Chapters and timestamps:** an episode's page lists its chapters (the
   publisher's chapters file, else the ones inside the audio); click one to
-  play from there. Timestamps in the show notes (12:34, 1:02:03) play from
+  play from there. The button beside a chapter has its like skipped in every episode of
+  the show, by the words you choose ("Sponsor"); the show's settings list them, and they
+  sync. A chapter you click yourself still plays. Timestamps in the show notes (12:34, 1:02:03) play from
   that moment.
+- **Share an episode:** the share button on its page, its context menu, or the player
+  bar, which also offers the moment it is at. What is shared is its name and a link to its
+  page, never the audio's address (in a private feed that holds your own key).
 - **Mark as played or unplayed:** on the episode's page or its context menu.
 - **Downloads:** Download on an episode's page or in its context menu keeps
   it on this Mac; it then plays from the file, offline too. The Downloads
@@ -720,6 +784,11 @@ to keep it, or use `scripts/mac.sh install`.
   (the newest of each show, or all from the last week) and removes a
   download once its episode has been played (on unless changed). A show's
   own choice, in its settings, wins over these.
+- **Spotlight:** ⌘Space finds the shows you follow and their episodes, by title or by the
+  show's name; Return opens the page in Sonic. The index stays on this Mac. To leave Sonic
+  out of Spotlight, turn it off in System Settings, Spotlight.
+- **Appearance:** Settings, Appearance has six palettes beside the system's colours, true
+  black for dark mode, and compact lists.
 - **Sync with your phone:** Settings, Google Drive, Connect…; see
   [Connecting Google Drive](#connecting-google-drive) for the setup and how it
   behaves.

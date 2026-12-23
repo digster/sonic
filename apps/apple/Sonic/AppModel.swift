@@ -20,7 +20,10 @@ enum SidebarSelection: Hashable {
 enum Route: Hashable {
     case show(String)
     case episode(showID: String, guid: String)
-    case transcript(showID: String, guid: String)
+    /// `paragraph` is the one search found, if that is what led there.
+    case transcript(showID: String, guid: String, paragraph: Int? = nil)
+    /// The shows that a show recommends.
+    case recommended(showID: String)
     /// A show that is not followed yet, read from its feed (a search result).
     case preview(ShowPreviewRequest)
 }
@@ -100,8 +103,13 @@ final class AppModel {
     let spotify: SpotifyImportModel
     /// Whether the menu bar shows the player.
     let menuBar: MenuBarSetting
+    /// The theme, true black and compact lists.
+    let appearance: Appearance
     /// The system's media controls; nil while hosting tests.
     private let nowPlaying: NowPlaying?
+    /// Keeps Spotlight's index; its results open here. Nil while hosting tests, whose
+    /// library would take the place of the owner's in it.
+    private let spotlight: SpotlightIndexer?
 
     var selection: SidebarSelection? = .place(.home) {
         didSet { if selection != oldValue { path = [] } }
@@ -109,6 +117,8 @@ final class AppModel {
     var path: [Route] = []
     /// Home's open show groups. Kept here, not in Home, so they survive leaving Home.
     var openGroups: Set<String> = []
+    /// Whether History shows its stats rather than its days.
+    var showsStats = false
 
     /// Bumped to put the cursor in the search field (⌘F).
     private(set) var searchFocusRequests = 0
@@ -131,6 +141,13 @@ final class AppModel {
     var bookmarkRequest: BookmarkRequest?
     /// The folder sheet, when it is open.
     var folderRequest: FolderRequest?
+    /// The chapter whose like is to be skipped, while the words for it are chosen.
+    var skipChapterRequest: SkipChapterRequest?
+    var skipChapterWords = ""
+    var isSkipChapterShown: Bool {
+        get { skipChapterRequest != nil }
+        set { if !newValue { skipChapterRequest = nil } }
+    }
     /// The folder whose removal waits for confirmation, if any.
     var pendingFolderRemoval: String?
     var isFolderRemovalShown: Bool {
@@ -180,12 +197,15 @@ final class AppModel {
         let directory = ItunesDirectory()
         let model = AppModel(
             container: container, library: library, refresher: Refresher(library: library, defaults: defaults),
-            search: testing ? .offline() : SearchModel(finder: ShowFinder(directory: directory)), player: player,
+            search: testing
+                ? .offline()
+                : SearchModel(finder: ShowFinder(directory: directory), library: library.search, defaults: defaults),
+            player: player,
             downloads: Downloader(library: library, folder: folder, settings: DownloadSettings(defaults: defaults)),
             sync: testing ? .offline(library) : .google(library, clock: clock, defaults: defaults),
             spotify: testing
                 ? .offline(library: library) : .live(library: library, directory: directory, defaults: defaults),
-            menuBar: MenuBarSetting(defaults: defaults))
+            menuBar: MenuBarSetting(defaults: defaults), appearance: Appearance(defaults: defaults))
         if testing { SonicLog.app.info("hosting tests: the library is in memory and nothing is checked") }
         return model
     }
@@ -201,7 +221,7 @@ final class AppModel {
         let folder = try! temporaryDownloads()
         return AppModel(
             container: container, library: library, refresher: Refresher(library: library, defaults: defaults),
-            search: .offline(), player: player,
+            search: .offline(library: library.search), player: player,
             downloads: Downloader(library: library, folder: folder, settings: DownloadSettings(defaults: defaults)),
             sync: .offline(library), isTestHost: true)
     }
@@ -217,7 +237,7 @@ final class AppModel {
     init(
         container: ModelContainer, library: Library, refresher: Refresher, search: SearchModel, player: Player,
         downloads: Downloader, sync: SyncCoordinator, spotify: SpotifyImportModel? = nil,
-        menuBar: MenuBarSetting? = nil,
+        menuBar: MenuBarSetting? = nil, appearance: Appearance? = nil,
         isTestHost: Bool? = nil
     ) {
         self.container = container
@@ -228,7 +248,9 @@ final class AppModel {
         self.downloads = downloads
         self.sync = sync
         self.spotify = spotify ?? .offline(library: library)
-        self.menuBar = menuBar ?? MenuBarSetting(defaults: UserDefaults(suiteName: "sonic-preview") ?? .standard)
+        let previewDefaults = UserDefaults(suiteName: "sonic-preview") ?? .standard
+        self.menuBar = menuBar ?? MenuBarSetting(defaults: previewDefaults)
+        self.appearance = appearance ?? Appearance(defaults: previewDefaults)
         let isTestHost =
             isTestHost ?? (ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil)
         self.isTestHost = isTestHost
@@ -238,6 +260,7 @@ final class AppModel {
             : NowPlaying(player: player) { address in
                 await ArtworkLoader.shared.image(at: address, pixels: 600)
             }
+        spotlight = isTestHost ? nil : library.spotlightIndexer()
     }
 
     /// Connects the system's media controls, puts the episode played last back
@@ -261,6 +284,8 @@ final class AppModel {
         // Before the check, so that shows followed on another device are in it.
         await sync.sync(.launch)
         await refresher.refreshIfStale()
+        // After the first check, whose new episodes it then finds at once.
+        if let spotlight { Task(priority: .utility) { await spotlight.run() } }
         // Later checks sync first by themselves.
         refresher.beforeCheck = { await sync.sync(.refresh) }
         refresher.start()
@@ -287,6 +312,17 @@ final class AppModel {
     /// happens when the page is already in front.
     func openEpisodePage(_ ref: EpisodeRef) {
         openPage(.episode(showID: ref.showID, guid: ref.guid))
+    }
+
+    /// Opens what a Spotlight result stands for.
+    func openFound(_ item: SpotlightItem) {
+        switch item {
+        case .show(let id):
+            search.clear()
+            selection = .show(id)
+            path = []
+        case .episode(let ref): openEpisodePage(ref)
+        }
     }
 
     /// Opens an episode's transcript, from its page or the player.
@@ -413,7 +449,7 @@ final class AppModel {
         } else {
             path.removeAll { route in
                 switch route {
-                case .show(let id), .episode(let id, _), .transcript(let id, _): id == showID
+                case .show(let id), .episode(let id, _), .transcript(let id, _, _), .recommended(let id): id == showID
                 case .preview: false
                 }
             }

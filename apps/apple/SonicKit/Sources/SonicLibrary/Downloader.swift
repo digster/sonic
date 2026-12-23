@@ -216,9 +216,10 @@ public final class Downloader {
     private func transfer(_ job: DownloadJob, resumingFrom resumeData: Data?) async throws -> Int64 {
         let destination = folder.file(named: job.fileName)
         let ref = job.ref
+        let url = await library.audioRoute.best(for: job.url)
         return try await withCheckedThrowingContinuation { continuation in
             let task =
-                resumeData.map { session.downloadTask(withResumeData: $0) } ?? session.downloadTask(with: job.url)
+                resumeData.map { session.downloadTask(withResumeData: $0) } ?? session.downloadTask(with: url)
             delegate.register(
                 task.taskIdentifier, destination: destination,
                 progress: { [weak self] done, total in

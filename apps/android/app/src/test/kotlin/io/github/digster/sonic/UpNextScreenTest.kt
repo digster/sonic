@@ -160,6 +160,13 @@ class UpNextScreenTest {
         val calls = mutableListOf<String>()
         val handler =
             object : EpisodeActionHandler {
+                override fun share(
+                    ref: EpisodeRef,
+                    positionSec: Long?,
+                ) {
+                    calls += "share ${ref.guid}"
+                }
+
                 override fun play(ref: EpisodeRef) {
                     calls += "play ${ref.guid}"
                 }

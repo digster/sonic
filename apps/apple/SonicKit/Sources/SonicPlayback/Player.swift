@@ -48,7 +48,9 @@ public final class Player {
     /// Why the last episode could not play, written to be shown; cleared by the next action.
     public private(set) var problem: String?
     /// The episode's chapters: the publisher's file, else those inside the audio.
-    public private(set) var chapters: [Chapter] = []
+    public private(set) var chapters: [Chapter] = [] {
+        didSet { planSkips() }
+    }
 
     /// The chapter playing, if the episode has chapters.
     public var chapterIndex: Int? {
@@ -74,6 +76,11 @@ public final class Player {
     @ObservationIgnored private var hasEnded = false
     /// When progress was last saved while playing.
     @ObservationIgnored private var lastSaveAt: Instant?
+    /// The chapters that the show's rules skip (fixtures/chapter-skips).
+    @ObservationIgnored private var skips = ChapterSkips.none
+    /// Where the person last asked to be, in milliseconds: a chapter to skip that
+    /// holds it is kept. Nil while the episode goes its own way.
+    @ObservationIgnored private var askedMs: Int64?
     /// Counts the starts asked for, so a slow lookup never overrides a newer choice.
     @ObservationIgnored private var generation = 0
     /// Where an end-of-chapter sleep timer stops, in seconds: fixed when it is
@@ -170,6 +177,7 @@ public final class Player {
         position = Double(fresh.startAtSec)
         // Straight to the engine, not `seek(to:)`: moving there is no change of ours to record.
         engine.seek(to: position)
+        askedMs = nil
         if sleepTimer?.setting == .endOfChapter { sleepChapterEnd = currentChapterEnd() }
         SonicLog.player.info("moved \(current.ref.description, privacy: .public) to \(fresh.startAtSec) s (synced)")
     }
@@ -184,6 +192,8 @@ public final class Player {
         guard let fresh = await library.playable(current.ref), asked == generation, episode?.ref == current.ref
         else { return }
         episode?.trim = fresh.trim
+        episode?.skipChapters = fresh.skipChapters
+        planSkips()
         episode?.playbackSpeed = fresh.playbackSpeed
         let wanted = fresh.playbackSpeed.map(Speed.clamped) ?? settings.speed
         guard wanted != speed else { return }
@@ -234,7 +244,8 @@ public final class Player {
         if let timer = sleepTimer, let left = timer.remaining(now: clock.now()), left <= 0 {
             setSleep(nil)  // it ran out while paused
         }
-        if hasEnded { seek(to: Double(episode.map(introEnd) ?? 0)) }
+        if hasEnded { move(to: Double(episode.map(introEnd) ?? 0)) }
+        leaveSkippedChapter()
         engine.setVolume(1)
         engine.play(rate: speed)
         isPlaying = true
@@ -250,7 +261,14 @@ public final class Player {
 
     /// Moves to `seconds` (kept within the episode) and saves the place at once.
     public func seek(to seconds: Double) {
+        move(to: seconds)
+        askedMs = Self.milliseconds(position)
+    }
+
+    /// The same, without it being the person's wish: playing may move on from there.
+    private func move(to seconds: Double) {
         guard episode != nil else { return }
+        askedMs = nil
         var target = max(0, seconds)
         if let duration { target = min(target, duration) }
         hasEnded = false
@@ -345,6 +363,7 @@ public final class Player {
         hasEnded = false
         isAudible = false
         lastSaveAt = nil
+        askedMs = startAt.map(Self.milliseconds)
         let startAt = max(0, startAt ?? Double(playable.startAtSec))
         position = startAt
         duration = playable.durationSec.map(Double.init)
@@ -402,13 +421,40 @@ public final class Player {
                 lastSaveAt = clock.now()
                 apply(recorder.tick(position: seconds, duration: duration))
             }
+            // First: "end of chapter" stops at a chapter to skip, rather than after it.
             checkSleep()
+            if isPlaying { leaveSkippedChapter(comingFrom: before) }
         case .ended:
             ended()
         case .failed(let message, let isFileMissing):
             failed(message, isFileMissing: isFileMissing)
         case .chapters(let found):
             embeddedChaptersFound(found)
+        }
+    }
+
+    /// The chapters or the show's rules are other ones.
+    private func planSkips() {
+        skips = episode.map { ChapterSkips(rules: $0.skipChapters, chapters: chapters) } ?? .none
+        if isPlaying, !hasEnded { leaveSkippedChapter() }
+    }
+
+    /// Goes on after the chapter to skip that playing is in, unless it was asked for.
+    /// Playing on into one that goes on to the end, or into the outro, ends the
+    /// episode; `before` is where it was just now, and nil when it starts in there.
+    private func leaveSkippedChapter(comingFrom before: Double? = nil) {
+        let here = Self.milliseconds(position)
+        guard let range = skips.range(at: here), askedMs.map(range.contains) != true else { return }
+        if let end = range.endMs.map({ Double($0) / 1000 }), outroStart.map({ end < $0 }) ?? true {
+            SonicLog.player.info("skipping a chapter, to \(Int(end)) s")
+            move(to: end)
+        } else if let before, Self.milliseconds(before) < range.startMs {
+            SonicLog.player.info("skipping the last chapters")
+            engine.pause()
+            ended()
+        } else {
+            // Left in here and opened again: it plays on, as nothing comes after it.
+            askedMs = here
         }
     }
 

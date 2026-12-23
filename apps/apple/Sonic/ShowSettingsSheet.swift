@@ -18,7 +18,7 @@ struct ShowSettingsRequest: Identifiable, Equatable {
 }
 
 /// A show's own settings: its speed, what to skip at both ends of its
-/// episodes, and what to download. They sync, so they hold on the phone too.
+/// episodes, which chapters to skip, and what to download. They sync, so they hold on the phone too.
 struct ShowSettingsSheet: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
@@ -75,6 +75,7 @@ struct ShowSettingsSheet: View {
                     Text("An episode counts as played where the skip at its end begins.")
                         .foregroundStyle(.secondary)
                 }
+                SkipChaptersSection(rules: $settings.skipChapters)
                 Section {
                     Picker("Download new episodes", selection: $settings.autoDownload) {
                         Text("As in Settings").tag(String?.none)

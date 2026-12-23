@@ -204,3 +204,17 @@
 - (With a screenshot of the options: folders, listening history, trim silence and voice boost, smart playlists, bookmarks, transcripts, inbox triage) work on all these except the smart playlists and inbox triage.
 
 - Create PR (the app's Create PR button, for folders, history, bookmarks, transcripts, trim silence and voice boost, ready for review, against main)
+
+- What's next? Don't start the work yet.
+
+- We'll do the CI thing later. Tell me more things that can be taken up along with the episode search.
+
+- We aren't going to prioritize Android Auto with voice search, keep it for future consideration. Also build everything mentioned here except sleep timer and headphones. (The list: episode search across every show, search in a show or playlist on the Mac, result filters, recent searches, bookmark notes and transcripts in results, Spotlight on the Mac, playback errors on the phone, listening stats, chapter skip rules, show extras, sharing, themes.)
+
+- Allow playing unencrypted audio, it's fine. (Answering that the BBC's shows needed it, which turned out to be wrong.)
+
+- Assuming that you asked for HTTPS first and there wasn't one available.
+
+- See this could be a problematic pattern. We worked on some other changes on a different branch as well in this session but you didn't offer to create PRs for both. If we just created PR for the latest one we could have missed those changes.
+
+- Yes, I was referring to search everywhere. You don't need to search for other branches right now. (Push `search-everywhere` and open its pull request against main.)

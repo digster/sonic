@@ -3,12 +3,20 @@
     "author": null,
     "description": "A show about open podcasting.",
     "explicit": null,
+    "funding": [
+      {
+        "text": "Support the show",
+        "url": "https://openwavelengths.example.org/support"
+      }
+    ],
     "id": "a1b2c3d4-e5f6-5a7b-9c8d-0e1f2a3b4c5d",
     "imageUrl": null,
     "language": null,
     "link": "https://openwavelengths.example.org",
     "newFeedUrl": null,
+    "people": [],
     "podcastGuid": "A1B2C3D4-E5F6-5A7B-9C8D-0E1F2A3B4C5D",
+    "podroll": [],
     "title": "Open Wavelengths",
     "type": null
   },
@@ -25,10 +33,19 @@
       "episode": null,
       "episodeType": null,
       "explicit": null,
+      "funding": [],
       "guid": "ow-40",
       "imageUrl": null,
       "key": "ow-40",
       "link": null,
+      "people": [
+        {
+          "imageUrl": "https://media.example.org/people/sam.jpg",
+          "link": null,
+          "name": "Sam Example",
+          "role": "host"
+        }
+      ],
       "publishedAt": "2026-12-18T20:00:00.000Z",
       "season": null,
       "title": "Episode 40: Chapters and transcripts",

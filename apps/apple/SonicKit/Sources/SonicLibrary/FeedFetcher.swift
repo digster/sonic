@@ -47,6 +47,36 @@ public struct FeedFetchError: Error, Sendable, Equatable, CustomStringConvertibl
 public protocol FeedTransport: Sendable {
     /// Fetches `url`, conditionally when validators from an earlier fetch are given.
     func fetch(_ url: String, etag: String?, lastModified: String?) async throws(FeedFetchError) -> FetchResult
+
+    /// Fetches the top of a feed, up to its first item, as a feed of its own: it says
+    /// what the show is called, and a feed can be megabytes long.
+    func fetchHead(_ url: String) async throws(FeedFetchError) -> [UInt8]
+}
+
+extension FeedTransport {
+    public func fetchHead(_ url: String) async throws(FeedFetchError) -> [UInt8] {
+        guard case .fetched(let feed) = try await fetch(url, etag: nil, lastModified: nil) else { return [] }
+        return FeedHead.cut(feed.bytes) ?? feed.bytes
+    }
+}
+
+/// The top of a feed, made whole again: what comes before the first item, with the
+/// elements it is in closed.
+enum FeedHead {
+    private static let item = Array("<item".utf8)
+    private static let end = Array("</channel></rss>".utf8)
+    /// What can follow an element's name: white space, or the end of the tag.
+    private static let afterName = Set(" \t\r\n>".utf8)
+
+    /// What is before the first item of `feed`, as a feed without any; nil while there is no item in it.
+    static func cut(_ feed: [UInt8]) -> [UInt8]? {
+        feed.indices.first { endsItemTag(feed, at: $0) }.map { feed[..<($0 - item.count)] + end }
+    }
+
+    /// Whether the byte at `index` is the one after the name in an item's tag.
+    static func endsItemTag(_ feed: [UInt8], at index: Int) -> Bool {
+        index >= item.count && afterName.contains(feed[index]) && feed[(index - item.count)..<index] == item[...]
+    }
 }
 
 /// Fetches feeds with `URLSession`.
@@ -84,7 +114,7 @@ public struct URLSessionFeedFetcher: FeedTransport {
     }
 
     public func fetch(_ url: String, etag: String?, lastModified: String?) async throws(FeedFetchError) -> FetchResult {
-        guard let address = URL(string: url), let scheme = address.scheme?.lowercased(),
+        guard let address = URL(toFetch: url), let scheme = address.scheme?.lowercased(),
             scheme == "https" || scheme == "http"
         else { throw FeedFetchError("not a web address: \(url)") }
         var request = URLRequest(url: address)
@@ -124,6 +154,30 @@ public struct URLSessionFeedFetcher: FeedTransport {
             throw FeedFetchError("could not fetch \(url): \(error.localizedDescription)")
         }
     }
+
+    public func fetchHead(_ url: String) async throws(FeedFetchError) -> [UInt8] {
+        guard let address = URL(toFetch: url) else { throw FeedFetchError("not a web address: \(url)") }
+        do {
+            let (body, response) = try await session.bytes(for: URLRequest(url: address))
+            guard let status = (response as? HTTPURLResponse)?.statusCode, (200..<300).contains(status)
+            else { throw FeedFetchError("the server did not hand it out") }
+            var bytes: [UInt8] = []
+            for try await byte in body {
+                bytes.append(byte)
+                if FeedHead.endsItemTag(bytes, at: bytes.count - 1) { break }
+                if bytes.count > Self.maxHead { throw tooLarge }
+            }
+            body.task.cancel()  // the rest is not needed
+            return FeedHead.cut(bytes) ?? bytes
+        } catch let error as FeedFetchError {
+            throw error
+        } catch {
+            throw FeedFetchError(error.localizedDescription)
+        }
+    }
+
+    /// Show notes of the show itself are never this long.
+    private static let maxHead = 512 << 10
 
     private var tooLarge: FeedFetchError {
         FeedFetchError(

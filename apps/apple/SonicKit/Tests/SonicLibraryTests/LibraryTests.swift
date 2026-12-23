@@ -404,6 +404,30 @@ struct LibraryTests {
         try await fixture.library.setSettings(of: "no such show", wanted)
     }
 
+    @Test("the chapters a show skips are cleaned, kept beside what a newer version wrote, and can go again")
+    func skipChapters() async throws {
+        let fixture = try Fixture()
+        fixture.transport.serve(feedURL, rss(items: [Item("a")]))
+        _ = await fixture.library.follow(feedURL)
+        let showID = PodcastID.of(feedURL: feedURL).value
+        try fixture.write { context in
+            try context.fetch(Show.withID(showID)).first?.extrasJSON = #"{"later": 1, "settings": {"later": 2}}"#
+        }
+        func show() throws -> Show { try fixture.read { try #require(try $0.fetch(Show.withID(showID)).first) } }
+
+        let long = String(repeating: "a", count: 300)
+        try await fixture.library.setSkipChapters(
+            of: showID, [" Sponsors\n", "Sponsors", "–!", "", "A  word", long])
+        #expect(try ShowSettings(show()).skipChapters == ["Sponsors", "A word", String(long.prefix(200))])
+        fixture.clock.advance(minutes: 1)
+        try await fixture.library.setOwnSpeed(of: showID, 1.5)
+        #expect(try ShowSettings(show()).skipChapters.count == 3)
+        try await fixture.library.setSkipChapters(of: showID, [])
+        #expect(try ShowSettings(show()) == ShowSettings())
+        #expect(try show().extrasJSON?.contains("later") == true)
+        #expect(try show().changedAt == fixture.now)
+    }
+
     @Test("a speed from the player goes to a show with its own, and to no other")
     func ownSpeed() async throws {
         let fixture = try Fixture()

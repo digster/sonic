@@ -11,6 +11,7 @@ import io.github.digster.sonic.core.data.network.FeedFetchException
 import io.github.digster.sonic.core.data.network.FeedFetcher
 import io.github.digster.sonic.core.data.network.FetchResult
 import io.github.digster.sonic.core.data.opml.Opml
+import io.github.digster.sonic.core.data.sync.SyncRecords
 import io.github.digster.sonic.core.data.transcripts.TranscriptReader
 import io.github.digster.sonic.core.feed.Feed
 import io.github.digster.sonic.core.feed.FeedReadException
@@ -105,6 +106,12 @@ class LibraryRepository(
 
     fun observeProgress(podcastId: String): Flow<List<ProgressEntity>> = db.progress().observeForPodcast(podcastId)
 
+    /** The keys of a show's saved episodes. */
+    fun observeSavedKeys(podcastId: String): Flow<List<String>> = db.saved().observeKeys(podcastId)
+
+    /** The keys of a show's episodes that are on the device. */
+    fun observeDownloadedKeys(podcastId: String): Flow<List<String>> = db.downloads().observeDoneKeys(podcastId)
+
     /**
      * Episodes of followed shows from the last [days] days, newest first, for
      * Home's "New from your shows". The window starts when this is called; a
@@ -148,6 +155,20 @@ class LibraryRepository(
         when (val read = readFeed(input, "preview")) {
             is FeedRead.Read -> PreviewResult.Preview(FeedPreview.of(read.feed, read.feedUrl))
             is FeedRead.Failed -> PreviewResult.Failed(read.reason)
+        }
+
+    /**
+     * The same without its episodes: only the top of the feed is fetched. For naming
+     * a show of which nothing but the address is known, as one that another recommends.
+     */
+    suspend fun previewHead(feedUrl: String): PreviewResult =
+        try {
+            val head = fetcher.fetchHead(feedUrl)
+            PreviewResult.Preview(FeedPreview.of(FeedReader.read(head, feedUrl), feedUrl))
+        } catch (error: FeedFetchException) {
+            PreviewResult.Failed(error.message ?: "fetch failed")
+        } catch (error: FeedReadException) {
+            PreviewResult.Failed(error.kind)
         }
 
     /** A feed fetched and read, and the address to follow it at; or why it could not be. */
@@ -334,9 +355,19 @@ class LibraryRepository(
                 skipOutroSec = wanted.skipOutroSec,
                 autoDownload = wanted.autoDownload,
                 notifyNewEpisodes = wanted.notifyNewEpisodes,
+                extrasJson = SyncRecords.withSkipChapters(podcast.extrasJson, wanted.skipChapters),
                 changedAt = clock.nowMillis(),
             ),
         )
+    }
+
+    /** Which chapters a show skips; its other settings stay as they are. */
+    suspend fun setSkipChapters(
+        podcastId: String,
+        rules: List<String>,
+    ) = db.withTransaction {
+        val podcast = db.podcasts().get(podcastId) ?: return@withTransaction
+        setShowSettings(podcastId, ShowSettings(podcast).copy(skipChapters = rules))
     }
 
     /**
@@ -478,6 +509,7 @@ class LibraryRepository(
                     transcriptUrl = TranscriptReader.choose(item.transcripts),
                     firstSeenAt = firstSeen[item.key] ?: now,
                     inFeed = true,
+                    creditsJson = Credits(item.people, item.funding).encode(),
                 )
             },
         )
@@ -520,6 +552,7 @@ private fun Feed.toPodcast(
     type = type,
     subscribedAt = subscribedAt,
     changedAt = changedAt,
+    creditsJson = Credits(people, funding, podroll).encode(),
 )
 
 /** The show with what its feed says about it; everything the listener chose stays. */
@@ -533,4 +566,5 @@ private fun PodcastEntity.withDetailsOf(feed: Feed) =
         language = feed.language,
         explicit = feed.explicit,
         type = feed.type,
+        creditsJson = Credits(feed.people, feed.funding, feed.podroll).encode(),
     )

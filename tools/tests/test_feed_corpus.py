@@ -257,6 +257,38 @@ def test_podcasting_2() -> None:
     assert item["publishedAt"] == "2026-12-18T20:00:00.000Z"
 
 
+def test_people_and_support() -> None:
+    result = expected("people-and-support")
+    feed = result["feed"]
+    assert feed["people"] == [
+        {
+            "name": "Ada & Co",
+            "role": "host",
+            "link": "https://slowlathe.example.org/ada",
+            "imageUrl": "https://slowlathe.example.org/ada.jpg",
+        },
+        {"name": "Ben Example", "role": "host", "link": None, "imageUrl": None},
+        {"name": "Cleo Example", "role": "audio editor", "link": None, "imageUrl": None},
+    ]
+    assert feed["funding"] == [
+        {"url": "https://slowlathe.example.org/support", "text": "Support the show!"},
+        {"url": "https://slowlathe.example.org/shirts", "text": None},
+    ]
+    assert feed["podroll"] == [
+        {"feedUrl": "https://feeds.example.org/copper.xml", "title": None},
+        {"feedUrl": "https://feeds.example.org/tin.xml", "title": "Tin & Zinc"},
+    ]
+    guest, plain = result["items"]
+    assert [(p["name"], p["role"]) for p in guest["people"]] == [
+        ("Ada Example", "host"),
+        ("Dan Example", "guest"),
+    ]
+    assert guest["funding"] == [
+        {"url": "https://slowlathe.example.org/two", "text": "Back this episode"}
+    ]
+    assert (plain["people"], plain["funding"]) == ([], [])
+
+
 def test_channel_fallbacks() -> None:
     feed = expected("channel-fallbacks")["feed"]
     assert feed == {
@@ -271,6 +303,9 @@ def test_channel_fallbacks() -> None:
         "explicit": None,
         "type": None,
         "newFeedUrl": "https://feeds.example.net/fallbacks.xml",
+        "people": [],
+        "funding": [],
+        "podroll": [],
     }
 
 

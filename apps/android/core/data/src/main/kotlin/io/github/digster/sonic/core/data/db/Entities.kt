@@ -45,6 +45,8 @@ data class PodcastEntity(
     val lastModified: String? = null,
     val lastRefreshAt: Long? = null,
     val refreshError: String? = null,
+    /** Its people, support links and recommended shows, as the feed gives them (`Credits`). */
+    val creditsJson: String? = null,
 )
 
 /** An episode as last read from its feed. A local cache: not synced. */
@@ -77,6 +79,8 @@ data class EpisodeEntity(
     val firstSeenAt: Long,
     /** False once the episode has dropped out of its feed (it stays for progress and saves). */
     val inFeed: Boolean = true,
+    /** The episode's own people and support links, when it has any (`Credits`). */
+    val creditsJson: String? = null,
 )
 
 /** Played state and resume position: a record of progress.json. */

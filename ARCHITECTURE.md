@@ -98,17 +98,34 @@ with its own cases:
 White space in these rules is Unicode's `White_Space` property, spelt out in
 the reference because Python's `str.strip` counts four more characters.
 
-## Small shared rules (`fixtures/library-search/`, `show-skips/`, `show-folders/`, `listening-days/`, `bookmarks/`)
+## Small shared rules (`fixtures/library-search/`, `episode-search/`, `show-skips/`, `chapter-skips/`, `show-folders/`, `listening-days/`, `listening-stats/`, `bookmarks/`, `sharing/`)
 
 Rules both apps need to agree on, too small for a reference in `tools/`: each
 folder has a README with the rule and one `cases.json` that both apps run.
 
 - **`SearchTerms`** (`:core:model`, `SonicModel`): whether something in the
   library matches what was typed. Both sides are folded (marks, case, apostrophes,
-  dashes) and every word must be found in some field.
+  dashes) and every word must be found in some field. Folding costs far more than
+  looking, so what is searched with every keystroke is kept folded (`SearchText`).
+- **`EpisodeSearch`, `EpisodeFilter`, `MomentSearch`, `RecentSearches`** (`:core:model`,
+  `SonicModel`; `fixtures/episode-search/`): which episodes of every show a search finds
+  and in what order, what a filter lets through, bookmarks by their notes and
+  transcripts by what is said, and the ten searches made last. A show's name alone finds
+  the show and not its episodes.
 - **`EpisodeTrim`** (`:core:model`, `SonicModel`): where a show's intro ends and its
   outro begins in an episode of a given length, and where an episode starts by
   itself. *Noticing* that playing has reached the outro is each player's own.
+- **`ChapterSkips`** (`:core:model`, `SonicModel`; `fixtures/chapter-skips/`): which
+  chapters a show's words mean (whole words, so "ad" is not in "Radio"), the ranges they
+  make, and where an episode left inside one goes on. The words are a synced setting,
+  `settings.skipChapters`, that came after the apps' tables. Neither got a column for it:
+  it stays in `extrasJson` / `extrasJSON`, with the fields a version does not know
+  (`SyncRecords.skipChapters`), so nothing migrates, and an app updated later finds the
+  words it had been carrying. In the players a range is skipped when playing *reaches* it
+  (`ChapterSkipper`, by ExoPlayer's messages, as for the outro; `Player` on the Mac, by the
+  places the engine reports) or when an episode starts by itself inside it, and not when
+  the listener asked for a place in it (`askedMs`). "Sleep at the end of the chapter" wins
+  over a chapter to skip that begins there.
 - **`ShowFolder`** (`:core:model`, `SonicModel`): a folder's name as it is kept, and
   which existing folder a typed name means ("news" joins "News"). A folder is **no
   record**: it is the `folder` its shows carry in `subscriptions.json`, so it exists
@@ -122,6 +139,14 @@ folder has a README with the rule and one `cases.json` that both apps run.
   (`observeHistory`, `HistoryEntry.latest`), one more than it shows, to know whether
   the oldest day is whole. History keeps no titles, so an episode of a show no
   longer followed is named from a playlist or saved entry, or not at all.
+- **`ListeningStats`** (`:core:model`, `SonicModel`; `fixtures/listening-stats/`): the
+  history added up over a week, a month, a year or in all: a bar for each part of it, the
+  shows by time, and the episodes heard and finished. The day a week starts on comes from
+  the device's region. The stats pages read the whole history, which only grows by a row a
+  stretch (`ui/stats/StatsScreen` over `observeHeard`; `StatsView`, with Swift Charts).
+- **`SharedEpisode`** (`:core:model`, `SonicModel`; `fixtures/sharing/`): the text and the
+  link that sharing an episode, or a moment in it, hands to another app. Never the
+  audio's or the feed's address: a private feed's hold the listener's own key.
 - **`BookmarkedEpisodes`** (`:core:model`; `BookmarkedEpisode` in `SonicModel`):
   bookmarks by episode and as Markdown. A note is the owner's own Markdown and is
   written as it is; titles are escaped.
@@ -150,6 +175,38 @@ that answers "not modified" gives nothing to read. The phone's migration clears 
 validators (`SonicDatabase.ReadFeedsAgain`); on the Mac `Refresher.feedVersion` does, so
 that its migration stays additive. Raise either when the next such field comes.
 
+## Credits (people, support links, recommended shows)
+
+The feed reader gives every show's and episode's `podcast:person`s and `podcast:funding`s,
+and the shows of a show's `podcast:podroll`. Both apps keep them as one JSON value
+(`Credits`): a column of the show and of the episode on the phone (database version 6), a
+row of `FeedCredits` on the Mac (`LibrarySchemaV6`; an empty episode key is the show's).
+An episode's own people and links take the place of its show's when it is shown
+(`Credits.orOf` / `or(of:)`), as the namespace says; the reader only reports.
+
+Real podrolls hold addresses and no names, and the namespace's guids need a directory that
+wants a key. So the list of recommended shows reads the *top* of each show's own feed as its
+row comes into sight (`previewHead`): `fetchHead` stops at the first `<item`, and `FeedHead`
+closes the elements it is in, so that the strict feed reader can read it.
+
+## Plain `http://` addresses (`SecureAddress`)
+
+Android and macOS refuse requests to plain `http://` addresses, and neither app asks for an
+exception: every surveyed show can be had over https. Feeds still give plain addresses, and
+hosts redirect to them. `SecureAddress` (`:core:model`, `SonicModel`) turns one into `https://`
+wherever a publisher's address is fetched. What is stored and synced stays as the feed has it.
+
+Audio needs it at every redirect too (the BBC's hosts answer over https and redirect to plain
+addresses):
+
+- **Phone:** `AudioClient`, for the player (through Media3's OkHttp data source) and for
+  downloads. Its interceptor `SecureSteps` follows the redirects itself.
+- **Mac:** `AVPlayer` follows redirects by itself and fails at a plain one. `AudioRoute` walks
+  the redirects first and hands it the end of the way. That costs a start half a second or
+  more, so it is done only for an address that is plain in the feed, and kept ten minutes.
+
+An address with a port of its own (`http://host:8000/…`) is left as it is, and does not play.
+
 ## Voice boost (`fixtures/voice-boost/`)
 
 One signal chain on both platforms (a high-pass, a presence filter, a slow gain towards
@@ -157,6 +214,39 @@ one level, a limiter), computed here rather than left to each system's effects, 
 does the same everywhere and can be tested: the cases are tones and the level they have
 to come out at, which both apps make and measure. `VoiceBoost` in `:core:playback` and
 `SonicPlayback`; what puts it into the player is each platform's (below).
+
+## Spotlight (Mac, `SonicLibrary/Spotlight.swift`)
+
+`SpotlightIndexer` runs from launch and listens to the store's `catalogueChanges` bell, as
+the app's own search counts it. Some seconds after a change it reads every followed show and
+episode title, makes one digest per show, and tells Spotlight only of the shows whose digest
+differs from the last one told (kept in the defaults). A show and its episodes are one
+*domain* in the index, replaced and removed together. A mark over all digests is kept inside
+the index (its client state): when macOS has thrown the index away the mark is gone, and
+everything is told again. `SpotlightIndexer.version` is raised when the same library is to be
+told differently.
+
+A chosen result reaches `AppDelegate.application(_:continue:restorationHandler:)`, which
+brings the library window back if it was closed and opens the page. The test host never runs
+the indexer: it has the app's bundle id, and would replace the owner's index with its own.
+
+## Themes (`fixtures/themes/`)
+
+The plan's six palettes are in code in both apps (`ui/theme/Palettes.kt`, `Sonic/Palette.swift`)
+and in `palettes.json`, which the tests of both compare them with. The tests also hold every
+pair of text and surface to WCAG AA (4.5 to 1); that check darkened the accents of light Ember
+and light Moss a little, in the plan too.
+
+- **Phone:** `SonicTheme(look)` makes a Material `ColorScheme` of a palette (`colorScheme()`).
+  A palette has twelve colours and Material more roles, so the rest are mixed from their
+  neighbours; a role left out would show Material's purple. `ColorScheme.onBlack()` is true
+  black: only the page turns black. `MainActivity` draws nothing until the choice is read, or
+  the wallpaper's colours would flash first.
+- **Mac:** `Appearance` holds the choice. `.themedWindow` sets the tint, the link colour and
+  the row height for a window, `.themedPage` the page behind a detail page. The sidebar, the
+  toolbar and the player bar keep the system's own material. `.buttonStyle(.link)` is blue
+  whatever the tint: use `.themedLink`.
+- A look is a device's own and does not sync.
 
 ## The Spotify import (`fixtures/spotify-import/`)
 
@@ -280,6 +370,17 @@ moved). A result opens `ShowPreviewKey`, read with
 `LibraryRepository.preview`; nothing is stored until Follow. Following the
 first show from search asks for notifications as following anywhere does.
 
+The same tab searches the library (`core/data/search/LibrarySearch`, one for each search
+page). It observes one query of every episode (without the notes, which are most of a
+row) with what the filters ask about, and keeps titles folded, so a keystroke reads no
+database and playback's saves fold nothing again. Transcripts are read once, after the
+rest, since they are long. `SearchViewModel` hands it words only: a pasted link means one
+show, which the directory finds. `LibraryResults` lays the kinds out by scope with the
+directory's shows last, leaving out the ones the library has unless they were followed
+right there. What the tab was at (`SearchPlace`: text, scope, filter) lives in the shell.
+A search is kept as recent (`SettingsRepository.recentSearches`) when a result is used or
+the search key is pressed.
+
 Home: "Continue listening" is a flat list (`observeInProgress`); "New from
 your shows" is `LibraryRepository.observeRecent` (episodes still in their
 feeds, published in the last `RECENT_DAYS` = 30 days, undated ones by first
@@ -331,7 +432,10 @@ finished is dropped quietly, and a failed one is retried by the next command
 `MissingFileRecovery` (a player listener in the service) answers "file not
 found" on a `file://` item by resolving the episode again: once a download is
 removed the library gives the stream, and playback goes on from the same
-position. Player errors are logged under `sonic.player`.
+position. Player errors are logged under `sonic.player`, and reach the screens through the
+controller: `PlayerState.problem` says why (`PlaybackProblem`, by what can be done about
+it) once an error has lasted 0.7 s (`LastingProblem`), so that one that is mended at once
+does not flash. After an error the player is idle: `playAgain` prepares it before playing.
 
 Sound (`SoundSettings`, from Settings through `PlaybackEnvironment.sound`): trim silence
 is Media3's own silence skipping; voice boost is an audio processor
@@ -487,7 +591,7 @@ Rules worth knowing before changing `:core:data`:
 - **A show's choices are a change**: `setShowChoices` stamps the
   subscription's `changedAt` (they sync), unlike a refresh.
 - The Room schema is exported to `core/data/schemas/`: commit every change.
-  Database version 2 added `downloads`, version 3 `chapters`, version 4 `bookmarks` and version 5 `transcripts`, each by an
+  Database version 2 added `downloads`, version 3 `chapters`, version 4 `bookmarks` version 5 `transcripts` and version 6 `creditsJson` on shows and episodes, each by an
   `AutoMigration`; `SonicDatabaseMigrationTest` runs each step against the
   exported schemas.
 
@@ -658,7 +762,7 @@ rules, so Drive sync can map one database onto the other field by field.
   playback keeps (`HistoryEntry`, `QueueEntry`, `Download`, `ChapterSet`), and
   `LibrarySchemaV3` saved episodes and playlists (`SavedEpisode`, `Playlist`,
   `PlaylistItem`), `LibrarySchemaV4` bookmarks (`Bookmark`), and `LibrarySchemaV5`
-  transcripts (`EpisodeTranscript`); each reuses the earlier versions' classes
+  transcripts (`EpisodeTranscript`), and `LibrarySchemaV6` credits (`FeedCredits`); each reuses the earlier versions' classes
   unchanged.
   `LibraryMigrationPlan` lists the versions with a lightweight stage between
   them, so each change is an explicit stage (`ListeningTests` and `SavedTests`
@@ -997,7 +1101,13 @@ same names, so the two read side by side: `DriveSync` owns one run,
   Follow a Show, so the `WindowGroup` never opens a second library window.
 - **Search** (`Search/`) is a `.searchable` field in the toolbar; while it
   holds anything, `SearchView` replaces the detail pane's root, and picking a
-  sidebar place clears it. `SearchModel` (owned by `AppModel`) waits 350 ms
+  sidebar place clears it. Words also look through the library, at once:
+  `LibrarySearch` (SonicLibrary, an actor, `Library.search`) keeps titles and
+  transcripts folded and reads them again only when `LibraryStore`'s
+  `catalogueChanges` or `transcriptChanges` has rung since, which playback's saves
+  never do. It answers with keys (`LibraryFound`), and `LibraryResults` looks the rows
+  up as every list does, so they stay live; `SearchView` asks again after a save.
+  `SearchModel` (owned by `AppModel`) waits 350 ms for the directory
   after the last keystroke, cancels the search before, and drops an answer
   that arrives after a newer search started (a generation count), so the
   list always matches the field; the last answer stays up while the next

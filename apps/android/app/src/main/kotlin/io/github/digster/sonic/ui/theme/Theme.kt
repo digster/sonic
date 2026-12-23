@@ -8,14 +8,18 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
 
 /*
  * "Tide", the first design in the plan's Screens and design chapter (docs/plan.html,
  * classes th-tide-l and th-tide-d). The app's own surfaces stay neutral; colour comes
  * from the system's Material You palette and, later, from episode artwork. Tide is the
- * fallback when dynamic colour is off, and the base for the theme picker (decision D13).
+ * fallback when dynamic colour is off, and the first of the palettes to choose from.
  */
 internal val TideLight: ColorScheme =
     lightColorScheme(
@@ -71,23 +75,119 @@ internal val TideDark: ColorScheme =
         surfaceContainerHighest = Color(0xFF303D38),
     )
 
+/** What the colours come from. The names are kept in Settings: do not change them. */
+enum class ThemeChoice {
+    /** The wallpaper, as Android's own apps do (Material You). */
+    WALLPAPER,
+    TIDE,
+    EMBER,
+    INK,
+    PLUM,
+    MOSS,
+    GRAPHITE,
+}
+
+/** How Sonic looks on this phone. */
+data class Look(
+    val theme: ThemeChoice = ThemeChoice.WALLPAPER,
+    /** In dark mode the page is black: the phone's screen turns those pixels off. */
+    val trueBlack: Boolean = false,
+    /** Lists of episodes with lower rows. */
+    val compactLists: Boolean = false,
+)
+
+/** Whether lists of episodes have lower rows. */
+val LocalCompactLists = staticCompositionLocalOf { false }
+
+/** The palette of a theme; null for the wallpaper's, which Android has. */
+internal fun ThemeChoice.palette(dark: Boolean): Palette? =
+    when (this) {
+        ThemeChoice.WALLPAPER -> null
+        ThemeChoice.TIDE -> if (dark) Palettes.tideDark else Palettes.tideLight
+        ThemeChoice.EMBER -> if (dark) Palettes.emberDark else Palettes.emberLight
+        ThemeChoice.INK -> if (dark) Palettes.inkDark else Palettes.inkLight
+        ThemeChoice.PLUM -> if (dark) Palettes.plumDark else Palettes.plumLight
+        ThemeChoice.MOSS -> if (dark) Palettes.mossDark else Palettes.mossLight
+        ThemeChoice.GRAPHITE -> if (dark) Palettes.graphiteDark else Palettes.graphiteLight
+    }
+
 /**
- * Sonic's Material 3 theme. [dynamicColor] follows the wallpaper (Material You),
- * available on every supported Android version (minSdk 36).
+ * The colours of [theme], or null for the wallpaper's. Tide's are its own, as
+ * designed. The others' palettes leave some of Material's roles open, which would
+ * show its purple: those are mixed from their neighbours.
  */
+internal fun colorScheme(
+    theme: ThemeChoice,
+    dark: Boolean,
+): ColorScheme? {
+    if (theme == ThemeChoice.TIDE) return if (dark) TideDark else TideLight
+    val palette = theme.palette(dark) ?: return null
+    return with(palette) {
+        (if (dark) darkColorScheme() else lightColorScheme()).copy(
+            primary = accent,
+            onPrimary = onAccent,
+            primaryContainer = softAccent,
+            onPrimaryContainer = onSoftAccent,
+            background = background,
+            onBackground = ink,
+            surface = background,
+            onSurface = ink,
+            surfaceVariant = surface,
+            onSurfaceVariant = secondaryInk,
+            surfaceTint = accent,
+            surfaceContainerLowest = lerp(background, if (dark) Color.Black else Color.White, 0.6f),
+            surfaceContainerLow = lerp(background, surface, 0.5f),
+            surfaceContainer = surface,
+            surfaceContainerHigh = raised,
+            surfaceContainerHighest = lerp(raised, line, 0.5f),
+            outline = lerp(line, secondaryInk, 0.6f),
+            outlineVariant = line,
+            secondary = lerp(secondaryInk, accent, 0.3f),
+            onSecondary = onAccent,
+            secondaryContainer = lerp(raised, softAccent, 0.6f),
+            onSecondaryContainer = onSoftAccent,
+            tertiary = tint,
+            onTertiary = onTint,
+            tertiaryContainer = lerp(raised, tint, 0.25f),
+            onTertiaryContainer = ink,
+        )
+    }
+}
+
+/** The dark colours with a black page. What lies on it keeps its own, or it could not be told from it. */
+internal fun ColorScheme.onBlack(): ColorScheme =
+    copy(
+        background = Color.Black,
+        surface = Color.Black,
+        surfaceDim = Color.Black,
+        surfaceContainerLowest = Color.Black,
+        surfaceContainerLow = lerp(Color.Black, surfaceContainer, 0.5f),
+    )
+
+/** Sonic's Material 3 theme, as [look] has it. */
+@Composable
+fun SonicTheme(
+    look: Look,
+    darkTheme: Boolean = isSystemInDarkTheme(),
+    content: @Composable () -> Unit,
+) {
+    val context = LocalContext.current
+    val colors =
+        remember(look.theme, look.trueBlack, darkTheme, context) {
+            val colors =
+                colorScheme(look.theme, darkTheme)
+                    ?: if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+            if (darkTheme && look.trueBlack) colors.onBlack() else colors
+        }
+    CompositionLocalProvider(LocalCompactLists provides look.compactLists) {
+        MaterialTheme(colorScheme = colors, content = content)
+    }
+}
+
+/** The theme for previews and tests: Tide, or with [dynamicColor] the wallpaper's colours. */
 @Composable
 fun SonicTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     dynamicColor: Boolean = true,
     content: @Composable () -> Unit,
-) {
-    val context = LocalContext.current
-    val colorScheme =
-        when {
-            dynamicColor && darkTheme -> dynamicDarkColorScheme(context)
-            dynamicColor -> dynamicLightColorScheme(context)
-            darkTheme -> TideDark
-            else -> TideLight
-        }
-    MaterialTheme(colorScheme = colorScheme, content = content)
-}
+) = SonicTheme(Look(if (dynamicColor) ThemeChoice.WALLPAPER else ThemeChoice.TIDE), darkTheme, content)

@@ -54,6 +54,12 @@ interface EpisodeActionHandler {
 
     /** Cancels a download on its way, or deletes a finished one. */
     fun removeDownload(ref: EpisodeRef)
+
+    /** Hands the episode to another app, at [positionSec] when given. */
+    fun share(
+        ref: EpisodeRef,
+        positionSec: Long? = null,
+    )
 }
 
 /**
@@ -119,6 +125,10 @@ fun EpisodeActionsSheet(
                 } else {
                     handler.removeDownload(target.ref)
                 }
+                onDismiss()
+            }
+            Action(stringResource(R.string.share)) {
+                handler.share(target.ref)
                 onDismiss()
             }
             Action(stringResource(if (target.played) R.string.mark_unplayed else R.string.mark_played)) {

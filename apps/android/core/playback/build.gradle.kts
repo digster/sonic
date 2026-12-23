@@ -36,6 +36,7 @@ kotlin {
 dependencies {
     api(project(":core:data"))
     implementation(libs.media3.exoplayer)
+    implementation(libs.media3.datasource.okhttp)
     // Chapter metadata types (ID3 CHAP frames, QuickTime chapters), used directly.
     implementation(libs.media3.extractor)
     api(libs.media3.session)

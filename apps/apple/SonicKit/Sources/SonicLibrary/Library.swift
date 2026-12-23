@@ -79,15 +79,23 @@ public final class Library: Sendable {
     let clock: any ChangeClock
     /// Where downloaded episodes are; nil when this library keeps none (tests).
     public let downloadFolder: DownloadFolder?
+    /// Finds the way over https to audio at a plain address.
+    let audioRoute: AudioRoute
+    /// Finds things in the library by words.
+    public let search: LibrarySearch
 
     public init(
         container: ModelContainer, transport: any FeedTransport = URLSessionFeedFetcher(),
-        clock: any ChangeClock = SystemClock(), downloadFolder: DownloadFolder? = nil
+        clock: any ChangeClock = SystemClock(), downloadFolder: DownloadFolder? = nil,
+        audioRoute: AudioRoute = AudioRoute()
     ) {
         store = LibraryStore(modelContainer: container)
+        search = LibrarySearch(
+            container: container, catalogue: store.catalogueChanges, transcripts: store.transcriptChanges)
         self.transport = transport
         self.clock = clock
         self.downloadFolder = downloadFolder
+        self.audioRoute = audioRoute
     }
 
     // MARK: - Following
@@ -121,6 +129,19 @@ public final class Library: Sendable {
         switch await readFeed(input, purpose: "preview") {
         case .success(let read): .preview(FeedPreview(read.feed, feedURL: read.feedURL))
         case .failure(let problem): .failed(problem.reason)
+        }
+    }
+
+    /// The same without its episodes: only the top of the feed is fetched. For naming a
+    /// show of which nothing but the address is known, as one that another recommends.
+    public func previewHead(_ feedURL: String) async -> PreviewResult {
+        do {
+            let head = try await transport.fetchHead(feedURL)
+            return .preview(FeedPreview(try FeedReader.read(head, feedURL: feedURL), feedURL: feedURL))
+        } catch let error as FeedFetchError {
+            return .failed(error.message)
+        } catch {
+            return .failed("The feed could not be read.")
         }
     }
 

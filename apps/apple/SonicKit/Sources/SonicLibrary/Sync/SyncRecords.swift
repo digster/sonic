@@ -29,6 +29,27 @@ enum SyncRecords {
     /// The largest whole number every platform reads exactly: 2^53.
     private static let maxSafe: Int64 = 9_007_199_254_740_992
 
+    // MARK: - Settings newer than the table that keeps the rest
+
+    /// The chapters a show skips. They came after the tables had been made, and stay
+    /// among the fields that a version without them keeps for later ones: no new schema
+    /// version is needed, and records write them back as they do the others.
+    static func skipChapters(in extrasJSON: String?) -> [String] {
+        guard let extrasJSON, let extras = try? StrictJSONParser.parse(extrasJSON).objectValue,
+            case .array(let rules)? = extras["settings"]?.objectValue?["skipChapters"]
+        else { return [] }
+        return rules.compactMap { if case .string(let rule) = $0 { rule } else { nil } }
+    }
+
+    /// `extrasJSON` with these `rules` in place of the ones it has; nil when nothing is left in it.
+    static func extras(_ extrasJSON: String?, skippingChapters rules: [String]) -> String? {
+        var out = extrasJSON.flatMap { try? StrictJSONParser.parse($0).objectValue } ?? JSONObject()
+        var settings = out["settings"]?.objectValue ?? JSONObject()
+        settings["skipChapters"] = rules.isEmpty ? nil : .array(rules.map(JSONValue.string))
+        out["settings"] = settings.isEmpty ? nil : .object(settings)
+        return out.isEmpty ? nil : CanonicalJSON.write(out).trimmingWhitespace
+    }
+
     // MARK: - Writing rows as records
 
     static func record(of show: Show) -> JSONObject {

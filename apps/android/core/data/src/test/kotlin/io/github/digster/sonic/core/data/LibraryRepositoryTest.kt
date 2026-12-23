@@ -24,6 +24,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import java.io.File
 import java.time.Instant
 import java.util.concurrent.ConcurrentHashMap
 
@@ -388,6 +389,42 @@ class LibraryRepositoryTest {
         }
 
     @Test
+    fun `people, support links and recommended shows are kept, and an episode's own come first`() =
+        runTest {
+            val file = File(System.getProperty("sonic.repoRoot")!!, "fixtures/feeds/cases/people-and-support.xml")
+            server.enqueue(ok(file.readText()))
+            val id = (repo.subscribe(server.url("/feed.xml").toString()) as SubscribeResult.Subscribed).podcastId
+            val show = Credits.decode(db.podcasts().get(id)!!.creditsJson)
+            assertEquals(listOf("Ada & Co", "Ben Example", "Cleo Example"), show.people.map { it.name })
+            assertEquals("https://slowlathe.example.org/ada.jpg", show.people.first().imageUrl)
+            assertEquals(listOf("Support the show!", null), show.funding.map { it.text })
+            assertEquals(listOf(null, "Tin & Zinc"), show.recommended.map { it.title })
+
+            val guest = Credits.decode(db.episodes().get(id, "sl-2")!!.creditsJson).orOf(show)
+            assertEquals(listOf("host", "guest"), guest.people.map { it.role })
+            assertEquals(listOf("Back this episode"), guest.funding.map { it.text })
+            assertNull(db.episodes().get(id, "sl-1")!!.creditsJson)
+            assertEquals(show.people, Credits.decode(null).orOf(show).people)
+        }
+
+    @Test
+    fun `a show is named from the top of its feed, which is not read further`() =
+        runTest {
+            val top = """<rss version="2.0"><channel><title>Copper</title>"""
+            // Cut in the middle of an episode: the rest of the feed does not matter.
+            server.enqueue(ok("$top\n<item>\n<title>One</ti"))
+            val head = repo.previewHead(server.url("/a.xml").toString()) as PreviewResult.Preview
+            assertEquals("Copper" to 0, head.preview.title to head.preview.episodes.size)
+            server.enqueue(ok("$top<itemised/></channel></rss>"))
+            assertEquals(
+                "Copper",
+                (repo.previewHead(server.url("/b.xml").toString()) as PreviewResult.Preview).preview.title,
+            )
+            server.enqueue(MockResponse(code = 404))
+            assertTrue(repo.previewHead(server.url("/c.xml").toString()) is PreviewResult.Failed)
+        }
+
+    @Test
     fun `a show's settings are kept within the contract's limits`() =
         runTest {
             server.enqueue(ok(feed("a")))
@@ -397,6 +434,33 @@ class LibraryRepositoryTest {
             repo.setShowSettings(id, ShowSettings(9.0, skipIntroSec = -5))
             assertEquals(ShowSettings(3.0), ShowSettings(db.podcasts().get(id)!!))
             repo.setShowSettings("no such show", ShowSettings(2.0))
+        }
+
+    @Test
+    fun `the chapters a show skips are cleaned, kept beside what a newer version wrote, and can go again`() =
+        runTest {
+            server.enqueue(ok(feed("a")))
+            val id = (repo.subscribe(server.url("/feed.xml").toString()) as SubscribeResult.Subscribed).podcastId
+            val newer = """{"later": 1, "settings": {"later": 2}}"""
+            db.podcasts().upsert(db.podcasts().get(id)!!.copy(extrasJson = newer))
+
+            suspend fun settings() = ShowSettings(db.podcasts().get(id)!!)
+            val long = "a".repeat(300)
+            repo.setSkipChapters(id, listOf(" Sponsors\n", "Sponsors", "–!", "", "A  word", long))
+            assertEquals(listOf("Sponsors", "A word", long.take(200)), settings().skipChapters)
+            repo.setShowSettings(id, settings().copy(playbackSpeed = 1.5))
+            assertEquals(3, settings().skipChapters.size)
+            repo.setShowSettings(id, ShowSettings())
+            assertEquals(ShowSettings(), settings())
+            assertEquals(
+                2,
+                db
+                    .podcasts()
+                    .get(id)!!
+                    .extrasJson!!
+                    .split("later")
+                    .size - 1,
+            )
         }
 
     @Test

@@ -20,6 +20,14 @@ public struct EpisodeSummary: Sendable, Equatable {
     public let feedURL: String?
     /// Whether the episode's show is followed.
     public let isFollowed: Bool
+    /// The episode's own page, and its show's website: what a shared link leads to.
+    private let page: String?
+    private let showPage: String?
+
+    /// What is handed to another app to share the episode, at `positionSec` when given.
+    public func shared(at positionSec: Int64? = nil) -> SharedEpisode? {
+        SharedEpisode(title: title, show: showTitle, page: page, showPage: showPage, positionSec: positionSec)
+    }
 
     /// An episode of the library.
     public init(_ episode: Episode) {
@@ -47,6 +55,8 @@ public struct EpisodeSummary: Sendable, Equatable {
         hasAudio = episode?.enclosureURL != nil || cached?.enclosureURL != nil
         feedURL = show?.feedURL ?? cached?.feedURL
         isFollowed = show != nil
+        page = episode?.link
+        showPage = show?.link
     }
 }
 

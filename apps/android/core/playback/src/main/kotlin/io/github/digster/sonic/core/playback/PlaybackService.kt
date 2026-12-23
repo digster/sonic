@@ -12,7 +12,11 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DataSource
+import androidx.media3.datasource.DefaultDataSource
+import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.session.CommandButton
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
@@ -23,6 +27,9 @@ import io.github.digster.sonic.core.data.ListeningRepository
 import io.github.digster.sonic.core.data.QueueRepository
 import io.github.digster.sonic.core.data.ShowSettings
 import io.github.digster.sonic.core.data.chapters.ChaptersRepository
+import io.github.digster.sonic.core.data.download.EpisodeDownloader
+import io.github.digster.sonic.core.data.network.AudioClient
+import io.github.digster.sonic.core.model.ChapterSkips
 import io.github.digster.sonic.core.model.Chapters
 import io.github.digster.sonic.core.model.EpisodeRef
 import kotlinx.coroutines.Dispatchers
@@ -32,6 +39,7 @@ import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.isActive
@@ -69,9 +77,13 @@ class PlaybackService : MediaSessionService() {
     /** The settings of the show in the player. */
     @Volatile private var show = ShowSettings()
     private lateinit var outro: OutroSkip
+    private lateinit var chapterSkipper: ChapterSkipper
 
     /** The show in the player, so its settings are followed while it is there. */
     private val showId = MutableStateFlow<String?>(null)
+
+    /** The episode in the player, whose chapters its show may skip. */
+    private val playing = MutableStateFlow<EpisodeRef?>(null)
 
     /** Where "end of chapter" stops: the next chapter's start; null in the last chapter (it stops at the end). */
     private var chapterStop: Long? = null
@@ -104,15 +116,24 @@ class PlaybackService : MediaSessionService() {
                     true,
                 ).setHandleAudioBecomingNoisy(true) // pause when headphones come out
                 .setWakeMode(C.WAKE_MODE_NETWORK)
+                .setMediaSourceFactory(DefaultMediaSourceFactory(audioSource()))
                 .build()
         syncedPlace =
             SyncedPlace(player) { mediaId ->
                 recorder.settle() // a pause just before this is in the library first
                 resolve(mediaId)?.let { SyncedPlace.Place(it.startAtSec, it.introEndSec) }
             }
-        outro = OutroSkip(player, ::finishAtOutro)
+        outro = OutroSkip(player) { finishEarly("outro") }
+        chapterSkipper =
+            ChapterSkipper(
+                player,
+                outroStartMs = { show.trim.outroStart(player.durationOrNull()?.div(1000))?.times(1000) },
+                stopsAt = { SleepTimer.setting.value == SleepSetting.EndOfChapter && chapterStop == it },
+                onFinish = { finishEarly("last chapters") },
+            )
         player.addListener(PlayerEvents())
         player.addListener(outro)
+        player.addListener(chapterSkipper)
         player.addListener(MissingFileRecovery(player, scope) { resolve(it)?.item })
         session =
             MediaSession
@@ -133,6 +154,7 @@ class PlaybackService : MediaSessionService() {
             }
         }
         scope.launch { followShow() }
+        scope.launch { followSkips() }
         scope.launch {
             environment.sound.collect {
                 player.skipSilenceEnabled = it.trimSilence
@@ -279,6 +301,17 @@ class PlaybackService : MediaSessionService() {
     private suspend fun followShow() =
         showId.flatMapLatest { id -> id?.let(listening::observeShowSettings) ?: emptyFlow() }.collect(::take)
 
+    /** The chapters to skip change with the chapters, which can arrive while the episode plays, and with the rules. */
+    @kotlin.OptIn(ExperimentalCoroutinesApi::class)
+    private suspend fun followSkips() =
+        playing
+            .flatMapLatest { ref ->
+                if (ref == null) return@flatMapLatest emptyFlow()
+                combine(chapters.observe(ref), listening.observeShowSettings(ref.podcastId)) { known, settings ->
+                    ChapterSkips.of(settings.skipChapters, known)
+                }
+            }.collect { chapterSkipper.skips = it }
+
     /** Plays by these settings: the speed now, the skips from here on. */
     private fun take(settings: ShowSettings) {
         show = settings
@@ -296,6 +329,15 @@ class PlaybackService : MediaSessionService() {
         val introEndSec: Long,
         val show: ShowSettings,
     )
+
+    /** Reads files, and streams over https at every step (AudioClient), which the default client does not. */
+    private fun audioSource(): DataSource.Factory =
+        DefaultDataSource.Factory(
+            this,
+            OkHttpDataSource
+                .Factory(AudioClient.create(connectTimeoutSec = 8, readTimeoutSec = 8))
+                .setUserAgent(EpisodeDownloader.USER_AGENT),
+        )
 
     /** The playable item, where it starts and its show's settings, or null if it cannot play. */
     private suspend fun resolve(mediaId: String): Resolved? {
@@ -322,17 +364,18 @@ class PlaybackService : MediaSessionService() {
     }
 
     /**
-     * Playing has reached the show's outro: the episode is over. It is not
-     * moved to its real end for that, which for a stream would need the network.
+     * Playing has reached the show's outro, or chapters to skip that go on to the
+     * end: the episode is over. It is not moved to its real end for that, which
+     * for a stream would need the network.
      */
-    private fun finishAtOutro() {
-        log.i("skipping the outro of %s", player.currentMediaItem?.mediaId)
+    private fun finishEarly(skipping: String) {
+        log.i("skipping the %s of %s", skipping, player.currentMediaItem?.mediaId)
         val duration = player.durationOrNull()
         scope.launch { recorder.ended(duration) } // before the pause below is heard of
         player.pause()
         episodeEnded(duration) {
             // Nothing follows: Play starts the episode over, as at its real end.
-            player.seekTo(introEndMs())
+            chapterSkipper.moveTo(introEndMs())
         }
     }
 
@@ -387,6 +430,8 @@ class PlaybackService : MediaSessionService() {
             voiceBoost.startAnotherEpisode()
             val ref = mediaItem?.mediaId?.let(MediaIds::decode) ?: return
             showId.value = ref.podcastId
+            if (playing.value != ref) chapterSkipper.skips = ChapterSkips.NONE // the last episode's
+            playing.value = ref
             scope.launch { recorder.started(ref) }
             // The chapters file, if the feed names one; the screens show it from the database.
             scope.launch { chapters.ensure(ref) }
@@ -407,7 +452,9 @@ class PlaybackService : MediaSessionService() {
             if (reason != Player.DISCONTINUITY_REASON_SEEK) return
             // Saved at once: a jump made while paused is otherwise lost when Sonic is closed.
             // Moving to a place sync brought is not the listener's jump, and is already saved.
-            if (!syncedPlace.isOwnJump(newPosition.positionMs)) {
+            val synced = syncedPlace.isOwnJump(newPosition.positionMs)
+            chapterSkipper.jumped(newPosition.positionMs, byListener = !synced)
+            if (!synced) {
                 val duration = player.durationOrNull()
                 scope.launch { recorder.seeked(newPosition.positionMs, duration) }
             }
@@ -416,7 +463,7 @@ class PlaybackService : MediaSessionService() {
         }
 
         override fun onPlayerError(error: PlaybackException) {
-            // Shown nowhere yet; at least the log says what failed (MissingFileRecovery may retry).
+            // The screens say so (LastingProblem) unless MissingFileRecovery mends it; the log has the details.
             val episode = player.currentMediaItem?.mediaId
             log.w(error, "playback of %s failed: %s", episode, error.errorCodeName)
         }
@@ -486,6 +533,7 @@ class PlaybackService : MediaSessionService() {
                     future.setException(IllegalArgumentException("no playable episode in $mediaItems"))
                     return@launch
                 }
+                chapterSkipper.nextStartsAt = startPositionMs.takeIf { it != C.TIME_UNSET }
                 val index = if (startIndex == C.INDEX_UNSET) 0 else startIndex.coerceIn(resolved.indices)
                 val start =
                     if (startPositionMs != C.TIME_UNSET) {

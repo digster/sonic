@@ -62,6 +62,18 @@ final class StubURLProtocol: URLProtocol {
 struct FeedFetcherTests {
     let fetcher = URLSessionFeedFetcher(configuration: StubURLProtocol.configuration())
 
+    @Test("a plain http address is asked for over https, which is all macOS allows, and is not one that moved")
+    func plainAddress() async throws {
+        let url = "https://plain.example.com/feed"
+        StubURLProtocol.route(url, .init(body: Data("<rss><channel><item/></channel></rss>".utf8)))
+        guard
+            case .fetched(let feed) = try await fetcher.fetch(
+                "http://plain.example.com/feed", etag: nil, lastModified: nil)
+        else { throw CancellationError() }
+        #expect(!feed.movedPermanently)
+        #expect(!(try await fetcher.fetchHead("http://plain.example.com/feed")).isEmpty)
+    }
+
     @Test("a feed comes back with its validators, and the next request is conditional")
     func conditional() async throws {
         let url = "https://conditional.example.com/feed"

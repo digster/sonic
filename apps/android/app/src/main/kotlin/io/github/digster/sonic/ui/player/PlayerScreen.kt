@@ -17,7 +17,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.HorizontalDivider
@@ -51,16 +54,20 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.digster.sonic.R
+import io.github.digster.sonic.core.model.BookmarkedEpisodes
 import io.github.digster.sonic.core.model.Chapter
 import io.github.digster.sonic.core.model.Chapters
 import io.github.digster.sonic.core.model.EpisodeRef
+import io.github.digster.sonic.core.playback.PlaybackProblem
 import io.github.digster.sonic.core.playback.PlayerState
 import io.github.digster.sonic.core.playback.SkipLengths
 import io.github.digster.sonic.core.playback.SleepSetting
@@ -105,6 +112,15 @@ fun speedLabel(speed: Float): String {
     return if (tenths % 10 == 0) "${tenths / 10}×" else "${tenths / 10}.${tenths % 10}×"
 }
 
+private val PlaybackProblem.message: Int
+    get() =
+        when (this) {
+            PlaybackProblem.CONNECTION -> R.string.problem_connection
+            PlaybackProblem.GONE -> R.string.problem_gone
+            PlaybackProblem.UNPLAYABLE -> R.string.problem_unplayable
+            PlaybackProblem.OTHER -> R.string.problem_other
+        }
+
 /** The full player: artwork, scrubber, skips, speed and sleep timer (one thumb: controls low down). */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -119,6 +135,9 @@ fun PlayerScreen(
     onOpenEpisode: () -> Unit = {},
     /** The playing episode's chapters, sorted; empty when it has none. */
     chapters: List<Chapter> = emptyList(),
+    /** The words by which the show skips chapters; null when it is not followed. */
+    skipRules: List<String>? = null,
+    onSkipRules: (List<String>) -> Unit = {},
     /** The skip lengths in Settings, shown in the skip buttons. */
     skipLengths: SkipLengths = SkipLengths(),
     /** What is done to the sound, which the speed's dialog changes too; it takes effect at once. */
@@ -128,6 +147,8 @@ fun PlayerScreen(
     onBookmark: (ref: EpisodeRef, positionSec: Long) -> Unit = { _, _ -> },
     /** Opens the playing episode's transcript; null when it has none. */
     onOpenTranscript: (() -> Unit)? = null,
+    /** Shares the playing episode, at a place in it when one is given. */
+    onShare: (ref: EpisodeRef, positionSec: Long?) -> Unit = { _, _ -> },
     nowMillis: () -> Long = System::currentTimeMillis,
 ) {
     var showChapters by rememberSaveable { mutableStateOf(false) }
@@ -158,6 +179,7 @@ fun PlayerScreen(
                     ) {
                         Icon(SonicIcons.Flag, contentDescription = stringResource(R.string.bookmark_add))
                     }
+                    if (episode != null) ShareButton(state.positionMs / 1000) { onShare(episode, it) }
                     IconButton(onClick = onOpenUpNext) {
                         Icon(SonicIcons.QueueMusic, contentDescription = stringResource(R.string.up_next))
                     }
@@ -190,6 +212,21 @@ fun PlayerScreen(
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+            }
+            state.problem?.let { problem ->
+                // Read out when it appears: nobody looks at the screen while listening.
+                Row(
+                    Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        stringResource(problem.message),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.weight(1f),
+                    )
+                    TextButton(onClick = actions::togglePlayPause) { Text(stringResource(R.string.search_try_again)) }
+                }
             }
             Column(Modifier.fillMaxWidth()) {
                 // "Chapter 3 of 6, The Tacoma film": a tap lists them all.
@@ -266,9 +303,39 @@ fun PlayerScreen(
         }
     }
     if (showChapters && chapters.isNotEmpty()) {
-        ChaptersSheet(chapters, chapterIndex, onDismiss = { showChapters = false }) {
+        ChaptersSheet(chapters, chapterIndex, skipRules, onSkipRules, onDismiss = { showChapters = false }) {
             actions.seekTo(it.startMs)
             showChapters = false
+        }
+    }
+}
+
+/** Asks whether to share the episode, or the moment it was at when the button was tapped. */
+@Composable
+private fun ShareButton(
+    positionSec: Long,
+    onShare: (positionSec: Long?) -> Unit,
+) {
+    // The moment of the tap: the episode plays on while the menu is open.
+    var moment by rememberSaveable { mutableStateOf<Long?>(null) }
+    Box {
+        IconButton(onClick = { moment = positionSec }) {
+            Icon(Icons.Filled.Share, contentDescription = stringResource(R.string.share))
+        }
+        val at = moment ?: 0
+        DropdownMenu(expanded = moment != null, onDismissRequest = { moment = null }) {
+            DropdownMenuItem(text = { Text(stringResource(R.string.share_episode)) }, onClick = {
+                moment = null
+                onShare(null)
+            })
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.share_from, BookmarkedEpisodes.moment(at))) },
+                enabled = at > 0,
+                onClick = {
+                    moment = null
+                    onShare(at)
+                },
+            )
         }
     }
 }
@@ -531,11 +598,19 @@ fun MiniPlayer(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
+                    val problem = state.problem
                     Text(
-                        state.podcastTitle.orEmpty(),
+                        if (problem != null) stringResource(problem.message) else state.podcastTitle.orEmpty(),
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
+                        color =
+                            if (problem != null) {
+                                MaterialTheme.colorScheme.error
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                        // The show's name on one line; why it does not play is worth two.
+                        maxLines = if (problem != null) 2 else 1,
+                        overflow = TextOverflow.Ellipsis,
                         textAlign = TextAlign.Start,
                     )
                 }
@@ -556,6 +631,8 @@ fun MiniPlayer(
 private fun ChaptersSheet(
     chapters: List<Chapter>,
     currentIndex: Int?,
+    skipRules: List<String>?,
+    onSkipRules: (List<String>) -> Unit,
     onDismiss: () -> Unit,
     onSelect: (Chapter) -> Unit,
 ) {
@@ -573,6 +650,8 @@ private fun ChaptersSheet(
             currentIndex,
             onSelect,
             Modifier.verticalScroll(rememberScrollState()).padding(bottom = 24.dp),
+            skipRules,
+            onSkipRules,
         )
     }
 }

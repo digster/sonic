@@ -71,6 +71,12 @@ extension Download {
         return descriptor
     }
 
+    /// A show's episodes that are on this Mac.
+    public static func doneOfShow(_ showID: String) -> FetchDescriptor<Download> {
+        let done = DownloadState.done.rawValue
+        return FetchDescriptor(predicate: #Predicate { $0.showID == showID && $0.state == done })
+    }
+
     /// The download's episode key.
     public var ref: EpisodeRef { EpisodeRef(showID: showID, guid: episodeGuid) }
 
@@ -112,6 +118,11 @@ extension SavedEpisode {
     /// Saved, most recently saved first.
     public static func all() -> FetchDescriptor<SavedEpisode> {
         FetchDescriptor(sortBy: [SortDescriptor(\.savedAt, order: .reverse), SortDescriptor(\.episodeGuid)])
+    }
+
+    /// A show's saved episodes.
+    public static func ofShow(_ showID: String) -> FetchDescriptor<SavedEpisode> {
+        FetchDescriptor(predicate: #Predicate { $0.showID == showID })
     }
 
     /// One episode's saved entry, if it is saved.

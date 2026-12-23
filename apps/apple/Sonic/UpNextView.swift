@@ -19,7 +19,7 @@ struct UpNextView: View {
                 if let playing {
                     Section("Now playing") {
                         KeyedEpisodeRow(ref: playing, episode: episodes.summary(playing), opensPage: true)
-                            .listRowBackground(Color.accentColor.opacity(0.08))
+                            .listRowBackground(Rectangle().fill(.tint.opacity(0.08)))
                             .selectionDisabled()
                     }
                 }

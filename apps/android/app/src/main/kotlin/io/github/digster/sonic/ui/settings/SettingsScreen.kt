@@ -48,6 +48,7 @@ import io.github.digster.sonic.R
 import io.github.digster.sonic.core.data.download.AutoDownload
 import io.github.digster.sonic.core.playback.SoundSettings
 import io.github.digster.sonic.settings.Settings
+import io.github.digster.sonic.ui.theme.Look
 
 /** What the settings screen can change. */
 interface SettingsActions {
@@ -68,6 +69,9 @@ interface SettingsActions {
 
     /** Trim silence and voice boost. */
     fun setSound(sound: SoundSettings)
+
+    /** The theme, true black and compact lists. */
+    fun setLook(look: Look)
 
     fun setNotifyNewEpisodes(value: Boolean)
 
@@ -135,6 +139,21 @@ fun SettingsScreen(
                 driveSection()
                 HorizontalDivider(Modifier.padding(vertical = 8.dp))
             }
+            SectionTitle(stringResource(R.string.settings_look))
+            ThemePicker(settings.look.theme, onChoose = { actions.setLook(settings.look.copy(theme = it)) })
+            SwitchRow(
+                title = stringResource(R.string.true_black),
+                body = stringResource(R.string.true_black_body),
+                checked = settings.look.trueBlack,
+                onChange = { actions.setLook(settings.look.copy(trueBlack = it)) },
+            )
+            SwitchRow(
+                title = stringResource(R.string.compact_lists),
+                body = stringResource(R.string.compact_lists_body),
+                checked = settings.look.compactLists,
+                onChange = { actions.setLook(settings.look.copy(compactLists = it)) },
+            )
+            HorizontalDivider(Modifier.padding(vertical = 8.dp))
             SectionTitle(stringResource(R.string.settings_new_episodes))
             Column(
                 Modifier

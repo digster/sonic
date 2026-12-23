@@ -1,6 +1,7 @@
 import Foundation
 import SonicDirectory
 import SonicLibrary
+import SonicModel
 import SonicPlayback
 import SwiftData
 import Synchronization
@@ -40,6 +41,56 @@ struct SearchModelTests {
         #expect(await until { if case .found = search.phase { true } else { false } })
         try? await Task.sleep(for: .milliseconds(80))
         #expect(asked.withLock { $0 } == [.terms("cop")])
+    }
+
+    @Test("the library is looked through as words are typed, and not for a pasted link")
+    func library() async {
+        let search = SearchModel(debounce: .seconds(60), library: { LibraryFound(query: $0) }) { _ in .nothing }
+        search.text = "cop"
+        #expect(await until { search.library?.query == LibraryQuery(text: "cop") })
+        search.scope = .episodes
+        search.filter.saved = true
+        #expect(await until { search.library?.query.filter == EpisodeFilter(saved: true) })
+        search.text = "https://open.spotify.com/show/4rOoJ6Egrf8K2IrywzwOMk"
+        #expect(search.library == nil)
+        search.text = ""
+        #expect(search.scope == .all && search.filter.isEmpty)
+    }
+
+    @Test("a library's answer that a newer one overtook is dropped")
+    func staleLibraryAnswer() async {
+        let search = SearchModel(
+            debounce: .seconds(60),
+            library: { query in
+                if query.text == "slow" { try? await Task.sleep(for: .milliseconds(100)) }
+                return LibraryFound(query: query)
+            }
+        ) { _ in .nothing }
+        search.text = "slow"
+        search.text = "fast"
+        #expect(await until { search.library?.query.text == "fast" })
+        try? await Task.sleep(for: .milliseconds(200))
+        #expect(search.library?.query.text == "fast")
+    }
+
+    @Test("a search made is kept across launches, one only typed or a link is not")
+    func recent() throws {
+        let name = "search-tests-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        let search = SearchModel(debounce: .seconds(60), defaults: defaults) { _ in .nothing }
+        search.text = "brea"
+        search.text = "bread"
+        #expect(search.recent.isEmpty)
+        search.submit()
+        search.text = "https://feeds.example.com/a.xml"
+        search.submit()
+        search.text = "chips"
+        search.remember()
+        #expect(search.recent == ["chips", "bread"])
+        #expect(SearchModel(defaults: defaults) { _ in .nothing }.recent == ["chips", "bread"])
+        search.forgetRecent()
+        #expect(SearchModel(defaults: defaults) { _ in .nothing }.recent.isEmpty)
     }
 
     @Test("an answer that arrives after a newer search started is dropped")

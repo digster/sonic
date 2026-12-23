@@ -2,28 +2,43 @@ package io.github.digster.sonic
 
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import io.github.digster.sonic.core.data.FeedPreview
 import io.github.digster.sonic.core.data.PreviewEpisode
 import io.github.digster.sonic.core.data.PreviewResult
 import io.github.digster.sonic.core.data.SubscribeResult
+import io.github.digster.sonic.core.data.db.BookmarkRow
+import io.github.digster.sonic.core.data.db.EpisodeRow
 import io.github.digster.sonic.core.data.db.PodcastEntity
+import io.github.digster.sonic.core.data.search.LibraryFound
+import io.github.digster.sonic.core.data.search.LibraryQuery
+import io.github.digster.sonic.core.data.search.TranscriptMoment
+import io.github.digster.sonic.core.data.transcripts.TranscriptParagraph
 import io.github.digster.sonic.core.directory.DirectoryException
 import io.github.digster.sonic.core.directory.DirectoryShow
 import io.github.digster.sonic.core.directory.SearchInput
 import io.github.digster.sonic.core.directory.SearchOutcome
 import io.github.digster.sonic.core.directory.SpotifyShowName
+import io.github.digster.sonic.core.model.EpisodeFilter
+import io.github.digster.sonic.core.model.EpisodeRef
 import io.github.digster.sonic.search.FollowedShows
 import io.github.digster.sonic.search.ShowSearch
 import io.github.digster.sonic.ui.search.PreviewRequest
 import io.github.digster.sonic.ui.search.SearchActions
 import io.github.digster.sonic.ui.search.SearchPhase
+import io.github.digster.sonic.ui.search.SearchPlace
+import io.github.digster.sonic.ui.search.SearchScope
 import io.github.digster.sonic.ui.search.SearchScreen
 import io.github.digster.sonic.ui.search.SearchUiState
 import io.github.digster.sonic.ui.search.SearchViewModel
@@ -34,6 +49,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -129,6 +146,38 @@ class SearchModelTest {
             advanceUntilIdle()
             assertEquals(listOf<SearchInput>(SearchInput.Terms("cop")), asked)
             assertTrue(viewModel.state.value.phase is SearchPhase.Found)
+        }
+
+    @Test
+    fun `the library is asked for words as they are typed, and not for a pasted link`() =
+        runTest(dispatcher) {
+            val asked = mutableListOf<LibraryQuery>()
+            val viewModel =
+                SearchViewModel(
+                    search(backgroundScope) { SearchOutcome.Nothing },
+                    library = { queries -> queries.onEach { asked += it }.map { LibraryFound(it) } },
+                )
+            watch(viewModel)
+            runCurrent()
+            assertNull(viewModel.state.value.library)
+            viewModel.query("cop")
+            runCurrent()
+            assertEquals(
+                "cop",
+                viewModel.state.value.library
+                    ?.query
+                    ?.text,
+            )
+            viewModel.filter(EpisodeFilter(saved = true))
+            runCurrent()
+            viewModel.query("https://open.spotify.com/show/4rOoJ6Egrf8K2IrywzwOMk")
+            runCurrent()
+            assertNull(viewModel.state.value.library)
+            assertEquals(
+                listOf(LibraryQuery(), LibraryQuery("cop"), LibraryQuery("cop", EpisodeFilter(saved = true))),
+                asked.take(3),
+            )
+            assertEquals("", asked.last().text)
         }
 
     @Test
@@ -331,21 +380,184 @@ class SearchScreenTest {
         override fun openShow(podcastId: String) {
             calls += "show:$podcastId"
         }
+
+        override fun show(scope: SearchScope) {
+            calls += "scope:$scope"
+            place?.scope = scope
+        }
+
+        override fun filter(filter: EpisodeFilter) {
+            calls += "filter:${filter.listened}"
+            place?.filter = filter
+        }
+
+        override fun openEpisode(episode: EpisodeRow) {
+            calls += "episode:${episode.guid}"
+        }
+
+        override fun playEpisode(episode: EpisodeRow) {
+            calls += "play:${episode.guid}"
+        }
+
+        override fun moreOf(episode: EpisodeRow) {
+            calls += "more:${episode.guid}"
+        }
+
+        override fun play(bookmark: BookmarkRow) {
+            calls += "bookmark:${bookmark.id}"
+        }
+
+        override fun open(moment: TranscriptMoment) {
+            calls += "transcript:${moment.ref.guid}/${moment.index}"
+        }
+
+        override fun repeat(recent: String) {
+            calls += "repeat:$recent"
+        }
+
+        override fun forget(recent: String) {
+            calls += "forget:$recent"
+        }
+
+        override fun forgetAll() {
+            calls += "forgetAll"
+        }
+
+        var place: SearchPlace? = null
     }
 
     private fun render(
         state: SearchUiState,
         text: String = "copper",
+        scope: SearchScope = SearchScope.ALL,
     ): Recorder {
         val recorder = Recorder()
-        compose.setContent { SonicTheme { SearchScreen(text, state, recorder) } }
+        val place = SearchPlace(text, scope)
+        recorder.place = place
+        compose.setContent { SonicTheme { SearchScreen(place, state, recorder) } }
         return recorder
+    }
+
+    private fun episode(guid: String) =
+        EpisodeRow("p", guid, "Episode $guid", null, 600, null, "Copper Hour", null, null, null)
+
+    private val library =
+        LibraryFound(
+            LibraryQuery("copper"),
+            shows = (1..4).map { podcast("show-$it", "https://feeds.example.com/library-$it.xml") },
+            episodes = (1..7).map { episode("$it") },
+            bookmarks =
+                listOf(BookmarkRow("b1", "p", "9", 754, "Copper prices", 0, "Marked", "Copper Hour", null, null, null)),
+            transcripts =
+                listOf(
+                    TranscriptMoment(
+                        EpisodeRef("p", "8"),
+                        "Said",
+                        "Copper Hour",
+                        null,
+                        TranscriptParagraph(61_000, null, "one two three four five six seven eight copper wire"),
+                        index = 3,
+                        count = 2,
+                    ),
+                ),
+        )
+
+    private fun directory(vararg shows: DirectoryShow) =
+        SearchPhase.Found(SearchOutcome.Shows(shows.toList(), SearchOutcome.Origin.Search("copper")))
+
+    private fun scrollTo(text: String) = compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(text))
+
+    @Test
+    fun `everything the library has comes first, a few of each kind, then the directory's shows`() {
+        val state = SearchUiState(directory(show(1, "Found Hour")), library)
+        val recorder = render(state)
+        compose.onNodeWithText("show-3").assertIsDisplayed()
+        compose.onNodeWithText("show-4").assertDoesNotExist()
+        scrollTo("Episode 5")
+        compose.onNodeWithText("Episode 5").performClick()
+        compose.onNodeWithText("Episode 6").assertDoesNotExist()
+        scrollTo("Found Hour")
+        compose.onNodeWithText("Follow").performClick()
+        assertEquals("episode:5", recorder.calls.first())
+        assertEquals("follow:https://feeds.example.com/1.xml", recorder.calls.last())
+    }
+
+    @Test
+    fun `a chip lists all of one kind`() {
+        val recorder = render(SearchUiState(directory(), library))
+        compose.onNode(hasText("Episodes") and hasClickAction()).performClick()
+        assertEquals(listOf("scope:EPISODES"), recorder.calls)
+        scrollTo("Episode 7")
+        compose.onNodeWithText("Your shows").assertDoesNotExist()
+        compose.onNodeWithText("Unplayed").performClick()
+        assertEquals("filter:UNPLAYED", recorder.calls.last())
+    }
+
+    @Test
+    fun `filters that nothing passes can be cleared from where the list was`() {
+        val recorder =
+            render(SearchUiState(directory(), library.copy(episodes = emptyList())), scope = SearchScope.EPISODES)
+        compose.onNodeWithText("Nothing matches “copper”").assertIsDisplayed()
+        compose.onNodeWithText("In progress").performClick()
+        compose.onNodeWithText("No episode passes these filters").assertIsDisplayed()
+        compose.onNodeWithText("Clear filters").performClick()
+        assertEquals("filter:null", recorder.calls.last())
+        compose.onNodeWithText("Nothing matches “copper”").assertIsDisplayed()
+    }
+
+    @Test
+    fun `a bookmark says its moment, a transcript the words around what was found`() {
+        val recorder = render(SearchUiState(directory(), library), scope = SearchScope.MOMENTS)
+        compose.onNodeWithText("Bookmark at 12:34").assertIsDisplayed()
+        compose.onNodeWithText("Transcript at 1:01 · 2 places").assertIsDisplayed()
+        compose.onNodeWithText("… three four five six seven eight copper wire").assertIsDisplayed()
+        compose.onNodeWithText("Marked").performClick()
+        compose.onNodeWithText("Said").performClick()
+        assertEquals(listOf("bookmark:b1", "transcript:8/3"), recorder.calls)
+    }
+
+    @Test
+    fun `the library still answers while the directory cannot be reached`() {
+        val state = SearchUiState(SearchPhase.Failed("You’re offline."), library.copy(shows = emptyList()))
+        val recorder = render(state)
+        compose.onNodeWithText("Episode 1").assertIsDisplayed()
+        scrollTo("You’re offline.")
+        compose.onNodeWithText("Try again").performClick()
+        assertEquals(listOf("retry"), recorder.calls)
+    }
+
+    @Test
+    fun `a show of the library is not offered again, one followed right here says so`() {
+        val followed =
+            FollowedShows(
+                listOf("https://feeds.example.com/1.xml" to "a", "https://feeds.example.com/2.xml" to "b"),
+                fromSearch = mapOf("https://feeds.example.com/2.xml" to "b"),
+            )
+        render(
+            SearchUiState(
+                directory(show(1, "Followed before"), show(2, "Followed here")),
+                LibraryFound(LibraryQuery("copper")),
+                followed = followed,
+            ),
+        )
+        compose.onNodeWithText("Followed here").assertIsDisplayed()
+        compose.onNodeWithText("Following").assertIsDisplayed()
+        compose.onNodeWithText("Followed before").assertDoesNotExist()
+    }
+
+    @Test
+    fun `an empty field offers the searches made last`() {
+        val recorder = render(SearchUiState(recent = listOf("bread", "chips")), text = "")
+        compose.onNodeWithText("bread").performClick()
+        compose.onNodeWithContentDescription("Remove “chips” from recent searches").performClick()
+        compose.onNodeWithText("Clear all").performClick()
+        assertEquals(listOf("repeat:bread", "forget:chips", "forgetAll"), recorder.calls)
     }
 
     @Test
     fun `an empty field shows how to search, and typing and the search key reach the app`() {
         val recorder = render(SearchUiState(), text = "")
-        compose.onNodeWithText("Search for shows").assertIsDisplayed()
+        compose.onNodeWithText("Search for shows and episodes").assertIsDisplayed()
         compose.onNode(hasSetTextAction()).performTextInput("up first")
         compose.onNode(hasSetTextAction()).performImeAction()
         assertEquals(listOf("query:up first", "submit"), recorder.calls)
@@ -414,6 +626,6 @@ class SearchScreenTest {
                 phase = SearchPhase.Found(SearchOutcome.Shows(emptyList(), SearchOutcome.Origin.Search("zzqq"))),
             ),
         )
-        compose.onNodeWithText("No shows match “zzqq”").assertIsDisplayed()
+        compose.onNodeWithText("Nothing matches “zzqq”").assertIsDisplayed()
     }
 }

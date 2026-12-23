@@ -9,9 +9,14 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaSession
+import io.github.digster.sonic.core.data.LibraryRepository
 import io.github.digster.sonic.core.data.QueueRepository
+import io.github.digster.sonic.core.data.db.ChapterSetEntity
+import io.github.digster.sonic.core.data.db.ChapterSource
 import io.github.digster.sonic.core.data.db.EpisodeEntity
 import io.github.digster.sonic.core.data.db.PodcastEntity
+import io.github.digster.sonic.core.data.db.ProgressEntity
+import io.github.digster.sonic.core.data.network.FeedFetcher
 import io.github.digster.sonic.core.model.EpisodeRef
 import io.github.digster.sonic.core.playback.PlaybackService
 import io.github.digster.sonic.core.playback.SleepSetting
@@ -232,6 +237,90 @@ class PlaybackServiceShowTest {
         player.play()
         until("the end at the outro") { played(plain, "c") == true }
         assertTrue(player.currentPosition < 9_000)
+    }
+
+    /** Chapters of [guid]: Hello, Sponsors from 2 s, The story from 5 s and Letters from 8 s. */
+    private fun chapters(
+        show: String,
+        guid: String,
+        vararg rules: String,
+    ) = runBlocking {
+        val json =
+            listOf(0 to "Hello", 2_000 to "Sponsors", 5_000 to "The story", 8_000 to "Letters")
+                .joinToString(",", "[", "]") { (start, title) -> """{"s":$start,"t":"$title"}""" }
+        db.chapters().upsert(ChapterSetEntity(show, guid, ChapterSource.JSON, json, fetchedAt = Long.MAX_VALUE))
+        LibraryRepository(db, FeedFetcher()).setSkipChapters(show, rules.toList())
+    }
+
+    /** Every place the player reports while the episode plays on to [until]. */
+    private fun placesUntil(
+        what: String,
+        until: () -> Boolean,
+    ): List<Long> {
+        val places = mutableListOf<Long>()
+        until(what) {
+            places += player.currentPosition
+            until()
+        }
+        return places
+    }
+
+    @Test
+    fun `a chapter the show skips is left out when playing reaches it, each time`() {
+        chapters(plain, "c", "sponsors")
+        load(plain, "c")
+        repeat(2) {
+            player.seekTo(1_000)
+            player.play()
+            val places = placesUntil("the story") { player.currentPosition > 5_200 }
+            assertTrue("$places", places.none { it in 2_500 until 5_000 })
+        }
+    }
+
+    @Test
+    fun `a chapter that was asked for plays, and the next one to skip does not`() {
+        chapters(plain, "c", "sponsors", "letters")
+        load(plain, "c")
+        player.seekTo(2_000)
+        player.play()
+        val places = placesUntil("the story") { player.currentPosition > 5_200 }
+        assertTrue("$places", places.count { it in 2_500 until 5_000 } > 10)
+        until("the end at the last chapter") { played(plain, "c") == true }
+        assertFalse(player.playWhenReady)
+        assertTrue(player.currentPosition < 9_000)
+    }
+
+    @Test
+    fun `an episode left inside a chapter to skip goes on after it, and rules made while it plays count`() {
+        runBlocking { db.progress().upsert(ProgressEntity(plain, "c", 3, 10, played = false, changedAt = 0)) }
+        chapters(plain, "c", "sponsors")
+        load(plain, "c")
+        player.play()
+        until("the story") { player.currentPosition in 5_000..5_900 }
+        runBlocking { LibraryRepository(db, FeedFetcher()).setSkipChapters(plain, listOf("The story")) }
+        until("the letters") { player.currentPosition >= 8_000 }
+    }
+
+    @Test
+    fun `an episode left inside a last chapter to skip plays on from there`() {
+        runBlocking { db.progress().upsert(ProgressEntity(plain, "c", 8, 10, played = false, changedAt = 0)) }
+        chapters(plain, "c", "letters")
+        load(plain, "c")
+        player.play()
+        until("the letters to play") { player.currentPosition > 9_000 }
+    }
+
+    @Test
+    fun `sleeping at the chapter's end stops there, not in the chapter after the one skipped`() {
+        chapters(plain, "c", "sponsors")
+        load(plain, "c")
+        SleepTimer.set(SleepSetting.EndOfChapter)
+        repeat(10) { turn() }
+        player.play()
+        until("the sleep") { !player.playWhenReady }
+        assertTrue("${player.currentPosition}", player.currentPosition in 1_900..2_900)
+        player.play()
+        until("the story") { player.currentPosition >= 5_000 }
     }
 
     /** How long the first seven seconds of a silent episode take, on the player's clock. */
