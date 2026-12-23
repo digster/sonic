@@ -58,6 +58,11 @@
         "playbackSpeed": { "type": "number", "minimum": 0.5, "maximum": 3.0 },
         "skipIntroSec": { "type": "integer", "minimum": 0, "maximum": 600 },
         "skipOutroSec": { "type": "integer", "minimum": 0, "maximum": 600 },
+        "skipChapters": {
+          "description": "Words that a chapter's title is skipped by (fixtures/chapter-skips), in the order they were added.",
+          "type": "array",
+          "items": { "type": "string", "minLength": 1, "maxLength": 200 }
+        },
         "autoDownload": { "enum": ["off", "latest", "all"] },
         "notifyNewEpisodes": { "type": "boolean" }
       }

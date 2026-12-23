@@ -1,0 +1,464 @@
+{
+ "matches": [
+  {
+   "name": "the same title",
+   "rule": "Sponsors",
+   "title": "Sponsors",
+   "matches": true
+  },
+  {
+   "name": "whatever its case and accents",
+   "rule": "PUBLICITE",
+   "title": "Publicité",
+   "matches": true
+  },
+  {
+   "name": "words of a longer title",
+   "rule": "sponsors",
+   "title": "A word from our sponsors",
+   "matches": true
+  },
+  {
+   "name": "a part of a word is not the word",
+   "rule": "ad",
+   "title": "Radio days",
+   "matches": false
+  },
+  {
+   "name": "nor its beginning",
+   "rule": "sponsor",
+   "title": "Sponsors",
+   "matches": false
+  },
+  {
+   "name": "punctuation parts words",
+   "rule": "sponsor",
+   "title": "Sponsor: Acme",
+   "matches": true
+  },
+  {
+   "name": "punctuation in the rule does too",
+   "rule": "Ad-break!",
+   "title": "The ad break",
+   "matches": true
+  },
+  {
+   "name": "an apostrophe does not",
+   "rule": "todays sponsor",
+   "title": "Today’s sponsor",
+   "matches": true
+  },
+  {
+   "name": "the words have to follow each other",
+   "rule": "our sponsors",
+   "title": "Our many sponsors",
+   "matches": false
+  },
+  {
+   "name": "in the rule's order",
+   "rule": "break ad",
+   "title": "Ad break",
+   "matches": false
+  },
+  {
+   "name": "numbers are words",
+   "rule": "2",
+   "title": "Part 2",
+   "matches": true
+  },
+  {
+   "name": "and whole ones",
+   "rule": "2",
+   "title": "Part 20",
+   "matches": false
+  },
+  {
+   "name": "a rule without a word",
+   "rule": "–!",
+   "title": "– !",
+   "matches": false
+  },
+  {
+   "name": "a chapter without a title",
+   "rule": "sponsors",
+   "title": null,
+   "matches": false
+  },
+  {
+   "name": "letters of any script",
+   "rule": "広告",
+   "title": "広告 1",
+   "matches": true
+  }
+ ],
+ "skips": [
+  {
+   "name": "no rules",
+   "rules": [],
+   "chapters": [
+    {
+     "startMs": 0,
+     "title": "Intro"
+    },
+    {
+     "startMs": 60000,
+     "title": "Sponsors"
+    },
+    {
+     "startMs": 120000,
+     "title": "The story"
+    },
+    {
+     "startMs": 600000,
+     "title": "Sponsors"
+    },
+    {
+     "startMs": 660000,
+     "title": "Letters"
+    }
+   ],
+   "ranges": [],
+   "starts": [
+    {
+     "at": 60000,
+     "start": 60000
+    }
+   ]
+  },
+  {
+   "name": "each time it comes",
+   "rules": [
+    "sponsors"
+   ],
+   "chapters": [
+    {
+     "startMs": 0,
+     "title": "Intro"
+    },
+    {
+     "startMs": 60000,
+     "title": "Sponsors"
+    },
+    {
+     "startMs": 120000,
+     "title": "The story"
+    },
+    {
+     "startMs": 600000,
+     "title": "Sponsors"
+    },
+    {
+     "startMs": 660000,
+     "title": "Letters"
+    }
+   ],
+   "ranges": [
+    {
+     "startMs": 60000,
+     "endMs": 120000
+    },
+    {
+     "startMs": 600000,
+     "endMs": 660000
+    }
+   ],
+   "starts": [
+    {
+     "at": 0,
+     "start": 0
+    },
+    {
+     "at": 59999,
+     "start": 59999
+    },
+    {
+     "at": 60000,
+     "start": 120000
+    },
+    {
+     "at": 90000,
+     "start": 120000
+    },
+    {
+     "at": 120000,
+     "start": 120000
+    },
+    {
+     "at": 659999,
+     "start": 660000
+    }
+   ]
+  },
+  {
+   "name": "two rules, chapters that follow each other are one range",
+   "rules": [
+    "sponsors",
+    "the story"
+   ],
+   "chapters": [
+    {
+     "startMs": 0,
+     "title": "Intro"
+    },
+    {
+     "startMs": 60000,
+     "title": "Sponsors"
+    },
+    {
+     "startMs": 120000,
+     "title": "The story"
+    },
+    {
+     "startMs": 600000,
+     "title": "Sponsors"
+    },
+    {
+     "startMs": 660000,
+     "title": "Letters"
+    }
+   ],
+   "ranges": [
+    {
+     "startMs": 60000,
+     "endMs": 660000
+    }
+   ],
+   "starts": [
+    {
+     "at": 300000,
+     "start": 660000
+    }
+   ]
+  },
+  {
+   "name": "one rule that means two in a row",
+   "rules": [
+    "sponsors"
+   ],
+   "chapters": [
+    {
+     "startMs": 0,
+     "title": "Hello"
+    },
+    {
+     "startMs": 10000,
+     "title": "Sponsors one"
+    },
+    {
+     "startMs": 20000,
+     "title": "Sponsors two"
+    },
+    {
+     "startMs": 30000,
+     "title": "Bye"
+    }
+   ],
+   "ranges": [
+    {
+     "startMs": 10000,
+     "endMs": 30000
+    }
+   ],
+   "starts": []
+  },
+  {
+   "name": "the last chapter goes on to the end, and an episode left in it stays",
+   "rules": [
+    "letters"
+   ],
+   "chapters": [
+    {
+     "startMs": 0,
+     "title": "Intro"
+    },
+    {
+     "startMs": 60000,
+     "title": "Sponsors"
+    },
+    {
+     "startMs": 120000,
+     "title": "The story"
+    },
+    {
+     "startMs": 600000,
+     "title": "Sponsors"
+    },
+    {
+     "startMs": 660000,
+     "title": "Letters"
+    }
+   ],
+   "ranges": [
+    {
+     "startMs": 660000,
+     "endMs": null
+    }
+   ],
+   "starts": [
+    {
+     "at": 700000,
+     "start": 700000
+    },
+    {
+     "at": 600000,
+     "start": 600000
+    }
+   ]
+  },
+  {
+   "name": "the first one",
+   "rules": [
+    "intro"
+   ],
+   "chapters": [
+    {
+     "startMs": 0,
+     "title": "Intro"
+    },
+    {
+     "startMs": 60000,
+     "title": "Sponsors"
+    },
+    {
+     "startMs": 120000,
+     "title": "The story"
+    },
+    {
+     "startMs": 600000,
+     "title": "Sponsors"
+    },
+    {
+     "startMs": 660000,
+     "title": "Letters"
+    }
+   ],
+   "ranges": [
+    {
+     "startMs": 0,
+     "endMs": 60000
+    }
+   ],
+   "starts": [
+    {
+     "at": 0,
+     "start": 60000
+    }
+   ]
+  },
+  {
+   "name": "all of them would leave nothing",
+   "rules": [
+    "sponsors"
+   ],
+   "chapters": [
+    {
+     "startMs": 0,
+     "title": "Sponsors"
+    },
+    {
+     "startMs": 60000,
+     "title": "Sponsors again"
+    }
+   ],
+   "ranges": [],
+   "starts": [
+    {
+     "at": 0,
+     "start": 0
+    }
+   ]
+  },
+  {
+   "name": "nor does a first chapter that starts a moment late",
+   "rules": [
+    "sponsors"
+   ],
+   "chapters": [
+    {
+     "startMs": 900,
+     "title": "Sponsors"
+    }
+   ],
+   "ranges": [],
+   "starts": [
+    {
+     "at": 0,
+     "start": 0
+    }
+   ]
+  },
+  {
+   "name": "something before the first chapter is left",
+   "rules": [
+    "sponsors"
+   ],
+   "chapters": [
+    {
+     "startMs": 1000,
+     "title": "Sponsors"
+    }
+   ],
+   "ranges": [
+    {
+     "startMs": 1000,
+     "endMs": null
+    }
+   ],
+   "starts": [
+    {
+     "at": 0,
+     "start": 0
+    }
+   ]
+  },
+  {
+   "name": "no chapters",
+   "rules": [
+    "sponsors"
+   ],
+   "chapters": [],
+   "ranges": [],
+   "starts": [
+    {
+     "at": 0,
+     "start": 0
+    }
+   ]
+  },
+  {
+   "name": "a chapter without a title is not skipped, and parts two that are",
+   "rules": [
+    "sponsors"
+   ],
+   "chapters": [
+    {
+     "startMs": 0,
+     "title": "Hello"
+    },
+    {
+     "startMs": 1000,
+     "title": "Sponsors"
+    },
+    {
+     "startMs": 2000,
+     "title": null
+    },
+    {
+     "startMs": 3000,
+     "title": "Sponsors"
+    }
+   ],
+   "ranges": [
+    {
+     "startMs": 1000,
+     "endMs": 2000
+    },
+    {
+     "startMs": 3000,
+     "endMs": null
+    }
+   ],
+   "starts": []
+  }
+ ]
+}

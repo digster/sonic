@@ -25,6 +25,13 @@
     {
       "canonical": true,
       "expect": "valid",
+      "file": "valid/subscriptions-skip-chapters.json",
+      "kind": "subscriptions",
+      "note": "The chapters a show skips stay in the order they were added in."
+    },
+    {
+      "canonical": true,
+      "expect": "valid",
       "file": "valid/subscriptions-unknown-fields.json",
       "kind": "subscriptions",
       "note": "Fields this version does not know, at the top level, in a record, in settings and in a marker. Readers ignore them; writers keep them."
@@ -280,6 +287,13 @@
       "kind": "subscriptions",
       "layer": "rules",
       "note": "Every number must be exactly representable as a double, anywhere in the file, so every platform reads the same value. 2^53 + 1 is not."
+    },
+    {
+      "expect": "invalid",
+      "file": "invalid/subscriptions-empty-skip-chapter.json",
+      "kind": "subscriptions",
+      "layer": "schema",
+      "note": "A chapter to skip needs a word."
     },
     {
       "expect": "newer",

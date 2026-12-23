@@ -173,6 +173,7 @@ enum Schemas {
         ("playbackSpeed", NumberShape(integer: false, minimum: 0.5, maximum: 3.0)),
         ("skipIntroSec", NumberShape(integer: true, minimum: 0, maximum: 600)),
         ("skipOutroSec", NumberShape(integer: true, minimum: 0, maximum: 600)),
+        ("skipChapters", ArrayShape(items: StringShape(minLength: 1, maxLength: 200))),
         ("autoDownload", EnumShape(allowed: ["off", "latest", "all"])),
         ("notifyNewEpisodes", BooleanShape()),
     ])

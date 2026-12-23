@@ -44,7 +44,7 @@ public struct SearchTerms: Sendable, Equatable {
     func touches(_ field: SearchText) -> Bool { words.contains(where: field.contains) }
 
     /// Text as it is compared: without marks, case and apostrophes, dashes as spaces.
-    fileprivate static func fold(_ text: String) -> String {
+    static func fold(_ text: String) -> String {
         var out = String.UnicodeScalarView()
         for scalar in text.decomposedStringWithCanonicalMapping.unicodeScalars {
             switch scalar.value {
