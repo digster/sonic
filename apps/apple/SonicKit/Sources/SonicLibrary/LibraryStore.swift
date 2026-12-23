@@ -33,6 +33,10 @@ struct Validators: Sendable {
 actor LibraryStore {
     /// Rings after every save that touched something Drive carries, except sync's own.
     nonisolated let syncedChanges = ChangeBell()
+    /// Ring after every save that touched what search keeps in memory: shows and
+    /// episodes, and transcripts. Playback saves its place all the time, and rings neither.
+    nonisolated let catalogueChanges = ChangeBell()
+    nonisolated let transcriptChanges = ChangeBell()
 
     // MARK: - Reading
 
@@ -272,9 +276,13 @@ actor LibraryStore {
         do {
             try change()
             guard modelContext.hasChanges else { return }
-            let isSynced = !fromSync && hasSyncedChanges
+            let isSynced = !fromSync && hasChanges(where: Self.isSynced)
+            let isCatalogue = hasChanges { $0 is Show || $0 is Episode }
+            let isTranscript = hasChanges { $0 is EpisodeTranscript }
             try modelContext.save()
             if isSynced { syncedChanges.ring() }
+            if isCatalogue { catalogueChanges.ring() }
+            if isTranscript { transcriptChanges.ring() }
         } catch {
             modelContext.rollback()
             SonicLog.db.error("could not save the library: \(String(describing: error), privacy: .public)")
@@ -282,21 +290,22 @@ actor LibraryStore {
         }
     }
 
-    /// Whether what is about to be saved includes a row of a kind Drive carries.
-    /// Not every such row is a change for Drive (a refresh's bookkeeping is on
-    /// `Show`); sync compares fingerprints to tell.
-    private var hasSyncedChanges: Bool {
-        func isSynced(_ model: any PersistentModel) -> Bool {
-            switch model {
-            case is Show, is ListeningProgress, is Removal, is HistoryEntry, is SavedEpisode, is Playlist,
-                is PlaylistItem, is Bookmark:
-                true
-            default: false
-            }
+    /// Whether a row is of a kind Drive carries. Not every such row is a change for
+    /// Drive (a refresh's bookkeeping is on `Show`); sync compares fingerprints to tell.
+    private static func isSynced(_ model: any PersistentModel) -> Bool {
+        switch model {
+        case is Show, is ListeningProgress, is Removal, is HistoryEntry, is SavedEpisode, is Playlist,
+            is PlaylistItem, is Bookmark:
+            true
+        default: false
         }
-        return modelContext.changedModelsArray.contains(where: isSynced)
-            || modelContext.insertedModelsArray.contains(where: isSynced)
-            || modelContext.deletedModelsArray.contains(where: isSynced)
+    }
+
+    /// Whether what is about to be saved includes such a row.
+    private func hasChanges(where isOne: (any PersistentModel) -> Bool) -> Bool {
+        modelContext.changedModelsArray.contains(where: isOne)
+            || modelContext.insertedModelsArray.contains(where: isOne)
+            || modelContext.deletedModelsArray.contains(where: isOne)
     }
 }
 

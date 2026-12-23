@@ -7,12 +7,14 @@ import SwiftUI
 /// button, a double click or Return plays from there to the end; a row's info
 /// button opens the episode. Drag to reorder; remove from the context menu or
 /// with the Delete key. Save All keeps the episodes in Saved, or only the
-/// selected ones while there is a selection.
+/// selected ones while there is a selection. The field in the header narrows the
+/// list by title and show; the order cannot be changed while it does.
 struct PlaylistView: View {
     @Environment(AppModel.self) private var model
     @Query private var matches: [Playlist]
     @Query private var items: [PlaylistItem]
     @State private var selection: Set<EpisodeRef> = []
+    @State private var search = ""
     private let playlistID: String
 
     init(playlistID: String) {
@@ -24,60 +26,29 @@ struct PlaylistView: View {
     var body: some View {
         if let playlist = matches.first {
             let refs = items.map(\.ref)
-            WithEpisodes(refs) { episodes in
-                List(selection: $selection) {
-                    Section {
-                        ForEach(refs, id: \.self) { ref in
-                            KeyedEpisodeRow(
-                                ref: ref, episode: episodes.summary(ref), isSaved: episodes.isSaved(ref),
-                                opensPage: true
-                            ) {
-                                model.playPlaylist(playlistID, from: ref)
-                            }
+            WithEpisodes(refs) { list(of: playlist, refs, $0) }
+                .onDeleteCommand {
+                    model.removeFromPlaylist(playlistID, Array(selection))
+                    selection = []
+                }
+                .overlay {
+                    if items.isEmpty {
+                        ContentUnavailableView {
+                            Label("No episodes yet", systemImage: "music.note.list")
+                        } description: {
+                            Text("Choose Add to Playlist from any episode's menu.")
                         }
-                        .onMove { offsets, destination in
-                            model.reorderPlaylist(
-                                playlistID, as: QueueOrder.move(refs, fromOffsets: offsets, toOffset: destination))
-                        }
-                        .onDelete { offsets in
-                            model.removeFromPlaylist(playlistID, offsets.map { refs[$0] })
-                        }
-                    } header: {
-                        header(playlist, toSave: selection.isEmpty ? refs : refs.filter(selection.contains), episodes)
                     }
                 }
-                .contextMenu(forSelectionType: EpisodeRef.self) { chosen in
-                    let chosen = refs.filter(chosen.contains)
-                    PlaylistItemsMenu(
-                        playlistID: playlistID, chosen: chosen, unsaved: chosen.filter { !episodes.isSaved($0) },
-                        episode: chosen.first.flatMap(episodes.summary))
-                } primaryAction: { chosen in
-                    // Several rows: from the first of them.
-                    if let first = refs.first(where: chosen.contains) { model.playPlaylist(playlistID, from: first) }
-                }
-            }
-            .onDeleteCommand {
-                model.removeFromPlaylist(playlistID, Array(selection))
-                selection = []
-            }
-            .overlay {
-                if items.isEmpty {
-                    ContentUnavailableView {
-                        Label("No episodes yet", systemImage: "music.note.list")
-                    } description: {
-                        Text("Choose Add to Playlist from any episode's menu.")
+                .navigationTitle(playlist.name)
+                .toolbar {
+                    ToolbarItem {
+                        Menu("Playlist Actions", systemImage: "ellipsis.circle") {
+                            PlaylistActions(playlist: playlist)
+                        }
+                        .help("Playlist actions")
                     }
                 }
-            }
-            .navigationTitle(playlist.name)
-            .toolbar {
-                ToolbarItem {
-                    Menu("Playlist Actions", systemImage: "ellipsis.circle") {
-                        PlaylistActions(playlist: playlist)
-                    }
-                    .help("Playlist actions")
-                }
-            }
         } else {
             ContentUnavailableView(
                 "Playlist not found", systemImage: "music.note.list",
@@ -85,7 +56,49 @@ struct PlaylistView: View {
         }
     }
 
-    /// The name, size and origin, Save All and Play All. A section header, so it
+    /// The episodes that the field leaves, in play order.
+    private func list(of playlist: Playlist, _ refs: [EpisodeRef], _ episodes: EpisodeIndex) -> some View {
+        let terms = SearchTerms(search)
+        let shown = terms.isEmpty ? refs : refs.filter { episodes.matches($0, terms) }
+        // Some of the rows do not tell where among all of them one was dropped.
+        let reorder: ((IndexSet, Int) -> Void)? = terms.isEmpty ? { move(from: $0, to: $1) } : nil
+        return List(selection: $selection) {
+            Section {
+                ForEach(shown, id: \.self) { ref in
+                    KeyedEpisodeRow(
+                        ref: ref, episode: episodes.summary(ref), isSaved: episodes.isSaved(ref), opensPage: true
+                    ) {
+                        model.playPlaylist(playlistID, from: ref)
+                    }
+                }
+                .onMove(perform: reorder)
+                .onDelete { offsets in
+                    model.removeFromPlaylist(playlistID, offsets.map { shown[$0] })
+                }
+            } header: {
+                header(playlist, toSave: selection.isEmpty ? refs : refs.filter(selection.contains), episodes)
+            }
+        }
+        .overlay {
+            if shown.isEmpty, !refs.isEmpty { ContentUnavailableView.search(text: search) }
+        }
+        .contextMenu(forSelectionType: EpisodeRef.self) { chosen in
+            let chosen = refs.filter(chosen.contains)
+            PlaylistItemsMenu(
+                playlistID: playlistID, chosen: chosen, unsaved: chosen.filter { !episodes.isSaved($0) },
+                episode: chosen.first.flatMap(episodes.summary))
+        } primaryAction: { chosen in
+            // Several rows: from the first of them.
+            if let first = refs.first(where: chosen.contains) { model.playPlaylist(playlistID, from: first) }
+        }
+    }
+
+    private func move(from offsets: IndexSet, to destination: Int) {
+        model.reorderPlaylist(
+            playlistID, as: QueueOrder.move(items.map(\.ref), fromOffsets: offsets, toOffset: destination))
+    }
+
+    /// The name, size and origin, the search field, Save All and Play All. A section header, so it
     /// stays put while the list scrolls and is not a row to select or drag over.
     /// `toSave` is what Save would keep: the whole playlist, or the selection.
     private func header(_ playlist: Playlist, toSave: [EpisodeRef], _ episodes: EpisodeIndex) -> some View {
@@ -101,6 +114,7 @@ struct PlaylistView: View {
                     .foregroundStyle(.secondary)
             }
             Spacer(minLength: 8)
+            if !items.isEmpty { PageSearchField(prompt: "Search Playlist", text: $search) }
             Button(
                 PlaylistText.save(selected: selection.isEmpty ? 0 : toSave.count, unsaved: unsaved.count),
                 systemImage: unsaved.isEmpty && !items.isEmpty ? "bookmark.fill" : "bookmark"
@@ -119,6 +133,13 @@ struct PlaylistView: View {
         }
         .textCase(nil)
         .padding(.vertical, 8)
+    }
+}
+
+extension EpisodeIndex {
+    /// Whether the episode's title and show have every word.
+    fileprivate func matches(_ ref: EpisodeRef, _ terms: SearchTerms) -> Bool {
+        summary(ref).map { terms.matches($0.title, $0.showTitle) } ?? false
     }
 }
 

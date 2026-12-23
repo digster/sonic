@@ -35,8 +35,8 @@ Phase 3 (power listening) has started, on both apps:
 | Bookmarks with notes, synced, and exported as Markdown | Done: the flag in the player | Done: the flag in the player bar, ⌘B |
 | Transcripts from the feed, which follow the episode, with search and tap-to-seek | Done: in the player and on the episode's page | Done: in the player bar and on the episode's page |
 | Trim silence and voice boost | Done: with the speed in the player, and in Settings | Done: in the speed menu and in Settings; trim silence for downloaded episodes |
-| Searching what is in the library | Done: Library, a show's episodes, a playlist | Done: the sidebar's shows and playlists |
-| Searching the episodes of every show, with filters, bookmarks' notes, transcripts and recent searches | Done: the Search tab | Not yet |
+| Searching what is in the library | Done: Library, a show's episodes, a playlist | Done: the sidebar's shows and playlists, a show's episodes, a playlist |
+| Searching the episodes of every show, with filters, bookmarks' notes, transcripts and recent searches | Done: the Search tab | Done: the toolbar's search |
 
 Phase 2 (the Mac app) is built:
 
@@ -609,9 +609,16 @@ to keep it, or use `scripts/mac.sh install`.
 
 ### Using it
 
-- **Find a show:** type its name in the toolbar's search field (Edit, Search
-  Shows, ⌘F). Results come from Apple's podcast directory for your Mac's
-  region; Follow adds a show without leaving the results, and clicking a show
+- **Find an episode:** type in the toolbar's search field (Edit, Search, ⌘F). As you
+  type it looks through your shows, the episodes of all of them, and moments: the notes
+  of your bookmarks, and the transcripts you have opened. The bar above the results
+  chooses which of these are listed, and under Episodes a Filter menu narrows them
+  (unplayed, in progress, played, downloaded, saved, length). An episode is found by its
+  title, with words of its show's name if you like ("daily bread"). A transcript opens at
+  what was found; a bookmark plays from its moment. While the field is empty it offers
+  your last ten searches.
+- **Find a new show:** the same results end with shows from Apple's podcast directory
+  for your Mac's region; Follow adds a show without leaving the results, and clicking a show
   opens a preview with its description and every episode, read from its feed,
   before you follow it.
 - **Paste a link** into the same field: an Apple Podcasts show or episode link
@@ -655,7 +662,8 @@ to keep it, or use `scripts/mac.sh install`.
   Library, ⌥⌘F) narrows it to the playlists and shows that match, by name or by
   who makes the show. Return opens the first; Find New Shows looks for the same
   words in the podcast directory. Accents, capitals, apostrophes and hyphens do
-  not matter.
+  not matter. A show's page and a playlist's have a field of their own beside their
+  heading, and a show's has the Filter menu too.
 - **Trim silence and voice boost:** in the player's speed menu, the Controls menu and
   Settings. Trim silence shortens the pauses between words in episodes you have
   downloaded (a stream plays as it is); on a playing episode it starts at the next

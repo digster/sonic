@@ -4,30 +4,64 @@ import SwiftData
 import SwiftUI
 
 /// A show's page: its artwork, name, author and description, its actions, and
-/// every episode Sonic has seen from it, newest first.
+/// every episode Sonic has seen from it, newest first. Beside their heading, a
+/// field searches them by title and a menu narrows them.
 struct ShowView: View {
     @Environment(AppModel.self) private var model
     @Query private var matches: [Show]
     @Query private var episodes: [Episode]
+    @Query private var saved: [SavedEpisode]
+    @Query private var downloads: [Download]
+    @State private var search = ""
+    @State private var filter = EpisodeFilter()
 
     init(showID: String) {
         _matches = Query(Show.withID(showID))
         _episodes = Query(Episode.ofShow(showID))
+        _saved = Query(SavedEpisode.ofShow(showID))
+        _downloads = Query(Download.doneOfShow(showID))
+    }
+
+    /// The episodes that the field and the filter leave.
+    private var shown: [Episode] {
+        let terms = SearchTerms(search)
+        guard !terms.isEmpty || !filter.isEmpty else { return episodes }
+        let (saved, downloaded) = (Set(saved.map(\.ref)), Set(downloads.map(\.ref)))
+        return episodes.filter { episode in
+            filter.allows(
+                EpisodeFacts(
+                    positionSec: episode.progress?.positionSec, durationSec: episode.durationSec,
+                    played: episode.progress?.played, isDownloaded: downloaded.contains(episode.ref),
+                    isSaved: saved.contains(episode.ref))) && terms.matches(episode.title)
+        }
     }
 
     var body: some View {
         if let show = matches.first {
+            let shown = shown
             List {
                 Section {
                     ShowHeader(show: show, episodeCount: episodes.count)
                         .listRowSeparator(.hidden)
                 }
-                Section("Episodes") {
-                    ForEach(episodes) { episode in
+                Section {
+                    ForEach(shown) { episode in
                         NavigationLink(value: Route.episode(showID: episode.showID, guid: episode.guid)) {
                             EpisodeListRow(episode: episode)
                         }
                     }
+                    if shown.isEmpty, !episodes.isEmpty {
+                        Text("No episode of this show matches.")
+                            .foregroundStyle(.secondary)
+                    }
+                } header: {
+                    HStack(spacing: 12) {
+                        Text(shown.count == episodes.count ? "Episodes" : PlaylistText.count(shown.count))
+                        Spacer()
+                        EpisodeFilterMenu(filter: $filter)
+                        PageSearchField(prompt: "Search Episodes", text: $search)
+                    }
+                    .textCase(nil)
                 }
             }
             .navigationTitle(show.title ?? "Show")

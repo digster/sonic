@@ -79,12 +79,16 @@ public final class Library: Sendable {
     let clock: any ChangeClock
     /// Where downloaded episodes are; nil when this library keeps none (tests).
     public let downloadFolder: DownloadFolder?
+    /// Finds things in the library by words.
+    public let search: LibrarySearch
 
     public init(
         container: ModelContainer, transport: any FeedTransport = URLSessionFeedFetcher(),
         clock: any ChangeClock = SystemClock(), downloadFolder: DownloadFolder? = nil
     ) {
         store = LibraryStore(modelContainer: container)
+        search = LibrarySearch(
+            container: container, catalogue: store.catalogueChanges, transcripts: store.transcriptChanges)
         self.transport = transport
         self.clock = clock
         self.downloadFolder = downloadFolder

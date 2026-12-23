@@ -60,19 +60,22 @@ struct RootView: View {
                         switch route {
                         case .show(let id): ShowView(showID: id)
                         case .episode(let showID, let guid): EpisodeView(showID: showID, guid: guid)
-                        case .transcript(let showID, let guid):
-                            TranscriptView(ref: EpisodeRef(showID: showID, guid: guid))
+                        case .transcript(let showID, let guid, let paragraph):
+                            TranscriptView(ref: EpisodeRef(showID: showID, guid: guid), found: paragraph)
                         case .preview(let request): ShowPreviewView(request: request)
                         }
                     }
             }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) { PlayerBar() }
-        .searchable(text: $search.text, placement: .toolbar, prompt: Text("Shows, or a link"))
+        .searchable(text: $search.text, placement: .toolbar, prompt: Text("Shows, episodes, or a link"))
+        .searchSuggestions { RecentSearchSuggestions() }
         .searchFocused($isSearchFocused)
         .onSubmit(of: .search) { model.search.submit() }
         // Starting or ending a search shows its own root, not a page pushed before.
         .onChange(of: model.search.isActive) { model.path = [] }
+        // A search counts as made once one of its results is opened.
+        .onChange(of: model.path) { if !model.path.isEmpty { model.search.remember() } }
         // Picking a place in the sidebar leaves search.
         .onChange(of: model.selection) { model.search.clear() }
         .onChange(of: model.searchFocusRequests) { isSearchFocused = true }

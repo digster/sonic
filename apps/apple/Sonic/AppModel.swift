@@ -20,7 +20,8 @@ enum SidebarSelection: Hashable {
 enum Route: Hashable {
     case show(String)
     case episode(showID: String, guid: String)
-    case transcript(showID: String, guid: String)
+    /// `paragraph` is the one search found, if that is what led there.
+    case transcript(showID: String, guid: String, paragraph: Int? = nil)
     /// A show that is not followed yet, read from its feed (a search result).
     case preview(ShowPreviewRequest)
 }
@@ -180,7 +181,10 @@ final class AppModel {
         let directory = ItunesDirectory()
         let model = AppModel(
             container: container, library: library, refresher: Refresher(library: library, defaults: defaults),
-            search: testing ? .offline() : SearchModel(finder: ShowFinder(directory: directory)), player: player,
+            search: testing
+                ? .offline()
+                : SearchModel(finder: ShowFinder(directory: directory), library: library.search, defaults: defaults),
+            player: player,
             downloads: Downloader(library: library, folder: folder, settings: DownloadSettings(defaults: defaults)),
             sync: testing ? .offline(library) : .google(library, clock: clock, defaults: defaults),
             spotify: testing
@@ -201,7 +205,7 @@ final class AppModel {
         let folder = try! temporaryDownloads()
         return AppModel(
             container: container, library: library, refresher: Refresher(library: library, defaults: defaults),
-            search: .offline(), player: player,
+            search: .offline(library: library.search), player: player,
             downloads: Downloader(library: library, folder: folder, settings: DownloadSettings(defaults: defaults)),
             sync: .offline(library), isTestHost: true)
     }
@@ -413,7 +417,7 @@ final class AppModel {
         } else {
             path.removeAll { route in
                 switch route {
-                case .show(let id), .episode(let id, _), .transcript(let id, _): id == showID
+                case .show(let id), .episode(let id, _), .transcript(let id, _, _): id == showID
                 case .preview: false
                 }
             }

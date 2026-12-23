@@ -1014,7 +1014,13 @@ same names, so the two read side by side: `DriveSync` owns one run,
   Follow a Show, so the `WindowGroup` never opens a second library window.
 - **Search** (`Search/`) is a `.searchable` field in the toolbar; while it
   holds anything, `SearchView` replaces the detail pane's root, and picking a
-  sidebar place clears it. `SearchModel` (owned by `AppModel`) waits 350 ms
+  sidebar place clears it. Words also look through the library, at once:
+  `LibrarySearch` (SonicLibrary, an actor, `Library.search`) keeps titles and
+  transcripts folded and reads them again only when `LibraryStore`'s
+  `catalogueChanges` or `transcriptChanges` has rung since, which playback's saves
+  never do. It answers with keys (`LibraryFound`), and `LibraryResults` looks the rows
+  up as every list does, so they stay live; `SearchView` asks again after a save.
+  `SearchModel` (owned by `AppModel`) waits 350 ms for the directory
   after the last keystroke, cancels the search before, and drops an answer
   that arrives after a newer search started (a generation count), so the
   list always matches the field; the last answer stays up while the next

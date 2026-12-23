@@ -555,6 +555,12 @@ Things that cost time once. Read before working in the area.
   `shouldSelectRow` says true for every row all the same: select a row and read the
   binding to know.
 
+- **"Failed to produce diagnostic for expression"** came from an optional closure made in
+  the middle of a view (`.onMove(perform: ready ? move : nil)`): give it a name and a type
+  first, and the list a function of its own.
+- **A page that does not fill its pane takes its `safeAreaInset` bar with it** to the middle:
+  give `ContentUnavailableView` an infinite frame before adding the inset.
+
 ## Mac app and Xcode
 
 - **GitHub's `xcode-27` runner label** (arm64, macOS 27) carries Xcode 27, so

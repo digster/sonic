@@ -1,18 +1,24 @@
+import Combine
 import SonicDirectory
 import SonicLibrary
 import SwiftData
 import SwiftUI
 
 /// Search's results page, in the detail pane while the toolbar's search field
-/// holds anything: shows from the directory (each with Follow), the show an
-/// Apple Podcasts or Spotify link points at, a feed address to follow, or why
-/// the text leads nowhere.
+/// holds anything. Words look through the library and the directory
+/// (`LibraryResults`); a pasted link leads to the show it points at, a feed address
+/// to follow, or why it leads nowhere.
 struct SearchView: View {
     @Environment(AppModel.self) private var model
     @Query private var shows: [Show]
 
     var body: some View {
         content
+            // Saved here or by sync, played or downloaded: what was found may not be so any more.
+            .onReceive(
+                NotificationCenter.default.publisher(for: ModelContext.didSave)
+                    .debounce(for: .milliseconds(300), scheduler: DispatchQueue.main)
+            ) { _ in model.search.lookInLibrary() }
             .navigationTitle("Search")
             .toolbar {
                 if model.search.isRefreshing {
@@ -26,22 +32,15 @@ struct SearchView: View {
     }
 
     @ViewBuilder private var content: some View {
-        switch model.search.phase {
-        case .idle:
-            Color.clear
-        case .searching:
-            ProgressView("Searching…")
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-        case .failed(let message):
-            ContentUnavailableView {
-                Label("Search Didn’t Work", systemImage: "exclamationmark.magnifyingglass")
-            } description: {
-                Text(message)
-            } actions: {
-                Button("Try Again") { model.search.retry() }
+        if let library = model.search.library {
+            LibraryResults(found: library)
+        } else {
+            switch model.search.phase {
+            case .idle: Color.clear
+            case .searching: SearchingView()
+            case .failed(let message): SearchFailedView(message: message)
+            case .found(let outcome): found(outcome)
             }
-        case .found(let outcome):
-            found(outcome)
         }
     }
 
@@ -88,6 +87,28 @@ struct SearchView: View {
     private var followed: FollowedShows {
         FollowedShows(
             library: shows.map { ($0.feedURL, $0.showID) }, followedFromSearch: model.search.followedFeeds)
+    }
+}
+
+struct SearchingView: View {
+    var body: some View {
+        ProgressView("Searching…")
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+}
+
+struct SearchFailedView: View {
+    @Environment(AppModel.self) private var model
+    let message: String
+
+    var body: some View {
+        ContentUnavailableView {
+            Label("Search Didn’t Work", systemImage: "exclamationmark.magnifyingglass")
+        } description: {
+            Text(message)
+        } actions: {
+            Button("Try Again") { model.search.retry() }
+        }
     }
 }
 
@@ -202,6 +223,7 @@ struct FollowButton: View {
 
     private func follow() {
         let feed = feedURL
+        model.search.remember()
         Task { await model.followFound(feed) }
     }
 }
