@@ -204,3 +204,9 @@
 - (With a screenshot of the options: folders, listening history, trim silence and voice boost, smart playlists, bookmarks, transcripts, inbox triage) work on all these except the smart playlists and inbox triage.
 
 - Create PR (the app's Create PR button, for folders, history, bookmarks, transcripts, trim silence and voice boost, ready for review, against main)
+
+- What's next? Don't start the work yet.
+
+- We'll do the CI thing later. Tell me more things that can be taken up along with the episode search.
+
+- We aren't going to prioritize Android Auto with voice search, keep it for future consideration. Also build everything mentioned here except sleep timer and headphones. (The list: episode search across every show, search in a show or playlist on the Mac, result filters, recent searches, bookmark notes and transcripts in results, Spotlight on the Mac, playback errors on the phone, listening stats, chapter skip rules, show extras, sharing, themes.)

@@ -98,14 +98,20 @@ with its own cases:
 White space in these rules is Unicode's `White_Space` property, spelt out in
 the reference because Python's `str.strip` counts four more characters.
 
-## Small shared rules (`fixtures/library-search/`, `show-skips/`, `show-folders/`, `listening-days/`, `bookmarks/`)
+## Small shared rules (`fixtures/library-search/`, `episode-search/`, `show-skips/`, `show-folders/`, `listening-days/`, `bookmarks/`)
 
 Rules both apps need to agree on, too small for a reference in `tools/`: each
 folder has a README with the rule and one `cases.json` that both apps run.
 
 - **`SearchTerms`** (`:core:model`, `SonicModel`): whether something in the
   library matches what was typed. Both sides are folded (marks, case, apostrophes,
-  dashes) and every word must be found in some field.
+  dashes) and every word must be found in some field. Folding costs far more than
+  looking, so what is searched with every keystroke is kept folded (`SearchText`).
+- **`EpisodeSearch`, `EpisodeFilter`, `MomentSearch`, `RecentSearches`** (`:core:model`,
+  `SonicModel`; `fixtures/episode-search/`): which episodes of every show a search finds
+  and in what order, what a filter lets through, bookmarks by their notes and
+  transcripts by what is said, and the ten searches made last. A show's name alone finds
+  the show and not its episodes.
 - **`EpisodeTrim`** (`:core:model`, `SonicModel`): where a show's intro ends and its
   outro begins in an episode of a given length, and where an episode starts by
   itself. *Noticing* that playing has reached the outro is each player's own.

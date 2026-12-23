@@ -1,0 +1,1564 @@
+{
+  "episodes": [
+    {
+      "name": "a word in the title",
+      "query": "chips",
+      "filter": {
+        "listened": null,
+        "downloaded": false,
+        "saved": false,
+        "length": null
+      },
+      "episodes": [
+        {
+          "podcastId": "11111111-1111-5111-8111-111111111111",
+          "episodeGuid": "a",
+          "title": "The Chips Race",
+          "show": "The Daily",
+          "listedAt": 1000,
+          "durationSec": null,
+          "positionSec": null,
+          "played": null,
+          "downloaded": false,
+          "saved": false
+        },
+        {
+          "podcastId": "11111111-1111-5111-8111-111111111111",
+          "episodeGuid": "b",
+          "title": "A Quiet Week",
+          "show": "The Daily",
+          "listedAt": 1000,
+          "durationSec": null,
+          "positionSec": null,
+          "played": null,
+          "downloaded": false,
+          "saved": false
+        }
+      ],
+      "found": [
+        "a"
+      ]
+    },
+    {
+      "name": "a show's name alone does not find its episodes",
+      "query": "daily",
+      "filter": {
+        "listened": null,
+        "downloaded": false,
+        "saved": false,
+        "length": null
+      },
+      "episodes": [
+        {
+          "podcastId": "11111111-1111-5111-8111-111111111111",
+          "episodeGuid": "a",
+          "title": "The Chips Race",
+          "show": "The Daily",
+          "listedAt": 1000,
+          "durationSec": null,
+          "positionSec": null,
+          "played": null,
+          "downloaded": false,
+          "saved": false
+        },
+        {
+          "podcastId": "11111111-1111-5111-8111-111111111111",
+          "episodeGuid": "b",
+          "title": "A Quiet Week",
+          "show": "The Daily",
+          "listedAt": 1000,
+          "durationSec": null,
+          "positionSec": null,
+          "played": null,
+          "downloaded": false,
+          "saved": false
+        }
+      ],
+      "found": []
+    },
+    {
+      "name": "a word of the show's name with one of the title",
+      "query": "daily chips",
+      "filter": {
+        "listened": null,
+        "downloaded": false,
+        "saved": false,
+        "length": null
+      },
+      "episodes": [
+        {
+          "podcastId": "11111111-1111-5111-8111-111111111111",
+          "episodeGuid": "a",
+          "title": "The Chips Race",
+          "show": "The Daily",
+          "listedAt": 1000,
+          "durationSec": null,
+          "positionSec": null,
+          "played": null,
+          "downloaded": false,
+          "saved": false
+        },
+        {
+          "podcastId": "11111111-1111-5111-8111-111111111111",
+          "episodeGuid": "b",
+          "title": "A Quiet Week",
+          "show": "The Daily",
+          "listedAt": 1000,
+          "durationSec": null,
+          "positionSec": null,
+          "played": null,
+          "downloaded": false,
+          "saved": false
+        }
+      ],
+      "found": [
+        "a"
+      ]
+    },
+    {
+      "name": "a word that is nowhere",
+      "query": "daily chips mars",
+      "filter": {
+        "listened": null,
+        "downloaded": false,
+        "saved": false,
+        "length": null
+      },
+      "episodes": [
+        {
+          "podcastId": "11111111-1111-5111-8111-111111111111",
+          "episodeGuid": "a",
+          "title": "The Chips Race",
+          "show": "The Daily",
+          "listedAt": 1000,
+          "durationSec": null,
+          "positionSec": null,
+          "played": null,
+          "downloaded": false,
+          "saved": false
+        }
+      ],
+      "found": []
+    },
+    {
+      "name": "the title alone comes before the title with the show, however old",
+      "query": "daily bread",
+      "filter": {
+        "listened": null,
+        "downloaded": false,
+        "saved": false,
+        "length": null
+      },
+      "episodes": [
+        {
+          "podcastId": "11111111-1111-5111-8111-111111111111",
+          "episodeGuid": "new",
+          "title": "Our Bread",
+          "show": "The Daily",
+          "listedAt": 3000,
+          "durationSec": null,
+          "positionSec": null,
+          "played": null,
+          "downloaded": false,
+          "saved": false
+        },
+        {
+          "podcastId": "22222222-2222-5222-8222-222222222222",
+          "episodeGuid": "old",
+          "title": "Our Daily Bread",
+          "show": "Baking",
+          "listedAt": 1000,
+          "durationSec": null,
+          "positionSec": null,
+          "played": null,
+          "downloaded": false,
+          "saved": false
+        }
+      ],
+      "found": [
+        "old",
+        "new"
+      ]
+    },
+    {
+      "name": "newest first among equals",
+      "query": "bread",
+      "filter": {
+        "listened": null,
+        "downloaded": false,
+        "saved": false,
+        "length": null
+      },
+      "episodes": [
+        {
+          "podcastId": "11111111-1111-5111-8111-111111111111",
+          "episodeGuid": "old",
+          "title": "Bread",
+          "show": "The Daily",
+          "listedAt": 1000,
+          "durationSec": null,
+          "positionSec": null,
+          "played": null,
+          "downloaded": false,
+          "saved": false
+        },
+        {
+          "podcastId": "11111111-1111-5111-8111-111111111111",
+          "episodeGuid": "new",
+          "title": "Bread Again",
+          "show": "The Daily",
+          "listedAt": 2000,
+          "durationSec": null,
+          "positionSec": null,
+          "played": null,
+          "downloaded": false,
+          "saved": false
+        }
+      ],
+      "found": [
+        "new",
+        "old"
+      ]
+    },
+    {
+      "name": "for equal times by show, then by key",
+      "query": "bread",
+      "filter": {
+        "listened": null,
+        "downloaded": false,
+        "saved": false,
+        "length": null
+      },
+      "episodes": [
+        {
+          "podcastId": "22222222-2222-5222-8222-222222222222",
+          "episodeGuid": "b",
+          "title": "Bread",
+          "show": "The Daily",
+          "listedAt": 1000,
+          "durationSec": null,
+          "positionSec": null,
+          "played": null,
+          "downloaded": false,
+          "saved": false
+        },
+        {
+          "podcastId": "11111111-1111-5111-8111-111111111111",
+          "episodeGuid": "z",
+          "title": "Bread",
+          "show": "The Daily",
+          "listedAt": 1000,
+          "durationSec": null,
+          "positionSec": null,
+          "played": null,
+          "downloaded": false,
+          "saved": false
+        },
+        {
+          "podcastId": "11111111-1111-5111-8111-111111111111",
+          "episodeGuid": "c",
+          "title": "Bread",
+          "show": "The Daily",
+          "listedAt": 1000,
+          "durationSec": null,
+          "positionSec": null,
+          "played": null,
+          "downloaded": false,
+          "saved": false
+        }
+      ],
+      "found": [
+        "c",
+        "z",
+        "b"
+      ]
+    },
+    {
+      "name": "keys are ordered by code point, not by UTF-16 unit",
+      "query": "bread",
+      "filter": {
+        "listened": null,
+        "downloaded": false,
+        "saved": false,
+        "length": null
+      },
+      "episodes": [
+        {
+          "podcastId": "11111111-1111-5111-8111-111111111111",
+          "episodeGuid": "🍞",
+          "title": "Bread",
+          "show": "The Daily",
+          "listedAt": 1000,
+          "durationSec": null,
+          "positionSec": null,
+          "played": null,
+          "downloaded": false,
+          "saved": false
+        },
+        {
+          "podcastId": "11111111-1111-5111-8111-111111111111",
+          "episodeGuid": "｡",
+          "title": "Bread",
+          "show": "The Daily",
+          "listedAt": 1000,
+          "durationSec": null,
+          "positionSec": null,
+          "played": null,
+          "downloaded": false,
+          "saved": false
+        }
+      ],
+      "found": [
+        "｡",
+        "🍞"
+      ]
+    },
+    {
+      "name": "accents and dashes do not matter",
+      "query": "cafe all in",
+      "filter": {
+        "listened": null,
+        "downloaded": false,
+        "saved": false,
+        "length": null
+      },
+      "episodes": [
+        {
+          "podcastId": "11111111-1111-5111-8111-111111111111",
+          "episodeGuid": "a",
+          "title": "All-In at the Café",
+          "show": "The Daily",
+          "listedAt": 1000,
+          "durationSec": null,
+          "positionSec": null,
+          "played": null,
+          "downloaded": false,
+          "saved": false
+        }
+      ],
+      "found": [
+        "a"
+      ]
+    },
+    {
+      "name": "an episode without a title is not found by its show",
+      "query": "daily",
+      "filter": {
+        "listened": null,
+        "downloaded": false,
+        "saved": false,
+        "length": null
+      },
+      "episodes": [
+        {
+          "podcastId": "11111111-1111-5111-8111-111111111111",
+          "episodeGuid": "a",
+          "title": null,
+          "show": "The Daily",
+          "listedAt": 1000,
+          "durationSec": null,
+          "positionSec": null,
+          "played": null,
+          "downloaded": false,
+          "saved": false
+        }
+      ],
+      "found": []
+    },
+    {
+      "name": "an episode of a show without a name",
+      "query": "chips",
+      "filter": {
+        "listened": null,
+        "downloaded": false,
+        "saved": false,
+        "length": null
+      },
+      "episodes": [
+        {
+          "podcastId": "11111111-1111-5111-8111-111111111111",
+          "episodeGuid": "a",
+          "title": "The Chips Race",
+          "show": null,
+          "listedAt": 1000,
+          "durationSec": null,
+          "positionSec": null,
+          "played": null,
+          "downloaded": false,
+          "saved": false
+        }
+      ],
+      "found": [
+        "a"
+      ]
+    },
+    {
+      "name": "no words find every episode, newest first",
+      "query": "  ",
+      "filter": {
+        "listened": null,
+        "downloaded": false,
+        "saved": false,
+        "length": null
+      },
+      "episodes": [
+        {
+          "podcastId": "11111111-1111-5111-8111-111111111111",
+          "episodeGuid": "old",
+          "title": "Bread",
+          "show": "The Daily",
+          "listedAt": 1000,
+          "durationSec": null,
+          "positionSec": null,
+          "played": null,
+          "downloaded": false,
+          "saved": false
+        },
+        {
+          "podcastId": "11111111-1111-5111-8111-111111111111",
+          "episodeGuid": "untitled",
+          "title": null,
+          "show": "The Daily",
+          "listedAt": 1500,
+          "durationSec": null,
+          "positionSec": null,
+          "played": null,
+          "downloaded": false,
+          "saved": false
+        },
+        {
+          "podcastId": "11111111-1111-5111-8111-111111111111",
+          "episodeGuid": "new",
+          "title": "Chips",
+          "show": "The Daily",
+          "listedAt": 2000,
+          "durationSec": null,
+          "positionSec": null,
+          "played": null,
+          "downloaded": false,
+          "saved": false
+        }
+      ],
+      "found": [
+        "new",
+        "untitled",
+        "old"
+      ]
+    },
+    {
+      "name": "unplayed: neither started nor played",
+      "query": "bread",
+      "filter": {
+        "listened": "unplayed",
+        "downloaded": false,
+        "saved": false,
+        "length": null
+      },
+      "episodes": [
+        {
+          "podcastId": "11111111-1111-5111-8111-111111111111",
+          "episodeGuid": "new",
+          "title": "Bread",
+          "show": "The Daily",
+          "listedAt": 5,
+          "durationSec": null,
+          "positionSec": null,
+          "played": null,
+          "downloaded": false,
+          "saved": false
+        },
+        {
+          "podcastId": "11111111-1111-5111-8111-111111111111",
+          "episodeGuid": "zero",
+          "title": "Bread",
+          "show": "The Daily",
+          "listedAt": 4,
+          "durationSec": null,
+          "positionSec": 0,
+          "played": false,
+          "downloaded": false,
+          "saved": false
+        },
+        {
+          "podcastId": "11111111-1111-5111-8111-111111111111",
+          "episodeGuid": "started",
+          "title": "Bread",
+          "show": "The Daily",
+          "listedAt": 3,
+          "durationSec": null,
+          "positionSec": 60,
+          "played": false,
+          "downloaded": false,
+          "saved": false
+        },
+        {
+          "podcastId": "11111111-1111-5111-8111-111111111111",
+          "episodeGuid": "done",
+          "title": "Bread",
+          "show": "The Daily",
+          "listedAt": 2,
+          "durationSec": null,
+          "positionSec": 0,
+          "played": true,
+          "downloaded": false,
+          "saved": false
+        },
+        {
+          "podcastId": "11111111-1111-5111-8111-111111111111",
+          "episodeGuid": "doneAndMoved",
+          "title": "Bread",
+          "show": "The Daily",
+          "listedAt": 1,
+          "durationSec": null,
+          "positionSec": 60,
+          "played": true,
+          "downloaded": false,
+          "saved": false
+        }
+      ],
+      "found": [
+        "new",
+        "zero"
+      ]
+    },
+    {
+      "name": "in progress: started, not played",
+      "query": "bread",
+      "filter": {
+        "listened": "inProgress",
+        "downloaded": false,
+        "saved": false,
+        "length": null
+      },
+      "episodes": [
+        {
+          "podcastId": "11111111-1111-5111-8111-111111111111",
+          "episodeGuid": "new",
+          "title": "Bread",
+          "show": "The Daily",
+          "listedAt": 5,
+          "durationSec": null,
+          "positionSec": null,
+          "played": null,
+          "downloaded": false,
+          "saved": false
+        },
+        {
+          "podcastId": "11111111-1111-5111-8111-111111111111",
+          "episodeGuid": "zero",
+          "title": "Bread",
+          "show": "The Daily",
+          "listedAt": 4,
+          "durationSec": null,
+          "positionSec": 0,
+          "played": false,
+          "downloaded": false,
+          "saved": false
+        },
+        {
+          "podcastId": "11111111-1111-5111-8111-111111111111",
+          "episodeGuid": "started",
+          "title": "Bread",
+          "show": "The Daily",
+          "listedAt": 3,
+          "durationSec": null,
+          "positionSec": 60,
+          "played": false,
+          "downloaded": false,
+          "saved": false
+        },
+        {
+          "podcastId": "11111111-1111-5111-8111-111111111111",
+          "episodeGuid": "done",
+          "title": "Bread",
+          "show": "The Daily",
+          "listedAt": 2,
+          "durationSec": null,
+          "positionSec": 0,
+          "played": true,
+          "downloaded": false,
+          "saved": false
+        },
+        {
+          "podcastId": "11111111-1111-5111-8111-111111111111",
+          "episodeGuid": "doneAndMoved",
+          "title": "Bread",
+          "show": "The Daily",
+          "listedAt": 1,
+          "durationSec": null,
+          "positionSec": 60,
+          "played": true,
+          "downloaded": false,
+          "saved": false
+        }
+      ],
+      "found": [
+        "started"
+      ]
+    },
+    {
+      "name": "played, wherever it stands now",
+      "query": "bread",
+      "filter": {
+        "listened": "played",
+        "downloaded": false,
+        "saved": false,
+        "length": null
+      },
+      "episodes": [
+        {
+          "podcastId": "11111111-1111-5111-8111-111111111111",
+          "episodeGuid": "new",
+          "title": "Bread",
+          "show": "The Daily",
+          "listedAt": 5,
+          "durationSec": null,
+          "positionSec": null,
+          "played": null,
+          "downloaded": false,
+          "saved": false
+        },
+        {
+          "podcastId": "11111111-1111-5111-8111-111111111111",
+          "episodeGuid": "zero",
+          "title": "Bread",
+          "show": "The Daily",
+          "listedAt": 4,
+          "durationSec": null,
+          "positionSec": 0,
+          "played": false,
+          "downloaded": false,
+          "saved": false
+        },
+        {
+          "podcastId": "11111111-1111-5111-8111-111111111111",
+          "episodeGuid": "started",
+          "title": "Bread",
+          "show": "The Daily",
+          "listedAt": 3,
+          "durationSec": null,
+          "positionSec": 60,
+          "played": false,
+          "downloaded": false,
+          "saved": false
+        },
+        {
+          "podcastId": "11111111-1111-5111-8111-111111111111",
+          "episodeGuid": "done",
+          "title": "Bread",
+          "show": "The Daily",
+          "listedAt": 2,
+          "durationSec": null,
+          "positionSec": 0,
+          "played": true,
+          "downloaded": false,
+          "saved": false
+        },
+        {
+          "podcastId": "11111111-1111-5111-8111-111111111111",
+          "episodeGuid": "doneAndMoved",
+          "title": "Bread",
+          "show": "The Daily",
+          "listedAt": 1,
+          "durationSec": null,
+          "positionSec": 60,
+          "played": true,
+          "downloaded": false,
+          "saved": false
+        }
+      ],
+      "found": [
+        "done",
+        "doneAndMoved"
+      ]
+    },
+    {
+      "name": "only downloaded ones",
+      "query": "bread",
+      "filter": {
+        "listened": null,
+        "downloaded": true,
+        "saved": false,
+        "length": null
+      },
+      "episodes": [
+        {
+          "podcastId": "11111111-1111-5111-8111-111111111111",
+          "episodeGuid": "a",
+          "title": "Bread",
+          "show": "The Daily",
+          "listedAt": 1000,
+          "durationSec": null,
+          "positionSec": null,
+          "played": null,
+          "downloaded": true,
+          "saved": false
+        },
+        {
+          "podcastId": "11111111-1111-5111-8111-111111111111",
+          "episodeGuid": "b",
+          "title": "Bread",
+          "show": "The Daily",
+          "listedAt": 1000,
+          "durationSec": null,
+          "positionSec": null,
+          "played": null,
+          "downloaded": false,
+          "saved": false
+        }
+      ],
+      "found": [
+        "a"
+      ]
+    },
+    {
+      "name": "only saved ones",
+      "query": "bread",
+      "filter": {
+        "listened": null,
+        "downloaded": false,
+        "saved": true,
+        "length": null
+      },
+      "episodes": [
+        {
+          "podcastId": "11111111-1111-5111-8111-111111111111",
+          "episodeGuid": "a",
+          "title": "Bread",
+          "show": "The Daily",
+          "listedAt": 1000,
+          "durationSec": null,
+          "positionSec": null,
+          "played": null,
+          "downloaded": false,
+          "saved": true
+        },
+        {
+          "podcastId": "11111111-1111-5111-8111-111111111111",
+          "episodeGuid": "b",
+          "title": "Bread",
+          "show": "The Daily",
+          "listedAt": 1000,
+          "durationSec": null,
+          "positionSec": null,
+          "played": null,
+          "downloaded": false,
+          "saved": false
+        }
+      ],
+      "found": [
+        "a"
+      ]
+    },
+    {
+      "name": "under half an hour",
+      "query": "bread",
+      "filter": {
+        "listened": null,
+        "downloaded": false,
+        "saved": false,
+        "length": "short"
+      },
+      "episodes": [
+        {
+          "podcastId": "11111111-1111-5111-8111-111111111111",
+          "episodeGuid": "unknown",
+          "title": "Bread",
+          "show": "The Daily",
+          "listedAt": 9,
+          "durationSec": null,
+          "positionSec": null,
+          "played": null,
+          "downloaded": false,
+          "saved": false
+        },
+        {
+          "podcastId": "11111111-1111-5111-8111-111111111111",
+          "episodeGuid": "zero",
+          "title": "Bread",
+          "show": "The Daily",
+          "listedAt": 8,
+          "durationSec": 0,
+          "positionSec": null,
+          "played": null,
+          "downloaded": false,
+          "saved": false
+        },
+        {
+          "podcastId": "11111111-1111-5111-8111-111111111111",
+          "episodeGuid": "29:59",
+          "title": "Bread",
+          "show": "The Daily",
+          "listedAt": 7,
+          "durationSec": 1799,
+          "positionSec": null,
+          "played": null,
+          "downloaded": false,
+          "saved": false
+        },
+        {
+          "podcastId": "11111111-1111-5111-8111-111111111111",
+          "episodeGuid": "30:00",
+          "title": "Bread",
+          "show": "The Daily",
+          "listedAt": 6,
+          "durationSec": 1800,
+          "positionSec": null,
+          "played": null,
+          "downloaded": false,
+          "saved": false
+        },
+        {
+          "podcastId": "11111111-1111-5111-8111-111111111111",
+          "episodeGuid": "60:00",
+          "title": "Bread",
+          "show": "The Daily",
+          "listedAt": 5,
+          "durationSec": 3600,
+          "positionSec": null,
+          "played": null,
+          "downloaded": false,
+          "saved": false
+        },
+        {
+          "podcastId": "11111111-1111-5111-8111-111111111111",
+          "episodeGuid": "60:01",
+          "title": "Bread",
+          "show": "The Daily",
+          "listedAt": 4,
+          "durationSec": 3601,
+          "positionSec": null,
+          "played": null,
+          "downloaded": false,
+          "saved": false
+        }
+      ],
+      "found": [
+        "29:59"
+      ]
+    },
+    {
+      "name": "half an hour to an hour, both included",
+      "query": "bread",
+      "filter": {
+        "listened": null,
+        "downloaded": false,
+        "saved": false,
+        "length": "medium"
+      },
+      "episodes": [
+        {
+          "podcastId": "11111111-1111-5111-8111-111111111111",
+          "episodeGuid": "unknown",
+          "title": "Bread",
+          "show": "The Daily",
+          "listedAt": 9,
+          "durationSec": null,
+          "positionSec": null,
+          "played": null,
+          "downloaded": false,
+          "saved": false
+        },
+        {
+          "podcastId": "11111111-1111-5111-8111-111111111111",
+          "episodeGuid": "zero",
+          "title": "Bread",
+          "show": "The Daily",
+          "listedAt": 8,
+          "durationSec": 0,
+          "positionSec": null,
+          "played": null,
+          "downloaded": false,
+          "saved": false
+        },
+        {
+          "podcastId": "11111111-1111-5111-8111-111111111111",
+          "episodeGuid": "29:59",
+          "title": "Bread",
+          "show": "The Daily",
+          "listedAt": 7,
+          "durationSec": 1799,
+          "positionSec": null,
+          "played": null,
+          "downloaded": false,
+          "saved": false
+        },
+        {
+          "podcastId": "11111111-1111-5111-8111-111111111111",
+          "episodeGuid": "30:00",
+          "title": "Bread",
+          "show": "The Daily",
+          "listedAt": 6,
+          "durationSec": 1800,
+          "positionSec": null,
+          "played": null,
+          "downloaded": false,
+          "saved": false
+        },
+        {
+          "podcastId": "11111111-1111-5111-8111-111111111111",
+          "episodeGuid": "60:00",
+          "title": "Bread",
+          "show": "The Daily",
+          "listedAt": 5,
+          "durationSec": 3600,
+          "positionSec": null,
+          "played": null,
+          "downloaded": false,
+          "saved": false
+        },
+        {
+          "podcastId": "11111111-1111-5111-8111-111111111111",
+          "episodeGuid": "60:01",
+          "title": "Bread",
+          "show": "The Daily",
+          "listedAt": 4,
+          "durationSec": 3601,
+          "positionSec": null,
+          "played": null,
+          "downloaded": false,
+          "saved": false
+        }
+      ],
+      "found": [
+        "30:00",
+        "60:00"
+      ]
+    },
+    {
+      "name": "over an hour",
+      "query": "bread",
+      "filter": {
+        "listened": null,
+        "downloaded": false,
+        "saved": false,
+        "length": "long"
+      },
+      "episodes": [
+        {
+          "podcastId": "11111111-1111-5111-8111-111111111111",
+          "episodeGuid": "unknown",
+          "title": "Bread",
+          "show": "The Daily",
+          "listedAt": 9,
+          "durationSec": null,
+          "positionSec": null,
+          "played": null,
+          "downloaded": false,
+          "saved": false
+        },
+        {
+          "podcastId": "11111111-1111-5111-8111-111111111111",
+          "episodeGuid": "zero",
+          "title": "Bread",
+          "show": "The Daily",
+          "listedAt": 8,
+          "durationSec": 0,
+          "positionSec": null,
+          "played": null,
+          "downloaded": false,
+          "saved": false
+        },
+        {
+          "podcastId": "11111111-1111-5111-8111-111111111111",
+          "episodeGuid": "29:59",
+          "title": "Bread",
+          "show": "The Daily",
+          "listedAt": 7,
+          "durationSec": 1799,
+          "positionSec": null,
+          "played": null,
+          "downloaded": false,
+          "saved": false
+        },
+        {
+          "podcastId": "11111111-1111-5111-8111-111111111111",
+          "episodeGuid": "30:00",
+          "title": "Bread",
+          "show": "The Daily",
+          "listedAt": 6,
+          "durationSec": 1800,
+          "positionSec": null,
+          "played": null,
+          "downloaded": false,
+          "saved": false
+        },
+        {
+          "podcastId": "11111111-1111-5111-8111-111111111111",
+          "episodeGuid": "60:00",
+          "title": "Bread",
+          "show": "The Daily",
+          "listedAt": 5,
+          "durationSec": 3600,
+          "positionSec": null,
+          "played": null,
+          "downloaded": false,
+          "saved": false
+        },
+        {
+          "podcastId": "11111111-1111-5111-8111-111111111111",
+          "episodeGuid": "60:01",
+          "title": "Bread",
+          "show": "The Daily",
+          "listedAt": 4,
+          "durationSec": 3601,
+          "positionSec": null,
+          "played": null,
+          "downloaded": false,
+          "saved": false
+        }
+      ],
+      "found": [
+        "60:01"
+      ]
+    },
+    {
+      "name": "every part of a filter has to be passed",
+      "query": "bread",
+      "filter": {
+        "listened": "unplayed",
+        "downloaded": true,
+        "saved": true,
+        "length": "short"
+      },
+      "episodes": [
+        {
+          "podcastId": "11111111-1111-5111-8111-111111111111",
+          "episodeGuid": "all",
+          "title": "Bread",
+          "show": "The Daily",
+          "listedAt": 4,
+          "durationSec": 600,
+          "positionSec": null,
+          "played": null,
+          "downloaded": true,
+          "saved": true
+        },
+        {
+          "podcastId": "11111111-1111-5111-8111-111111111111",
+          "episodeGuid": "notSaved",
+          "title": "Bread",
+          "show": "The Daily",
+          "listedAt": 3,
+          "durationSec": 600,
+          "positionSec": null,
+          "played": null,
+          "downloaded": true,
+          "saved": false
+        },
+        {
+          "podcastId": "11111111-1111-5111-8111-111111111111",
+          "episodeGuid": "long",
+          "title": "Bread",
+          "show": "The Daily",
+          "listedAt": 2,
+          "durationSec": 6000,
+          "positionSec": null,
+          "played": null,
+          "downloaded": true,
+          "saved": true
+        },
+        {
+          "podcastId": "11111111-1111-5111-8111-111111111111",
+          "episodeGuid": "played",
+          "title": "Bread",
+          "show": "The Daily",
+          "listedAt": 1,
+          "durationSec": 600,
+          "positionSec": null,
+          "played": true,
+          "downloaded": true,
+          "saved": true
+        }
+      ],
+      "found": [
+        "all"
+      ]
+    },
+    {
+      "name": "a filter without words narrows the whole list",
+      "query": "",
+      "filter": {
+        "listened": "inProgress",
+        "downloaded": false,
+        "saved": false,
+        "length": null
+      },
+      "episodes": [
+        {
+          "podcastId": "11111111-1111-5111-8111-111111111111",
+          "episodeGuid": "new",
+          "title": "Bread",
+          "show": "The Daily",
+          "listedAt": 5,
+          "durationSec": null,
+          "positionSec": null,
+          "played": null,
+          "downloaded": false,
+          "saved": false
+        },
+        {
+          "podcastId": "11111111-1111-5111-8111-111111111111",
+          "episodeGuid": "zero",
+          "title": "Bread",
+          "show": "The Daily",
+          "listedAt": 4,
+          "durationSec": null,
+          "positionSec": 0,
+          "played": false,
+          "downloaded": false,
+          "saved": false
+        },
+        {
+          "podcastId": "11111111-1111-5111-8111-111111111111",
+          "episodeGuid": "started",
+          "title": "Bread",
+          "show": "The Daily",
+          "listedAt": 3,
+          "durationSec": null,
+          "positionSec": 60,
+          "played": false,
+          "downloaded": false,
+          "saved": false
+        },
+        {
+          "podcastId": "11111111-1111-5111-8111-111111111111",
+          "episodeGuid": "done",
+          "title": "Bread",
+          "show": "The Daily",
+          "listedAt": 2,
+          "durationSec": null,
+          "positionSec": 0,
+          "played": true,
+          "downloaded": false,
+          "saved": false
+        },
+        {
+          "podcastId": "11111111-1111-5111-8111-111111111111",
+          "episodeGuid": "doneAndMoved",
+          "title": "Bread",
+          "show": "The Daily",
+          "listedAt": 1,
+          "durationSec": null,
+          "positionSec": 60,
+          "played": true,
+          "downloaded": false,
+          "saved": false
+        }
+      ],
+      "found": [
+        "started"
+      ]
+    }
+  ],
+  "moments": [
+    {
+      "name": "a bookmark by its note",
+      "query": "sourdough",
+      "bookmarks": [
+        {
+          "id": "a",
+          "note": "The sourdough recipe",
+          "madeAt": 1000
+        },
+        {
+          "id": "b",
+          "note": "Another thing",
+          "madeAt": 1000
+        },
+        {
+          "id": "c",
+          "note": null,
+          "madeAt": 1000
+        }
+      ],
+      "transcripts": [],
+      "foundBookmarks": [
+        "a"
+      ],
+      "foundTranscripts": []
+    },
+    {
+      "name": "the bookmark made last comes first, then by id",
+      "query": "recipe",
+      "bookmarks": [
+        {
+          "id": "b",
+          "note": "recipe",
+          "madeAt": 1000
+        },
+        {
+          "id": "a",
+          "note": "recipe",
+          "madeAt": 1000
+        },
+        {
+          "id": "c",
+          "note": "recipe",
+          "madeAt": 2000
+        }
+      ],
+      "transcripts": [],
+      "foundBookmarks": [
+        "c",
+        "a",
+        "b"
+      ],
+      "foundTranscripts": []
+    },
+    {
+      "name": "a transcript once, with its first paragraph that has every word",
+      "query": "flour water",
+      "bookmarks": [],
+      "transcripts": [
+        {
+          "podcastId": "11111111-1111-5111-8111-111111111111",
+          "episodeGuid": "e",
+          "listedAt": 1000,
+          "paragraphs": [
+            {
+              "speaker": null,
+              "text": "We begin with flour."
+            },
+            {
+              "speaker": null,
+              "text": "Flour, then water."
+            },
+            {
+              "speaker": null,
+              "text": "Water again."
+            },
+            {
+              "speaker": null,
+              "text": "More water, more flour."
+            }
+          ]
+        }
+      ],
+      "foundBookmarks": [],
+      "foundTranscripts": [
+        {
+          "episodeGuid": "e",
+          "paragraph": 1,
+          "count": 2
+        }
+      ]
+    },
+    {
+      "name": "words in different paragraphs are not a moment",
+      "query": "flour water",
+      "bookmarks": [],
+      "transcripts": [
+        {
+          "podcastId": "11111111-1111-5111-8111-111111111111",
+          "episodeGuid": "e",
+          "listedAt": 1000,
+          "paragraphs": [
+            {
+              "speaker": null,
+              "text": "Flour."
+            },
+            {
+              "speaker": null,
+              "text": "Water."
+            }
+          ]
+        }
+      ],
+      "foundBookmarks": [],
+      "foundTranscripts": []
+    },
+    {
+      "name": "the speaker counts too",
+      "query": "ada flour",
+      "bookmarks": [],
+      "transcripts": [
+        {
+          "podcastId": "11111111-1111-5111-8111-111111111111",
+          "episodeGuid": "e",
+          "listedAt": 1000,
+          "paragraphs": [
+            {
+              "speaker": "Ben",
+              "text": "Flour?"
+            },
+            {
+              "speaker": "Ada",
+              "text": "Flour."
+            }
+          ]
+        }
+      ],
+      "foundBookmarks": [],
+      "foundTranscripts": [
+        {
+          "episodeGuid": "e",
+          "paragraph": 1,
+          "count": 1
+        }
+      ]
+    },
+    {
+      "name": "the newest episode's transcript first",
+      "query": "flour",
+      "bookmarks": [],
+      "transcripts": [
+        {
+          "podcastId": "11111111-1111-5111-8111-111111111111",
+          "episodeGuid": "old",
+          "listedAt": 1000,
+          "paragraphs": [
+            {
+              "speaker": null,
+              "text": "flour"
+            }
+          ]
+        },
+        {
+          "podcastId": "11111111-1111-5111-8111-111111111111",
+          "episodeGuid": "new",
+          "listedAt": 2000,
+          "paragraphs": [
+            {
+              "speaker": null,
+              "text": "flour"
+            }
+          ]
+        },
+        {
+          "podcastId": "11111111-1111-5111-8111-111111111111",
+          "episodeGuid": "same",
+          "listedAt": 1000,
+          "paragraphs": [
+            {
+              "speaker": null,
+              "text": "flour"
+            }
+          ]
+        }
+      ],
+      "foundBookmarks": [],
+      "foundTranscripts": [
+        {
+          "episodeGuid": "new",
+          "paragraph": 0,
+          "count": 1
+        },
+        {
+          "episodeGuid": "old",
+          "paragraph": 0,
+          "count": 1
+        },
+        {
+          "episodeGuid": "same",
+          "paragraph": 0,
+          "count": 1
+        }
+      ]
+    },
+    {
+      "name": "one character is too little to look for",
+      "query": "f",
+      "bookmarks": [
+        {
+          "id": "a",
+          "note": "flour",
+          "madeAt": 1000
+        }
+      ],
+      "transcripts": [
+        {
+          "podcastId": "11111111-1111-5111-8111-111111111111",
+          "episodeGuid": "e",
+          "listedAt": 1000,
+          "paragraphs": [
+            {
+              "speaker": null,
+              "text": "flour"
+            }
+          ]
+        }
+      ],
+      "foundBookmarks": [],
+      "foundTranscripts": []
+    },
+    {
+      "name": "two characters are enough, in two words as well",
+      "query": "f w",
+      "bookmarks": [
+        {
+          "id": "a",
+          "note": "flour, water",
+          "madeAt": 1000
+        },
+        {
+          "id": "b",
+          "note": "flour",
+          "madeAt": 1000
+        }
+      ],
+      "transcripts": [],
+      "foundBookmarks": [
+        "a"
+      ],
+      "foundTranscripts": []
+    },
+    {
+      "name": "nothing typed finds nothing",
+      "query": " ",
+      "bookmarks": [
+        {
+          "id": "a",
+          "note": "flour",
+          "madeAt": 1000
+        }
+      ],
+      "transcripts": [
+        {
+          "podcastId": "11111111-1111-5111-8111-111111111111",
+          "episodeGuid": "e",
+          "listedAt": 1000,
+          "paragraphs": [
+            {
+              "speaker": null,
+              "text": "flour"
+            }
+          ]
+        }
+      ],
+      "foundBookmarks": [],
+      "foundTranscripts": []
+    }
+  ],
+  "recent": [
+    {
+      "name": "the first",
+      "recent": [],
+      "searched": "bread",
+      "kept": [
+        "bread"
+      ]
+    },
+    {
+      "name": "the latest comes first",
+      "recent": [
+        "bread"
+      ],
+      "searched": "chips",
+      "kept": [
+        "chips",
+        "bread"
+      ]
+    },
+    {
+      "name": "white space around it is dropped",
+      "recent": [],
+      "searched": "  our daily \n",
+      "kept": [
+        "our daily"
+      ]
+    },
+    {
+      "name": "nothing typed is not kept",
+      "recent": [
+        "bread"
+      ],
+      "searched": "  ",
+      "kept": [
+        "bread"
+      ]
+    },
+    {
+      "name": "marks alone are no words",
+      "recent": [
+        "bread"
+      ],
+      "searched": " - ",
+      "kept": [
+        "bread"
+      ]
+    },
+    {
+      "name": "again, it moves to the front",
+      "recent": [
+        "chips",
+        "bread",
+        "mars"
+      ],
+      "searched": "bread",
+      "kept": [
+        "bread",
+        "chips",
+        "mars"
+      ]
+    },
+    {
+      "name": "the same but for case and accents is the same search, as typed now",
+      "recent": [
+        "chips",
+        "CAFE  society"
+      ],
+      "searched": "Café Society",
+      "kept": [
+        "Café Society",
+        "chips"
+      ]
+    },
+    {
+      "name": "the eleventh pushes out the oldest",
+      "recent": [
+        "search 1",
+        "search 2",
+        "search 3",
+        "search 4",
+        "search 5",
+        "search 6",
+        "search 7",
+        "search 8",
+        "search 9",
+        "search 10"
+      ],
+      "searched": "new",
+      "kept": [
+        "new",
+        "search 1",
+        "search 2",
+        "search 3",
+        "search 4",
+        "search 5",
+        "search 6",
+        "search 7",
+        "search 8",
+        "search 9"
+      ]
+    },
+    {
+      "name": "again with ten kept, none is lost",
+      "recent": [
+        "search 1",
+        "search 2",
+        "search 3",
+        "search 4",
+        "search 5",
+        "search 6",
+        "search 7",
+        "search 8",
+        "search 9",
+        "search 10"
+      ],
+      "searched": "search 10",
+      "kept": [
+        "search 10",
+        "search 1",
+        "search 2",
+        "search 3",
+        "search 4",
+        "search 5",
+        "search 6",
+        "search 7",
+        "search 8",
+        "search 9"
+      ]
+    }
+  ]
+}
