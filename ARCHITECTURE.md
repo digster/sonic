@@ -348,7 +348,10 @@ finished is dropped quietly, and a failed one is retried by the next command
 `MissingFileRecovery` (a player listener in the service) answers "file not
 found" on a `file://` item by resolving the episode again: once a download is
 removed the library gives the stream, and playback goes on from the same
-position. Player errors are logged under `sonic.player`.
+position. Player errors are logged under `sonic.player`, and reach the screens through the
+controller: `PlayerState.problem` says why (`PlaybackProblem`, by what can be done about
+it) once an error has lasted 0.7 s (`LastingProblem`), so that one that is mended at once
+does not flash. After an error the player is idle: `playAgain` prepares it before playing.
 
 Sound (`SoundSettings`, from Settings through `PlaybackEnvironment.sound`): trim silence
 is Media3's own silence skipping; voice boost is an audio processor

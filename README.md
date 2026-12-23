@@ -331,6 +331,10 @@ itself (MP3 and M4A). The sleep timer can stop at the end of a chapter.
 Skip lengths are in Settings, under Playback: back 5 to 60 seconds, forward
 10 to 90; the notification and headset buttons follow them.
 
+When an episode cannot be played, the player and the bar above the tabs say why (no
+connection, gone from the publisher's server, audio that cannot be played); Try again, or
+the play button, goes on from where it stopped.
+
 Downloaded episodes are kept in the app's own folder,
 `Android/data/io.github.digster.sonic/files/Podcasts`: no storage permission
 is needed, and uninstalling the app removes them. Settings has Wi-Fi only

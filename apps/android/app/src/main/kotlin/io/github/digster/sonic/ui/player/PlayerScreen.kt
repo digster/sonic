@@ -51,8 +51,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -61,6 +63,7 @@ import io.github.digster.sonic.R
 import io.github.digster.sonic.core.model.Chapter
 import io.github.digster.sonic.core.model.Chapters
 import io.github.digster.sonic.core.model.EpisodeRef
+import io.github.digster.sonic.core.playback.PlaybackProblem
 import io.github.digster.sonic.core.playback.PlayerState
 import io.github.digster.sonic.core.playback.SkipLengths
 import io.github.digster.sonic.core.playback.SleepSetting
@@ -104,6 +107,15 @@ fun speedLabel(speed: Float): String {
     val tenths = (speed * 10).roundToInt()
     return if (tenths % 10 == 0) "${tenths / 10}×" else "${tenths / 10}.${tenths % 10}×"
 }
+
+private val PlaybackProblem.message: Int
+    get() =
+        when (this) {
+            PlaybackProblem.CONNECTION -> R.string.problem_connection
+            PlaybackProblem.GONE -> R.string.problem_gone
+            PlaybackProblem.UNPLAYABLE -> R.string.problem_unplayable
+            PlaybackProblem.OTHER -> R.string.problem_other
+        }
 
 /** The full player: artwork, scrubber, skips, speed and sleep timer (one thumb: controls low down). */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -190,6 +202,21 @@ fun PlayerScreen(
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+            }
+            state.problem?.let { problem ->
+                // Read out when it appears: nobody looks at the screen while listening.
+                Row(
+                    Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        stringResource(problem.message),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.weight(1f),
+                    )
+                    TextButton(onClick = actions::togglePlayPause) { Text(stringResource(R.string.search_try_again)) }
+                }
             }
             Column(Modifier.fillMaxWidth()) {
                 // "Chapter 3 of 6, The Tacoma film": a tap lists them all.
@@ -531,11 +558,19 @@ fun MiniPlayer(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
+                    val problem = state.problem
                     Text(
-                        state.podcastTitle.orEmpty(),
+                        if (problem != null) stringResource(problem.message) else state.podcastTitle.orEmpty(),
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
+                        color =
+                            if (problem != null) {
+                                MaterialTheme.colorScheme.error
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                        // The show's name on one line; why it does not play is worth two.
+                        maxLines = if (problem != null) 2 else 1,
+                        overflow = TextOverflow.Ellipsis,
                         textAlign = TextAlign.Start,
                     )
                 }

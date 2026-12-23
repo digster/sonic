@@ -141,6 +141,10 @@
     <string name="search_failed_title">Search didn\'t work</string>
     <string name="search_try_again">Try again</string>
     <string name="search_no_results">Nothing matches “%1$s”</string>
+    <string name="problem_connection">Can\'t reach the episode. Check your connection.</string>
+    <string name="problem_gone">The publisher\'s server no longer has this episode.</string>
+    <string name="problem_unplayable">This episode\'s audio can\'t be played.</string>
+    <string name="problem_other">This episode could not be played.</string>
     <string name="search_recent">Recent searches</string>
     <string name="search_recent_clear">Clear all</string>
     <string name="search_recent_remove">Remove “%1$s” from recent searches</string>

@@ -34,6 +34,8 @@ data class PlayerState(
     val positionMs: Long = 0,
     val durationMs: Long? = null,
     val speed: Float = 1f,
+    /** Why the episode stopped, or never started; null while nothing is wrong. */
+    val problem: PlaybackProblem? = null,
 )
 
 /**
@@ -55,6 +57,7 @@ class PlayerConnection(
     private val pending = mutableListOf<(MediaController) -> Unit>()
     private var ticker: Job? = null
     private val log get() = Timber.tag("sonic.player")
+    private val lasting = LastingProblem(scope, ::publish)
 
     private val listener =
         object : Player.Listener {
@@ -116,10 +119,10 @@ class PlayerConnection(
             if (startAtMs != null) it.setMediaItem(item, startAtMs) else it.setMediaItem(item)
             it.prepare()
         }
-        it.play()
+        it.playAgain()
     }
 
-    fun togglePlayPause() = command { if (it.isPlaying) it.pause() else it.play() }
+    fun togglePlayPause() = command { if (it.isPlaying) it.pause() else it.playAgain() }
 
     fun seekBack() = command { it.seekBack() }
 
@@ -140,6 +143,7 @@ class PlayerConnection(
         val player = controller ?: return
         val item = player.currentMediaItem
         val metadata = player.mediaMetadata
+        lasting.follow(player)
         current.value =
             PlayerState(
                 episode = item?.mediaId?.let(MediaIds::decode),
@@ -151,6 +155,7 @@ class PlayerConnection(
                 positionMs = player.currentPosition.coerceAtLeast(0),
                 durationMs = player.duration.takeIf { it != C.TIME_UNSET && it > 0 },
                 speed = player.playbackParameters.speed,
+                problem = lasting.problem,
             )
         // While playing, the position moves without events: refresh it for the scrubber.
         if (player.isPlaying && ticker?.isActive != true) {

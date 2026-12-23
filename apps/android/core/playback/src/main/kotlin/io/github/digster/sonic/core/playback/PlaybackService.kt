@@ -416,7 +416,7 @@ class PlaybackService : MediaSessionService() {
         }
 
         override fun onPlayerError(error: PlaybackException) {
-            // Shown nowhere yet; at least the log says what failed (MissingFileRecovery may retry).
+            // The screens say so (LastingProblem) unless MissingFileRecovery mends it; the log has the details.
             val episode = player.currentMediaItem?.mediaId
             log.w(error, "playback of %s failed: %s", episode, error.errorCodeName)
         }
