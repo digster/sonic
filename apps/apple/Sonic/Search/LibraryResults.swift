@@ -132,7 +132,7 @@ struct LibraryResults: View {
                     }
                     if search.scope == .episodes, content.hasMore.episodes {
                         Button("Show More") { limit += Self.page }
-                            .buttonStyle(.link)
+                            .buttonStyle(.themedLink)
                     }
                 } header: {
                     SearchSectionHeader(
@@ -230,7 +230,7 @@ private struct SearchSectionHeader: View {
             Spacer()
             if let seeAll {
                 Button("See All") { model.search.scope = seeAll }
-                    .buttonStyle(.link)
+                    .buttonStyle(.themedLink)
             }
         }
     }

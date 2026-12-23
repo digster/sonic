@@ -166,7 +166,7 @@ struct BookmarkRow: View {
         let moment = BookmarkedEpisode.moment(bookmark.positionSec)
         HStack(alignment: .firstTextBaseline, spacing: 12) {
             Button(moment, action: play)
-                .buttonStyle(.link)
+                .buttonStyle(.themedLink)
                 .monospacedDigit()
                 .frame(minWidth: 56, alignment: .trailing)
                 .help("Play from \(moment)")

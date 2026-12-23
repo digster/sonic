@@ -25,6 +25,7 @@ import io.github.digster.sonic.ui.show.ShowScreen
 import io.github.digster.sonic.ui.show.ShowUiState
 import io.github.digster.sonic.ui.show.skipAbove
 import io.github.digster.sonic.ui.show.skipBelow
+import io.github.digster.sonic.ui.theme.Look
 import io.github.digster.sonic.ui.theme.SonicTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -69,6 +70,8 @@ class RefreshScreensTest {
         }
 
         override fun setSound(sound: SoundSettings) = Unit
+
+        override fun setLook(look: Look) = Unit
 
         override fun setNotifyNewEpisodes(value: Boolean) {
             calls += "notify=$value"

@@ -39,6 +39,7 @@ struct SonicApp: App {
         Window("Sonic", id: Self.libraryWindow) {
             if let model {
                 RootView()
+                    .themedWindow(model.appearance)
                     .environment(model)
                     .modelContainer(model.container)
             } else {
@@ -59,6 +60,7 @@ struct SonicApp: App {
         Window("Import from Spotify", id: SpotifyImportModel.window) {
             if let model {
                 SpotifyImportView()
+                    .themedWindow(model.appearance)
                     .environment(model)
                     .modelContainer(model.container)
             }
@@ -74,6 +76,7 @@ struct SonicApp: App {
         MenuBarExtra(isInserted: Binding(get: { menuBar.isShown }, set: { menuBar.setShown($0) })) {
             if let model {
                 MiniPlayer()
+                    .themedWindow(model.appearance)
                     .environment(model)
                     .modelContainer(model.container)
             } else {
@@ -92,6 +95,7 @@ struct SonicApp: App {
         Settings {
             if let model {
                 SettingsView()
+                    .themedWindow(model.appearance)
                     .environment(model)
             }
         }

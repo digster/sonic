@@ -35,13 +35,21 @@ struct NotesText: NSViewRepresentable {
         view.textContainerInset = .zero
         view.isVerticallyResizable = false
         view.isHorizontallyResizable = false
-        view.linkTextAttributes = [.foregroundColor: NSColor.linkColor, .cursor: NSCursor.pointingHand]
         view.delegate = context.coordinator
         return view
     }
 
     func updateNSView(_ view: NSTextView, context: Context) {
         context.coordinator.onTimestamp = onTimestamp
+        let linkColor = context.environment.linkColor
+        if context.coordinator.linkColor != linkColor {
+            context.coordinator.linkColor = linkColor
+            // Underlined as well: in Graphite the colour alone hardly differs from the text's.
+            view.linkTextAttributes = [
+                .foregroundColor: NSColor(linkColor), .cursor: NSCursor.pointingHand,
+                .underlineStyle: NSUnderlineStyle.single.rawValue,
+            ]
+        }
         // Setting the text again would drop the selection.
         guard context.coordinator.blocks != blocks else { return }
         context.coordinator.blocks = blocks
@@ -62,6 +70,7 @@ struct NotesText: NSViewRepresentable {
     @MainActor
     final class Coordinator: NSObject, NSTextViewDelegate {
         fileprivate var blocks: [NoteBlock] = []
+        fileprivate var linkColor: Color?
         fileprivate var onTimestamp: (Int64) -> Void = { _ in }
 
         /// Timestamps play; other links are the system's to open.

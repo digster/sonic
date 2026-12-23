@@ -5,10 +5,14 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.digster.sonic.sync.SyncCoordinator
 import io.github.digster.sonic.ui.SonicApp
 import io.github.digster.sonic.ui.theme.SonicTheme
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 
@@ -41,8 +45,11 @@ class MainActivity : ComponentActivity() {
         // After a configuration change the intent is the same old one: open its show only once.
         if (savedInstanceState == null) handle(intent)
         setContent {
-            SonicTheme {
-                SonicApp(openShow = showRequests.receiveAsFlow())
+            // Nothing shows for the moment it takes to read the theme, or another one would flash.
+            val look by remember { container.settings.settings.map { it.look } }
+                .collectAsStateWithLifecycle(initialValue = null)
+            look?.let {
+                SonicTheme(it) { SonicApp(openShow = showRequests.receiveAsFlow()) }
             }
         }
     }

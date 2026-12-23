@@ -103,6 +103,8 @@ final class AppModel {
     let spotify: SpotifyImportModel
     /// Whether the menu bar shows the player.
     let menuBar: MenuBarSetting
+    /// The theme, true black and compact lists.
+    let appearance: Appearance
     /// The system's media controls; nil while hosting tests.
     private let nowPlaying: NowPlaying?
 
@@ -200,7 +202,7 @@ final class AppModel {
             sync: testing ? .offline(library) : .google(library, clock: clock, defaults: defaults),
             spotify: testing
                 ? .offline(library: library) : .live(library: library, directory: directory, defaults: defaults),
-            menuBar: MenuBarSetting(defaults: defaults))
+            menuBar: MenuBarSetting(defaults: defaults), appearance: Appearance(defaults: defaults))
         if testing { SonicLog.app.info("hosting tests: the library is in memory and nothing is checked") }
         return model
     }
@@ -232,7 +234,7 @@ final class AppModel {
     init(
         container: ModelContainer, library: Library, refresher: Refresher, search: SearchModel, player: Player,
         downloads: Downloader, sync: SyncCoordinator, spotify: SpotifyImportModel? = nil,
-        menuBar: MenuBarSetting? = nil,
+        menuBar: MenuBarSetting? = nil, appearance: Appearance? = nil,
         isTestHost: Bool? = nil
     ) {
         self.container = container
@@ -243,7 +245,9 @@ final class AppModel {
         self.downloads = downloads
         self.sync = sync
         self.spotify = spotify ?? .offline(library: library)
-        self.menuBar = menuBar ?? MenuBarSetting(defaults: UserDefaults(suiteName: "sonic-preview") ?? .standard)
+        let previewDefaults = UserDefaults(suiteName: "sonic-preview") ?? .standard
+        self.menuBar = menuBar ?? MenuBarSetting(defaults: previewDefaults)
+        self.appearance = appearance ?? Appearance(defaults: previewDefaults)
         let isTestHost =
             isTestHost ?? (ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil)
         self.isTestHost = isTestHost

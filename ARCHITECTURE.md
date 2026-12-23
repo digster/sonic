@@ -197,6 +197,24 @@ does the same everywhere and can be tested: the cases are tones and the level th
 to come out at, which both apps make and measure. `VoiceBoost` in `:core:playback` and
 `SonicPlayback`; what puts it into the player is each platform's (below).
 
+## Themes (`fixtures/themes/`)
+
+The plan's six palettes are in code in both apps (`ui/theme/Palettes.kt`, `Sonic/Palette.swift`)
+and in `palettes.json`, which the tests of both compare them with. The tests also hold every
+pair of text and surface to WCAG AA (4.5 to 1); that check darkened the accents of light Ember
+and light Moss a little, in the plan too.
+
+- **Phone:** `SonicTheme(look)` makes a Material `ColorScheme` of a palette (`colorScheme()`).
+  A palette has twelve colours and Material more roles, so the rest are mixed from their
+  neighbours; a role left out would show Material's purple. `ColorScheme.onBlack()` is true
+  black: only the page turns black. `MainActivity` draws nothing until the choice is read, or
+  the wallpaper's colours would flash first.
+- **Mac:** `Appearance` holds the choice. `.themedWindow` sets the tint, the link colour and
+  the row height for a window, `.themedPage` the page behind a detail page. The sidebar, the
+  toolbar and the player bar keep the system's own material. `.buttonStyle(.link)` is blue
+  whatever the tint: use `.themedLink`.
+- A look is a device's own and does not sync.
+
 ## The Spotify import (`fixtures/spotify-import/`)
 
 The import exists twice: `tools/`' `spotify_import/` (a terminal app that writes

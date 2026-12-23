@@ -3,7 +3,7 @@ import SonicPlayback
 import SwiftUI
 
 /// The Settings window (⌘,): how often Sonic checks for new episodes,
-/// playback (skip lengths, the menu-bar player), downloads, Drive sync and the
+/// playback (skip lengths, the menu-bar player), downloads, the theme, Drive sync and the
 /// Spotify import.
 struct SettingsView: View {
     @Environment(AppModel.self) private var model
@@ -91,6 +91,7 @@ struct SettingsView: View {
                 Text("New means published in the last week. Downloads stay on this Mac.")
                     .foregroundStyle(.secondary)
             }
+            AppearanceSection(appearance: model.appearance)
             DriveSyncSection()
             SpotifySettingsSection()
         }

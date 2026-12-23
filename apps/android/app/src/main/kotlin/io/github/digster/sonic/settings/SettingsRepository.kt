@@ -15,6 +15,8 @@ import io.github.digster.sonic.core.data.ShowSettings
 import io.github.digster.sonic.core.data.download.AutoDownload
 import io.github.digster.sonic.core.model.RecentSearches
 import io.github.digster.sonic.core.playback.SoundSettings
+import io.github.digster.sonic.ui.theme.Look
+import io.github.digster.sonic.ui.theme.ThemeChoice
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -48,6 +50,8 @@ data class Settings(
     val playbackSpeed: Double = 1.0,
     /** Shortens pauses, and evens out quiet and loud voices: for every show. */
     val sound: SoundSettings = SoundSettings(),
+    /** The theme, true black and compact lists. */
+    val look: Look = Look(),
 ) {
     companion object {
         /** The skip lengths Settings offers, in seconds. */
@@ -87,6 +91,13 @@ class SettingsRepository(
                     SoundSettings(
                         trimSilence = prefs[TRIM_SILENCE] ?: false,
                         voiceBoost = prefs[VOICE_BOOST] ?: false,
+                    ),
+                look =
+                    Look(
+                        // One a newer version wrote is not known here: the default stands in.
+                        theme = ThemeChoice.entries.find { it.name == prefs[THEME] } ?: Look().theme,
+                        trueBlack = prefs[TRUE_BLACK] ?: false,
+                        compactLists = prefs[COMPACT_LISTS] ?: false,
                     ),
             )
         }
@@ -160,6 +171,14 @@ class SettingsRepository(
         }
     }
 
+    suspend fun setLook(look: Look) {
+        store.edit {
+            it[THEME] = look.theme.name
+            it[TRUE_BLACK] = look.trueBlack
+            it[COMPACT_LISTS] = look.compactLists
+        }
+    }
+
     suspend fun setOnboardingDone() {
         store.edit { it[ONBOARDING_DONE] = true }
     }
@@ -191,6 +210,9 @@ class SettingsRepository(
     }
 
     companion object {
+        private val THEME = stringPreferencesKey("look.theme")
+        private val TRUE_BLACK = booleanPreferencesKey("look.trueBlack")
+        private val COMPACT_LISTS = booleanPreferencesKey("look.compactLists")
         private val RECENT_SEARCHES = stringPreferencesKey("search.recent")
         private val REFRESH_INTERVAL = intPreferencesKey("refresh.intervalMinutes")
         private val SKIP_BACK = intPreferencesKey("playback.skipBackSec")

@@ -38,6 +38,7 @@ Phase 3 (power listening) has started, on both apps:
 | Trim silence and voice boost | Done: with the speed in the player, and in Settings | Done: in the speed menu and in Settings; trim silence for downloaded episodes |
 | Searching what is in the library | Done: Library, a show's episodes, a playlist | Done: the sidebar's shows and playlists, a show's episodes, a playlist |
 | Who is behind a show or in an episode, ways to support it, and the shows it recommends, from the feed | Done: on both pages | Done: the same |
+| Themes: six palettes beside the system's own colours, true black in dark mode, compact lists | Done: Settings, Appearance | Done: the same |
 | Listening stats: time by week, month and year, and by show | Done: from History | Done: Stats in History |
 | Sharing an episode, or a moment in it | Done: the player and every episode's menu | Done: the same |
 | Searching the episodes of every show, with filters, bookmarks' notes, transcripts and recent searches | Done: the Search tab | Done: the toolbar's search |
@@ -100,6 +101,7 @@ Phase 1 (the Android app) is built:
 | [fixtures/sharing/README.md](fixtures/sharing/README.md) | What sharing an episode, or a moment in it, hands to another app |
 | [fixtures/transcripts/README.md](fixtures/transcripts/README.md) | Which transcript of an episode is read, and how the files say who speaks when |
 | [fixtures/voice-boost/README.md](fixtures/voice-boost/README.md) | What voice boost does to the sound, and the levels it has to reach |
+| [fixtures/themes/README.md](fixtures/themes/README.md) | The six colour themes, as both apps must have them |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Architecture of what is built so far, with build and test commands |
 | [LEARNINGS.md](LEARNINGS.md) | Pitfalls met while building, so they are not met twice |
 | [HANDOFF.md](HANDOFF.md) | Running this branch on your own computer: setup, signing key, phone, install, first-run and Drive checklists, troubleshooting |
@@ -121,6 +123,7 @@ fixtures/spotify-import/  The Spotify import's cases: titles, shows, saved episo
 fixtures/library-search/  Searching the library: what matches what was typed
 fixtures/episode-search/  Searching every show's episodes, filters, moments, recent searches
 fixtures/show-skips/  Skipping a show's intro and outro
+fixtures/themes/  The six colour themes
 tools/           uv-managed Python: contract reference implementation, Spotify import
 scripts/         android.sh and mac.sh: build, install and check each app
 docs/            The build plan
@@ -338,6 +341,11 @@ itself (MP3 and M4A). The sleep timer can stop at the end of a chapter.
 The button beside a chapter has its like skipped in every episode of the show: choose
 the words that mean it ("Sponsor", rather than "Sponsor: Acme"). They are listed in the
 show's settings too, and sync. A chapter you tap yourself still plays.
+Settings, Appearance chooses the colours: the wallpaper's (as Android's own apps do) or
+one of six palettes. True black makes the background black in dark mode, and Compact
+lists gives episodes lower rows. The Mac has the same in its Settings, with the system's
+own colours in the wallpaper's place. Each device keeps its own choice.
+
 Skip lengths are in Settings, under Playback: back 5 to 60 seconds, forward
 10 to 90; the notification and headset buttons follow them.
 
@@ -775,6 +783,8 @@ to keep it, or use `scripts/mac.sh install`.
   (the newest of each show, or all from the last week) and removes a
   download once its episode has been played (on unless changed). A show's
   own choice, in its settings, wins over these.
+- **Appearance:** Settings, Appearance has six palettes beside the system's colours, true
+  black for dark mode, and compact lists.
 - **Sync with your phone:** Settings, Google Drive, Connect…; see
   [Connecting Google Drive](#connecting-google-drive) for the setup and how it
   behaves.

@@ -138,6 +138,7 @@ import io.github.digster.sonic.ui.sync.DriveSyncActions
 import io.github.digster.sonic.ui.sync.DriveSyncSection
 import io.github.digster.sonic.ui.sync.FirstMergeDialog
 import io.github.digster.sonic.ui.sync.driveAttention
+import io.github.digster.sonic.ui.theme.Look
 import io.github.digster.sonic.ui.transcript.TranscriptScreen
 import io.github.digster.sonic.ui.transcript.TranscriptViewModel
 import io.github.digster.sonic.ui.upnext.UpNextScreen
@@ -963,6 +964,10 @@ private fun SettingsRoute(
             override fun openSamsungSleepingApps() {
                 container.scope.launch { container.settings.setSamsungStepDone() }
                 access.open(context, access.samsungNeverSleeping())
+            }
+
+            override fun setLook(look: Look) {
+                container.scope.launch { container.settings.setLook(look) }
             }
 
             override fun setNotifyNewEpisodes(value: Boolean) {

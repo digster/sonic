@@ -79,7 +79,7 @@ private struct HistoryDays: View {
                 }
                 if more {
                     Button("Show Earlier", action: showEarlier)
-                        .buttonStyle(.link)
+                        .buttonStyle(.themedLink)
                         .frame(maxWidth: .infinity)
                 }
             }

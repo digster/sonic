@@ -128,6 +128,7 @@ dependencies {
     // The tests build a database through :core:data, whose Room classes are internal to it.
     testImplementation(libs.room.runtime)
     testImplementation(libs.okhttp.mockwebserver)
+    testImplementation(libs.kotlinx.serialization.json) // shared fixtures
     testImplementation(testFixtures(project(":core:drive"))) // InMemoryDrive
     debugImplementation(libs.compose.ui.test.manifest)
 }

@@ -1,0 +1,190 @@
+{
+  "palettes": [
+    {
+      "name": "tide",
+      "light": {
+        "background": "#F4F8F6",
+        "surface": "#E6EEEA",
+        "raised": "#D5E1DC",
+        "ink": "#121B18",
+        "secondaryInk": "#51605B",
+        "line": "#C5D0CB",
+        "accent": "#0A6A5C",
+        "onAccent": "#FFFFFF",
+        "softAccent": "#BFE9DF",
+        "onSoftAccent": "#04261F",
+        "tint": "#B4472A",
+        "onTint": "#FFFFFF"
+      },
+      "dark": {
+        "background": "#0D1412",
+        "surface": "#18211E",
+        "raised": "#26332E",
+        "ink": "#E2E9E6",
+        "secondaryInk": "#9FADA8",
+        "line": "#34413C",
+        "accent": "#63D3BC",
+        "onAccent": "#00382F",
+        "softAccent": "#0B4D43",
+        "onSoftAccent": "#BFE9DF",
+        "tint": "#F2987A",
+        "onTint": "#3D1206"
+      }
+    },
+    {
+      "name": "ember",
+      "light": {
+        "background": "#F7F5F2",
+        "surface": "#ECE8E2",
+        "raised": "#DDD7CE",
+        "ink": "#1E1A16",
+        "secondaryInk": "#655D53",
+        "line": "#D0C9BE",
+        "accent": "#974608",
+        "onAccent": "#FFFFFF",
+        "softAccent": "#FBDCB0",
+        "onSoftAccent": "#3B1D02",
+        "tint": "#B4472A",
+        "onTint": "#FFFFFF"
+      },
+      "dark": {
+        "background": "#141110",
+        "surface": "#201C19",
+        "raised": "#312B26",
+        "ink": "#ECE6DF",
+        "secondaryInk": "#B0A698",
+        "line": "#40382F",
+        "accent": "#F5A54A",
+        "onAccent": "#3B1D02",
+        "softAccent": "#6A3906",
+        "onSoftAccent": "#FDE3C0",
+        "tint": "#F2987A",
+        "onTint": "#3D1206"
+      }
+    },
+    {
+      "name": "ink",
+      "light": {
+        "background": "#F5F6FA",
+        "surface": "#E7E9F2",
+        "raised": "#D6D9E8",
+        "ink": "#14172A",
+        "secondaryInk": "#535873",
+        "line": "#C6CADB",
+        "accent": "#3346C4",
+        "onAccent": "#FFFFFF",
+        "softAccent": "#D6DCFF",
+        "onSoftAccent": "#0A1250",
+        "tint": "#B4472A",
+        "onTint": "#FFFFFF"
+      },
+      "dark": {
+        "background": "#0E101A",
+        "surface": "#181B29",
+        "raised": "#272B3F",
+        "ink": "#E3E5F2",
+        "secondaryInk": "#A1A6C2",
+        "line": "#353A52",
+        "accent": "#9DAAFF",
+        "onAccent": "#0B1566",
+        "softAccent": "#25318C",
+        "onSoftAccent": "#DBE0FF",
+        "tint": "#F2987A",
+        "onTint": "#3D1206"
+      }
+    },
+    {
+      "name": "plum",
+      "light": {
+        "background": "#F9F5F8",
+        "surface": "#EEE6EC",
+        "raised": "#E0D3DC",
+        "ink": "#20141D",
+        "secondaryInk": "#675566",
+        "line": "#D4C6D0",
+        "accent": "#9B2F76",
+        "onAccent": "#FFFFFF",
+        "softAccent": "#F6D3E8",
+        "onSoftAccent": "#3D0A2C",
+        "tint": "#B4472A",
+        "onTint": "#FFFFFF"
+      },
+      "dark": {
+        "background": "#150F14",
+        "surface": "#221921",
+        "raised": "#342634",
+        "ink": "#EEE3EB",
+        "secondaryInk": "#B5A3B2",
+        "line": "#43343F",
+        "accent": "#F29AC9",
+        "onAccent": "#4A0F33",
+        "softAccent": "#6D1D51",
+        "onSoftAccent": "#FBD8EC",
+        "tint": "#F2987A",
+        "onTint": "#3D1206"
+      }
+    },
+    {
+      "name": "moss",
+      "light": {
+        "background": "#F6F7F1",
+        "surface": "#E9ECDF",
+        "raised": "#D9DEC9",
+        "ink": "#1A1D12",
+        "secondaryInk": "#5A604A",
+        "line": "#CBD0B9",
+        "accent": "#4B6715",
+        "onAccent": "#FFFFFF",
+        "softAccent": "#D9EBB0",
+        "onSoftAccent": "#172204",
+        "tint": "#B4472A",
+        "onTint": "#FFFFFF"
+      },
+      "dark": {
+        "background": "#11130C",
+        "surface": "#1B1E14",
+        "raised": "#2B2F20",
+        "ink": "#E7EAD9",
+        "secondaryInk": "#A9AE96",
+        "line": "#3A3F2C",
+        "accent": "#B5D66B",
+        "onAccent": "#213005",
+        "softAccent": "#3A5010",
+        "onSoftAccent": "#DCEFB4",
+        "tint": "#F2987A",
+        "onTint": "#3D1206"
+      }
+    },
+    {
+      "name": "graphite",
+      "light": {
+        "background": "#F6F7F8",
+        "surface": "#E9EBED",
+        "raised": "#D9DCDF",
+        "ink": "#15181B",
+        "secondaryInk": "#555B62",
+        "line": "#C9CDD2",
+        "accent": "#1F2328",
+        "onAccent": "#FFFFFF",
+        "softAccent": "#DFE2E6",
+        "onSoftAccent": "#111417",
+        "tint": "#B4472A",
+        "onTint": "#FFFFFF"
+      },
+      "dark": {
+        "background": "#101214",
+        "surface": "#1A1D20",
+        "raised": "#2A2E33",
+        "ink": "#E6E8EA",
+        "secondaryInk": "#A2A8AF",
+        "line": "#373C42",
+        "accent": "#F0F2F4",
+        "onAccent": "#111417",
+        "softAccent": "#33383E",
+        "onSoftAccent": "#F0F2F4",
+        "tint": "#F2987A",
+        "onTint": "#3D1206"
+      }
+    }
+  ]
+}

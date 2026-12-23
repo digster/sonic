@@ -56,15 +56,19 @@ struct RootView: View {
         } detail: {
             NavigationStack(path: $model.path) {
                 detailRoot
+                    .themedPage(model.appearance)
                     .navigationDestination(for: Route.self) { route in
-                        switch route {
-                        case .show(let id): ShowView(showID: id)
-                        case .episode(let showID, let guid): EpisodeView(showID: showID, guid: guid)
-                        case .transcript(let showID, let guid, let paragraph):
-                            TranscriptView(ref: EpisodeRef(showID: showID, guid: guid), found: paragraph)
-                        case .recommended(let showID): RecommendedView(showID: showID)
-                        case .preview(let request): ShowPreviewView(request: request)
+                        Group {
+                            switch route {
+                            case .show(let id): ShowView(showID: id)
+                            case .episode(let showID, let guid): EpisodeView(showID: showID, guid: guid)
+                            case .transcript(let showID, let guid, let paragraph):
+                                TranscriptView(ref: EpisodeRef(showID: showID, guid: guid), found: paragraph)
+                            case .recommended(let showID): RecommendedView(showID: showID)
+                            case .preview(let request): ShowPreviewView(request: request)
+                            }
                         }
+                        .themedPage(model.appearance)
                     }
             }
         }
@@ -306,7 +310,7 @@ private struct NewShowsSection: View {
                     .selectionDisabled()
             }
             Button("Find New Shows", systemImage: "magnifyingglass") { model.findNewShows() }
-                .buttonStyle(.link)
+                .buttonStyle(.themedLink)
                 .selectionDisabled()
                 .help("Search the podcast directory for “\(model.librarySearch)”")
         }

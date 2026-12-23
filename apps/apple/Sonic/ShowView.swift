@@ -117,7 +117,7 @@ private struct ShowHeader: View {
                         .lineLimit(summaryExpanded ? nil : 3)
                         .textSelection(.enabled)
                     Button(summaryExpanded ? "Less" : "More") { summaryExpanded.toggle() }
-                        .buttonStyle(.link)
+                        .buttonStyle(.themedLink)
                 }
                 if !credits.people.isEmpty { PeopleRow(people: credits.people) }
                 HStack {

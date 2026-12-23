@@ -20,6 +20,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
 import io.github.digster.sonic.core.data.download.AutoDownload
 import io.github.digster.sonic.core.model.Chapter
 import io.github.digster.sonic.core.model.EpisodeRef
@@ -41,7 +43,9 @@ import io.github.digster.sonic.ui.settings.SettingsActions
 import io.github.digster.sonic.ui.settings.SettingsScreen
 import io.github.digster.sonic.ui.settings.SettingsStatus
 import io.github.digster.sonic.ui.show.SkipChapters
+import io.github.digster.sonic.ui.theme.Look
 import io.github.digster.sonic.ui.theme.SonicTheme
+import io.github.digster.sonic.ui.theme.ThemeChoice
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -268,6 +272,8 @@ class ChaptersAndSkipsTest {
 
                 override fun setSound(sound: SoundSettings) = Unit
 
+                override fun setLook(look: Look) = Unit
+
                 override fun setNotifyNewEpisodes(value: Boolean) = Unit
 
                 override fun allowNotifications() = Unit
@@ -370,6 +376,19 @@ class ChaptersAndSkipsTest {
             assertEquals(listOf("50% \"rye\""), recent())
             settings.clearRecentSearches()
             assertEquals(emptyList<String>(), recent())
+        }
+
+    @Test
+    fun `the look is kept, and a theme this version does not know is the default`() =
+        runBlocking {
+            val store = PreferenceDataStoreFactory.create { folder.newFile("s.preferences_pb") }
+            val settings = SettingsRepository(store)
+            assertEquals(Look(), settings.current().look)
+            val look = Look(ThemeChoice.MOSS, trueBlack = true, compactLists = true)
+            settings.setLook(look)
+            assertEquals(look, settings.current().look)
+            store.edit { it[stringPreferencesKey("look.theme")] = "SEPIA" }
+            assertEquals(look.copy(theme = ThemeChoice.WALLPAPER), settings.current().look)
         }
 
     @Test

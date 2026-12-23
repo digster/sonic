@@ -159,6 +159,18 @@
         <item quantity="other">Recommends %d shows</item>
     </plurals>
     <string name="recommended_title">Recommended by this show</string>
+    <string name="settings_look">Appearance</string>
+    <string name="theme_wallpaper">Wallpaper</string>
+    <string name="theme_tide">Tide</string>
+    <string name="theme_ember">Ember</string>
+    <string name="theme_ink">Ink</string>
+    <string name="theme_plum">Plum</string>
+    <string name="theme_moss">Moss</string>
+    <string name="theme_graphite">Graphite</string>
+    <string name="true_black">True black</string>
+    <string name="true_black_body">In dark mode the background is black, which saves a little power on this screen.</string>
+    <string name="compact_lists">Compact lists</string>
+    <string name="compact_lists_body">Lower rows, so that more episodes fit.</string>
     <string name="stats_title">Listening stats</string>
     <string name="stats_week">Week</string>
     <string name="stats_month">Month</string>

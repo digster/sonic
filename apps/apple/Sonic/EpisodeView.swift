@@ -83,7 +83,7 @@ struct EpisodeView: View {
                     NavigationLink(value: Route.show(summary.ref.showID)) {
                         Text(summary.showTitle ?? summary.feedURL ?? "Show")
                     }
-                    .buttonStyle(.link)
+                    .buttonStyle(.themedLink)
                 } else if let show = summary.showTitle {
                     // No page to open: the show is not in the library.
                     Text(show)
@@ -106,6 +106,7 @@ struct EpisodeView: View {
                     Link(destination: url) {
                         Label("Open Episode Page", systemImage: "safari")
                     }
+                    .buttonStyle(.themedLink)
                     .padding(.top, 4)
                 }
             }
@@ -257,7 +258,7 @@ private struct ChapterList: View {
             }
             if collapses {
                 Button(showsAll ? "Show Fewer Chapters" : "Show All \(chapters.count) Chapters") { showsAll.toggle() }
-                    .buttonStyle(.link)
+                    .buttonStyle(.themedLink)
                     .padding(.top, 2)
             }
         }
