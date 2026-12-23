@@ -48,10 +48,16 @@ Things that cost time once. Read before working in the area.
   7 feeds): JSON word by word, or as a bare list with other names; speakers as prefixes in
   VTT; SRT sent as `text/plain`. Look at the shape of real files (letters masked, so no
   text is copied) before writing the rules.
-- **Feeds still give plain `http://` audio** (889 of the surveyed shows' episodes: Americast's
-  685 and 204 of The Talk Show's), which Android and macOS refuse. It only showed once
+- **Feeds still give plain `http://` audio** (three of the 37 surveyed
+  shows: all 685 episodes of Americast, 204 of The Talk Show, 8 of Hardcore History), which Android and macOS refuse. It only showed once
   playback errors did. Fetch with `SecureAddress`; the BBC's host then redirects back to plain
   http and refuses https (403), so its shows do not play.
+- **A debug build made outside this folder is signed with another key**: `keystore.properties`
+  is git-ignored, so a second worktree falls back to Android's debug key, and an update test
+  between the two fails with `INSTALL_FAILED_UPDATE_INCOMPATIBLE`. Build both versions in the
+  same worktree.
+- **A copy of the Mac app with its own bundle id also fills the real Spotlight.** Empty its
+  library and let it run once more before deleting it, so that it takes its items out.
 - **A `CSSearchQuery` needs an attribute by name** (`title == "*word*"cd`); the `** ==` form of
   `mdfind` finds nothing and reports no error. Items need no signing identity: an ad-hoc
   signed, sandboxed app is indexed.
