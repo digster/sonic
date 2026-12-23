@@ -28,9 +28,16 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -44,10 +51,50 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.digster.sonic.R
+import io.github.digster.sonic.core.data.db.BookmarkRow
+import io.github.digster.sonic.core.data.db.EpisodeRow
+import io.github.digster.sonic.core.data.search.TranscriptMoment
 import io.github.digster.sonic.core.directory.DirectoryShow
 import io.github.digster.sonic.core.directory.SearchOutcome
+import io.github.digster.sonic.core.model.EpisodeFilter
+import io.github.digster.sonic.core.model.EpisodeRef
 import io.github.digster.sonic.ui.components.Artwork
+import io.github.digster.sonic.ui.components.EpisodeFilterSaver
 import io.github.digster.sonic.ui.components.SonicIcons
+
+/** Which kind of thing the Search tab lists. */
+enum class SearchScope { ALL, SHOWS, EPISODES, MOMENTS }
+
+/**
+ * What the Search tab was left at. The shell keeps it, above the tabs, so that a
+ * search is still there after a look at another tab.
+ */
+@Stable
+class SearchPlace(
+    text: String = "",
+    scope: SearchScope = SearchScope.ALL,
+    filter: EpisodeFilter = EpisodeFilter.NONE,
+) {
+    var text by mutableStateOf(text)
+    var scope by mutableStateOf(scope)
+
+    /** Narrows the episodes, while they are what is listed. */
+    var filter by mutableStateOf(filter)
+
+    companion object {
+        val Saver: Saver<SearchPlace, Any> =
+            listSaver(
+                save = { listOf(it.text, it.scope.name, with(EpisodeFilterSaver) { save(it.filter) }) },
+                restore = {
+                    SearchPlace(
+                        it[0] as String,
+                        SearchScope.valueOf(it[1] as String),
+                        it[2]?.let(EpisodeFilterSaver::restore) ?: EpisodeFilter.NONE,
+                    )
+                },
+            )
+    }
+}
 
 /** What the Search tab can ask of the app. */
 interface SearchActions {
@@ -58,6 +105,10 @@ interface SearchActions {
 
     fun retry()
 
+    fun show(scope: SearchScope)
+
+    fun filter(filter: EpisodeFilter)
+
     fun follow(feedUrl: String)
 
     /** A result tapped: its page if it is followed, else its preview. */
@@ -67,44 +118,93 @@ interface SearchActions {
     fun preview(feedUrl: String)
 
     fun openShow(podcastId: String)
+
+    fun openEpisode(episode: EpisodeRow)
+
+    fun playEpisode(episode: EpisodeRow)
+
+    /** The episode's actions sheet. */
+    fun moreOf(episode: EpisodeRow)
+
+    /** Plays from the bookmark's moment, as in the list of bookmarks. */
+    fun play(bookmark: BookmarkRow)
+
+    /** Opens the transcript at the paragraph that was found. */
+    fun open(moment: TranscriptMoment)
+
+    /** A search made before, made again. */
+    fun repeat(recent: String)
+
+    fun forget(recent: String)
+
+    fun forgetAll()
 }
 
 /**
- * The Search tab: a field for a show's name or a pasted link, then what it found
- * (shows from the directory, each with Follow), a feed address to follow, or why
- * the text leads nowhere.
+ * The Search tab. Words look through the library (shows, the episodes of all of
+ * them, and moments: bookmarks' notes and transcripts) and the directory of shows;
+ * the chips choose which of these are listed. A pasted link leads to its show, a
+ * feed address to follow, or why it leads nowhere. An empty field offers the
+ * searches made last.
  */
 @Composable
 fun SearchScreen(
-    text: String,
+    place: SearchPlace,
     state: SearchUiState,
     actions: SearchActions,
     modifier: Modifier = Modifier,
+    /** The episode playing now, for its pause button; null while nothing plays. */
+    nowPlaying: EpisodeRef? = null,
 ) {
     Column(modifier.fillMaxSize()) {
-        SearchField(text, actions)
+        SearchField(place.text, actions)
         Box(Modifier.height(2.dp).fillMaxWidth()) {
             if (state.refreshing) LinearProgressIndicator(Modifier.fillMaxWidth())
         }
-        when (val phase = state.phase) {
-            SearchPhase.Idle -> {
-                Message(stringResource(R.string.search_hint_title), stringResource(R.string.search_hint_body))
-            }
+        val library = state.library
+        when {
+            place.text.isBlank() -> RecentSearches(state.recent, actions)
+            library != null -> LibraryResults(place, library, state, actions, nowPlaying)
+            else -> DirectoryResults(state, actions)
+        }
+    }
+}
 
-            SearchPhase.Searching -> {
-                val searching = stringResource(R.string.search_searching)
-                // Read out by TalkBack, which has nothing else to say while the first answer loads.
-                Centered { CircularProgressIndicator(Modifier.semantics { contentDescription = searching }) }
+/** The searches made last, or, before there are any, what can be typed. */
+@Composable
+private fun RecentSearches(
+    recent: List<String>,
+    actions: SearchActions,
+) {
+    if (recent.isEmpty()) {
+        Message(stringResource(R.string.search_hint_title), stringResource(R.string.search_hint_body))
+        return
+    }
+    LazyColumn(Modifier.fillMaxSize()) {
+        item {
+            SectionHeading(stringResource(R.string.search_recent)) {
+                TextButton(onClick = actions::forgetAll) { Text(stringResource(R.string.search_recent_clear)) }
             }
-
-            is SearchPhase.Failed -> {
-                Message(stringResource(R.string.search_failed_title), phase.message) {
-                    Button(onClick = actions::retry) { Text(stringResource(R.string.search_try_again)) }
+        }
+        items(recent, key = { it }) { text ->
+            Row(
+                Modifier.fillMaxWidth().clickable { actions.repeat(text) }.padding(start = 16.dp, end = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text,
+                    style = MaterialTheme.typography.bodyLarge,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                IconButton(onClick = { actions.forget(text) }) {
+                    Icon(
+                        Icons.Filled.Clear,
+                        contentDescription = stringResource(R.string.search_recent_remove, text),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
-            }
-
-            is SearchPhase.Found -> {
-                Found(phase.outcome, state, actions)
             }
         }
     }
@@ -142,6 +242,49 @@ private fun SearchField(
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 12.dp),
     )
+}
+
+/** A pasted link's answer, which is the directory's alone. */
+@Composable
+private fun DirectoryResults(
+    state: SearchUiState,
+    actions: SearchActions,
+) {
+    when (val phase = state.phase) {
+        // The first look through the library is a moment away.
+        SearchPhase.Idle -> {}
+
+        SearchPhase.Searching -> {
+            Searching()
+        }
+
+        is SearchPhase.Failed -> {
+            SearchFailed(phase.message, actions)
+        }
+
+        is SearchPhase.Found -> {
+            Found(phase.outcome, state, actions)
+        }
+    }
+}
+
+@Composable
+internal fun Searching() {
+    val searching = stringResource(R.string.search_searching)
+    // Read out by TalkBack, which has nothing else to say while the first answer loads.
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        CircularProgressIndicator(Modifier.semantics { contentDescription = searching })
+    }
+}
+
+@Composable
+internal fun SearchFailed(
+    reason: String,
+    actions: SearchActions,
+) {
+    Message(stringResource(R.string.search_failed_title), reason) {
+        Button(onClick = actions::retry) { Text(stringResource(R.string.search_try_again)) }
+    }
 }
 
 @Composable
@@ -369,16 +512,11 @@ private fun FeedAddressResult(
     }
 }
 
-@Composable
-private fun Centered(content: @Composable () -> Unit) {
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { content() }
-}
-
 /** A title and a line or two, centred, with an optional action under them. */
 @Composable
-private fun Message(
+internal fun Message(
     title: String,
-    body: String,
+    body: String? = null,
     action: (@Composable () -> Unit)? = null,
 ) {
     Column(
@@ -387,12 +525,14 @@ private fun Message(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(title, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
-        Text(
-            body,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-        )
+        body?.let {
+            Text(
+                it,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
+        }
         action?.invoke()
     }
 }

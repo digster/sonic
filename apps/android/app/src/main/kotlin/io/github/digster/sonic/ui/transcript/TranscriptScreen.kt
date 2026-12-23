@@ -33,6 +33,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -55,6 +56,7 @@ import io.github.digster.sonic.ui.components.rememberSearchedListState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /** An episode's transcript as it is asked for; null while it is on its way. */
@@ -91,15 +93,26 @@ fun TranscriptScreen(
     onPlayFrom: (startMs: Long) -> Unit,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
+    /** A paragraph that search found: the page opens there, with it marked. */
+    found: Int? = null,
 ) {
     val search = rememberPullDownSearchState()
     val terms = search.terms
     val listState = rememberSearchedListState(terms)
-    // Moving the list by hand stops it from following; it starts by following.
-    var follows by rememberSaveable { mutableStateOf(true) }
+    // Moving the list by hand stops it from following; it starts by following, unless it was opened at a place.
+    var follows by rememberSaveable { mutableStateOf(found == null) }
+    var isAtFound by rememberSaveable { mutableStateOf(found == null) }
     val dragged by listState.interactionSource.collectIsDraggedAsState()
     LaunchedEffect(dragged) { if (dragged) follows = false }
     if (terms.isEmpty) Follow(listState, current.takeIf { follows })
+    // Once: a turned phone keeps the place it was scrolled to.
+    val isRead = result is TranscriptResult.Found
+    LaunchedEffect(isRead) {
+        if (!isRead || isAtFound || found == null) return@LaunchedEffect
+        val height = snapshotFlow { listState.layoutInfo.viewportSize.height }.first { it > 0 }
+        listState.scrollToItem(found, -height / 3)
+        isAtFound = true
+    }
     Scaffold(
         modifier = modifier,
         contentWindowInsets = WindowInsets(0),
@@ -174,6 +187,7 @@ fun TranscriptScreen(
                                 // Who speaks is said when it changes, and over the first of what a search found.
                                 namesSpeaker = place == 0 || shown[place - 1].value.speaker != paragraph.speaker,
                                 isCurrent = index == current,
+                                isFound = index == found,
                                 onPlayFrom,
                             )
                         }
@@ -205,6 +219,7 @@ private fun Paragraph(
     paragraph: TranscriptParagraph,
     namesSpeaker: Boolean,
     isCurrent: Boolean,
+    isFound: Boolean,
     onPlayFrom: (Long) -> Unit,
 ) {
     val start = paragraph.startMs
@@ -212,8 +227,13 @@ private fun Paragraph(
         Modifier
             .fillMaxWidth()
             .then(if (start != null) Modifier.clickable { onPlayFrom(start) } else Modifier)
-            .then(if (isCurrent) Modifier.background(MaterialTheme.colorScheme.secondaryContainer) else Modifier)
-            .semantics { selected = isCurrent }
+            .then(
+                when {
+                    isCurrent -> Modifier.background(MaterialTheme.colorScheme.secondaryContainer)
+                    isFound -> Modifier.background(MaterialTheme.colorScheme.tertiaryContainer)
+                    else -> Modifier
+                },
+            ).semantics { selected = isCurrent }
             .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {

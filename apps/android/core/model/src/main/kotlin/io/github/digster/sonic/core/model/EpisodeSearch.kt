@@ -119,14 +119,26 @@ object MomentSearch {
             .sortedWith(compareByDescending<Note> { it.madeAt }.thenBy { it.id })
     }
 
-    /** Where the words are in a transcript of [paragraphs] (speaker and text), or null when no paragraph has them all. */
+    /** Where the words are in a transcript of [paragraphs] (text and speaker), or null when none has them all. */
     fun transcript(
         terms: SearchTerms,
-        paragraphs: List<Pair<String?, String>>,
+        paragraphs: List<SearchText>,
     ): Hit? {
         if (!isWorthwhile(terms)) return null
-        val found = paragraphs.indices.filter { terms.matches(paragraphs[it].second, paragraphs[it].first) }
+        val found = paragraphs.indices.filter { terms.matches(paragraphs[it]) }
         return found.firstOrNull()?.let { Hit(it, found.size) }
+    }
+
+    private const val WORDS_BEFORE = 6
+
+    /** [text] from shortly before the first of the words in it, so that what was found is in sight. */
+    fun excerpt(
+        terms: SearchTerms,
+        text: String,
+    ): String {
+        val words = text.collapseWhiteSpace().split(' ')
+        val first = words.indexOfFirst { terms.touches(SearchText(it)) }
+        return if (first <= WORDS_BEFORE) text else "… " + words.drop(first - WORDS_BEFORE).joinToString(" ")
     }
 }
 

@@ -5,7 +5,7 @@ of episodes with filters, find a moment (a bookmark's note, a transcript's words
 and keep the searches made last. What a word matches is `fixtures/library-search`'s
 rule; this folder is about what it is looked for in, and in which order things come.
 
-`cases.json` holds the cases, in three lists. The phone (`:core:model`,
+`cases.json` holds the cases, in four lists. The phone (`:core:model`,
 `EpisodeSearch`, `EpisodeFilter`, `MomentSearch`, `RecentSearches`) and the Mac
 (the same names in `SonicModel`) run them all.
 
@@ -35,6 +35,14 @@ rule; this folder is about what it is looked for in, and in which order things c
    said or in the speaker's name. It is listed once, with the first such paragraph
    and how many there are. Transcripts come in the order of `episodes`, rule 2.
 4. Only transcripts that are on the device are searched: those opened before.
+
+## `excerpts`: what is shown of a long text
+
+A result starts at most six words before the first word in which one of the searched
+words is found, so that the reason it was found is in sight. `… ` stands for what is
+left out, and the rest is joined by single spaces. A text whose word is among its first
+seven, or in which there is none (the speaker's name was meant), is shown as it is.
+Cutting the end is left to the screen.
 
 ## `recent`: the searches made last
 

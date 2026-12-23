@@ -31,6 +31,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -46,8 +47,12 @@ import io.github.digster.sonic.core.data.ShowSettings
 import io.github.digster.sonic.core.data.db.EpisodeEntity
 import io.github.digster.sonic.core.data.db.PodcastEntity
 import io.github.digster.sonic.core.data.db.ProgressEntity
+import io.github.digster.sonic.core.model.EpisodeFacts
+import io.github.digster.sonic.core.model.EpisodeFilter
 import io.github.digster.sonic.core.model.EpisodeRef
 import io.github.digster.sonic.ui.components.Artwork
+import io.github.digster.sonic.ui.components.EpisodeFilterChips
+import io.github.digster.sonic.ui.components.EpisodeFilterSaver
 import io.github.digster.sonic.ui.components.EpisodeListItem
 import io.github.digster.sonic.ui.components.EpisodeState
 import io.github.digster.sonic.ui.components.Formatting
@@ -60,6 +65,7 @@ import io.github.digster.sonic.ui.library.MoveToFolderDialog
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -67,6 +73,8 @@ import kotlinx.coroutines.launch
 data class ShowEpisode(
     val episode: EpisodeEntity,
     val state: EpisodeState,
+    /** What the filters go by. */
+    val facts: EpisodeFacts = EpisodeFacts(),
 )
 
 data class ShowUiState(
@@ -83,7 +91,9 @@ class ShowViewModel(
             library.observePodcast(podcastId),
             library.observeEpisodes(podcastId),
             library.observeProgress(podcastId),
-        ) { podcast, episodes, progress ->
+            library.observeSavedKeys(podcastId).map { it.toSet() },
+            library.observeDownloadedKeys(podcastId).map { it.toSet() },
+        ) { podcast, episodes, progress, saved, downloaded ->
             val byGuid: Map<String, ProgressEntity> = progress.associateBy { it.episodeGuid }
             ShowUiState(
                 podcast,
@@ -92,6 +102,13 @@ class ShowViewModel(
                     ShowEpisode(
                         episode,
                         EpisodeState.of(p?.positionSec, p?.durationSec ?: episode.durationSec, p?.played),
+                        EpisodeFacts(
+                            p?.positionSec,
+                            episode.durationSec ?: p?.durationSec,
+                            p?.played,
+                            downloaded = episode.guid in downloaded,
+                            saved = episode.guid in saved,
+                        ),
                     )
                 },
             )
@@ -106,9 +123,10 @@ class ShowViewModel(
 }
 
 /**
- * A show: its artwork and details, then its episodes, newest first. Pulling
- * down brings out a field that searches the episodes by title; while it holds
- * anything, what it found takes the whole page.
+ * A show: its artwork and details, then its episodes, newest first, which the
+ * chips beside their heading narrow. Pulling down brings out a field that
+ * searches the episodes by title; while it holds anything, what it found takes
+ * the whole page.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -142,7 +160,11 @@ fun ShowScreen(
     val terms = search.terms
     val episodes = state?.episodes.orEmpty()
     val listState = rememberSearchedListState(terms)
-    val shown = remember(episodes, terms) { episodes.filter { terms.matches(it.episode.title) } }
+    var filter by rememberSaveable(stateSaver = EpisodeFilterSaver) { mutableStateOf(EpisodeFilter.NONE) }
+    val shown =
+        remember(episodes, terms, filter) {
+            episodes.filter { filter.allows(it.facts) && terms.matches(it.episode.title) }
+        }
     Scaffold(
         modifier = modifier,
         contentWindowInsets = WindowInsets(0),
@@ -182,25 +204,39 @@ fun ShowScreen(
     ) { padding ->
         if (podcast == null) return@Scaffold
         PullDownSearch(search, stringResource(R.string.show_search), Modifier.padding(padding).fillMaxSize()) {
-            if (shown.isEmpty() && !terms.isEmpty) {
+            if (shown.isEmpty() && !terms.isEmpty && filter.isEmpty) {
                 NoMatches(search.text)
                 return@PullDownSearch
             }
             LazyColumn(Modifier.fillMaxSize(), state = listState) {
                 if (terms.isEmpty) item(key = "header") { ShowHeader(podcast) }
                 item(key = "title") {
-                    Text(
-                        if (terms.isEmpty) {
-                            stringResource(R.string.episodes)
-                        } else {
-                            pluralStringResource(R.plurals.episode_count, shown.size, shown.size)
-                        },
-                        style = MaterialTheme.typography.titleMedium,
-                        modifier = Modifier.padding(start = 16.dp, top = 8.dp, bottom = 4.dp),
-                    )
+                    // One line for both, as the phone has little room: the chips scroll beside the heading.
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            if (terms.isEmpty && filter.isEmpty) {
+                                stringResource(R.string.episodes)
+                            } else {
+                                pluralStringResource(R.plurals.episode_count, shown.size, shown.size)
+                            },
+                            style = MaterialTheme.typography.titleMedium,
+                            modifier = Modifier.padding(start = 16.dp),
+                        )
+                        EpisodeFilterChips(filter, onChange = { filter = it }, Modifier.weight(1f))
+                    }
+                }
+                if (shown.isEmpty() && !filter.isEmpty) {
+                    item(key = "none") {
+                        Text(
+                            stringResource(R.string.filter_none_match),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(16.dp),
+                        )
+                    }
                 }
                 items(shown, key = { it.episode.guid }) { item ->
-                    val (episode, episodeState) = item
+                    val (episode, episodeState, _) = item
                     EpisodeListItem(
                         title = episode.title ?: episode.guid,
                         supporting = Formatting.date(episode.publishedAt),

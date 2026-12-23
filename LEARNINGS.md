@@ -225,7 +225,13 @@ Things that cost time once. Read before working in the area.
   the transaction that writes. MockWebServer's `Dispatcher` can make the change while
   it answers, which reproduces it every time.
 
+- **`hasScrollAction()` finds sideways scrollers too**: a row of chips above a list makes
+  two. Use `hasScrollToNodeAction()` for the list.
+
 ## Android build (AGP 9)
+
+- **An "unresolved reference" to a file that is there** can be a stale incremental
+  compile, after several files changed at once: compile again before looking for a cause.
 
 - AGP 9 has **built-in Kotlin**: do not apply `org.jetbrains.kotlin.android`.
   Configure the compiler with the `kotlin { compilerOptions { … } }` block.

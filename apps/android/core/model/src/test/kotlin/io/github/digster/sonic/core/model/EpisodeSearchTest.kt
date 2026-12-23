@@ -95,7 +95,10 @@ class EpisodeSearchTest {
                             .thenBy { it.text("episodeGuid") },
                     ).mapNotNull { transcript ->
                         val paragraphs =
-                            transcript.objects("paragraphs").map { it.textOrNull("speaker") to it.text("text") }
+                            transcript
+                                .objects(
+                                    "paragraphs",
+                                ).map { SearchText(it.text("text"), it.textOrNull("speaker")) }
                         MomentSearch.transcript(terms, paragraphs)?.let { transcript.text("episodeGuid") to it }
                     }
             val expected =
@@ -107,6 +110,14 @@ class EpisodeSearchTest {
                         )
                 }
             assertEquals(case.text("name"), expected, transcripts)
+        }
+    }
+
+    @Test
+    fun `every shared case of excerpts`() {
+        for (case in cases("excerpts")) {
+            val terms = SearchTerms.of(case.text("query"))
+            assertEquals(case.text("name"), case.text("excerpt"), MomentSearch.excerpt(terms, case.text("text")))
         }
     }
 

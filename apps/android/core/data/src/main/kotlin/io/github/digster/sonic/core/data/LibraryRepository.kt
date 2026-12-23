@@ -105,6 +105,12 @@ class LibraryRepository(
 
     fun observeProgress(podcastId: String): Flow<List<ProgressEntity>> = db.progress().observeForPodcast(podcastId)
 
+    /** The keys of a show's saved episodes. */
+    fun observeSavedKeys(podcastId: String): Flow<List<String>> = db.saved().observeKeys(podcastId)
+
+    /** The keys of a show's episodes that are on the device. */
+    fun observeDownloadedKeys(podcastId: String): Flow<List<String>> = db.downloads().observeDoneKeys(podcastId)
+
     /**
      * Episodes of followed shows from the last [days] days, newest first, for
      * Home's "New from your shows". The window starts when this is called; a

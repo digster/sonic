@@ -100,8 +100,14 @@ public enum EpisodeSearch {
         return byTitle.sorted(by: isBefore) + withShow.sorted(by: isBefore)
     }
 
-    /// The newest first; for equal times by show id, then by key.
     private static func isBefore(_ lhs: SearchableEpisode, _ rhs: SearchableEpisode) -> Bool {
+        isBefore((lhs.listedAt, lhs.ref), (rhs.listedAt, rhs.ref))
+    }
+
+    package typealias Place = (listedAt: Int64, ref: EpisodeRef)
+
+    /// The newest first; for equal times by show id, then by key.
+    package static func isBefore(_ lhs: Place, _ rhs: Place) -> Bool {
         if lhs.listedAt != rhs.listedAt { return lhs.listedAt > rhs.listedAt }
         let byShow = lhs.ref.showID.codePointCompare(rhs.ref.showID)
         return byShow != 0 ? byShow < 0 : lhs.ref.guid.codePointCompare(rhs.ref.guid) < 0
@@ -147,11 +153,23 @@ public enum MomentSearch {
             .sorted { $0.madeAt != $1.madeAt ? $0.madeAt > $1.madeAt : $0.id.codePointCompare($1.id) < 0 }
     }
 
-    /// Where the words are in a transcript, or nil when no paragraph has them all.
-    public static func transcript(_ terms: SearchTerms, in paragraphs: [(speaker: String?, text: String)]) -> Hit? {
+    /// Where the words are in a transcript of `paragraphs` (text and speaker), or
+    /// nil when none has them all.
+    public static func transcript(_ terms: SearchTerms, in paragraphs: [SearchText]) -> Hit? {
         guard isWorthwhile(terms) else { return nil }
-        let found = paragraphs.indices.filter { terms.matches(paragraphs[$0].text, paragraphs[$0].speaker) }
+        let found = paragraphs.indices.filter { terms.matches([paragraphs[$0]]) }
         return found.first.map { Hit(paragraph: $0, count: found.count) }
+    }
+
+    private static let wordsBefore = 6
+
+    /// `text` from shortly before the first of the words in it, so that what was
+    /// found is in sight.
+    public static func excerpt(_ terms: SearchTerms, of text: String) -> String {
+        let words = text.collapsingWhitespace.unicodeScalars.split(separator: " ").map { String($0) }
+        guard let first = words.firstIndex(where: { terms.touches(SearchText($0)) }), first > wordsBefore
+        else { return text }
+        return "… " + words[(first - wordsBefore)...].joined(separator: " ")
     }
 }
 

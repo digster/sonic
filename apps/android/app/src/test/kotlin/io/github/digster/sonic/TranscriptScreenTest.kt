@@ -40,19 +40,22 @@ class TranscriptScreenTest {
             (0 until 60).map { TranscriptParagraph(it * 10_000L, if (it % 3 == 0) "Ada" else "Ben", "Paragraph $it.") },
         )
 
-    private fun show(result: TranscriptResult?) =
-        compose.setContent {
-            SonicTheme(dynamicColor = false) {
-                TranscriptScreen(
-                    "Fog signals",
-                    result,
-                    current,
-                    onBack = {},
-                    onPlayFrom = { calls += "play $it" },
-                    onRetry = { calls += "retry" },
-                )
-            }
+    private fun show(
+        result: TranscriptResult?,
+        found: Int? = null,
+    ) = compose.setContent {
+        SonicTheme(dynamicColor = false) {
+            TranscriptScreen(
+                "Fog signals",
+                result,
+                current,
+                onBack = {},
+                onPlayFrom = { calls += "play $it" },
+                onRetry = { calls += "retry" },
+                found = found,
+            )
         }
+    }
 
     @Test
     fun `a paragraph plays from its start, and says who speaks when that changes`() {
@@ -79,6 +82,18 @@ class TranscriptScreenTest {
         compose.onNodeWithText("Back to now").performClick()
         compose.onNodeWithText("Paragraph 5.").assertIsDisplayed()
         compose.onNodeWithText("Back to now").assertDoesNotExist()
+    }
+
+    @Test
+    fun `opened from search it is at what was found, even while the episode plays elsewhere`() {
+        current = 5
+        show(long, found = 30)
+        compose.onNodeWithText("Paragraph 30.").assertIsDisplayed()
+        compose.onNodeWithText("Paragraph 5.").assertDoesNotExist()
+        current = 6
+        compose.onNodeWithText("Paragraph 30.").assertIsDisplayed()
+        compose.onNodeWithText("Back to now").performClick()
+        compose.onNodeWithText("Paragraph 6.").assertIsDisplayed()
     }
 
     @Test

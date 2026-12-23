@@ -286,6 +286,17 @@ moved). A result opens `ShowPreviewKey`, read with
 `LibraryRepository.preview`; nothing is stored until Follow. Following the
 first show from search asks for notifications as following anywhere does.
 
+The same tab searches the library (`core/data/search/LibrarySearch`, one for each search
+page). It observes one query of every episode (without the notes, which are most of a
+row) with what the filters ask about, and keeps titles folded, so a keystroke reads no
+database and playback's saves fold nothing again. Transcripts are read once, after the
+rest, since they are long. `SearchViewModel` hands it words only: a pasted link means one
+show, which the directory finds. `LibraryResults` lays the kinds out by scope with the
+directory's shows last, leaving out the ones the library has unless they were followed
+right there. What the tab was at (`SearchPlace`: text, scope, filter) lives in the shell.
+A search is kept as recent (`SettingsRepository.recentSearches`) when a result is used or
+the search key is pressed.
+
 Home: "Continue listening" is a flat list (`observeInProgress`); "New from
 your shows" is `LibraryRepository.observeRecent` (episodes still in their
 feeds, published in the last `RECENT_DAYS` = 30 days, undated ones by first

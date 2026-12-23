@@ -95,6 +95,9 @@ class FollowedShows(
     /** The followed show's id for a feed address, or null. */
     fun podcastId(feedUrl: String): String? = byFeed[feedUrl] ?: fromSearch[feedUrl]?.takeIf { it in ids }
 
+    /** Whether the show was followed from these results, where it should stay with its new label. */
+    fun isFromSearch(feedUrl: String): Boolean = feedUrl in fromSearch
+
     /** Whether the show with this id is in the library. */
     fun contains(podcastId: String): Boolean = podcastId in ids
 }

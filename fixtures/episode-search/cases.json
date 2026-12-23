@@ -1560,5 +1560,49 @@
         "search 9"
       ]
     }
+  ],
+  "excerpts": [
+    {
+      "name": "a word near the start leaves the text as it is",
+      "query": "cold",
+      "text": "It was a cold morning, and nobody in the bakery had thought about the sourdough until the ovens were hot.",
+      "excerpt": "It was a cold morning, and nobody in the bakery had thought about the sourdough until the ovens were hot."
+    },
+    {
+      "name": "a word further on is shown with six words before it",
+      "query": "sourdough",
+      "text": "It was a cold morning, and nobody in the bakery had thought about the sourdough until the ovens were hot.",
+      "excerpt": "… the bakery had thought about the sourdough until the ovens were hot."
+    },
+    {
+      "name": "the seventh word still leaves the text whole",
+      "query": "nobody",
+      "text": "It was a cold morning, and nobody in the bakery had thought about the sourdough until the ovens were hot.",
+      "excerpt": "It was a cold morning, and nobody in the bakery had thought about the sourdough until the ovens were hot."
+    },
+    {
+      "name": "the first place any of the words is found counts",
+      "query": "ovens thought",
+      "text": "It was a cold morning, and nobody in the bakery had thought about the sourdough until the ovens were hot.",
+      "excerpt": "… and nobody in the bakery had thought about the sourdough until the ovens were hot."
+    },
+    {
+      "name": "part of a word is found, whatever its case and marks",
+      "query": "CAFE",
+      "text": "one two three four five six seven the cafés",
+      "excerpt": "… three four five six seven the cafés"
+    },
+    {
+      "name": "a word that is not there, being the speaker's, leaves the text whole",
+      "query": "ada",
+      "text": "It was a cold morning, and nobody in the bakery had thought about the sourdough until the ovens were hot.",
+      "excerpt": "It was a cold morning, and nobody in the bakery had thought about the sourdough until the ovens were hot."
+    },
+    {
+      "name": "line breaks and runs of spaces become one space once it is cut",
+      "query": "nine",
+      "text": "one two  three\nfour five six\tseven eight nine",
+      "excerpt": "… three four five six seven eight nine"
+    }
   ]
 }

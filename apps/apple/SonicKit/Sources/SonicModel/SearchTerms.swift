@@ -60,13 +60,15 @@ public struct SearchTerms: Sendable, Equatable {
 }
 
 /// Text to be searched, folded once. Folding takes far longer than looking for a
-/// word, so what is searched with every keystroke is kept this way.
+/// word, so what is searched with every keystroke is kept this way. Several fields
+/// are kept on lines of their own: words hold no white space, so none is found
+/// across two of them.
 public struct SearchText: Sendable, Equatable {
     private let folded: String
 
-    public init(_ text: String?) {
+    public init(_ fields: String?...) {
         // Native UTF-8, which `contains` below reads directly.
-        var folded = text.map(SearchTerms.fold) ?? ""
+        var folded = fields.compactMap { $0.map(SearchTerms.fold) }.joined(separator: "\n")
         folded.makeContiguousUTF8()
         self.folded = folded
     }

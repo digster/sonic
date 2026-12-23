@@ -80,7 +80,17 @@ struct EpisodeSearchTests {
         var testDescription: String { name }
     }
 
+    struct ExcerptCase: Decodable, CustomTestStringConvertible {
+        let name: String
+        let query: String
+        let text: String
+        let excerpt: String
+
+        var testDescription: String { name }
+    }
+
     private struct File: Decodable {
+        var excerpts: [ExcerptCase] = []
         var episodes: [EpisodesCase] = []
         var moments: [MomentsCase] = []
         var recent: [RecentCase] = []
@@ -93,10 +103,12 @@ struct EpisodeSearchTests {
     static let episodesCases = file.episodes
     static let momentsCases = file.moments
     static let recentCases = file.recent
+    static let excerptCases = file.excerpts
 
     @Test("the shared cases are there")
     func hasCases() {
         #expect(!Self.episodesCases.isEmpty && !Self.momentsCases.isEmpty && !Self.recentCases.isEmpty)
+        #expect(!Self.excerptCases.isEmpty)
     }
 
     @Test("every shared case of episodes", arguments: episodesCases)
@@ -125,11 +137,16 @@ struct EpisodeSearchTests {
         let transcripts = given.transcripts
             .sorted { $0.listedAt != $1.listedAt ? $0.listedAt > $1.listedAt : $0.episodeGuid < $1.episodeGuid }
             .compactMap { transcript in
-                MomentSearch.transcript(terms, in: transcript.paragraphs.map { ($0.speaker, $0.text) }).map {
+                MomentSearch.transcript(terms, in: transcript.paragraphs.map { SearchText($0.text, $0.speaker) }).map {
                     MomentsCase.Found(episodeGuid: transcript.episodeGuid, paragraph: $0.paragraph, count: $0.count)
                 }
             }
         #expect(transcripts == given.foundTranscripts)
+    }
+
+    @Test("every shared case of excerpts", arguments: excerptCases)
+    func excerpts(_ given: ExcerptCase) {
+        #expect(MomentSearch.excerpt(SearchTerms(given.query), of: given.text) == given.excerpt)
     }
 
     @Test("every shared case of recent searches", arguments: recentCases)

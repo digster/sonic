@@ -32,6 +32,7 @@ import io.github.digster.sonic.ui.settings.SettingsActions
 import io.github.digster.sonic.ui.settings.SettingsScreen
 import io.github.digster.sonic.ui.settings.SettingsStatus
 import io.github.digster.sonic.ui.theme.SonicTheme
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -289,6 +290,21 @@ class ChaptersAndSkipsTest {
             settings.setSkipForward(60)
             assertEquals(5 to 60, settings.current().let { it.skipBackSec to it.skipForwardSec })
             assertTrue(runCatching { settings.setSkipBack(7) }.isFailure)
+        }
+
+    @Test
+    fun `searches are kept, the latest first, until they are removed`() =
+        runBlocking {
+            val settings = SettingsRepository(PreferenceDataStoreFactory.create { folder.newFile("s.preferences_pb") })
+
+            suspend fun recent() = settings.recentSearches.first()
+            assertEquals(emptyList<String>(), recent())
+            listOf("bread", "50% \"rye\"", "Bread").forEach { settings.addRecentSearch(it) }
+            assertEquals(listOf("Bread", "50% \"rye\""), recent())
+            settings.removeRecentSearch("Bread")
+            assertEquals(listOf("50% \"rye\""), recent())
+            settings.clearRecentSearches()
+            assertEquals(emptyList<String>(), recent())
         }
 
     @Test

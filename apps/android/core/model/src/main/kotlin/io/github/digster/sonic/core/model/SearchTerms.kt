@@ -66,10 +66,12 @@ class SearchTerms private constructor(
 
 /**
  * Text to be searched, folded once. Folding takes far longer than looking for a
- * word, so what is searched with every keystroke is kept this way.
+ * word, so what is searched with every keystroke is kept this way. Several fields
+ * are kept on lines of their own: words hold no white space, so none is found
+ * across two of them.
  */
 class SearchText(
-    text: String?,
+    vararg fields: String?,
 ) {
-    internal val folded: String = text?.let(SearchTerms::fold).orEmpty()
+    internal val folded: String = fields.filterNotNull().joinToString("\n", transform = SearchTerms::fold)
 }

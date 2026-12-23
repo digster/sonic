@@ -16,6 +16,7 @@ import io.github.digster.sonic.core.data.db.SonicDatabase
 import io.github.digster.sonic.core.data.download.DownloadRepository
 import io.github.digster.sonic.core.data.download.EpisodeDownloader
 import io.github.digster.sonic.core.data.network.FeedFetcher
+import io.github.digster.sonic.core.data.search.LibrarySearch
 import io.github.digster.sonic.core.data.sync.CorrectedClock
 import io.github.digster.sonic.core.data.sync.DriveSync
 import io.github.digster.sonic.core.data.sync.LocalSyncData
@@ -83,6 +84,10 @@ class AppContainer(
         val finder = ShowFinder()
         ShowSearch(finder::find, library::subscribe, library.observePodcasts(), scope)
     }
+
+    /** Searches the library; one for each search page, as what it keeps in memory goes with the page. */
+    fun librarySearch(): LibrarySearch = LibrarySearch(database)
+
     val listening: ListeningRepository by lazy { ListeningRepository(database, clock, downloads = downloadRepository) }
     val queue: QueueRepository by lazy { QueueRepository(database) }
     val chapters: ChaptersRepository by lazy { ChaptersRepository(database) }

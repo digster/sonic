@@ -58,12 +58,16 @@ import io.github.digster.sonic.R
 import io.github.digster.sonic.SonicApplication
 import io.github.digster.sonic.core.data.PlaylistImportResult
 import io.github.digster.sonic.core.data.db.BookmarkRow
+import io.github.digster.sonic.core.data.db.EpisodeRow
 import io.github.digster.sonic.core.data.download.AutoDownload
+import io.github.digster.sonic.core.data.search.TranscriptMoment
 import io.github.digster.sonic.core.data.sync.SyncIssue
 import io.github.digster.sonic.core.data.transcripts.TranscriptResult
 import io.github.digster.sonic.core.data.transcripts.indexAt
 import io.github.digster.sonic.core.directory.DirectoryShow
+import io.github.digster.sonic.core.directory.SearchInput
 import io.github.digster.sonic.core.model.BookmarkedEpisodes
+import io.github.digster.sonic.core.model.EpisodeFilter
 import io.github.digster.sonic.core.model.EpisodeRef
 import io.github.digster.sonic.core.playback.SkipLengths
 import io.github.digster.sonic.core.playback.SleepSetting
@@ -112,6 +116,8 @@ import io.github.digster.sonic.ui.playlist.PlaylistNameDialog
 import io.github.digster.sonic.ui.playlist.PlaylistScreen
 import io.github.digster.sonic.ui.search.PreviewRequest
 import io.github.digster.sonic.ui.search.SearchActions
+import io.github.digster.sonic.ui.search.SearchPlace
+import io.github.digster.sonic.ui.search.SearchScope
 import io.github.digster.sonic.ui.search.SearchScreen
 import io.github.digster.sonic.ui.search.SearchViewModel
 import io.github.digster.sonic.ui.search.ShowPreviewScreen
@@ -192,6 +198,8 @@ data class TranscriptKey(
     val podcastId: String,
     val guid: String,
     val title: String,
+    /** The paragraph that search found, if that is what led here. */
+    val paragraph: Int? = null,
 ) : NavKey
 
 @Serializable
@@ -311,8 +319,8 @@ private fun SonicShell(
     // Home's open show groups. Kept here, above the tabs: leaving Home clears its
     // entry's own state, and the groups should stay as they were left.
     var homeExpanded by rememberSaveable(saver = ShowIdSetSaver) { mutableStateOf(emptySet<String>()) }
-    // The search field's text, kept here for the same reason: switching tabs keeps the search.
-    var searchText by rememberSaveable { mutableStateOf("") }
+    // What Search is at, kept here for the same reason: switching tabs keeps the search.
+    val search = rememberSaveable(saver = SearchPlace.Saver) { SearchPlace() }
     // The playing episode's chapters and the skip lengths, for the player screen.
     val playingChapters by remember(container, playerState.episode) {
         playerState.episode?.let(container.chapters::observe) ?: flowOf(emptyList())
@@ -403,10 +411,16 @@ private fun SonicShell(
                     entry<SearchKey> {
                         SearchRoute(
                             container,
-                            text = searchText,
-                            onTextChange = { searchText = it },
+                            search,
                             onOpenShow = { backStack.add(ShowKey(it)) },
                             onPreview = { backStack.add(it) },
+                            onOpenEpisode = openEpisode,
+                            onEpisodeMore = { sheetFor = it },
+                            onOpenMoment = {
+                                backStack.add(
+                                    TranscriptKey(it.ref.podcastId, it.ref.guid, it.title.orEmpty(), it.index),
+                                )
+                            },
                             snackbar = snackbar,
                         )
                     }
@@ -482,7 +496,9 @@ private fun SonicShell(
                             onOpenEpisode = openEpisode,
                             onEpisodeMore = { sheetFor = it },
                             onSearchDirectory = { text ->
-                                searchText = text
+                                search.text = text
+                                // Among the directory's shows, which is what was asked for.
+                                search.scope = SearchScope.SHOWS
                                 backStack.clear()
                                 backStack.add(SearchKey)
                             },
@@ -665,13 +681,24 @@ private fun DownloadsRoute(
 @Composable
 private fun SearchRoute(
     container: AppContainer,
-    text: String,
-    onTextChange: (String) -> Unit,
+    place: SearchPlace,
     onOpenShow: (String) -> Unit,
     onPreview: (ShowPreviewKey) -> Unit,
+    onOpenEpisode: (EpisodeRef) -> Unit,
+    onEpisodeMore: (EpisodeTarget) -> Unit,
+    onOpenMoment: (TranscriptMoment) -> Unit,
     snackbar: SnackbarHostState,
 ) {
-    val viewModel = viewModel { SearchViewModel(container.search, initialText = text) }
+    val viewModel =
+        viewModel {
+            SearchViewModel(
+                container.search,
+                initialText = place.text,
+                library = container.librarySearch()::find,
+                recent = container.settings.recentSearches,
+                initialFilter = place.filter,
+            )
+        }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val failed = stringResource(R.string.search_follow_failed)
     LaunchedEffect(container) {
@@ -682,34 +709,101 @@ private fun SearchRoute(
     }
     val currentState by rememberUpdatedState(state)
     val actions =
-        remember(viewModel) {
+        remember(viewModel, place) {
             object : SearchActions {
+                /** A search counts as made once it is asked for or one of its results is used; a pasted link never does. */
+                private fun remember() {
+                    if (SearchInput.classify(place.text) !is SearchInput.Terms) return
+                    val text = place.text
+                    container.scope.launch { container.settings.addRecentSearch(text) }
+                }
+
+                private fun using(then: () -> Unit) {
+                    remember()
+                    then()
+                }
+
                 override fun query(text: String) {
-                    onTextChange(text)
+                    // An emptied field starts over, with everything listed.
+                    if (text.isBlank()) {
+                        show(SearchScope.ALL)
+                        filter(EpisodeFilter.NONE)
+                    }
+                    place.text = text
                     viewModel.query(text)
                 }
 
-                override fun submit() = viewModel.submit()
+                override fun submit() = using(viewModel::submit)
 
                 override fun retry() = viewModel.retry()
 
-                override fun follow(feedUrl: String) = viewModel.follow(feedUrl)
-
-                override fun open(show: DirectoryShow) {
-                    val followed = currentState.followed.podcastId(show.feedUrl)
-                    if (followed != null) {
-                        onOpenShow(followed)
-                    } else {
-                        onPreview(ShowPreviewKey(show.feedUrl, show.title, show.author, show.artworkUrl, show.genre))
-                    }
+                override fun show(scope: SearchScope) {
+                    place.scope = scope
                 }
+
+                override fun filter(filter: EpisodeFilter) {
+                    place.filter = filter
+                    viewModel.filter(filter)
+                }
+
+                override fun follow(feedUrl: String) = using { viewModel.follow(feedUrl) }
+
+                override fun open(show: DirectoryShow) =
+                    using {
+                        val followed = currentState.followed.podcastId(show.feedUrl)
+                        if (followed != null) {
+                            onOpenShow(followed)
+                        } else {
+                            onPreview(
+                                ShowPreviewKey(show.feedUrl, show.title, show.author, show.artworkUrl, show.genre),
+                            )
+                        }
+                    }
 
                 override fun preview(feedUrl: String) = onPreview(ShowPreviewKey(feedUrl))
 
-                override fun openShow(podcastId: String) = onOpenShow(podcastId)
+                override fun openShow(podcastId: String) = using { onOpenShow(podcastId) }
+
+                override fun openEpisode(episode: EpisodeRow) =
+                    using { onOpenEpisode(EpisodeRef(episode.podcastId, episode.guid)) }
+
+                override fun playEpisode(episode: EpisodeRow) =
+                    using { container.playOrPause(EpisodeRef(episode.podcastId, episode.guid)) }
+
+                override fun moreOf(episode: EpisodeRow) =
+                    onEpisodeMore(
+                        EpisodeTarget(
+                            EpisodeRef(episode.podcastId, episode.guid),
+                            episode.title ?: episode.guid,
+                            episode.played == true,
+                        ),
+                    )
+
+                override fun play(bookmark: BookmarkRow) =
+                    using {
+                        container.player.play(
+                            EpisodeRef(bookmark.podcastId, bookmark.guid),
+                            bookmark.positionSec * 1000,
+                        )
+                    }
+
+                override fun open(moment: TranscriptMoment) = using { onOpenMoment(moment) }
+
+                override fun repeat(recent: String) {
+                    query(recent)
+                    submit()
+                }
+
+                override fun forget(recent: String) {
+                    container.scope.launch { container.settings.removeRecentSearch(recent) }
+                }
+
+                override fun forgetAll() {
+                    container.scope.launch { container.settings.clearRecentSearches() }
+                }
             }
         }
-    SearchScreen(text, state, actions)
+    SearchScreen(place, state, actions, nowPlaying = rememberNowPlaying(container))
 }
 
 @Composable
@@ -973,6 +1067,7 @@ private fun TranscriptRoute(
         onBack = onBack,
         onPlayFrom = { container.player.play(ref, it) },
         onRetry = viewModel::load,
+        found = key.paragraph,
     )
 }
 
@@ -1338,7 +1433,7 @@ private fun ShowRoute(
         onEpisode = { onOpenEpisode(EpisodeRef(it.podcastId, it.guid)) },
         onPlay = { container.playOrPause(EpisodeRef(it.podcastId, it.guid)) },
         nowPlaying = rememberNowPlaying(container),
-        onEpisodeMore = { (episode, state) ->
+        onEpisodeMore = { (episode, state, _) ->
             onEpisodeMore(
                 EpisodeTarget(
                     EpisodeRef(episode.podcastId, episode.guid),

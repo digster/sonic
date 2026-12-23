@@ -1,6 +1,7 @@
 package io.github.digster.sonic.core.data.db
 
 import androidx.room.Dao
+import androidx.room.Embedded
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
@@ -40,6 +41,15 @@ data class EpisodeRow(
     val podcastImageUrl: String?,
     val positionSec: Long?,
     val played: Boolean?,
+)
+
+/** An episode with what search looks at and filters by. */
+data class SearchableRow(
+    @Embedded val episode: EpisodeRow,
+    /** When it was published, or first seen. */
+    val listedAt: Long,
+    val saved: Boolean,
+    val downloaded: Boolean,
 )
 
 @Dao
@@ -101,6 +111,23 @@ interface EpisodeDao {
     )
     fun observeInProgress(limit: Int): Flow<List<EpisodeRow>>
 
+    /** Every episode of every followed show, for searching (in no order; without its notes, which are long). */
+    @Query(
+        """
+        SELECT e.podcastId, e.guid, e.title, e.publishedAt, e.durationSec, e.imageUrl,
+               p.title AS podcastTitle, p.imageUrl AS podcastImageUrl,
+               g.positionSec AS positionSec, g.played AS played,
+               COALESCE(e.publishedAt, e.firstSeenAt) AS listedAt,
+               s.podcastId IS NOT NULL AS saved, d.podcastId IS NOT NULL AS downloaded
+        FROM episodes e
+        JOIN podcasts p ON p.id = e.podcastId
+        LEFT JOIN progress g ON g.podcastId = e.podcastId AND g.episodeGuid = e.guid
+        LEFT JOIN saved s ON s.podcastId = e.podcastId AND s.episodeGuid = e.guid
+        LEFT JOIN downloads d ON d.podcastId = e.podcastId AND d.episodeGuid = e.guid AND d.state = 'DONE'
+        """,
+    )
+    fun observeSearchable(): Flow<List<SearchableRow>>
+
     @Upsert
     suspend fun upsert(episodes: List<EpisodeEntity>)
 
@@ -150,6 +177,10 @@ interface ProgressDao {
 interface SavedDao {
     @Query("SELECT * FROM saved ORDER BY savedAt DESC")
     fun observeAll(): Flow<List<SavedEntity>>
+
+    /** The keys of a show's saved episodes. */
+    @Query("SELECT episodeGuid FROM saved WHERE podcastId = :podcastId")
+    fun observeKeys(podcastId: String): Flow<List<String>>
 
     @Query("SELECT * FROM saved WHERE podcastId = :podcastId AND episodeGuid = :guid")
     suspend fun get(
@@ -465,6 +496,10 @@ interface DownloadDao {
     @Query("SELECT * FROM downloads WHERE state IN ('QUEUED', 'DOWNLOADING')")
     suspend fun unfinished(): List<DownloadEntity>
 
+    /** The keys of a show's episodes that are on the device. */
+    @Query("SELECT episodeGuid FROM downloads WHERE podcastId = :podcastId AND state = 'DONE'")
+    fun observeDoneKeys(podcastId: String): Flow<List<String>>
+
     @Query("SELECT * FROM downloads WHERE state = 'DONE'")
     suspend fun done(): List<DownloadEntity>
 
@@ -599,8 +634,33 @@ interface BookmarkDao {
     suspend fun delete(id: String)
 }
 
+/** A transcript on the device, with what a list shows of its episode. */
+data class TranscriptRow(
+    val podcastId: String,
+    val guid: String,
+    val url: String,
+    val paragraphsJson: String,
+    val title: String?,
+    val podcastTitle: String?,
+    val imageUrl: String?,
+    val listedAt: Long,
+)
+
 @Dao
 interface TranscriptDao {
+    /** Every transcript on the device, the newest episode's first. */
+    @Query(
+        """
+        SELECT t.podcastId, t.episodeGuid AS guid, t.url, t.paragraphsJson, e.title, p.title AS podcastTitle,
+               COALESCE(e.imageUrl, p.imageUrl) AS imageUrl, COALESCE(e.publishedAt, e.firstSeenAt) AS listedAt
+        FROM transcripts t
+        JOIN episodes e ON e.podcastId = t.podcastId AND e.guid = t.episodeGuid
+        JOIN podcasts p ON p.id = t.podcastId
+        ORDER BY listedAt DESC, t.podcastId, t.episodeGuid
+        """,
+    )
+    fun observeRows(): Flow<List<TranscriptRow>>
+
     @Query("SELECT * FROM transcripts WHERE podcastId = :podcastId AND episodeGuid = :guid")
     suspend fun get(
         podcastId: String,

@@ -36,6 +36,7 @@ Phase 3 (power listening) has started, on both apps:
 | Transcripts from the feed, which follow the episode, with search and tap-to-seek | Done: in the player and on the episode's page | Done: in the player bar and on the episode's page |
 | Trim silence and voice boost | Done: with the speed in the player, and in Settings | Done: in the speed menu and in Settings; trim silence for downloaded episodes |
 | Searching what is in the library | Done: Library, a show's episodes, a playlist | Done: the sidebar's shows and playlists |
+| Searching the episodes of every show, with filters, bookmarks' notes, transcripts and recent searches | Done: the Search tab | Not yet |
 
 Phase 2 (the Mac app) is built:
 
@@ -85,6 +86,7 @@ Phase 1 (the Android app) is built:
 | [fixtures/directory/README.md](fixtures/directory/README.md) | How search reads the directory's answers, pasted links and Spotify pages: the rules and their cases |
 | [fixtures/spotify-import/README.md](fixtures/spotify-import/README.md) | How the Spotify import reads a Spotify library and matches it to feeds: the rules and their cases |
 | [fixtures/library-search/README.md](fixtures/library-search/README.md) | How both apps match what is typed against shows, episodes and playlists they already have |
+| [fixtures/episode-search/README.md](fixtures/episode-search/README.md) | Searching the episodes of every show: what is found, in which order, the filters, moments, and recent searches |
 | [fixtures/show-skips/README.md](fixtures/show-skips/README.md) | What a show's intro and outro skips do to an episode |
 | [fixtures/show-folders/README.md](fixtures/show-folders/README.md) | How a folder for shows is named, and when two names are one folder |
 | [fixtures/listening-days/README.md](fixtures/listening-days/README.md) | How listening history is put into days |
@@ -110,6 +112,7 @@ fixtures/feeds/  Feed corpus for both parsers: synthetic cases, live-check list
 fixtures/directory/  Search's cases: directory answers, pasted links, Spotify pages
 fixtures/spotify-import/  The Spotify import's cases: titles, shows, saved episodes, library pages
 fixtures/library-search/  Searching the library: what matches what was typed
+fixtures/episode-search/  Searching every show's episodes, filters, moments, recent searches
 fixtures/show-skips/  Skipping a show's intro and outro
 tools/           uv-managed Python: contract reference implementation, Spotify import
 scripts/         android.sh and mac.sh: build, install and check each app
@@ -267,8 +270,16 @@ or follow a show by its address. The second asks for notifications,
 background activity and, on a Samsung phone, Never sleeping apps. Both can
 be skipped; everything in them is also in Library and Settings.
 
-The Search tab finds shows by name in Apple's podcast directory (for the
-phone's region), and reads pasted links: an Apple Podcasts show or episode
+The Search tab looks through your library as you type: your shows, the episodes of
+all of them, and moments (the notes of your bookmarks, and the transcripts you have
+opened). The chips choose which of these are listed; under Episodes, more chips narrow
+them to unplayed, in progress, played, downloaded or saved ones, or by length. An episode
+is found by its title, with words of its show's name if you like ("daily bread"). A
+transcript opens at what was found, a bookmark plays from its moment. An empty field
+offers your last ten searches. The same filters are beside Episodes on a show's page.
+
+Below what you have, it finds new shows by name in Apple's podcast directory (for the
+phone's region), and it reads pasted links: an Apple Podcasts show or episode
 link finds that show, a Spotify show or episode link finds it by name (Spotify
 shares no feeds; pick the one by the same publisher), and a feed address can
 be followed or previewed as it is. Follow works from the results; tapping a

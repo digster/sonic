@@ -13,10 +13,12 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStoreFile
 import io.github.digster.sonic.core.data.ShowSettings
 import io.github.digster.sonic.core.data.download.AutoDownload
+import io.github.digster.sonic.core.model.RecentSearches
 import io.github.digster.sonic.core.playback.SoundSettings
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import org.json.JSONArray
 
 /**
  * This device's settings. They stay on the device: downloads depend on its
@@ -102,7 +104,28 @@ class SettingsRepository(
     val backgroundCard: Flow<BackgroundCardState> =
         store.data.map { BackgroundCardState(it[CARD_DISMISSED] ?: false, it[SAMSUNG_STEP_DONE] ?: false) }
 
+    /** The searches made last, latest first. */
+    val recentSearches: Flow<List<String>> = store.data.map { recentSearches(it) }
+
     suspend fun current(): Settings = settings.first()
+
+    /** Keeps [text] as the latest search (`RecentSearches`). */
+    suspend fun addRecentSearch(text: String) {
+        store.edit { it[RECENT_SEARCHES] = JSONArray(RecentSearches.adding(text, recentSearches(it))).toString() }
+    }
+
+    suspend fun removeRecentSearch(text: String) {
+        store.edit { it[RECENT_SEARCHES] = JSONArray(recentSearches(it) - text).toString() }
+    }
+
+    suspend fun clearRecentSearches() {
+        store.edit { it.remove(RECENT_SEARCHES) }
+    }
+
+    private fun recentSearches(from: Preferences): List<String> {
+        val kept = JSONArray(from[RECENT_SEARCHES] ?: return emptyList())
+        return List(kept.length(), kept::getString)
+    }
 
     suspend fun setWifiOnly(value: Boolean) {
         store.edit { it[WIFI_ONLY] = value }
@@ -168,6 +191,7 @@ class SettingsRepository(
     }
 
     companion object {
+        private val RECENT_SEARCHES = stringPreferencesKey("search.recent")
         private val REFRESH_INTERVAL = intPreferencesKey("refresh.intervalMinutes")
         private val SKIP_BACK = intPreferencesKey("playback.skipBackSec")
         private val SKIP_FORWARD = intPreferencesKey("playback.skipForwardSec")
