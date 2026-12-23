@@ -1,5 +1,12 @@
 package io.github.digster.sonic
 
+import androidx.compose.foundation.clickable
+import androidx.compose.material3.Text
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
@@ -7,6 +14,7 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -26,11 +34,13 @@ import io.github.digster.sonic.ui.components.EpisodeState
 import io.github.digster.sonic.ui.episode.EpisodeActions
 import io.github.digster.sonic.ui.episode.EpisodeScreen
 import io.github.digster.sonic.ui.episode.EpisodeUiState
+import io.github.digster.sonic.ui.player.ChapterList
 import io.github.digster.sonic.ui.player.PlayerActions
 import io.github.digster.sonic.ui.player.PlayerScreen
 import io.github.digster.sonic.ui.settings.SettingsActions
 import io.github.digster.sonic.ui.settings.SettingsScreen
 import io.github.digster.sonic.ui.settings.SettingsStatus
+import io.github.digster.sonic.ui.show.SkipChapters
 import io.github.digster.sonic.ui.theme.SonicTheme
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -182,6 +192,8 @@ class ChaptersAndSkipsTest {
         val calls = mutableListOf<Long?>()
         val actions =
             object : EpisodeActions {
+                override fun setSkipRules(rules: List<String>) = Unit
+
                 override fun play(startAtMs: Long?) {
                     calls += startAtMs
                 }
@@ -278,6 +290,59 @@ class ChaptersAndSkipsTest {
         compose.onNodeWithText("Skip forward").performScrollTo().performClick()
         compose.onNodeWithText("90 seconds").performClick()
         assertEquals(listOf("back=10", "forward=90"), calls)
+    }
+
+    @Test
+    fun `a chapter's like is skipped by the words chosen, and not any more by the same button`() {
+        var rules by mutableStateOf(listOf("ads"))
+        val chapters = listOf(Chapter(0, "Hello"), Chapter(60_000, "Sponsor: Acme"), Chapter(90_000, "Ads"))
+        compose.setContent {
+            SonicTheme(dynamicColor = false) {
+                ChapterList(
+                    chapters,
+                    null,
+                    onSelect = {},
+                    skipRules = rules,
+                    onSkipRules = { rules = it },
+                    askForWords = { title, onSkip, _ ->
+                        Text("Words of $title", Modifier.clickable { onSkip("Sponsor") })
+                    },
+                )
+            }
+        }
+        compose.onAllNodesWithText("Skipped").assertCountEquals(1)
+        compose.onNodeWithContentDescription("Always skip chapters like “Sponsor: Acme”").performClick()
+        compose.onNodeWithText("Words of Sponsor: Acme").performClick()
+        compose.onNodeWithText("Words of Sponsor: Acme").assertDoesNotExist()
+        assertEquals(listOf("ads", "Sponsor"), rules)
+        compose.onAllNodesWithText("Skipped").assertCountEquals(2)
+        compose.onNodeWithContentDescription("Stop skipping chapters like “Ads”").performClick()
+        assertEquals(listOf("Sponsor"), rules)
+    }
+
+    @Test
+    fun `chapters of a show that is not followed cannot be skipped`() {
+        compose.setContent { SonicTheme(dynamicColor = false) { ChapterList(listOf(Chapter(0, "Hello")), null, {}) } }
+        compose.onNodeWithContentDescription("Always skip chapters like “Hello”").assertDoesNotExist()
+    }
+
+    @Test
+    fun `a show's settings take and drop chapters to skip`() {
+        var rules by mutableStateOf(listOf("Ads"))
+        compose.setContent {
+            SonicTheme(dynamicColor = false) {
+                SkipChapters(rules, onChange = { rules = it }) { onSkip, _ ->
+                    Text("Words", Modifier.clickable { onSkip("Sponsors") })
+                }
+            }
+        }
+        repeat(2) {
+            compose.onNodeWithContentDescription("Add chapters to skip").performClick()
+            compose.onNodeWithText("Words").performClick()
+        }
+        assertEquals(listOf("Ads", "Sponsors"), rules)
+        compose.onNodeWithContentDescription("Stop skipping “Ads”").performClick()
+        assertEquals(listOf("Sponsors"), rules)
     }
 
     @Test

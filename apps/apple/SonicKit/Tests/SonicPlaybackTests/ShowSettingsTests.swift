@@ -177,4 +177,104 @@ struct ShowSettingsTests {
         #expect(rig.engine.calls.isEmpty)
         #expect(rig.player.position == 10)
     }
+
+    // MARK: - Chapters to skip
+
+    /// An episode with chapters: Hello, Sponsors from 100 s, The story from 200 s and Letters from 2,200 s.
+    private func rig(skipping rules: [String], _ settings: ShowSettings = ShowSettings()) async throws -> Rig {
+        var settings = settings
+        settings.skipChapters = rules
+        let rig = try await rig(settings)
+        let chapters = [(0, "Hello"), (100, "Sponsors"), (200, "The story"), (2200, "Letters")]
+            .map { #"{"startTime": \#($0), "title": "\#($1)"}"# }.joined(separator: ",")
+        rig.routes.serve(Rig.chaptersURL, Array(#"{"version": "1.2.0", "chapters": [\#(chapters)]}"#.utf8))
+        await rig.player.play(Rig.ref("a"))
+        await rig.settle()
+        rig.engine.soundStarts()
+        rig.engine.clearCalls()
+        return rig
+    }
+
+    @Test("a chapter to skip is left out when playing reaches it, each time")
+    func skipChapter() async throws {
+        let rig = try await rig(skipping: ["sponsors"])
+        rig.engine.send(.time(99.9))
+        #expect(rig.engine.calls.isEmpty)
+        rig.engine.send(.time(100.2))
+        #expect(rig.engine.calls == [.seek(200)])
+        #expect(rig.player.position == 200)
+        rig.player.seek(to: 50)
+        rig.engine.clearCalls()
+        rig.engine.send(.time(100.1))
+        #expect(rig.engine.calls == [.seek(200)])
+    }
+
+    @Test("one that was asked for plays to its end")
+    func askedForChapter() async throws {
+        let rig = try await rig(skipping: ["sponsors"])
+        rig.player.seek(to: 100)
+        rig.engine.clearCalls()
+        for time in [100.4, 150, 199.9, 200.3] { rig.engine.send(.time(time)) }
+        #expect(rig.engine.calls.isEmpty)
+        #expect(rig.player.isPlaying)
+    }
+
+    @Test("a last chapter to skip ends the episode, and Play starts over")
+    func skipLastChapter() async throws {
+        let rig = try await rig(skipping: ["letters", "hello"])
+        rig.player.seek(to: 2199)
+        rig.engine.clearCalls()
+        rig.engine.send(.time(2200.2))
+        rig.engine.soundStops()
+        await rig.settle()
+        #expect(rig.engine.calls == [.pause])
+        #expect(try rig.progress("a")?.played == true)
+        rig.player.resume()
+        // At the start is a chapter to skip as well.
+        #expect(rig.player.position == 100)
+    }
+
+    @Test("one that ends in the outro ends the episode too")
+    func skipIntoOutro() async throws {
+        let rig = try await rig(skipping: ["the story"], ShowSettings(skipOutroSec: 600))
+        rig.player.seek(to: 199)
+        rig.engine.send(.time(200.1))
+        await rig.settle()
+        #expect(try rig.progress("a")?.played == true)
+    }
+
+    @Test("an episode left inside one goes on after it")
+    func startInsideChapter() async throws {
+        let rig = try await rig(skipping: [])
+        rig.player.seek(to: 150)
+        rig.player.close()
+        await rig.settle()
+        try await rig.library.setSkipChapters(of: Rig.showID, ["Sponsors", "Letters"])
+        await rig.player.play(Rig.ref("a"))
+        await rig.settle()
+        #expect(rig.player.position == 200)
+
+        // Inside the last one it plays on: nothing comes after it.
+        rig.player.seek(to: 2300)
+        rig.player.close()
+        await rig.player.play(Rig.ref("a"))
+        await rig.settle()
+        for time in [2300.5, 2301] { rig.engine.send(.time(time)) }
+        #expect(rig.player.isPlaying)
+        #expect(rig.player.position == 2301)
+    }
+
+    @Test("rules made while it plays count at once, and sleeping at a chapter's end comes first")
+    func rulesWhilePlaying() async throws {
+        let rig = try await rig(skipping: [])
+        rig.player.setSleep(.endOfChapter)
+        try await rig.library.setSkipChapters(of: Rig.showID, ["Sponsors"])
+        await rig.player.followShowSettings()
+        rig.engine.send(.time(99))
+        rig.engine.send(.time(100.1))
+        #expect(!rig.player.isPlaying)
+        #expect(rig.player.position < 101)
+        rig.player.resume()
+        #expect(rig.player.position == 200)
+    }
 }

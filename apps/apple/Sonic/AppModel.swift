@@ -134,6 +134,13 @@ final class AppModel {
     var bookmarkRequest: BookmarkRequest?
     /// The folder sheet, when it is open.
     var folderRequest: FolderRequest?
+    /// The chapter whose like is to be skipped, while the words for it are chosen.
+    var skipChapterRequest: SkipChapterRequest?
+    var skipChapterWords = ""
+    var isSkipChapterShown: Bool {
+        get { skipChapterRequest != nil }
+        set { if !newValue { skipChapterRequest = nil } }
+    }
     /// The folder whose removal waits for confirmation, if any.
     var pendingFolderRemoval: String?
     var isFolderRemovalShown: Bool {

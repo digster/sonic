@@ -123,7 +123,8 @@
      "at": 60000,
      "start": 60000
     }
-   ]
+   ],
+   "inside": []
   },
   {
    "name": "each time it comes",
@@ -187,6 +188,28 @@
      "at": 659999,
      "start": 660000
     }
+   ],
+   "inside": [
+    {
+     "at": 59999,
+     "inside": false
+    },
+    {
+     "at": 60000,
+     "inside": true
+    },
+    {
+     "at": 119999,
+     "inside": true
+    },
+    {
+     "at": 120000,
+     "inside": false
+    },
+    {
+     "at": 660000,
+     "inside": false
+    }
    ]
   },
   {
@@ -228,7 +251,8 @@
      "at": 300000,
      "start": 660000
     }
-   ]
+   ],
+   "inside": []
   },
   {
    "name": "one rule that means two in a row",
@@ -259,7 +283,8 @@
      "endMs": 30000
     }
    ],
-   "starts": []
+   "starts": [],
+   "inside": []
   },
   {
    "name": "the last chapter goes on to the end, and an episode left in it stays",
@@ -303,6 +328,20 @@
      "at": 600000,
      "start": 600000
     }
+   ],
+   "inside": [
+    {
+     "at": 659999,
+     "inside": false
+    },
+    {
+     "at": 660000,
+     "inside": true
+    },
+    {
+     "at": 9000000,
+     "inside": true
+    }
    ]
   },
   {
@@ -343,7 +382,8 @@
      "at": 0,
      "start": 60000
     }
-   ]
+   ],
+   "inside": []
   },
   {
    "name": "all of them would leave nothing",
@@ -366,7 +406,8 @@
      "at": 0,
      "start": 0
     }
-   ]
+   ],
+   "inside": []
   },
   {
    "name": "nor does a first chapter that starts a moment late",
@@ -385,7 +426,8 @@
      "at": 0,
      "start": 0
     }
-   ]
+   ],
+   "inside": []
   },
   {
    "name": "something before the first chapter is left",
@@ -409,7 +451,8 @@
      "at": 0,
      "start": 0
     }
-   ]
+   ],
+   "inside": []
   },
   {
    "name": "no chapters",
@@ -423,7 +466,8 @@
      "at": 0,
      "start": 0
     }
-   ]
+   ],
+   "inside": []
   },
   {
    "name": "a chapter without a title is not skipped, and parts two that are",
@@ -458,7 +502,8 @@
      "endMs": null
     }
    ],
-   "starts": []
+   "starts": [],
+   "inside": []
   }
  ]
 }

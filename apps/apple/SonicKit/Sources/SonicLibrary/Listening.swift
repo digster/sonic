@@ -24,13 +24,15 @@ public struct PlayableEpisode: Sendable, Equatable {
     public var playbackSpeed: Double?
     /// The show's skips at both ends.
     public var trim: EpisodeTrim
+    /// The words by which the show skips chapters.
+    public var skipChapters: [String]
     /// The podcast:chapters file the feed names.
     public let chaptersURL: String?
 
     public init(
         ref: EpisodeRef, title: String?, showTitle: String?, audioURL: URL, isDownloaded: Bool, artworkURL: String?,
         durationSec: Int64?, resumeAtSec: Int64, playbackSpeed: Double?, trim: EpisodeTrim = EpisodeTrim(),
-        chaptersURL: String?
+        skipChapters: [String] = [], chaptersURL: String?
     ) {
         self.ref = ref
         self.title = title
@@ -42,6 +44,7 @@ public struct PlayableEpisode: Sendable, Equatable {
         self.resumeAtSec = resumeAtSec
         self.playbackSpeed = playbackSpeed
         self.trim = trim
+        self.skipChapters = skipChapters
         self.chaptersURL = chaptersURL
     }
 
@@ -59,6 +62,7 @@ struct PlayableRecord: Sendable {
     let resumeAtSec: Int64
     let playbackSpeed: Double?
     let trim: EpisodeTrim
+    let skipChapters: [String]
     let chaptersURL: String?
     /// The finished download's file name, if any.
     let downloadedFile: String?
@@ -137,6 +141,7 @@ extension LibraryStore {
             resumeAtSec: progress.map { $0.played ? 0 : max(0, $0.positionSec) } ?? 0,
             playbackSpeed: show?.playbackSpeed,
             trim: EpisodeTrim(introSec: show?.skipIntroSec, outroSec: show?.skipOutroSec),
+            skipChapters: SyncRecords.skipChapters(in: show?.extrasJSON),
             chaptersURL: episode?.chaptersURL,
             downloadedFile: downloadedFile)
     }
@@ -245,7 +250,8 @@ extension Library {
         return PlayableEpisode(
             ref: ref, title: record.title, showTitle: record.showTitle, audioURL: audio, isDownloaded: local != nil,
             artworkURL: record.artworkURL, durationSec: record.durationSec, resumeAtSec: record.resumeAtSec,
-            playbackSpeed: record.playbackSpeed, trim: record.trim, chaptersURL: record.chaptersURL)
+            playbackSpeed: record.playbackSpeed, trim: record.trim, skipChapters: record.skipChapters,
+            chaptersURL: record.chaptersURL)
     }
 
     /// Records one stretch of listening (decision D8: history syncs).

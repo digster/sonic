@@ -49,6 +49,7 @@ import io.github.digster.sonic.core.data.BookmarkRepository
 import io.github.digster.sonic.core.data.LibraryRepository
 import io.github.digster.sonic.core.data.ListeningRepository
 import io.github.digster.sonic.core.data.SavedRepository
+import io.github.digster.sonic.core.data.ShowSettings
 import io.github.digster.sonic.core.data.chapters.ChaptersRepository
 import io.github.digster.sonic.core.data.db.BookmarkEntity
 import io.github.digster.sonic.core.data.db.DownloadEntity
@@ -93,6 +94,8 @@ data class EpisodeUiState(
     val playable: Boolean,
     /** The publisher's chapters, from its chapters file or the audio file; empty when it has none. */
     val chapters: List<Chapter> = emptyList(),
+    /** The words by which its show skips chapters; null when the show is not followed. */
+    val skipRules: List<String>? = null,
     /** From the episode's start to its end. */
     val bookmarks: List<BookmarkEntity> = emptyList(),
     /** Whether its feed names a transcript. */
@@ -145,6 +148,7 @@ class EpisodeViewModel(
                 download = download,
                 playable = playable != null,
                 chapters = chapterList,
+                skipRules = podcast?.let { ShowSettings(it).skipChapters },
                 bookmarks = marks,
                 hasTranscript = episode?.transcriptUrl != null,
             )
@@ -179,6 +183,9 @@ interface EpisodeActions : BookmarkActions {
     fun openShow()
 
     fun openTranscript()
+
+    /** Changes which chapters the show skips. */
+    fun setSkipRules(rules: List<String>)
 
     /** The full actions sheet (Play last, Add to playlist, Mark played…). */
     fun more()
@@ -265,7 +272,13 @@ fun EpisodeScreen(
                     modifier = Modifier.semantics { heading() },
                 )
                 // A tap plays the episode from that chapter.
-                ChapterList(state.chapters, currentIndex = null, onSelect = { actions.play(it.startMs) })
+                ChapterList(
+                    state.chapters,
+                    currentIndex = null,
+                    onSelect = { actions.play(it.startMs) },
+                    skipRules = state.skipRules,
+                    onSkipRules = actions::setSkipRules,
+                )
                 HorizontalDivider()
             }
             Notes(state, actions)

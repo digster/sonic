@@ -214,6 +214,10 @@ Things that cost time once. Read before working in the area.
   a phone does not. Do not raise the time limit: have the screen hand out what its
   dialog is for, and test that. (`PlaylistScreenTest` types into a one-line field in a
   dialog and passes; a field of several lines did not.)
+- **The same goes for a field beside a line of text, or in a dialog that scrolls**: a
+  minute's wait, then out of memory, which fails the tests after it as well ("Array index
+  out of bounds"). Give the screen its dialog as a parameter and test with a stand-in
+  (`ChapterList.askForWords`), and test the field's part outside the dialog.
 - **A dialog must hold what it is about.** The bookmark dialog first asked the player
   for its episode when Save was tapped; had Up Next moved on while the note was
   written, the bookmark would have gone to the wrong episode.
@@ -781,6 +785,12 @@ Things that cost time once. Read before working in the area.
   `rich.text.Text`: show and episode names can hold `[` and `]`.
 - Headless screenshots: `app.save_screenshot()` writes an SVG; on macOS
   `qlmanage -t -s 1400 -o <dir> <file>.svg` turns it into a PNG to look at.
+
+- **A skip must not hold its own end**: a place exactly at the end of a range that counted as
+  inside would be skipped to again, for ever. Breaking the rule on purpose showed that no
+  case held it.
+- **ExoPlayer delivers a message at the place a seek lands on too**, not only when playing
+  gets there. To leave a chapter alone that the listener tapped, remember what was asked for.
 
 ## Checking a claim
 

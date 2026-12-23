@@ -58,6 +58,7 @@ import io.github.digster.sonic.BuildConfig
 import io.github.digster.sonic.R
 import io.github.digster.sonic.SonicApplication
 import io.github.digster.sonic.core.data.PlaylistImportResult
+import io.github.digster.sonic.core.data.ShowSettings
 import io.github.digster.sonic.core.data.db.BookmarkRow
 import io.github.digster.sonic.core.data.db.EpisodeRow
 import io.github.digster.sonic.core.data.download.AutoDownload
@@ -330,6 +331,12 @@ private fun SonicShell(
     val playingChapters by remember(container, playerState.episode) {
         playerState.episode?.let(container.chapters::observe) ?: flowOf(emptyList())
     }.collectAsStateWithLifecycle(initialValue = emptyList())
+    // The words by which the playing show skips chapters; null while it is not followed.
+    val playingSkipRules by remember(container, playerState.episode) {
+        playerState.episode?.let { ref ->
+            container.library.observePodcast(ref.podcastId).map { it?.let(::ShowSettings)?.skipChapters }
+        } ?: flowOf(null)
+    }.collectAsStateWithLifecycle(initialValue = null)
     val hasTranscript by remember(container, playerState.episode) {
         playerState.episode?.let(container.transcripts::isAvailable) ?: flowOf(false)
     }.collectAsStateWithLifecycle(initialValue = false)
@@ -488,6 +495,12 @@ private fun SonicShell(
                             onOpenUpNext = { backStack.add(UpNextKey) },
                             onOpenEpisode = { playerState.episode?.let { openEpisode(it) } },
                             chapters = playingChapters,
+                            skipRules = playingSkipRules,
+                            onSkipRules = { rules ->
+                                playerState.episode?.podcastId?.let { show ->
+                                    container.scope.launch { container.library.setSkipChapters(show, rules) }
+                                }
+                            },
                             skipLengths = skipLengths,
                             sound = sound,
                             onSound = { container.scope.launch { container.settings.setSound(it) } },
@@ -1608,6 +1621,10 @@ private fun EpisodeRoute(
                 override fun openShow() = onOpenShow(ref.podcastId)
 
                 override fun openTranscript() = onOpenTranscript(current?.title.orEmpty())
+
+                override fun setSkipRules(rules: List<String>) {
+                    container.scope.launch { container.library.setSkipChapters(ref.podcastId, rules) }
+                }
 
                 override fun more() {
                     val episode = current ?: return

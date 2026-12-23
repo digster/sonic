@@ -30,6 +30,7 @@ Phase 3 (power listening) has started, on both apps:
 | Phase 3 piece | Android | Mac |
 | --- | --- | --- |
 | A show's own settings, synced: speed, skipping its intro and outro, downloads, notifications | Done | Done, but for notifications, which the Mac app has none of |
+| Chapters a show always skips ("Sponsors"), synced | Done: on every chapter, and in the show's settings | Done: the same |
 | Folders for shows, synced | Done: tiles in Library | Done: groups in the sidebar |
 | Listening history, by day | Done: the clock on Home | Done: History in the sidebar |
 | Bookmarks with notes, synced, and exported as Markdown | Done: the flag in the player | Done: the flag in the player bar, ⌘B |
@@ -90,6 +91,7 @@ Phase 1 (the Android app) is built:
 | [fixtures/library-search/README.md](fixtures/library-search/README.md) | How both apps match what is typed against shows, episodes and playlists they already have |
 | [fixtures/episode-search/README.md](fixtures/episode-search/README.md) | Searching the episodes of every show: what is found, in which order, the filters, moments, and recent searches |
 | [fixtures/show-skips/README.md](fixtures/show-skips/README.md) | What a show's intro and outro skips do to an episode |
+| [fixtures/chapter-skips/README.md](fixtures/chapter-skips/README.md) | Which chapters a show's skip words mean, and what is skipped |
 | [fixtures/show-folders/README.md](fixtures/show-folders/README.md) | How a folder for shows is named, and when two names are one folder |
 | [fixtures/listening-days/README.md](fixtures/listening-days/README.md) | How listening history is put into days |
 | [fixtures/listening-stats/README.md](fixtures/listening-stats/README.md) | How the listening stats are added up |
@@ -332,6 +334,9 @@ scrubber cut into chapters, previous and next chapter buttons; tap the
 chapter name for the list) and on the episode page. Sonic reads them from
 the chapters file a feed names (Podcasting 2.0) or from the audio file
 itself (MP3 and M4A). The sleep timer can stop at the end of a chapter.
+The button beside a chapter has its like skipped in every episode of the show: choose
+the words that mean it ("Sponsor", rather than "Sponsor: Acme"). They are listed in the
+show's settings too, and sync. A chapter you tap yourself still plays.
 Skip lengths are in Settings, under Playback: back 5 to 60 seconds, forward
 10 to 90; the notification and headset buttons follow them.
 
@@ -746,7 +751,9 @@ to keep it, or use `scripts/mac.sh install`.
   shows; an episode's page offers to follow, for the artwork and show notes.
 - **Chapters and timestamps:** an episode's page lists its chapters (the
   publisher's chapters file, else the ones inside the audio); click one to
-  play from there. Timestamps in the show notes (12:34, 1:02:03) play from
+  play from there. The button beside a chapter has its like skipped in every episode of
+  the show, by the words you choose ("Sponsor"); the show's settings list them, and they
+  sync. A chapter you click yourself still plays. Timestamps in the show notes (12:34, 1:02:03) play from
   that moment.
 - **Share an episode:** the share button on its page, its context menu, or the player
   bar, which also offers the moment it is at. What is shared is its name and a link to its

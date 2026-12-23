@@ -400,6 +400,33 @@ class LibraryRepositoryTest {
         }
 
     @Test
+    fun `the chapters a show skips are cleaned, kept beside what a newer version wrote, and can go again`() =
+        runTest {
+            server.enqueue(ok(feed("a")))
+            val id = (repo.subscribe(server.url("/feed.xml").toString()) as SubscribeResult.Subscribed).podcastId
+            val newer = """{"later": 1, "settings": {"later": 2}}"""
+            db.podcasts().upsert(db.podcasts().get(id)!!.copy(extrasJson = newer))
+
+            suspend fun settings() = ShowSettings(db.podcasts().get(id)!!)
+            val long = "a".repeat(300)
+            repo.setSkipChapters(id, listOf(" Sponsors\n", "Sponsors", "–!", "", "A  word", long))
+            assertEquals(listOf("Sponsors", "A word", long.take(200)), settings().skipChapters)
+            repo.setShowSettings(id, settings().copy(playbackSpeed = 1.5))
+            assertEquals(3, settings().skipChapters.size)
+            repo.setShowSettings(id, ShowSettings())
+            assertEquals(ShowSettings(), settings())
+            assertEquals(
+                2,
+                db
+                    .podcasts()
+                    .get(id)!!
+                    .extrasJson!!
+                    .split("later")
+                    .size - 1,
+            )
+        }
+
+    @Test
     fun `a speed from the player goes to a show with its own, and to no other`() =
         runTest {
             server.enqueue(ok(feed("a")))

@@ -91,6 +91,10 @@ class EpisodeScreenTest {
     )
 
     private class Recorder : EpisodeActions {
+        override fun setSkipRules(rules: List<String>) {
+            calls += "skip:${rules.joinToString("+")}"
+        }
+
         val calls = mutableListOf<String>()
 
         override fun play(startAtMs: Long?) {

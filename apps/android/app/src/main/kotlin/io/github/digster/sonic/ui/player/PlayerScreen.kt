@@ -135,6 +135,9 @@ fun PlayerScreen(
     onOpenEpisode: () -> Unit = {},
     /** The playing episode's chapters, sorted; empty when it has none. */
     chapters: List<Chapter> = emptyList(),
+    /** The words by which the show skips chapters; null when it is not followed. */
+    skipRules: List<String>? = null,
+    onSkipRules: (List<String>) -> Unit = {},
     /** The skip lengths in Settings, shown in the skip buttons. */
     skipLengths: SkipLengths = SkipLengths(),
     /** What is done to the sound, which the speed's dialog changes too; it takes effect at once. */
@@ -300,7 +303,7 @@ fun PlayerScreen(
         }
     }
     if (showChapters && chapters.isNotEmpty()) {
-        ChaptersSheet(chapters, chapterIndex, onDismiss = { showChapters = false }) {
+        ChaptersSheet(chapters, chapterIndex, skipRules, onSkipRules, onDismiss = { showChapters = false }) {
             actions.seekTo(it.startMs)
             showChapters = false
         }
@@ -628,6 +631,8 @@ fun MiniPlayer(
 private fun ChaptersSheet(
     chapters: List<Chapter>,
     currentIndex: Int?,
+    skipRules: List<String>?,
+    onSkipRules: (List<String>) -> Unit,
     onDismiss: () -> Unit,
     onSelect: (Chapter) -> Unit,
 ) {
@@ -645,6 +650,8 @@ private fun ChaptersSheet(
             currentIndex,
             onSelect,
             Modifier.verticalScroll(rememberScrollState()).padding(bottom = 24.dp),
+            skipRules,
+            onSkipRules,
         )
     }
 }

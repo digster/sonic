@@ -17,8 +17,10 @@ import io.github.digster.sonic.core.sync.MergeMode
 import io.github.digster.sonic.core.sync.Outcome
 import io.github.digster.sonic.core.sync.Timestamps
 import io.github.digster.sonic.core.sync.Validator
+import io.github.digster.sonic.core.sync.json.JsonArray
 import io.github.digster.sonic.core.sync.json.JsonBool
 import io.github.digster.sonic.core.sync.json.JsonObject
+import io.github.digster.sonic.core.sync.json.JsonString
 import io.github.digster.sonic.core.sync.json.StrictJsonParser
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -281,13 +283,18 @@ class DriveSyncTest {
             )
 
             b.now += 1_000
-            b.library.setShowSettings(show, ShowSettings(notifyNewEpisodes = false, autoDownload = "all"))
+            b.library.setShowSettings(
+                show,
+                ShowSettings(notifyNewEpisodes = false, autoDownload = "all", skipChapters = listOf("Sponsors", "Ads")),
+            )
             b.run()
 
             val file = driveFile("subscriptions.json")!!
             val record = file.array("podcasts")!!.single() as JsonObject
             val settings = record["settings"] as JsonObject
             assertEquals("all", settings.string("autoDownload"))
+            val rules = settings["skipChapters"] as JsonArray
+            assertEquals(listOf("Sponsors", "Ads"), rules.items.map { (it as JsonString).value })
             assertEquals(JsonBool(true), settings["futureSetting"])
             assertNotNull(record["futureRecord"])
             assertEquals("z", (record["ids"] as JsonObject).string("futureId"))

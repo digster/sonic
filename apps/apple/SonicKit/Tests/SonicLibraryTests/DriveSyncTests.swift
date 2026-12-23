@@ -103,6 +103,26 @@ struct DriveSyncTests {
         try #require(try file(name)?.array(array)).compactMap(\.objectValue)
     }
 
+    @Test("the chapters a show skips reach the other device, and going from one they go from both")
+    func skipChapters() async throws {
+        try a.follow(Self.show)
+        try await a.library.setSkipChapters(of: Self.show, ["Sponsors", "Ads"])
+        try await run(a)
+        try await run(b)
+        func rules(_ device: Device) throws -> [String] {
+            try device.fixture.read {
+                ShowSettings(try #require(try $0.fetch(Show.withID(Self.show)).first)).skipChapters
+            }
+        }
+        #expect(try rules(b) == ["Sponsors", "Ads"])
+        b.clock.advance(minutes: 1)
+        try await b.library.setSkipChapters(of: Self.show, [])
+        try await run(b)
+        #expect(try records("subscriptions.json", "podcasts").first?["settings"] == nil)
+        try await run(a)
+        #expect(try rules(a).isEmpty)
+    }
+
     @Test("the first device to connect uploads everything it has, as valid canonical files")
     func firstUpload() async throws {
         try a.follow(Self.show)

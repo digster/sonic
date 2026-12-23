@@ -49,6 +49,10 @@ class ChapterSkipsTest {
                     ChapterSkips.Range(it.number("startMs"), it.getValue("endMs").jsonPrimitive.longOrNull)
                 }
             assertEquals(case.text("name"), expected, skips.ranges)
+            for (place in case.objects("inside")) {
+                val inside = place.getValue("inside").jsonPrimitive.boolean
+                assertEquals(case.text("name"), inside, skips.at(place.number("at")) != null)
+            }
             for (start in case.objects("starts")) {
                 assertEquals(case.text("name"), start.number("start"), skips.start(start.number("at")))
             }

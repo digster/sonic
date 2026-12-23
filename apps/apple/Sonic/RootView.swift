@@ -144,6 +144,7 @@ struct RootView: View {
         } message: { _ in
             Text("You still follow its shows; they go back to the main list.")
         }
+        .modifier(SkipChapterAlert())
         .task { await model.start() }
     }
 

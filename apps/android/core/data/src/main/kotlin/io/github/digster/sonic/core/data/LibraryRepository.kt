@@ -11,6 +11,7 @@ import io.github.digster.sonic.core.data.network.FeedFetchException
 import io.github.digster.sonic.core.data.network.FeedFetcher
 import io.github.digster.sonic.core.data.network.FetchResult
 import io.github.digster.sonic.core.data.opml.Opml
+import io.github.digster.sonic.core.data.sync.SyncRecords
 import io.github.digster.sonic.core.data.transcripts.TranscriptReader
 import io.github.digster.sonic.core.feed.Feed
 import io.github.digster.sonic.core.feed.FeedReadException
@@ -340,9 +341,19 @@ class LibraryRepository(
                 skipOutroSec = wanted.skipOutroSec,
                 autoDownload = wanted.autoDownload,
                 notifyNewEpisodes = wanted.notifyNewEpisodes,
+                extrasJson = SyncRecords.withSkipChapters(podcast.extrasJson, wanted.skipChapters),
                 changedAt = clock.nowMillis(),
             ),
         )
+    }
+
+    /** Which chapters a show skips; its other settings stay as they are. */
+    suspend fun setSkipChapters(
+        podcastId: String,
+        rules: List<String>,
+    ) = db.withTransaction {
+        val podcast = db.podcasts().get(podcastId) ?: return@withTransaction
+        setShowSettings(podcastId, ShowSettings(podcast).copy(skipChapters = rules))
     }
 
     /**

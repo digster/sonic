@@ -98,7 +98,7 @@ with its own cases:
 White space in these rules is Unicode's `White_Space` property, spelt out in
 the reference because Python's `str.strip` counts four more characters.
 
-## Small shared rules (`fixtures/library-search/`, `episode-search/`, `show-skips/`, `show-folders/`, `listening-days/`, `listening-stats/`, `bookmarks/`, `sharing/`)
+## Small shared rules (`fixtures/library-search/`, `episode-search/`, `show-skips/`, `chapter-skips/`, `show-folders/`, `listening-days/`, `listening-stats/`, `bookmarks/`, `sharing/`)
 
 Rules both apps need to agree on, too small for a reference in `tools/`: each
 folder has a README with the rule and one `cases.json` that both apps run.
@@ -115,6 +115,17 @@ folder has a README with the rule and one `cases.json` that both apps run.
 - **`EpisodeTrim`** (`:core:model`, `SonicModel`): where a show's intro ends and its
   outro begins in an episode of a given length, and where an episode starts by
   itself. *Noticing* that playing has reached the outro is each player's own.
+- **`ChapterSkips`** (`:core:model`, `SonicModel`; `fixtures/chapter-skips/`): which
+  chapters a show's words mean (whole words, so "ad" is not in "Radio"), the ranges they
+  make, and where an episode left inside one goes on. The words are a synced setting,
+  `settings.skipChapters`, that came after the apps' tables. Neither got a column for it:
+  it stays in `extrasJson` / `extrasJSON`, with the fields a version does not know
+  (`SyncRecords.skipChapters`), so nothing migrates, and an app updated later finds the
+  words it had been carrying. In the players a range is skipped when playing *reaches* it
+  (`ChapterSkipper`, by ExoPlayer's messages, as for the outro; `Player` on the Mac, by the
+  places the engine reports) or when an episode starts by itself inside it, and not when
+  the listener asked for a place in it (`askedMs`). "Sleep at the end of the chapter" wins
+  over a chapter to skip that begins there.
 - **`ShowFolder`** (`:core:model`, `SonicModel`): a folder's name as it is kept, and
   which existing folder a typed name means ("news" joins "News"). A folder is **no
   record**: it is the `folder` its shows carry in `subscriptions.json`, so it exists

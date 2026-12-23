@@ -31,7 +31,13 @@ struct ChapterSkipsTests {
             let start: Int64
         }
 
+        struct Inside: Decodable {
+            let at: Int64
+            let inside: Bool
+        }
+
         let name: String
+        let inside: [Inside]
         let rules: [String]
         let chapters: [Titled]
         let ranges: [Range]
@@ -67,6 +73,7 @@ struct ChapterSkipsTests {
         let skips = ChapterSkips(
             rules: given.rules, chapters: given.chapters.map { Chapter(startMs: $0.startMs, title: $0.title) })
         #expect(skips.ranges == given.ranges.map { ChapterSkips.Range(startMs: $0.startMs, endMs: $0.endMs) })
+        for place in given.inside { #expect((skips.range(at: place.at) != nil) == place.inside) }
         for start in given.starts { #expect(skips.start(leftAtMs: start.at) == start.start) }
     }
 }

@@ -35,7 +35,9 @@ struct EpisodeView: View {
                     actions(summary, isSaved: index.isSaved(ref))
                     EpisodeBookmarks(ref: ref)
                     if let chapters = chapterSets.first?.chapters, !chapters.isEmpty {
-                        ChapterList(ref: ref, chapters: chapters)
+                        ChapterList(
+                            ref: ref, chapters: chapters,
+                            skipRules: index.episode(ref)?.show.map { ShowSettings($0).skipChapters })
                     }
                     Divider()
                     if episode == nil {
@@ -189,44 +191,63 @@ private struct NotesUnavailable: View {
     }
 }
 
-/// An episode's chapters: each plays the episode from its start. A long list
-/// shows its first `collapsedCount` until asked, so the show notes stay near.
+/// An episode's chapters: each plays the episode from its start, and has a button
+/// that has its like always skipped. A long list shows its first `collapsedCount`
+/// until asked, so the show notes stay near.
 private struct ChapterList: View {
     @Environment(AppModel.self) private var model
     @State private var showsAll = false
     let ref: EpisodeRef
     let chapters: [Chapter]
+    /// The words by which the show skips chapters; nil when it is not followed.
+    let skipRules: [String]?
 
     private static let collapsedCount = 8
 
     var body: some View {
         let current = model.player.episode?.ref == ref ? model.player.chapterIndex : nil
+        let skips = ChapterSkips(rules: skipRules ?? [], chapters: chapters)
         let collapses = chapters.count > Self.collapsedCount + 2
         let shown = collapses && !showsAll ? Array(chapters.prefix(Self.collapsedCount)) : chapters
         VStack(alignment: .leading, spacing: 6) {
             Text("Chapters")
                 .font(.headline)
             ForEach(Array(shown.enumerated()), id: \.offset) { index, chapter in
-                Button {
-                    model.play(ref, from: chapter.start)
-                } label: {
-                    HStack(spacing: 12) {
-                        Text(Formatting.clock(chapter.start))
-                            .monospacedDigit()
-                            .foregroundStyle(.secondary)
-                            .frame(minWidth: 52, alignment: .trailing)
-                        Text(chapter.title ?? "Chapter \(index + 1)")
-                            .fontWeight(index == current ? .semibold : .regular)
-                        if index == current {
-                            Image(systemName: "speaker.wave.2.fill")
-                                .foregroundStyle(.tint)
-                                .accessibilityLabel("Playing")
+                let isSkipped = skips.range(at: chapter.startMs) != nil
+                HStack(spacing: 12) {
+                    Button {
+                        model.play(ref, from: chapter.start)
+                    } label: {
+                        HStack(spacing: 12) {
+                            Text(Formatting.clock(chapter.start))
+                                .monospacedDigit()
+                                .foregroundStyle(.secondary)
+                                .frame(minWidth: 52, alignment: .trailing)
+                            Text(chapter.title ?? "Chapter \(index + 1)")
+                                .fontWeight(index == current ? .semibold : .regular)
+                                .foregroundStyle(isSkipped ? .secondary : .primary)
+                            if isSkipped {
+                                Text("Skipped")
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
+                            if index == current {
+                                Image(systemName: "speaker.wave.2.fill")
+                                    .foregroundStyle(.tint)
+                                    .accessibilityLabel("Playing")
+                            }
                         }
+                        .contentShape(.rect)
                     }
-                    .contentShape(.rect)
+                    .buttonStyle(.plain)
+                    .help("Play from \(Formatting.clock(chapter.start))")
+                    if let title = chapter.title, let skipRules {
+                        SkipChapterButton(title: title, showID: ref.showID, rules: skipRules)
+                            .labelStyle(.iconOnly)
+                            .buttonStyle(.borderless)
+                            .foregroundStyle(isSkipped ? AnyShapeStyle(.tint) : AnyShapeStyle(.tertiary))
+                    }
                 }
-                .buttonStyle(.plain)
-                .help("Play from \(Formatting.clock(chapter.start))")
             }
             if collapses {
                 Button(showsAll ? "Show Fewer Chapters" : "Show All \(chapters.count) Chapters") { showsAll.toggle() }
