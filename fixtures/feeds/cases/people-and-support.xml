@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- People, support links and recommended shows, on the channel and on items. Roles are spelled as
+     feeds spell them ("Host", "host", none); real podrolls give addresses and no titles. -->
+<rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd" xmlns:podcast="https://podcastindex.org/namespace/1.0">
+  <channel>
+    <title>The Slow Lathe</title>
+    <podcast:person href="https://slowlathe.example.org/ada" img="https://slowlathe.example.org/ada.jpg" group="cast" role="Host">Ada &amp;amp; Co</podcast:person>
+    <podcast:person>
+      Ben   Example
+    </podcast:person>
+    <podcast:person role="  Audio
+      Editor " href="/cleo" img="cleo.jpg"><![CDATA[Cleo Example]]></podcast:person>
+    <podcast:person role="guest">   </podcast:person>
+    <podcast:person role="host">Ben Example</podcast:person>
+    <podcast:funding url="https://slowlathe.example.org/support">Support the show!</podcast:funding>
+    <podcast:funding url=" https://slowlathe.example.org/shirts "/>
+    <podcast:funding url="mailto:money@slowlathe.example.org">Write to us</podcast:funding>
+    <podcast:funding url="https://slowlathe.example.org/support">Support it again</podcast:funding>
+    <podcast:remoteItem feedUrl="https://feeds.example.org/not-in-the-podroll.xml"/>
+    <podcast:podroll>
+      <podcast:remoteItem feedGuid="ae38e5df-3281-5138-b120-b07cb835cac5" feedUrl="https://feeds.example.org/copper.xml"/>
+      <podcast:remoteItem feedGuid="29cdca4a-32d8-56ba-b48b-09a011c5daa9" feedUrl="https://feeds.example.org/tin.xml" title=" Tin  &amp;amp; Zinc " medium="Podcast"/>
+      <podcast:remoteItem feedGuid="396d9ae0-da7e-5557-b894-b606231fa3ea"/>
+      <podcast:remoteItem feedGuid="917393e3-1b1e-5cef-ace4-edaa54e1f810" feedUrl="https://feeds.example.org/songs.xml" medium="music"/>
+      <podcast:remoteItem feedGuid="ae38e5df-3281-5138-b120-b07cb835cac5" feedUrl="https://feeds.example.org/copper.xml" title="Copper again"/>
+    </podcast:podroll>
+    <podcast:podroll>
+      <podcast:remoteItem feedUrl="https://feeds.example.org/second-podroll.xml"/>
+    </podcast:podroll>
+    <item>
+      <title>With a guest</title>
+      <guid isPermaLink="false">sl-2</guid>
+      <enclosure url="https://media.example.org/sl/2.mp3" type="audio/mpeg"/>
+      <podcast:person role="host">Ada Example</podcast:person>
+      <podcast:person role="Guest" href="https://dan.example.org">Dan Example</podcast:person>
+      <podcast:funding url="https://slowlathe.example.org/two">Back this episode</podcast:funding>
+    </item>
+    <item>
+      <title>As always</title>
+      <guid isPermaLink="false">sl-1</guid>
+      <enclosure url="https://media.example.org/sl/1.mp3" type="audio/mpeg"/>
+    </item>
+  </channel>
+</rss>

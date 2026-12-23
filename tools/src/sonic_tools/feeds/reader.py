@@ -72,6 +72,26 @@ class Transcript:
 
 
 @dataclass(frozen=True)
+class Person:
+    name: str
+    role: str  # lowercase; "host" when the feed does not say
+    link: str | None
+    image_url: str | None
+
+
+@dataclass(frozen=True)
+class Funding:
+    url: str
+    text: str | None
+
+
+@dataclass(frozen=True)
+class Recommendation:
+    feed_url: str
+    title: str | None
+
+
+@dataclass(frozen=True)
 class Item:
     key: str
     guid: str | None
@@ -88,6 +108,8 @@ class Item:
     description: str | None
     chapters_url: str | None
     transcripts: tuple[Transcript, ...]
+    people: tuple[Person, ...]
+    funding: tuple[Funding, ...]
 
 
 @dataclass(frozen=True)
@@ -109,6 +131,9 @@ class Feed:
     explicit: bool | None
     type: str | None
     new_feed_url: str | None
+    people: tuple[Person, ...]
+    funding: tuple[Funding, ...]
+    podroll: tuple[Recommendation, ...]
     items: tuple[Item, ...]
     skipped: tuple[Skipped, ...]
     #: Raw values that did not parse, by field; for the live check's report.
@@ -271,6 +296,43 @@ def _transcripts(item: Element) -> tuple[Transcript, ...]:
     return tuple(found)
 
 
+def _people(parent: Element) -> tuple[Person, ...]:
+    found = []
+    for element in _children(parent, PODCAST_NS, "person"):
+        name = v.title_text(_text(element))
+        if name is not None:
+            found.append(
+                Person(
+                    name=name,
+                    role=v.ascii_lower(v.line(element.get("role")) or "host"),
+                    link=v.http_url(element.get("href")),
+                    image_url=v.http_url(element.get("img")),
+                )
+            )
+    return tuple(dict.fromkeys(found))
+
+
+def _funding(parent: Element) -> tuple[Funding, ...]:
+    found = {}
+    for element in _children(parent, PODCAST_NS, "funding"):
+        url = v.http_url(element.get("url"))
+        if url is not None:
+            found.setdefault(url, Funding(url=url, text=v.title_text(_text(element))))
+    return tuple(found.values())
+
+
+def _podroll(channel: Element) -> tuple[Recommendation, ...]:
+    podroll = _child(channel, PODCAST_NS, "podroll")
+    found = {}
+    for element in _children(podroll, PODCAST_NS, "remoteItem") if podroll is not None else ():
+        url = v.http_url(element.get("feedUrl"))
+        medium = v.ascii_lower(v.trim(element.get("medium")) or "podcast")
+        if url is not None and medium == "podcast":
+            title = v.title_text(element.get("title"))
+            found.setdefault(url, Recommendation(feed_url=url, title=title))
+    return tuple(found.values())
+
+
 def _item(element: Element, key: str, unparsed: _Unparsed) -> Item:
     raw_date = _text(_child(element, RSS, "pubDate"))
     raw_duration = _text(_child(element, ITUNES_NS, "duration"))
@@ -298,6 +360,8 @@ def _item(element: Element, key: str, unparsed: _Unparsed) -> Item:
         ),
         chapters_url=v.http_url(chapters.get("url")) if chapters is not None else None,
         transcripts=_transcripts(element),
+        people=_people(element),
+        funding=_funding(element),
     )
 
 
@@ -354,6 +418,9 @@ def read_feed(data: bytes, feed_url: str) -> Feed:
         explicit=v.explicit_flag(_text(_child(channel, ITUNES_NS, "explicit"))),
         type=v.keyword(_text(_child(channel, ITUNES_NS, "type")), _FEED_TYPES),
         new_feed_url=v.http_url(_text(_child(channel, ITUNES_NS, "new-feed-url"))),
+        people=_people(channel),
+        funding=_funding(channel),
+        podroll=_podroll(channel),
         items=tuple(items),
         skipped=tuple(skipped),
         unparsed=unparsed.values,
@@ -361,6 +428,16 @@ def read_feed(data: bytes, feed_url: str) -> Feed:
 
 
 # --------------------------------------------------------------------------- JSON form
+
+
+def _credits_json(source: Feed | Item) -> dict[str, Any]:
+    return {
+        "people": [
+            {"name": p.name, "role": p.role, "link": p.link, "imageUrl": p.image_url}
+            for p in source.people
+        ],
+        "funding": [{"url": f.url, "text": f.text} for f in source.funding],
+    }
 
 
 def _item_json(item: Item) -> dict[str, Any]:
@@ -386,6 +463,7 @@ def _item_json(item: Item) -> dict[str, Any]:
             {"url": t.url, "type": t.type, "language": t.language, "rel": t.rel}
             for t in item.transcripts
         ],
+        **_credits_json(item),
     }
 
 
@@ -404,6 +482,8 @@ def to_json(feed: Feed) -> dict[str, Any]:
             "explicit": feed.explicit,
             "type": feed.type,
             "newFeedUrl": feed.new_feed_url,
+            **_credits_json(feed),
+            "podroll": [{"feedUrl": r.feed_url, "title": r.title} for r in feed.podroll],
         },
         "items": [_item_json(item) for item in feed.items],
         "skipped": [{"index": s.index, "reason": s.reason} for s in feed.skipped],

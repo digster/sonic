@@ -51,10 +51,36 @@
     },
     "count": { "type": ["integer", "null"], "minimum": 0, "maximum": 2147483647 },
     "flag": { "type": ["boolean", "null"] },
+    "people": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "role", "link", "imageUrl"],
+        "properties": {
+          "name": { "type": "string", "minLength": 1 },
+          "role": { "type": "string", "minLength": 1 },
+          "link": { "$ref": "#/$defs/url" },
+          "imageUrl": { "$ref": "#/$defs/url" }
+        }
+      }
+    },
+    "funding": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["url", "text"],
+        "properties": {
+          "url": { "type": "string", "pattern": "^[Hh][Tt][Tt][Pp][Ss]?://[^ \\t\\r\\n]+$" },
+          "text": { "$ref": "#/$defs/text" }
+        }
+      }
+    },
     "feed": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["id", "podcastGuid", "title", "author", "description", "link", "imageUrl", "language", "explicit", "type", "newFeedUrl"],
+      "required": ["id", "podcastGuid", "title", "author", "description", "link", "imageUrl", "language", "explicit", "type", "newFeedUrl", "people", "funding", "podroll"],
       "properties": {
         "id": {
           "description": "The show id of the Drive contract (schema/README.md, 'Show id').",
@@ -70,13 +96,28 @@
         "language": { "$ref": "#/$defs/text" },
         "explicit": { "$ref": "#/$defs/flag" },
         "type": { "enum": ["episodic", "serial", null] },
-        "newFeedUrl": { "$ref": "#/$defs/url" }
+        "newFeedUrl": { "$ref": "#/$defs/url" },
+        "people": { "$ref": "#/$defs/people" },
+        "funding": { "$ref": "#/$defs/funding" },
+        "podroll": {
+          "description": "Shows this one recommends, in its order.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["feedUrl", "title"],
+            "properties": {
+              "feedUrl": { "type": "string", "pattern": "^[Hh][Tt][Tt][Pp][Ss]?://[^ \\t\\r\\n]+$" },
+              "title": { "$ref": "#/$defs/text" }
+            }
+          }
+        }
       }
     },
     "item": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["key", "guid", "title", "publishedAt", "enclosure", "durationSec", "season", "episode", "episodeType", "explicit", "link", "imageUrl", "description", "chaptersUrl", "transcripts"],
+      "required": ["key", "guid", "title", "publishedAt", "enclosure", "durationSec", "season", "episode", "episodeType", "explicit", "link", "imageUrl", "description", "chaptersUrl", "transcripts", "people", "funding"],
       "properties": {
         "key": {
           "description": "The episodeGuid of the Drive contract: the trimmed guid, else the enclosure URL.",
@@ -105,6 +146,8 @@
         "imageUrl": { "$ref": "#/$defs/url" },
         "description": { "$ref": "#/$defs/text" },
         "chaptersUrl": { "$ref": "#/$defs/url" },
+        "people": { "$ref": "#/$defs/people" },
+        "funding": { "$ref": "#/$defs/funding" },
         "transcripts": {
           "type": "array",
           "items": {

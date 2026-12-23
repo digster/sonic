@@ -1,6 +1,7 @@
 package io.github.digster.sonic.core.feed
 
 import io.github.digster.sonic.core.model.PodcastId
+import io.github.digster.sonic.core.model.asciiLowercase
 import java.time.Instant
 
 data class Enclosure(
@@ -14,6 +15,29 @@ data class Transcript(
     val type: String?,
     val language: String?,
     val rel: String?,
+)
+
+/** Someone behind a show or in an episode. */
+data class Person(
+    val name: String,
+    /** Lowercase; `host` when the feed does not say. */
+    val role: String,
+    val link: String?,
+    val imageUrl: String?,
+)
+
+/** A way to support a show. */
+data class Funding(
+    val url: String,
+    /** What the publisher calls it. */
+    val text: String?,
+)
+
+/** A show that another one recommends. */
+data class Recommendation(
+    val feedUrl: String,
+    /** Real feeds rarely give it. */
+    val title: String?,
 )
 
 data class FeedItem(
@@ -33,6 +57,9 @@ data class FeedItem(
     val description: String?,
     val chaptersUrl: String?,
     val transcripts: List<Transcript>,
+    /** In place of the show's, when there are any. */
+    val people: List<Person> = emptyList(),
+    val funding: List<Funding> = emptyList(),
 )
 
 data class SkippedItem(
@@ -56,6 +83,10 @@ data class Feed(
     val newFeedUrl: String?,
     val items: List<FeedItem>,
     val skipped: List<SkippedItem>,
+    val people: List<Person> = emptyList(),
+    val funding: List<Funding> = emptyList(),
+    /** The shows it recommends. */
+    val podroll: List<Recommendation> = emptyList(),
 )
 
 /**
@@ -119,6 +150,9 @@ object FeedReader {
             newFeedUrl = FeedValues.httpUrl(channel.child(ITUNES_NS, "new-feed-url")?.text()),
             items = items,
             skipped = skipped,
+            people = people(channel),
+            funding = funding(channel),
+            podroll = podroll(channel),
         )
     }
 
@@ -157,7 +191,41 @@ object FeedReader {
                         rel = FeedValues.trim(transcript.attributes["rel"]),
                     )
                 },
+            people = people(element),
+            funding = funding(element),
         )
+
+    private fun people(parent: XmlElement): List<Person> =
+        parent
+            .children(PODCAST_NS, "person")
+            .mapNotNull { person ->
+                Person(
+                    name = FeedValues.titleText(person.text()) ?: return@mapNotNull null,
+                    role = (FeedValues.line(person.attributes["role"]) ?: "host").asciiLowercase(),
+                    link = FeedValues.httpUrl(person.attributes["href"]),
+                    imageUrl = FeedValues.httpUrl(person.attributes["img"]),
+                )
+            }.distinct()
+
+    private fun funding(parent: XmlElement): List<Funding> =
+        parent
+            .children(PODCAST_NS, "funding")
+            .mapNotNull { funding ->
+                val url = FeedValues.httpUrl(funding.attributes["url"]) ?: return@mapNotNull null
+                Funding(url, FeedValues.titleText(funding.text()))
+            }.distinctBy { it.url }
+
+    /** Without a feed address there is nothing to open: the namespace's guids need a directory of them. */
+    private fun podroll(channel: XmlElement): List<Recommendation> =
+        channel
+            .child(PODCAST_NS, "podroll")
+            ?.children(PODCAST_NS, "remoteItem")
+            .orEmpty()
+            .filter { (FeedValues.trim(it.attributes["medium"]) ?: "podcast").asciiLowercase() == "podcast" }
+            .mapNotNull { show ->
+                val url = FeedValues.httpUrl(show.attributes["feedUrl"]) ?: return@mapNotNull null
+                Recommendation(url, FeedValues.titleText(show.attributes["title"]))
+            }.distinctBy { it.feedUrl }
 
     /** The first enclosure only: if its URL is unusable, the episode has none. */
     private fun enclosure(item: XmlElement): Enclosure? {

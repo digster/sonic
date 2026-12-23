@@ -111,6 +111,14 @@ class FeedCorpusTest {
                     "explicit" to flag(feed.explicit),
                     "type" to text(feed.type),
                     "newFeedUrl" to text(feed.newFeedUrl),
+                    "people" to people(feed.people),
+                    "funding" to funding(feed.funding),
+                    "podroll" to
+                        JsonArray(
+                            feed.podroll.map {
+                                JsonObject(mapOf("feedUrl" to JsonString(it.feedUrl), "title" to text(it.title)))
+                            },
+                        ),
                 )
             val items =
                 feed.items.map { item ->
@@ -154,6 +162,8 @@ class FeedCorpusTest {
                                         )
                                     },
                                 ),
+                            "people" to people(item.people),
+                            "funding" to funding(item.funding),
                         ),
                     )
                 }
@@ -174,5 +184,22 @@ class FeedCorpusTest {
                 ),
             )
         }
+
+        private fun people(people: List<Person>) =
+            JsonArray(
+                people.map {
+                    JsonObject(
+                        mapOf(
+                            "name" to JsonString(it.name),
+                            "role" to JsonString(it.role),
+                            "link" to text(it.link),
+                            "imageUrl" to text(it.imageUrl),
+                        ),
+                    )
+                },
+            )
+
+        private fun funding(funding: List<Funding>) =
+            JsonArray(funding.map { JsonObject(mapOf("url" to JsonString(it.url), "text" to text(it.text))) })
     }
 }

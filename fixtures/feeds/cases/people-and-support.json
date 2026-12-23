@@ -1,0 +1,122 @@
+{
+  "feed": {
+    "author": null,
+    "description": null,
+    "explicit": null,
+    "funding": [
+      {
+        "text": "Support the show!",
+        "url": "https://slowlathe.example.org/support"
+      },
+      {
+        "text": null,
+        "url": "https://slowlathe.example.org/shirts"
+      }
+    ],
+    "id": "4bf23bc5-5f98-550b-a30d-d04d17cd5bdf",
+    "imageUrl": null,
+    "language": null,
+    "link": null,
+    "newFeedUrl": null,
+    "people": [
+      {
+        "imageUrl": "https://slowlathe.example.org/ada.jpg",
+        "link": "https://slowlathe.example.org/ada",
+        "name": "Ada & Co",
+        "role": "host"
+      },
+      {
+        "imageUrl": null,
+        "link": null,
+        "name": "Ben Example",
+        "role": "host"
+      },
+      {
+        "imageUrl": null,
+        "link": null,
+        "name": "Cleo Example",
+        "role": "audio editor"
+      }
+    ],
+    "podcastGuid": null,
+    "podroll": [
+      {
+        "feedUrl": "https://feeds.example.org/copper.xml",
+        "title": null
+      },
+      {
+        "feedUrl": "https://feeds.example.org/tin.xml",
+        "title": "Tin & Zinc"
+      }
+    ],
+    "title": "The Slow Lathe",
+    "type": null
+  },
+  "items": [
+    {
+      "chaptersUrl": null,
+      "description": null,
+      "durationSec": null,
+      "enclosure": {
+        "length": null,
+        "type": "audio/mpeg",
+        "url": "https://media.example.org/sl/2.mp3"
+      },
+      "episode": null,
+      "episodeType": null,
+      "explicit": null,
+      "funding": [
+        {
+          "text": "Back this episode",
+          "url": "https://slowlathe.example.org/two"
+        }
+      ],
+      "guid": "sl-2",
+      "imageUrl": null,
+      "key": "sl-2",
+      "link": null,
+      "people": [
+        {
+          "imageUrl": null,
+          "link": null,
+          "name": "Ada Example",
+          "role": "host"
+        },
+        {
+          "imageUrl": null,
+          "link": "https://dan.example.org",
+          "name": "Dan Example",
+          "role": "guest"
+        }
+      ],
+      "publishedAt": null,
+      "season": null,
+      "title": "With a guest",
+      "transcripts": []
+    },
+    {
+      "chaptersUrl": null,
+      "description": null,
+      "durationSec": null,
+      "enclosure": {
+        "length": null,
+        "type": "audio/mpeg",
+        "url": "https://media.example.org/sl/1.mp3"
+      },
+      "episode": null,
+      "episodeType": null,
+      "explicit": null,
+      "funding": [],
+      "guid": "sl-1",
+      "imageUrl": null,
+      "key": "sl-1",
+      "link": null,
+      "people": [],
+      "publishedAt": null,
+      "season": null,
+      "title": "As always",
+      "transcripts": []
+    }
+  ],
+  "skipped": []
+}

@@ -161,6 +161,22 @@ part of the contract:
 | `explicit` | `itunes:explicit` (flag) |
 | `type` | `itunes:type` (keyword) |
 | `newFeedUrl` | `itunes:new-feed-url` (URL) |
+| `people` | Every `podcast:person` (below) |
+| `funding` | Every `podcast:funding` (below) |
+| `podroll` | The shows it recommends: the direct `podcast:remoteItem` children of the first `podcast:podroll`, in order (below) |
+
+**People** are `name`, the element's text (title rules; without one the person is left
+out), `role`, its `role` on one line with ASCII capitals made small (`host` when it is
+missing or empty, as the namespace says), `link` from `href` and `imageUrl` from `img` (URLs).
+The same person twice, all four alike, counts once.
+
+**Funding** is `url` (URL; without one it is left out) and `text`, the element's text (title
+rules). An address given twice counts once, with its first text.
+
+**Recommended shows** are `feedUrl` (URL; without one there is nothing an app without a
+directory of guids can open, so the show is left out) and `title` (title rules), which real
+feeds rarely give. One whose `medium`, trimmed and with ASCII capitals made small, is
+anything but `podcast` is left out. An address given twice counts once.
 
 "Else" means: the first source whose value is not `null` after its rule.
 
@@ -187,6 +203,7 @@ skipped as `duplicate-key`. Keys compare exactly, case included.
 | `description` | `content:encoded`, else `description`, else `itunes:summary` |
 | `chaptersUrl` | `podcast:chapters/@url` (URL) |
 | `transcripts` | Every `podcast:transcript` whose `url` passes the URL rule, in order: `url`, `type`, `language`, `rel` (trimmed) |
+| `people`, `funding` | As for the show, from the item's own elements. They stand in for the show's, which is the app's to do |
 
 ## The cases
 
@@ -197,6 +214,7 @@ skipped as `duplicate-key`. Keys compare exactly, case included.
 | `typical` | A clean feed as the big hosts write it, with the traps they all carry |
 | `minimal` | Only a title and an enclosure |
 | `podcasting-2` | `podcast:guid` in capitals, transcripts, chapters |
+| `people-and-support` | People, support links and recommended shows, of a show and of its episodes |
 | `namespace-variants` | Matching by URI: other prefixes, odd URIs, a look-alike prefix |
 | `dates`, `durations` | Every form accepted or refused (33 and 23 items) |
 | `keys` | guid or enclosure keys; both kinds of skipped item |
@@ -235,6 +253,9 @@ feeds. Together: 29,165 items. Every feed was well-formed. What they do:
 | Enclosures over plain `http` | 3 | 897 |
 | No XML declaration | 2 | |
 | `podcast:chapters` | 2 | 301 |
+| `podcast:person` (roles `host`, `Host`, `guest`, `co-host`) | 4 | 1,201 people |
+| `podcast:funding`, on shows and on items | 4 | 87 links |
+| `podcast:podroll`, no `title` on any of the shows in it | 2 | 85 shows |
 | Duplicate guids | 1 | 4 |
 | Titles escaped twice | 1 | 3 |
 | Legacy `podcast` namespace URI | 1 | |

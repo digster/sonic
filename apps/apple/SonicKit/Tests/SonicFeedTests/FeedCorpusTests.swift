@@ -103,6 +103,22 @@ struct FeedCorpusTests {
             return JSONObject([("error", .string(error.kind.rawValue))])
         }
         let text = JSONValue.string(orNull:)
+        func people(_ people: [Person]) -> JSONValue {
+            .array(
+                people.map {
+                    .object(
+                        JSONObject([
+                            ("name", .string($0.name)), ("role", .string($0.role)), ("link", text($0.link)),
+                            ("imageUrl", text($0.imageURL)),
+                        ]))
+                })
+        }
+        func funding(_ funding: [Funding]) -> JSONValue {
+            .array(funding.map { .object(JSONObject([("url", .string($0.url)), ("text", text($0.text))])) })
+        }
+        let podroll = feed.podroll.map {
+            JSONValue.object(JSONObject([("feedUrl", .string($0.feedURL)), ("title", text($0.title))]))
+        }
         let show = JSONObject([
             ("id", .string(feed.id.value)),
             ("podcastGuid", text(feed.podcastGuid)),
@@ -115,6 +131,9 @@ struct FeedCorpusTests {
             ("explicit", flag(feed.explicit)),
             ("type", text(feed.type)),
             ("newFeedUrl", text(feed.newFeedURL)),
+            ("people", people(feed.people)),
+            ("funding", funding(feed.funding)),
+            ("podroll", .array(podroll)),
         ])
         let items = feed.items.map { item -> JSONValue in
             let enclosure: JSONValue =
@@ -148,6 +167,8 @@ struct FeedCorpusTests {
                     ("description", text(item.description)),
                     ("chaptersUrl", text(item.chaptersURL)),
                     ("transcripts", .array(transcripts)),
+                    ("people", people(item.people)),
+                    ("funding", funding(item.funding)),
                 ]))
         }
         let skipped = feed.skipped.map { entry -> JSONValue in

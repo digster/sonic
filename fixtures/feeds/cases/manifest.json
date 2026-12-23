@@ -22,6 +22,13 @@
       "name": "podcasting-2"
     },
     {
+      "covers": "podcast:person, podcast:funding and podcast:podroll, on the channel and on items: roles in any case or missing, repeats, unusable addresses.",
+      "expected": "people-and-support.json",
+      "feed": "people-and-support.xml",
+      "feedUrl": "https://feeds.example.com/people-and-support.xml",
+      "name": "people-and-support"
+    },
+    {
       "covers": "Matching by namespace URI, not prefix: other prefixes, capitalised and https URIs, the legacy podcast URI.",
       "expected": "namespace-variants.json",
       "feed": "namespace-variants.xml",
