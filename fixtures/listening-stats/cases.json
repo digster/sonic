@@ -1,0 +1,1117 @@
+{
+ "cases": [
+  {
+   "name": "nothing heard, the week is still there",
+   "timeZone": "America/Toronto",
+   "firstWeekday": 7,
+   "period": "week",
+   "on": "2026-12-23",
+   "stretches": [],
+   "listenedSec": 0,
+   "episodes": 0,
+   "finished": 0,
+   "hasEarlier": false,
+   "bars": [
+    {
+     "start": "2026-12-20",
+     "listenedSec": 0
+    },
+    {
+     "start": "2026-12-21",
+     "listenedSec": 0
+    },
+    {
+     "start": "2026-12-22",
+     "listenedSec": 0
+    },
+    {
+     "start": "2026-12-23",
+     "listenedSec": 0
+    },
+    {
+     "start": "2026-12-24",
+     "listenedSec": 0
+    },
+    {
+     "start": "2026-12-25",
+     "listenedSec": 0
+    },
+    {
+     "start": "2026-12-26",
+     "listenedSec": 0
+    }
+   ],
+   "shows": []
+  },
+  {
+   "name": "nothing heard at all has no years",
+   "timeZone": "America/Toronto",
+   "firstWeekday": 7,
+   "period": "all",
+   "on": "2026-12-23",
+   "stretches": [],
+   "listenedSec": 0,
+   "episodes": 0,
+   "finished": 0,
+   "hasEarlier": false,
+   "bars": [],
+   "shows": []
+  },
+  {
+   "name": "a week from Sunday to Saturday",
+   "timeZone": "America/Toronto",
+   "firstWeekday": 7,
+   "period": "week",
+   "on": "2026-12-23",
+   "stretches": [
+    {
+     "podcastId": "11111111-1111-5111-8111-111111111111",
+     "episodeGuid": "old",
+     "startedAt": 1797742200000,
+     "listenedSec": 600,
+     "completed": false
+    },
+    {
+     "podcastId": "11111111-1111-5111-8111-111111111111",
+     "episodeGuid": "a",
+     "startedAt": 1797743400000,
+     "listenedSec": 300,
+     "completed": false
+    },
+    {
+     "podcastId": "11111111-1111-5111-8111-111111111111",
+     "episodeGuid": "a",
+     "startedAt": 1798030800000,
+     "listenedSec": 900,
+     "completed": true
+    },
+    {
+     "podcastId": "22222222-2222-5222-8222-222222222222",
+     "episodeGuid": "b",
+     "startedAt": 1798066800000,
+     "listenedSec": 1200,
+     "completed": false
+    },
+    {
+     "podcastId": "22222222-2222-5222-8222-222222222222",
+     "episodeGuid": "b",
+     "startedAt": 1798347540000,
+     "listenedSec": 60,
+     "completed": true
+    },
+    {
+     "podcastId": "11111111-1111-5111-8111-111111111111",
+     "episodeGuid": "next",
+     "startedAt": 1798347600000,
+     "listenedSec": 500,
+     "completed": false
+    }
+   ],
+   "listenedSec": 2460,
+   "episodes": 2,
+   "finished": 2,
+   "hasEarlier": true,
+   "bars": [
+    {
+     "start": "2026-12-20",
+     "listenedSec": 300
+    },
+    {
+     "start": "2026-12-21",
+     "listenedSec": 0
+    },
+    {
+     "start": "2026-12-22",
+     "listenedSec": 0
+    },
+    {
+     "start": "2026-12-23",
+     "listenedSec": 2100
+    },
+    {
+     "start": "2026-12-24",
+     "listenedSec": 0
+    },
+    {
+     "start": "2026-12-25",
+     "listenedSec": 0
+    },
+    {
+     "start": "2026-12-26",
+     "listenedSec": 60
+    }
+   ],
+   "shows": [
+    {
+     "podcastId": "22222222-2222-5222-8222-222222222222",
+     "listenedSec": 1260
+    },
+    {
+     "podcastId": "11111111-1111-5111-8111-111111111111",
+     "listenedSec": 1200
+    }
+   ]
+  },
+  {
+   "name": "the same week from Monday",
+   "timeZone": "America/Toronto",
+   "firstWeekday": 1,
+   "period": "week",
+   "on": "2026-12-23",
+   "stretches": [
+    {
+     "podcastId": "11111111-1111-5111-8111-111111111111",
+     "episodeGuid": "old",
+     "startedAt": 1797742200000,
+     "listenedSec": 600,
+     "completed": false
+    },
+    {
+     "podcastId": "11111111-1111-5111-8111-111111111111",
+     "episodeGuid": "a",
+     "startedAt": 1797743400000,
+     "listenedSec": 300,
+     "completed": false
+    },
+    {
+     "podcastId": "11111111-1111-5111-8111-111111111111",
+     "episodeGuid": "a",
+     "startedAt": 1798030800000,
+     "listenedSec": 900,
+     "completed": true
+    },
+    {
+     "podcastId": "22222222-2222-5222-8222-222222222222",
+     "episodeGuid": "b",
+     "startedAt": 1798066800000,
+     "listenedSec": 1200,
+     "completed": false
+    },
+    {
+     "podcastId": "22222222-2222-5222-8222-222222222222",
+     "episodeGuid": "b",
+     "startedAt": 1798347540000,
+     "listenedSec": 60,
+     "completed": true
+    },
+    {
+     "podcastId": "11111111-1111-5111-8111-111111111111",
+     "episodeGuid": "next",
+     "startedAt": 1798347600000,
+     "listenedSec": 500,
+     "completed": false
+    }
+   ],
+   "listenedSec": 2660,
+   "episodes": 3,
+   "finished": 2,
+   "hasEarlier": true,
+   "bars": [
+    {
+     "start": "2026-12-21",
+     "listenedSec": 0
+    },
+    {
+     "start": "2026-12-22",
+     "listenedSec": 0
+    },
+    {
+     "start": "2026-12-23",
+     "listenedSec": 2100
+    },
+    {
+     "start": "2026-12-24",
+     "listenedSec": 0
+    },
+    {
+     "start": "2026-12-25",
+     "listenedSec": 0
+    },
+    {
+     "start": "2026-12-26",
+     "listenedSec": 60
+    },
+    {
+     "start": "2026-12-27",
+     "listenedSec": 500
+    }
+   ],
+   "shows": [
+    {
+     "podcastId": "11111111-1111-5111-8111-111111111111",
+     "listenedSec": 1400
+    },
+    {
+     "podcastId": "22222222-2222-5222-8222-222222222222",
+     "listenedSec": 1260
+    }
+   ]
+  },
+  {
+   "name": "on the week's first day, the week starts then",
+   "timeZone": "America/Toronto",
+   "firstWeekday": 7,
+   "period": "week",
+   "on": "2026-12-20",
+   "stretches": [
+    {
+     "podcastId": "11111111-1111-5111-8111-111111111111",
+     "episodeGuid": "a",
+     "startedAt": 1797775200000,
+     "listenedSec": 60,
+     "completed": false
+    }
+   ],
+   "listenedSec": 60,
+   "episodes": 1,
+   "finished": 0,
+   "hasEarlier": false,
+   "bars": [
+    {
+     "start": "2026-12-20",
+     "listenedSec": 60
+    },
+    {
+     "start": "2026-12-21",
+     "listenedSec": 0
+    },
+    {
+     "start": "2026-12-22",
+     "listenedSec": 0
+    },
+    {
+     "start": "2026-12-23",
+     "listenedSec": 0
+    },
+    {
+     "start": "2026-12-24",
+     "listenedSec": 0
+    },
+    {
+     "start": "2026-12-25",
+     "listenedSec": 0
+    },
+    {
+     "start": "2026-12-26",
+     "listenedSec": 0
+    }
+   ],
+   "shows": [
+    {
+     "podcastId": "11111111-1111-5111-8111-111111111111",
+     "listenedSec": 60
+    }
+   ]
+  },
+  {
+   "name": "on the week's last day, it started six days before",
+   "timeZone": "America/Toronto",
+   "firstWeekday": 7,
+   "period": "week",
+   "on": "2026-12-26",
+   "stretches": [
+    {
+     "podcastId": "11111111-1111-5111-8111-111111111111",
+     "episodeGuid": "a",
+     "startedAt": 1797775200000,
+     "listenedSec": 60,
+     "completed": false
+    }
+   ],
+   "listenedSec": 60,
+   "episodes": 1,
+   "finished": 0,
+   "hasEarlier": false,
+   "bars": [
+    {
+     "start": "2026-12-20",
+     "listenedSec": 60
+    },
+    {
+     "start": "2026-12-21",
+     "listenedSec": 0
+    },
+    {
+     "start": "2026-12-22",
+     "listenedSec": 0
+    },
+    {
+     "start": "2026-12-23",
+     "listenedSec": 0
+    },
+    {
+     "start": "2026-12-24",
+     "listenedSec": 0
+    },
+    {
+     "start": "2026-12-25",
+     "listenedSec": 0
+    },
+    {
+     "start": "2026-12-26",
+     "listenedSec": 0
+    }
+   ],
+   "shows": [
+    {
+     "podcastId": "11111111-1111-5111-8111-111111111111",
+     "listenedSec": 60
+    }
+   ]
+  },
+  {
+   "name": "a stretch past midnight stays on the day it started",
+   "timeZone": "America/Toronto",
+   "firstWeekday": 7,
+   "period": "week",
+   "on": "2026-12-23",
+   "stretches": [
+    {
+     "podcastId": "11111111-1111-5111-8111-111111111111",
+     "episodeGuid": "a",
+     "startedAt": 1798001700000,
+     "listenedSec": 3600,
+     "completed": false
+    }
+   ],
+   "listenedSec": 3600,
+   "episodes": 1,
+   "finished": 0,
+   "hasEarlier": false,
+   "bars": [
+    {
+     "start": "2026-12-20",
+     "listenedSec": 0
+    },
+    {
+     "start": "2026-12-21",
+     "listenedSec": 0
+    },
+    {
+     "start": "2026-12-22",
+     "listenedSec": 3600
+    },
+    {
+     "start": "2026-12-23",
+     "listenedSec": 0
+    },
+    {
+     "start": "2026-12-24",
+     "listenedSec": 0
+    },
+    {
+     "start": "2026-12-25",
+     "listenedSec": 0
+    },
+    {
+     "start": "2026-12-26",
+     "listenedSec": 0
+    }
+   ],
+   "shows": [
+    {
+     "podcastId": "11111111-1111-5111-8111-111111111111",
+     "listenedSec": 3600
+    }
+   ]
+  },
+  {
+   "name": "the days are those of the time zone the device is in now",
+   "timeZone": "Europe/Berlin",
+   "firstWeekday": 7,
+   "period": "week",
+   "on": "2026-12-23",
+   "stretches": [
+    {
+     "podcastId": "11111111-1111-5111-8111-111111111111",
+     "episodeGuid": "a",
+     "startedAt": 1797994800000,
+     "listenedSec": 60,
+     "completed": false
+    }
+   ],
+   "listenedSec": 60,
+   "episodes": 1,
+   "finished": 0,
+   "hasEarlier": false,
+   "bars": [
+    {
+     "start": "2026-12-20",
+     "listenedSec": 0
+    },
+    {
+     "start": "2026-12-21",
+     "listenedSec": 0
+    },
+    {
+     "start": "2026-12-22",
+     "listenedSec": 0
+    },
+    {
+     "start": "2026-12-23",
+     "listenedSec": 60
+    },
+    {
+     "start": "2026-12-24",
+     "listenedSec": 0
+    },
+    {
+     "start": "2026-12-25",
+     "listenedSec": 0
+    },
+    {
+     "start": "2026-12-26",
+     "listenedSec": 0
+    }
+   ],
+   "shows": [
+    {
+     "podcastId": "11111111-1111-5111-8111-111111111111",
+     "listenedSec": 60
+    }
+   ]
+  },
+  {
+   "name": "a week that changes to summer time has seven days",
+   "timeZone": "America/Toronto",
+   "firstWeekday": 7,
+   "period": "week",
+   "on": "2026-03-10",
+   "stretches": [
+    {
+     "podcastId": "11111111-1111-5111-8111-111111111111",
+     "episodeGuid": "a",
+     "startedAt": 1772951400000,
+     "listenedSec": 60,
+     "completed": false
+    },
+    {
+     "podcastId": "11111111-1111-5111-8111-111111111111",
+     "episodeGuid": "a",
+     "startedAt": 1773545400000,
+     "listenedSec": 120,
+     "completed": false
+    }
+   ],
+   "listenedSec": 180,
+   "episodes": 1,
+   "finished": 0,
+   "hasEarlier": false,
+   "bars": [
+    {
+     "start": "2026-03-08",
+     "listenedSec": 60
+    },
+    {
+     "start": "2026-03-09",
+     "listenedSec": 0
+    },
+    {
+     "start": "2026-03-10",
+     "listenedSec": 0
+    },
+    {
+     "start": "2026-03-11",
+     "listenedSec": 0
+    },
+    {
+     "start": "2026-03-12",
+     "listenedSec": 0
+    },
+    {
+     "start": "2026-03-13",
+     "listenedSec": 0
+    },
+    {
+     "start": "2026-03-14",
+     "listenedSec": 120
+    }
+   ],
+   "shows": [
+    {
+     "podcastId": "11111111-1111-5111-8111-111111111111",
+     "listenedSec": 180
+    }
+   ]
+  },
+  {
+   "name": "a month by day",
+   "timeZone": "America/Toronto",
+   "firstWeekday": 7,
+   "period": "month",
+   "on": "2026-02-10",
+   "stretches": [
+    {
+     "podcastId": "11111111-1111-5111-8111-111111111111",
+     "episodeGuid": "a",
+     "startedAt": 1769878800000,
+     "listenedSec": 50,
+     "completed": false
+    },
+    {
+     "podcastId": "11111111-1111-5111-8111-111111111111",
+     "episodeGuid": "a",
+     "startedAt": 1769922000000,
+     "listenedSec": 60,
+     "completed": false
+    },
+    {
+     "podcastId": "11111111-1111-5111-8111-111111111111",
+     "episodeGuid": "a",
+     "startedAt": 1772337600000,
+     "listenedSec": 70,
+     "completed": false
+    },
+    {
+     "podcastId": "11111111-1111-5111-8111-111111111111",
+     "episodeGuid": "a",
+     "startedAt": 1772341200000,
+     "listenedSec": 80,
+     "completed": false
+    }
+   ],
+   "listenedSec": 130,
+   "episodes": 1,
+   "finished": 0,
+   "hasEarlier": true,
+   "bars": [
+    {
+     "start": "2026-02-01",
+     "listenedSec": 60
+    },
+    {
+     "start": "2026-02-02",
+     "listenedSec": 0
+    },
+    {
+     "start": "2026-02-03",
+     "listenedSec": 0
+    },
+    {
+     "start": "2026-02-04",
+     "listenedSec": 0
+    },
+    {
+     "start": "2026-02-05",
+     "listenedSec": 0
+    },
+    {
+     "start": "2026-02-06",
+     "listenedSec": 0
+    },
+    {
+     "start": "2026-02-07",
+     "listenedSec": 0
+    },
+    {
+     "start": "2026-02-08",
+     "listenedSec": 0
+    },
+    {
+     "start": "2026-02-09",
+     "listenedSec": 0
+    },
+    {
+     "start": "2026-02-10",
+     "listenedSec": 0
+    },
+    {
+     "start": "2026-02-11",
+     "listenedSec": 0
+    },
+    {
+     "start": "2026-02-12",
+     "listenedSec": 0
+    },
+    {
+     "start": "2026-02-13",
+     "listenedSec": 0
+    },
+    {
+     "start": "2026-02-14",
+     "listenedSec": 0
+    },
+    {
+     "start": "2026-02-15",
+     "listenedSec": 0
+    },
+    {
+     "start": "2026-02-16",
+     "listenedSec": 0
+    },
+    {
+     "start": "2026-02-17",
+     "listenedSec": 0
+    },
+    {
+     "start": "2026-02-18",
+     "listenedSec": 0
+    },
+    {
+     "start": "2026-02-19",
+     "listenedSec": 0
+    },
+    {
+     "start": "2026-02-20",
+     "listenedSec": 0
+    },
+    {
+     "start": "2026-02-21",
+     "listenedSec": 0
+    },
+    {
+     "start": "2026-02-22",
+     "listenedSec": 0
+    },
+    {
+     "start": "2026-02-23",
+     "listenedSec": 0
+    },
+    {
+     "start": "2026-02-24",
+     "listenedSec": 0
+    },
+    {
+     "start": "2026-02-25",
+     "listenedSec": 0
+    },
+    {
+     "start": "2026-02-26",
+     "listenedSec": 0
+    },
+    {
+     "start": "2026-02-27",
+     "listenedSec": 0
+    },
+    {
+     "start": "2026-02-28",
+     "listenedSec": 70
+    }
+   ],
+   "shows": [
+    {
+     "podcastId": "11111111-1111-5111-8111-111111111111",
+     "listenedSec": 130
+    }
+   ]
+  },
+  {
+   "name": "a leap year's February",
+   "timeZone": "America/Toronto",
+   "firstWeekday": 7,
+   "period": "month",
+   "on": "2028-02-29",
+   "stretches": [
+    {
+     "podcastId": "11111111-1111-5111-8111-111111111111",
+     "episodeGuid": "a",
+     "startedAt": 1835456400000,
+     "listenedSec": 60,
+     "completed": false
+    }
+   ],
+   "listenedSec": 60,
+   "episodes": 1,
+   "finished": 0,
+   "hasEarlier": false,
+   "bars": [
+    {
+     "start": "2028-02-01",
+     "listenedSec": 0
+    },
+    {
+     "start": "2028-02-02",
+     "listenedSec": 0
+    },
+    {
+     "start": "2028-02-03",
+     "listenedSec": 0
+    },
+    {
+     "start": "2028-02-04",
+     "listenedSec": 0
+    },
+    {
+     "start": "2028-02-05",
+     "listenedSec": 0
+    },
+    {
+     "start": "2028-02-06",
+     "listenedSec": 0
+    },
+    {
+     "start": "2028-02-07",
+     "listenedSec": 0
+    },
+    {
+     "start": "2028-02-08",
+     "listenedSec": 0
+    },
+    {
+     "start": "2028-02-09",
+     "listenedSec": 0
+    },
+    {
+     "start": "2028-02-10",
+     "listenedSec": 0
+    },
+    {
+     "start": "2028-02-11",
+     "listenedSec": 0
+    },
+    {
+     "start": "2028-02-12",
+     "listenedSec": 0
+    },
+    {
+     "start": "2028-02-13",
+     "listenedSec": 0
+    },
+    {
+     "start": "2028-02-14",
+     "listenedSec": 0
+    },
+    {
+     "start": "2028-02-15",
+     "listenedSec": 0
+    },
+    {
+     "start": "2028-02-16",
+     "listenedSec": 0
+    },
+    {
+     "start": "2028-02-17",
+     "listenedSec": 0
+    },
+    {
+     "start": "2028-02-18",
+     "listenedSec": 0
+    },
+    {
+     "start": "2028-02-19",
+     "listenedSec": 0
+    },
+    {
+     "start": "2028-02-20",
+     "listenedSec": 0
+    },
+    {
+     "start": "2028-02-21",
+     "listenedSec": 0
+    },
+    {
+     "start": "2028-02-22",
+     "listenedSec": 0
+    },
+    {
+     "start": "2028-02-23",
+     "listenedSec": 0
+    },
+    {
+     "start": "2028-02-24",
+     "listenedSec": 0
+    },
+    {
+     "start": "2028-02-25",
+     "listenedSec": 0
+    },
+    {
+     "start": "2028-02-26",
+     "listenedSec": 0
+    },
+    {
+     "start": "2028-02-27",
+     "listenedSec": 0
+    },
+    {
+     "start": "2028-02-28",
+     "listenedSec": 0
+    },
+    {
+     "start": "2028-02-29",
+     "listenedSec": 60
+    }
+   ],
+   "shows": [
+    {
+     "podcastId": "11111111-1111-5111-8111-111111111111",
+     "listenedSec": 60
+    }
+   ]
+  },
+  {
+   "name": "a year by month",
+   "timeZone": "America/Toronto",
+   "firstWeekday": 7,
+   "period": "year",
+   "on": "2026-12-23",
+   "stretches": [
+    {
+     "podcastId": "11111111-1111-5111-8111-111111111111",
+     "episodeGuid": "a",
+     "startedAt": 1767243540000,
+     "listenedSec": 10,
+     "completed": false
+    },
+    {
+     "podcastId": "11111111-1111-5111-8111-111111111111",
+     "episodeGuid": "a",
+     "startedAt": 1767243600000,
+     "listenedSec": 20,
+     "completed": false
+    },
+    {
+     "podcastId": "11111111-1111-5111-8111-111111111111",
+     "episodeGuid": "b",
+     "startedAt": 1798765200000,
+     "listenedSec": 40,
+     "completed": false
+    }
+   ],
+   "listenedSec": 60,
+   "episodes": 2,
+   "finished": 0,
+   "hasEarlier": true,
+   "bars": [
+    {
+     "start": "2026-01-01",
+     "listenedSec": 20
+    },
+    {
+     "start": "2026-02-01",
+     "listenedSec": 0
+    },
+    {
+     "start": "2026-03-01",
+     "listenedSec": 0
+    },
+    {
+     "start": "2026-04-01",
+     "listenedSec": 0
+    },
+    {
+     "start": "2026-05-01",
+     "listenedSec": 0
+    },
+    {
+     "start": "2026-06-01",
+     "listenedSec": 0
+    },
+    {
+     "start": "2026-07-01",
+     "listenedSec": 0
+    },
+    {
+     "start": "2026-08-01",
+     "listenedSec": 0
+    },
+    {
+     "start": "2026-09-01",
+     "listenedSec": 0
+    },
+    {
+     "start": "2026-10-01",
+     "listenedSec": 0
+    },
+    {
+     "start": "2026-11-01",
+     "listenedSec": 0
+    },
+    {
+     "start": "2026-12-01",
+     "listenedSec": 40
+    }
+   ],
+   "shows": [
+    {
+     "podcastId": "11111111-1111-5111-8111-111111111111",
+     "listenedSec": 60
+    }
+   ]
+  },
+  {
+   "name": "all time by year, a year without anything between",
+   "timeZone": "America/Toronto",
+   "firstWeekday": 7,
+   "period": "all",
+   "on": "2026-12-23",
+   "stretches": [
+    {
+     "podcastId": "11111111-1111-5111-8111-111111111111",
+     "episodeGuid": "a",
+     "startedAt": 1717257600000,
+     "listenedSec": 100,
+     "completed": false
+    },
+    {
+     "podcastId": "11111111-1111-5111-8111-111111111111",
+     "episodeGuid": "a",
+     "startedAt": 1767286800000,
+     "listenedSec": 200,
+     "completed": true
+    }
+   ],
+   "listenedSec": 300,
+   "episodes": 1,
+   "finished": 1,
+   "hasEarlier": false,
+   "bars": [
+    {
+     "start": "2024-01-01",
+     "listenedSec": 100
+    },
+    {
+     "start": "2025-01-01",
+     "listenedSec": 0
+    },
+    {
+     "start": "2026-01-01",
+     "listenedSec": 200
+    }
+   ],
+   "shows": [
+    {
+     "podcastId": "11111111-1111-5111-8111-111111111111",
+     "listenedSec": 300
+    }
+   ]
+  },
+  {
+   "name": "an episode heard again is one, finished if it ever was",
+   "timeZone": "America/Toronto",
+   "firstWeekday": 7,
+   "period": "week",
+   "on": "2026-12-23",
+   "stretches": [
+    {
+     "podcastId": "11111111-1111-5111-8111-111111111111",
+     "episodeGuid": "a",
+     "startedAt": 1797861600000,
+     "listenedSec": 60,
+     "completed": true
+    },
+    {
+     "podcastId": "11111111-1111-5111-8111-111111111111",
+     "episodeGuid": "a",
+     "startedAt": 1797948000000,
+     "listenedSec": 60,
+     "completed": false
+    },
+    {
+     "podcastId": "11111111-1111-5111-8111-111111111111",
+     "episodeGuid": "b",
+     "startedAt": 1797951600000,
+     "listenedSec": 60,
+     "completed": false
+    }
+   ],
+   "listenedSec": 180,
+   "episodes": 2,
+   "finished": 1,
+   "hasEarlier": false,
+   "bars": [
+    {
+     "start": "2026-12-20",
+     "listenedSec": 0
+    },
+    {
+     "start": "2026-12-21",
+     "listenedSec": 60
+    },
+    {
+     "start": "2026-12-22",
+     "listenedSec": 120
+    },
+    {
+     "start": "2026-12-23",
+     "listenedSec": 0
+    },
+    {
+     "start": "2026-12-24",
+     "listenedSec": 0
+    },
+    {
+     "start": "2026-12-25",
+     "listenedSec": 0
+    },
+    {
+     "start": "2026-12-26",
+     "listenedSec": 0
+    }
+   ],
+   "shows": [
+    {
+     "podcastId": "11111111-1111-5111-8111-111111111111",
+     "listenedSec": 180
+    }
+   ]
+  },
+  {
+   "name": "one episode key in two shows is two episodes, equal times go by show id",
+   "timeZone": "America/Toronto",
+   "firstWeekday": 7,
+   "period": "week",
+   "on": "2026-12-23",
+   "stretches": [
+    {
+     "podcastId": "22222222-2222-5222-8222-222222222222",
+     "episodeGuid": "a",
+     "startedAt": 1797861600000,
+     "listenedSec": 60,
+     "completed": false
+    },
+    {
+     "podcastId": "11111111-1111-5111-8111-111111111111",
+     "episodeGuid": "a",
+     "startedAt": 1797865200000,
+     "listenedSec": 60,
+     "completed": false
+    }
+   ],
+   "listenedSec": 120,
+   "episodes": 2,
+   "finished": 0,
+   "hasEarlier": false,
+   "bars": [
+    {
+     "start": "2026-12-20",
+     "listenedSec": 0
+    },
+    {
+     "start": "2026-12-21",
+     "listenedSec": 120
+    },
+    {
+     "start": "2026-12-22",
+     "listenedSec": 0
+    },
+    {
+     "start": "2026-12-23",
+     "listenedSec": 0
+    },
+    {
+     "start": "2026-12-24",
+     "listenedSec": 0
+    },
+    {
+     "start": "2026-12-25",
+     "listenedSec": 0
+    },
+    {
+     "start": "2026-12-26",
+     "listenedSec": 0
+    }
+   ],
+   "shows": [
+    {
+     "podcastId": "11111111-1111-5111-8111-111111111111",
+     "listenedSec": 60
+    },
+    {
+     "podcastId": "22222222-2222-5222-8222-222222222222",
+     "listenedSec": 60
+    }
+   ]
+  }
+ ]
+}
