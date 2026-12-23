@@ -79,12 +79,15 @@ public final class Library: Sendable {
     let clock: any ChangeClock
     /// Where downloaded episodes are; nil when this library keeps none (tests).
     public let downloadFolder: DownloadFolder?
+    /// Finds the way over https to audio at a plain address.
+    let audioRoute: AudioRoute
     /// Finds things in the library by words.
     public let search: LibrarySearch
 
     public init(
         container: ModelContainer, transport: any FeedTransport = URLSessionFeedFetcher(),
-        clock: any ChangeClock = SystemClock(), downloadFolder: DownloadFolder? = nil
+        clock: any ChangeClock = SystemClock(), downloadFolder: DownloadFolder? = nil,
+        audioRoute: AudioRoute = AudioRoute()
     ) {
         store = LibraryStore(modelContainer: container)
         search = LibrarySearch(
@@ -92,6 +95,7 @@ public final class Library: Sendable {
         self.transport = transport
         self.clock = clock
         self.downloadFolder = downloadFolder
+        self.audioRoute = audioRoute
     }
 
     // MARK: - Following

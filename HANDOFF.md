@@ -152,8 +152,9 @@ neither. This file is for you and for any session that continues the work.
     on the Mac by rendered screens, by a real Spotlight index of its own, and by opening a
     library of 6,000 made-up episodes from the version before with a copy of the app. The
     owner's library was not touched.
-  - Known gap: the BBC's shows (Americast) redirect to a host that only speaks plain http, and
-    do not play. Allowing unencrypted audio would fix it: the owner's decision.
+  - The BBC's shows (Americast) play: their hosts redirect to plain addresses, and each step is
+    now asked for over https. Unencrypted audio was allowed by the owner if it had to be; no
+    surveyed show needs it, so it stays off.
   - Not checked: choosing a result in Spotlight itself (the app's side of it is tested), the
     Mac's sidebar in a dark theme (renders cannot show its glass), chapter skips and settings
     through the real Drive, and CI (its Mac job hangs; see the pull request before this one).

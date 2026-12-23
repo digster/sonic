@@ -60,13 +60,6 @@ class ListeningRepositoryTest {
     @After
     fun tearDown() = db.close()
 
-    @Test
-    fun `audio at a plain http address is asked for over https, which is all Android allows`() =
-        runTest {
-            db.episodes().upsert(listOf(episode("old", audio = "http://media.example.com/old.mp3")))
-            assertEquals("https://media.example.com/old.mp3", repo.playable("p", "old")?.audioUrl)
-        }
-
     private fun episode(
         guid: String,
         audio: String?,

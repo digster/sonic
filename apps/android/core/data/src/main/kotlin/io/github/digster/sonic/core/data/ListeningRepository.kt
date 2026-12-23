@@ -76,7 +76,7 @@ class ListeningRepository(
             guid = guid,
             title = episode?.title ?: cached?.title,
             podcastTitle = podcast?.title ?: cached?.podcastTitle,
-            audioUrl = SecureAddress.of(audio),
+            audioUrl = audio,
             artworkUrl = (episode?.imageUrl ?: podcast?.imageUrl)?.let(SecureAddress::of),
             durationSec = progress?.durationSec ?: episode?.durationSec ?: cached?.durationSec,
             resumeAtSec = resume,

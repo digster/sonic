@@ -246,7 +246,8 @@ extension Library {
             return nil
         }
         let local = record.downloadedFile.flatMap { downloadFolder?.existingFile(named: $0) }
-        guard let audio = local ?? record.enclosureURL.flatMap(URL.init(toFetch:)) else { return nil }
+        guard var audio = local ?? record.enclosureURL.flatMap(URL.init(string:)) else { return nil }
+        if local == nil { audio = await audioRoute.best(for: audio) }
         return PlayableEpisode(
             ref: ref, title: record.title, showTitle: record.showTitle, audioURL: audio, isDownloaded: local != nil,
             artworkURL: record.artworkURL, durationSec: record.durationSec, resumeAtSec: record.resumeAtSec,

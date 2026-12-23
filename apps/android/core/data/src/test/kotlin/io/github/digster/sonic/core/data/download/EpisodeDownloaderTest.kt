@@ -4,7 +4,6 @@ import kotlinx.coroutines.test.runTest
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
 import mockwebserver3.SocketEffect
-import okhttp3.OkHttpClient
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -16,7 +15,6 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
-import java.io.IOException
 
 /** The transfer itself, against a local HTTP server: whole files, resumes, and the ways it fails. */
 class EpisodeDownloaderTest {
@@ -54,21 +52,6 @@ class EpisodeDownloaderTest {
             throw AssertionError("expected the download to fail")
         } catch (error: DownloadException) {
             error
-        }
-
-    @Test
-    fun `a plain http address is asked for over https`() =
-        runTest {
-            val asked = mutableListOf<String>()
-            val client =
-                OkHttpClient
-                    .Builder()
-                    .addInterceptor { chain ->
-                        asked += chain.request().url.toString()
-                        throw IOException("not today")
-                    }.build()
-            failure { EpisodeDownloader(client).download("http://media.example.com/e.mp3", target) { _, _ -> } }
-            assertEquals(listOf("https://media.example.com/e.mp3"), asked)
         }
 
     @Test

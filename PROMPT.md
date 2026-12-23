@@ -210,3 +210,7 @@
 - We'll do the CI thing later. Tell me more things that can be taken up along with the episode search.
 
 - We aren't going to prioritize Android Auto with voice search, keep it for future consideration. Also build everything mentioned here except sleep timer and headphones. (The list: episode search across every show, search in a show or playlist on the Mac, result filters, recent searches, bookmark notes and transcripts in results, Spotlight on the Mac, playback errors on the phone, listening stats, chapter skip rules, show extras, sharing, themes.)
+
+- Allow playing unencrypted audio, it's fine. (Answering that the BBC's shows needed it, which turned out to be wrong.)
+
+- Assuming that you asked for HTTPS first and there wasn't one available.

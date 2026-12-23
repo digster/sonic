@@ -4,8 +4,8 @@ package io.github.digster.sonic.core.model
  * The address to ask the network for what a publisher put at a plain `http://` one
  * (`SecureAddress` on the Mac). Android and macOS refuse such a request, and hosts
  * that once were plain nearly always answer over https by now: in December 2026
- * three of 37 surveyed shows still gave some audio this way, and two of them play
- * like this. What is stored and synced stays as the feed has it.
+ * three of 37 surveyed shows still gave some audio this way, and all of it can be had
+ * over https. What is stored and synced stays as the feed has it.
  */
 object SecureAddress {
     /**

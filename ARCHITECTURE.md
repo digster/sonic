@@ -192,10 +192,20 @@ closes the elements it is in, so that the strict feed reader can read it.
 ## Plain `http://` addresses (`SecureAddress`)
 
 Android and macOS refuse requests to plain `http://` addresses, and neither app asks for an
-exception. Feeds still give some: `SecureAddress` (`:core:model`, `SonicModel`) turns one
-into `https://` wherever a publisher's address is fetched (feeds, audio, downloads, chapters,
-transcripts, artwork). What is stored and synced stays as the feed has it. A host that
-*redirects* to a plain address still fails: the BBC's does (Americast, of the 37 surveyed).
+exception: every surveyed show can be had over https. Feeds still give plain addresses, and
+hosts redirect to them. `SecureAddress` (`:core:model`, `SonicModel`) turns one into `https://`
+wherever a publisher's address is fetched. What is stored and synced stays as the feed has it.
+
+Audio needs it at every redirect too (the BBC's hosts answer over https and redirect to plain
+addresses):
+
+- **Phone:** `AudioClient`, for the player (through Media3's OkHttp data source) and for
+  downloads. Its interceptor `SecureSteps` follows the redirects itself.
+- **Mac:** `AVPlayer` follows redirects by itself and fails at a plain one. `AudioRoute` walks
+  the redirects first and hands it the end of the way. That costs a start half a second or
+  more, so it is done only for an address that is plain in the feed, and kept ten minutes.
+
+An address with a port of its own (`http://host:8000/…`) is left as it is, and does not play.
 
 ## Voice boost (`fixtures/voice-boost/`)
 

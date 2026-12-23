@@ -12,7 +12,11 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DataSource
+import androidx.media3.datasource.DefaultDataSource
+import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.session.CommandButton
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
@@ -23,6 +27,8 @@ import io.github.digster.sonic.core.data.ListeningRepository
 import io.github.digster.sonic.core.data.QueueRepository
 import io.github.digster.sonic.core.data.ShowSettings
 import io.github.digster.sonic.core.data.chapters.ChaptersRepository
+import io.github.digster.sonic.core.data.download.EpisodeDownloader
+import io.github.digster.sonic.core.data.network.AudioClient
 import io.github.digster.sonic.core.model.ChapterSkips
 import io.github.digster.sonic.core.model.Chapters
 import io.github.digster.sonic.core.model.EpisodeRef
@@ -110,6 +116,7 @@ class PlaybackService : MediaSessionService() {
                     true,
                 ).setHandleAudioBecomingNoisy(true) // pause when headphones come out
                 .setWakeMode(C.WAKE_MODE_NETWORK)
+                .setMediaSourceFactory(DefaultMediaSourceFactory(audioSource()))
                 .build()
         syncedPlace =
             SyncedPlace(player) { mediaId ->
@@ -322,6 +329,15 @@ class PlaybackService : MediaSessionService() {
         val introEndSec: Long,
         val show: ShowSettings,
     )
+
+    /** Reads files, and streams over https at every step (AudioClient), which the default client does not. */
+    private fun audioSource(): DataSource.Factory =
+        DefaultDataSource.Factory(
+            this,
+            OkHttpDataSource
+                .Factory(AudioClient.create(connectTimeoutSec = 8, readTimeoutSec = 8))
+                .setUserAgent(EpisodeDownloader.USER_AGENT),
+        )
 
     /** The playable item, where it starts and its show's settings, or null if it cannot play. */
     private suspend fun resolve(mediaId: String): Resolved? {

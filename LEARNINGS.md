@@ -48,10 +48,13 @@ Things that cost time once. Read before working in the area.
   7 feeds): JSON word by word, or as a bare list with other names; speakers as prefixes in
   VTT; SRT sent as `text/plain`. Look at the shape of real files (letters masked, so no
   text is copied) before writing the rules.
-- **Feeds still give plain `http://` audio** (three of the 37 surveyed
-  shows: all 685 episodes of Americast, 204 of The Talk Show, 8 of Hardcore History), which Android and macOS refuse. It only showed once
-  playback errors did. Fetch with `SecureAddress`; the BBC's host then redirects back to plain
-  http and refuses https (403), so its shows do not play.
+- **Feeds still give plain `http://` audio** (three of the 37 surveyed shows: all 685 episodes
+  of Americast, 204 of The Talk Show, 8 of Hardcore History), which Android and macOS refuse.
+  It only showed once playback errors did. Fetch with `SecureAddress`, and at every redirect:
+  the BBC's hosts answer over https and still redirect to plain addresses.
+- **Ask a host the way the app does before saying what it cannot do.** `curl` under its own
+  name got a 403 from the BBC's audio host over https, and that was written down as "no
+  https". With Sonic's user agent the same address answers, for old and new episodes alike.
 - **A debug build made outside this folder is signed with another key**: `keystore.properties`
   is git-ignored, so a second worktree falls back to Android's debug key, and an update test
   between the two fails with `INSTALL_FAILED_UPDATE_INCOMPATIBLE`. Build both versions in the
