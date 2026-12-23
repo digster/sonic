@@ -197,6 +197,21 @@ does the same everywhere and can be tested: the cases are tones and the level th
 to come out at, which both apps make and measure. `VoiceBoost` in `:core:playback` and
 `SonicPlayback`; what puts it into the player is each platform's (below).
 
+## Spotlight (Mac, `SonicLibrary/Spotlight.swift`)
+
+`SpotlightIndexer` runs from launch and listens to the store's `catalogueChanges` bell, as
+the app's own search counts it. Some seconds after a change it reads every followed show and
+episode title, makes one digest per show, and tells Spotlight only of the shows whose digest
+differs from the last one told (kept in the defaults). A show and its episodes are one
+*domain* in the index, replaced and removed together. A mark over all digests is kept inside
+the index (its client state): when macOS has thrown the index away the mark is gone, and
+everything is told again. `SpotlightIndexer.version` is raised when the same library is to be
+told differently.
+
+A chosen result reaches `AppDelegate.application(_:continue:restorationHandler:)`, which
+brings the library window back if it was closed and opens the page. The test host never runs
+the indexer: it has the app's bundle id, and would replace the owner's index with its own.
+
 ## Themes (`fixtures/themes/`)
 
 The plan's six palettes are in code in both apps (`ui/theme/Palettes.kt`, `Sonic/Palette.swift`)

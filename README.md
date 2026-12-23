@@ -38,6 +38,7 @@ Phase 3 (power listening) has started, on both apps:
 | Trim silence and voice boost | Done: with the speed in the player, and in Settings | Done: in the speed menu and in Settings; trim silence for downloaded episodes |
 | Searching what is in the library | Done: Library, a show's episodes, a playlist | Done: the sidebar's shows and playlists, a show's episodes, a playlist |
 | Who is behind a show or in an episode, ways to support it, and the shows it recommends, from the feed | Done: on both pages | Done: the same |
+| Spotlight: followed shows and their episodes by title; a result opens its page | The Mac's | Done |
 | Themes: six palettes beside the system's own colours, true black in dark mode, compact lists | Done: Settings, Appearance | Done: the same |
 | Listening stats: time by week, month and year, and by show | Done: from History | Done: Stats in History |
 | Sharing an episode, or a moment in it | Done: the player and every episode's menu | Done: the same |
@@ -783,6 +784,9 @@ to keep it, or use `scripts/mac.sh install`.
   (the newest of each show, or all from the last week) and removes a
   download once its episode has been played (on unless changed). A show's
   own choice, in its settings, wins over these.
+- **Spotlight:** ⌘Space finds the shows you follow and their episodes, by title or by the
+  show's name; Return opens the page in Sonic. The index stays on this Mac. To leave Sonic
+  out of Spotlight, turn it off in System Settings, Spotlight.
 - **Appearance:** Settings, Appearance has six palettes beside the system's colours, true
   black for dark mode, and compact lists.
 - **Sync with your phone:** Settings, Google Drive, Connect…; see

@@ -1,4 +1,6 @@
 import AppKit
+import CoreSpotlight
+import SonicLibrary
 import SonicModel
 import SonicPlayback
 import SwiftData
@@ -14,6 +16,7 @@ struct SonicApp: App {
     static let libraryWindow = "library"
 
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
+    @Environment(\.openWindow) private var openWindow
     /// Nil when the library could not be opened; the window then says why.
     @State private var model: AppModel?
     @State private var startupError: String?
@@ -34,6 +37,7 @@ struct SonicApp: App {
     }
 
     var body: some Scene {
+        let _ = AppDelegate.openLibrary = { openWindow(id: Self.libraryWindow) }
         // A `Window`, not a `WindowGroup`: one library window, which "Open
         // Sonic" in the menu bar brings back after it was closed.
         Window("Sonic", id: Self.libraryWindow) {
@@ -231,6 +235,8 @@ struct PlaybackCommands: Commands {
 final class AppDelegate: NSObject, NSApplicationDelegate {
     /// The app's model, set as the app starts.
     static var model: AppModel?
+    /// Opens the library window, or brings it to the front.
+    static var openLibrary: (() -> Void)?
     private var keyMonitor: Any?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -247,6 +253,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             player.playOrPause()
             return nil
         }
+    }
+
+    /// A Spotlight result was chosen: its page opens, in the window it may have to bring back.
+    func application(
+        _ application: NSApplication, continue userActivity: NSUserActivity,
+        restorationHandler: @escaping ([any NSUserActivityRestoring]) -> Void
+    ) -> Bool {
+        guard userActivity.activityType == CSSearchableItemActionType,
+            let identifier = userActivity.userInfo?[CSSearchableItemActivityIdentifier] as? String,
+            let item = SpotlightItem(identifier: identifier), let model = Self.model
+        else { return false }
+        Self.openLibrary?()
+        model.openFound(item)
+        return true
     }
 
     func applicationDidBecomeActive(_ notification: Notification) {

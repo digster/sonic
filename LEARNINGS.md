@@ -48,6 +48,9 @@ Things that cost time once. Read before working in the area.
   7 feeds): JSON word by word, or as a bare list with other names; speakers as prefixes in
   VTT; SRT sent as `text/plain`. Look at the shape of real files (letters masked, so no
   text is copied) before writing the rules.
+- **A `CSSearchQuery` needs an attribute by name** (`title == "*word*"cd`); the `** ==` form of
+  `mdfind` finds nothing and reports no error. Items need no signing identity: an ad-hoc
+  signed, sandboxed app is indexed.
 - **SwiftUI on the Mac: `.buttonStyle(.link)` and `Link` ignore `.tint`** and stay the system's
   blue. `ThemedLinkStyle` takes the theme's. `.borderedProminent` does follow the tint, and
   picks a dark label by itself on a light one.

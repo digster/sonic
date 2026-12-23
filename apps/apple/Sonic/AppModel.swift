@@ -107,6 +107,9 @@ final class AppModel {
     let appearance: Appearance
     /// The system's media controls; nil while hosting tests.
     private let nowPlaying: NowPlaying?
+    /// Keeps Spotlight's index; its results open here. Nil while hosting tests, whose
+    /// library would take the place of the owner's in it.
+    private let spotlight: SpotlightIndexer?
 
     var selection: SidebarSelection? = .place(.home) {
         didSet { if selection != oldValue { path = [] } }
@@ -257,6 +260,7 @@ final class AppModel {
             : NowPlaying(player: player) { address in
                 await ArtworkLoader.shared.image(at: address, pixels: 600)
             }
+        spotlight = isTestHost ? nil : library.spotlightIndexer()
     }
 
     /// Connects the system's media controls, puts the episode played last back
@@ -280,6 +284,8 @@ final class AppModel {
         // Before the check, so that shows followed on another device are in it.
         await sync.sync(.launch)
         await refresher.refreshIfStale()
+        // After the first check, whose new episodes it then finds at once.
+        if let spotlight { Task(priority: .utility) { await spotlight.run() } }
         // Later checks sync first by themselves.
         refresher.beforeCheck = { await sync.sync(.refresh) }
         refresher.start()
@@ -306,6 +312,17 @@ final class AppModel {
     /// happens when the page is already in front.
     func openEpisodePage(_ ref: EpisodeRef) {
         openPage(.episode(showID: ref.showID, guid: ref.guid))
+    }
+
+    /// Opens what a Spotlight result stands for.
+    func openFound(_ item: SpotlightItem) {
+        switch item {
+        case .show(let id):
+            search.clear()
+            selection = .show(id)
+            path = []
+        case .episode(let ref): openEpisodePage(ref)
+        }
     }
 
     /// Opens an episode's transcript, from its page or the player.
