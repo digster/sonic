@@ -70,7 +70,7 @@ Phase 1 (the Android app) is built:
 | Search (directory, pasted Apple Podcasts, Spotify and feed links), with a preview of a show before following it (`:core:directory`, `ui/search`) | Done; checked on an Android 16 emulator, not yet on the phone |
 | Home, Library and Show screens | Done. Home groups "New from your shows" (the last 30 days) by show |
 | Playback service, Player screen and mini player | Done: background audio, lock-screen and notification controls, resume, speed, sleep timer |
-| Casting to Google Home speakers, speaker groups and TVs | Done; finds real speakers, not yet played on one |
+| Casting to Google Home speakers, speaker groups and TVs | Done; played on a Google Nest Mini |
 | Listening history and progress recorded from the first build | Done |
 | Up Next: play next or last, reorder, continuous play | Done |
 | Manual playlists, with playlist-file import (the Spotify import's included) | Done |
@@ -88,6 +88,7 @@ Phase 1 (the Android app) is built:
 | File | Contents |
 | --- | --- |
 | [docs/plan.html](docs/plan.html) | The build plan in one document: requirements, open decisions, architecture, Google Drive sync design, feature scope, mockups of the phone and Mac screens with the design rules, colour themes and design options, roadmap, testing approach, risks, and the feature comparison of the leading podcast apps |
+| [docs/casting-from-the-mac.md](docs/casting-from-the-mac.md) | Research for playing on Google Home speakers from the Mac: what works, what macOS asks for, and where it would go. Not built |
 | [schema/README.md](schema/README.md) | The Drive file contract both apps implement: formats, reading checks, canonical form, merge rules, fixtures |
 | [fixtures/feeds/README.md](fixtures/feeds/README.md) | How both apps must read a feed: the rules, the synthetic cases, the survey of real feeds, the live check |
 | [fixtures/directory/README.md](fixtures/directory/README.md) | How search reads the directory's answers, pasted links and Spotify pages: the rules and their cases |

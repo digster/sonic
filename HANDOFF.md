@@ -164,16 +164,20 @@ neither. This file is for you and for any session that continues the work.
   `mac-ci-hang` and, built on it, `cast-and-clips`, Android 0.1.7).
   - Casting: the player's button lists the Google Home speakers, groups and TVs in reach, and the
     episode goes over with its place, skips, Up Next and sleep timer. Checked by tests with a
-    speaker that has no network, over the real playback service; on the Android 16 emulator the
-    list found the owner's three speakers. **Nothing has been played on a real speaker yet**:
-    it makes sound in the owner's home, so it waits for their word.
+    speaker that has no network, over the real playback service, and on a real Google Nest Mini
+    from the Android 16 emulator: the handover with its place, play, skip, pause, the end and Up
+    Next, a pause and a stop from elsewhere, and back to the phone. It found two faults, both
+    fixed: a speaker that gave up once ended the playing, and a stop from elsewhere would have
+    put an episode back to where its playing began. Not tried: the owner's phone, the volume
+    keys, a speaker group, a long stretch with the phone locked, a speaker that is unplugged.
   - Clips: up to two minutes, as an M4A file. Checked by tests, on the emulator (cut from a
     stream, heard, and handed to Android's list of apps), and on the Mac by rendered screens and
     by cutting a real streamed episode inside the sandbox. By hand on the Mac: dragging the
     ends, and the share and save panels.
   - The Mac job on GitHub hung since `power-listening` because reading a file for trim silence
     waited on Swift's threads. Fixed, and the whole job passed on GitHub in 8 minutes.
-  - Casting from the Mac was researched, not built: see the plan, "Later".
+  - Casting from the Mac was researched, not built: `docs/casting-from-the-mac.md` has what was
+    found, the steps in order, and what to decide first.
 
 ## Results of the device runs
 
@@ -490,7 +494,8 @@ Since 0.1.7, on the phone and on the Mac:
 - [ ] While it plays there: pause, skip, a chapter, the volume keys, the notification, and "Hey
       Google, pause". Lock the phone for ten minutes: it plays on, and the place is kept.
 - [ ] Let an episode end on the speaker: it is played, and Up Next goes on there.
-- [ ] A downloaded episode plays on the speaker too, and so does the speaker group.
+- [ ] A downloaded episode plays on the speaker too, and so does the speaker group. A speaker
+      that Spotify is using may be missing from the list for a while.
 - [ ] Choose This phone: it goes on here. Unplug the speaker instead: the phone waits, paused.
 - [ ] Share a clip… on both: listen, move an end, listen again, and send it to someone. On the
       Mac also Save…, and AirDrop.

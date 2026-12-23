@@ -187,8 +187,16 @@ Things that cost time once. Read before working in the area.
   just stops the work: the handover to a speaker went missing that way, without a crash.
 - **Commands to a speaker answer into each other**: after a jump its status still says "paused"
   while the play that follows is on its way. Note what is wanted before sending the first.
-- **An emulator with Google Play finds the real speakers of the house** it runs in. Finding is
-  silent; connecting is not (they chime). Ask first.
+- **An emulator with Google Play finds the real speakers of the house** it runs in. Connecting ends
+  what plays there: ask the owner first, and ask the speaker what it is doing
+  (docs/casting-from-the-mac.md has how). Muted, it can be tested at any hour.
+- **A speaker can be missing from the list though Android knows it.** Google Play services lists it
+  for an app only once the speaker has said that it can play for it, and seems to remember a
+  "no", or none, for a while: with Spotify on one speaker, it and the group it leads were gone for
+  ten minutes, and back at once after Play services was restarted. `dumpsys media_router` shows
+  all of them; `MediaRouter2.getRoutes()` only those that count.
+- **A fake that is kinder than the real thing hides faults.** The fake speaker told its place with
+  every change; a real one is silent while it plays, so its last word can be an hour old.
 - `SimpleBasePlayer` caches its state: a test stub that changes position by
   hand must call `invalidateState()`.
 - `SliderState` in material3 1.5 has no public value range; with the
@@ -814,6 +822,8 @@ Things that cost time once. Read before working in the area.
 - **`adb shell input text` reads `%s` as a space**, so "99% invisible" types
   as "9 invisible"; and text typed straight after clearing a field can lose a
   character while the keyboard restarts. Wait a second after clearing.
+- **An emulator that stays `unauthorized`** after the adb server was stopped: `adb kill-server`, then
+  `adb start-server`.
 - **An emulator for a quick check without the phone**: boot it with
   `-no-window -no-audio -no-snapshot -read-only` (headless, and nothing it
   writes is kept), then drive it with `uiautomator dump` and `input tap` as

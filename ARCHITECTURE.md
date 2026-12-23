@@ -464,6 +464,9 @@ phone's own playback is the same with and without casting.
 - `Places` says when playing reaches a place. ExoPlayer knows (`PhonePlaces`); for a speaker it
   is looked at twice a second (`SpeakerPlaces`), under a wake lock the service holds while a
   speaker plays, since no ExoPlayer does.
+- A speaker speaks up only when something changes, so where an episode is when it stops comes from
+  `Speaker.status`, which keeps the last known place. One that gives up in the middle of an episode
+  is given it once more from there; only then, or at the same place again, is it an error.
 - `CastSpeaker` is all there is of Google's SDK. Google Play services finds the speakers and
   carries the commands, and the receiver is Google's own, which needs no registration. Without
   Play services `Speakers.isAvailable` stays false and there is no button.

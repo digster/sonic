@@ -229,3 +229,7 @@
   * After that work on casting and clip sharing, I don't care about the other stuff.
   * It would be good to play on the Google Home speakers from Mac without the Bluetooth, like Spotify's casting does. If you say there are solutions, just research those, but don't start work on it yet. 
   * Apart from the things that you have mentioned here and the things we have picked, is there nothing else left to build?
+
+- yes, test the casting, make a note of your casting research so that we can continue in a later session and then push the PRs. (Answering whether about 20 seconds of a podcast may be played on the Nest Mini.)
+
+- It's okay, you can overtake. (Spotify was playing on that speaker.)
