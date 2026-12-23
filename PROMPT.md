@@ -214,3 +214,7 @@
 - Allow playing unencrypted audio, it's fine. (Answering that the BBC's shows needed it, which turned out to be wrong.)
 
 - Assuming that you asked for HTTPS first and there wasn't one available.
+
+- See this could be a problematic pattern. We worked on some other changes on a different branch as well in this session but you didn't offer to create PRs for both. If we just created PR for the latest one we could have missed those changes.
+
+- Yes, I was referring to search everywhere. You don't need to search for other branches right now. (Push `search-everywhere` and open its pull request against main.)
