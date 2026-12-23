@@ -130,5 +130,6 @@ dependencies {
     testImplementation(libs.okhttp.mockwebserver)
     testImplementation(libs.kotlinx.serialization.json) // shared fixtures
     testImplementation(testFixtures(project(":core:drive"))) // InMemoryDrive
+    testImplementation(testFixtures(project(":core:playback"))) // FakeSpeaker
     debugImplementation(libs.compose.ui.test.manifest)
 }

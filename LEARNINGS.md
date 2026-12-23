@@ -175,6 +175,18 @@ Things that cost time once. Read before working in the area.
 - Media3 1.11 reports chapters from MP3 (ID3 CHAP) and M4A (QuickTime) alike
   as `androidx.media3.extractor.metadata.Chapter` entries in the tracks'
   format metadata; use that interface rather than `ChapterFrame`.
+- **Media3's Cast player never ends and never fails.** `RemoteCastPlayer` (1.11) maps a finished
+  episode and an unplayable one to `STATE_IDLE`, `getPlayerError()` is always null, its speeds
+  end at 2, and its timeline is empty until the speaker has loaded. Whatever hangs on "ended"
+  (Up Next, the played mark, sleeping at the end) stops without a word. The Cast SDK does say
+  why it is idle (`MediaStatus.getIdleReason`): hence `SpeakerPlayer`.
+- **A player without `COMMAND_CHANGE_MEDIA_ITEMS` throws on `clearMediaItems()`**, and
+  `SimpleBasePlayer` throws for each command it offers without a handler. In a coroutine that
+  just stops the work: the handover to a speaker went missing that way, without a crash.
+- **Commands to a speaker answer into each other**: after a jump its status still says "paused"
+  while the play that follows is on its way. Note what is wanted before sending the first.
+- **An emulator with Google Play finds the real speakers of the house** it runs in. Finding is
+  silent; connecting is not (they chime). Ask first.
 - `SimpleBasePlayer` caches its state: a test stub that changes position by
   hand must call `invalidateState()`.
 - `SliderState` in material3 1.5 has no public value range; with the

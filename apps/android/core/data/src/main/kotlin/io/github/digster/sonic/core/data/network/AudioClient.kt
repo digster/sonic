@@ -1,10 +1,15 @@
 package io.github.digster.sonic.core.data.network
 
+import io.github.digster.sonic.core.data.download.EpisodeDownloader
 import io.github.digster.sonic.core.model.SecureAddress
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import okhttp3.HttpUrl
 import okhttp3.Interceptor
 import okhttp3.OkHttpClient
+import okhttp3.Request
 import okhttp3.Response
+import java.io.IOException
 import java.net.ProtocolException
 import java.util.concurrent.TimeUnit
 
@@ -23,6 +28,37 @@ object AudioClient {
             .followSslRedirects(false)
             .addInterceptor(SecureSteps())
             .build()
+
+    /**
+     * Where a speaker finds the audio at [url]. It fetches by itself, and follows
+     * redirects its own way: for an address that is plain in the feed, the way over
+     * https is walked here, and the speaker is given its end. Any other is left as it is.
+     */
+    suspend fun forSpeaker(
+        url: String,
+        client: OkHttpClient = create(connectTimeoutSec = 8, readTimeoutSec = 8),
+    ): String {
+        val secure = SecureAddress.of(url)
+        if (secure == url) return url
+        // One byte is enough to be told where it is.
+        val request =
+            Request
+                .Builder()
+                .url(secure)
+                .header("User-Agent", EpisodeDownloader.USER_AGENT)
+                .header("Range", "bytes=0-0")
+                .build()
+        return withContext(Dispatchers.IO) {
+            try {
+                client.newCall(request).execute().use {
+                    it.request.url
+                        .toString()
+                }
+            } catch (unreachable: IOException) {
+                secure // the speaker says so if it cannot either
+            }
+        }
+    }
 }
 
 /**

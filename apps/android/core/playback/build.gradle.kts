@@ -17,6 +17,10 @@ android {
         abortOnError = true
         warningsAsErrors = true
     }
+    // A speaker without a network, for this module's tests and the app's.
+    testFixtures {
+        enable = true
+    }
     testOptions {
         unitTests.all {
             // The shared cases (fixtures/voice-boost) are read where they are.
@@ -42,7 +46,12 @@ dependencies {
     api(libs.media3.session)
     implementation(libs.androidx.core.ktx)
     implementation(libs.coroutines.core)
+    // Google Cast: finding speakers (MediaRouter) and playing on them.
+    implementation(libs.play.services.cast.framework)
+    implementation(libs.androidx.mediarouter)
     implementation(libs.timber)
+
+    testFixturesImplementation(libs.coroutines.core)
 
     testImplementation(libs.junit)
     testImplementation(libs.coroutines.test)

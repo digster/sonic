@@ -15,6 +15,7 @@ import io.github.digster.sonic.core.data.db.EpisodeEntity
 import io.github.digster.sonic.core.data.db.PodcastEntity
 import io.github.digster.sonic.core.data.db.ProgressEntity
 import io.github.digster.sonic.core.data.db.SonicDatabase
+import io.github.digster.sonic.core.playback.FakeSpeakers
 import io.github.digster.sonic.core.playback.PlaybackEnvironment
 import io.github.digster.sonic.core.playback.PlaybackService
 import io.github.digster.sonic.core.playback.SoundSettings
@@ -45,6 +46,7 @@ class PlaybackTestApplication :
     /** The speed chosen last, as Settings keeps it. */
     val speed = MutableStateFlow(1.0)
     val sound = MutableStateFlow(SoundSettings())
+    val speakers = FakeSpeakers()
     override val playbackEnvironment by lazy {
         PlaybackEnvironment(
             ListeningRepository(database),
@@ -53,6 +55,7 @@ class PlaybackTestApplication :
             synced = synced,
             speed = speed,
             sound = sound,
+            speakers = speakers,
         )
     }
 }
