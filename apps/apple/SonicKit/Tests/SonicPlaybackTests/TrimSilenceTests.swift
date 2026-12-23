@@ -94,6 +94,23 @@ struct TrimSilenceTests {
         #expect(abs(length - (10 - edits.saves)) < 0.05)
     }
 
+    /// Reading a file waits for AVFoundation, which needs threads of its own to answer.
+    /// Waiting on Swift's few threads (one for each core) took them all, and nothing
+    /// went on, ever: on a Mac with three cores, these tests alone were enough.
+    @Test("more files than the Mac has cores can be read at once")
+    func manyFiles() async throws {
+        let url = try file("a.m4a", settings: Self.aac(44_100, 1))
+        defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
+        let count = ProcessInfo.processInfo.activeProcessorCount * 2
+        let found = try await withThrowingTaskGroup(of: Int.self) { group in
+            for _ in 0..<count {
+                group.addTask { PauseFinder.cuts(levels: try await PauseFinder.levels(of: AVURLAsset(url: url))).count }
+            }
+            return try await group.reduce(into: []) { $0.append($1) }
+        }
+        #expect(found == Array(repeating: 5, count: count))
+    }
+
     /// Waits for `condition` while the engine works.
     @MainActor
     private func until(_ seconds: Double = 10, _ condition: () -> Bool) async -> Bool {

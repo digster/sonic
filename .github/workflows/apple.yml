@@ -30,6 +30,9 @@ jobs:
   build:
     # The image's own label; it carries Xcode 27 and macOS 27, which the app targets.
     runs-on: xcode-27
+    # It takes about 7 minutes. Without a limit a job that hangs keeps its runner for six hours,
+    # and the runs after it give up waiting for one.
+    timeout-minutes: 25
     defaults:
       run:
         working-directory: apps/apple

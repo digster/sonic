@@ -22,7 +22,16 @@ struct VoiceBoostTapTests {
         try { try AVAudioFile(forWriting: url, settings: format.settings).write(from: buffer) }()
 
         let asset = AVURLAsset(url: url)
-        let tracks = try await asset.loadTracks(withMediaType: .audio)
+        nonisolated(unsafe) let tracks = try await asset.loadTracks(withMediaType: .audio)
+        // Reading waits: with one test for each of Swift's threads, for ever.
+        return try await BlockingWork.run(on: DispatchQueue(label: "sonic.tests.tap")) { _ in
+            try Self.level(of: asset, tracks: tracks, isEnabled: isEnabled, channels: channels)
+        }
+    }
+
+    private static func level(
+        of asset: AVAsset, tracks: [AVAssetTrack], isEnabled: Bool, channels: AVAudioChannelCount
+    ) throws -> Double {
         let tap = VoiceBoostTap()
         tap.isEnabled = isEnabled
         let reader = try AVAssetReader(asset: asset)

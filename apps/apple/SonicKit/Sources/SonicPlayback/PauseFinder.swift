@@ -42,12 +42,26 @@ enum PauseFinder {
         return cuts
     }
 
+    /// One file is read at a time: there is one player to read them for.
+    private static let reading = DispatchQueue(label: "sonic.pauses", qos: .userInitiated)
+
     /// The level of each window of the file's sound.
-    static func levels(of asset: AVAsset) async throws -> [Float] {
+    static func levels(of asset: AVURLAsset) async throws -> [Float] {
         guard let track = try await asset.loadTracks(withMediaType: .audio).first,
             let format = try await track.load(.formatDescriptions).first?.audioStreamBasicDescription,
             format.mSampleRate > 0, format.mChannelsPerFrame > 0
         else { return [] }
+        // Handed over: nothing else uses the track while this waits.
+        nonisolated(unsafe) let sound = track
+        return try await BlockingWork.run(on: reading) { isCancelled in
+            try levels(of: sound, in: asset, format: format, isCancelled: isCancelled)
+        }
+    }
+
+    /// Reads the whole track, waiting for AVFoundation as it goes: never on one of Swift's threads.
+    private static func levels(
+        of track: AVAssetTrack, in asset: AVAsset, format: AudioStreamBasicDescription, isCancelled: () -> Bool
+    ) throws -> [Float] {
         let reader = try AVAssetReader(asset: asset)
         let output = AVAssetReaderTrackOutput(
             track: track,
@@ -70,7 +84,7 @@ enum PauseFinder {
         var position = 0
         var end = windowEnd()
         while let buffer = output.copyNextSampleBuffer() {
-            try Task.checkCancellation()
+            if isCancelled() { throw CancellationError() }
             try buffer.withAudioBufferList { list, _ in
                 for part in list {
                     guard let data = part.mData?.assumingMemoryBound(to: Float.self) else { continue }
