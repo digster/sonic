@@ -123,6 +123,8 @@ Things that cost time once. Read before working in the area.
   `rememberSliderState` takes the range positionally. To read a library's
   real signatures, unzip `classes.jar` from the AAR in the Gradle cache and run
   `javap`.
+- `RangeSlider` too: `rememberRangeSliderState` with `RangeSlider(state, onValueChange)`. Its
+  start can never be set past its end, so when both move, move the start out of the way first.
 - A partial `ColorScheme` lets Material's purple defaults show in sliders and
   tracks: give the fallback palette its secondary and surface-container tones.
 - Media3 marks media button preferences, `pauseAtEndOfMediaItems` and the
@@ -646,6 +648,12 @@ Things that cost time once. Read before working in the area.
   entitlement). macOS knows such an app by the build's own fingerprint, so each
   new build is asked about once. Replace the item (delete, add) rather than
   update it, and call it off the main thread: it blocks while macOS asks.
+- **The Mac's local network permission goes by the code signature** (Apple's TN3179), and is
+  unreliable for an app signed to run locally, whose signature is another with every build.
+  Anything that browses Bonjour or connects to a device in the house needs an Apple-issued
+  certificate first (a free account's will do), `NSLocalNetworkUsageDescription`, and its
+  service types in `NSBonjourServices`. Nothing in Sonic for the Mac does so yet; `dns-sd` in a
+  terminal is allowed as it is, and proves nothing about the app.
 - **Listening on 127.0.0.1 needs the sandbox's incoming connections**
   (`ENABLE_INCOMING_NETWORK_CONNECTIONS`), which `swift test` cannot show, since
   it runs outside the sandbox: check with a hosted test.
@@ -709,6 +717,12 @@ Things that cost time once. Read before working in the area.
   over repeated runs.
 - **Mutation checks need git to restore.** `git checkout -- file` restores
   nothing for a file not yet committed: copy it aside first.
+- **AVFoundation cuts files, not streams.** `AVAssetExportSession` on an https address fails
+  with `AVFoundationErrorDomain` -11838 ("not supported for this media"), though the same asset
+  plays. Fetch the file first: a 13-minute episode took 0.7 s, cutting included. Media3's
+  Transformer does cut a stream, and fetches only the stretch.
+- **`URLSession.download(from:delegate:)` tells its delegate nothing about progress**, only
+  that the task was made: keep the task and look at its `progress`.
 - `AVAudioFile` writes a test tone to a CAF file in a few lines, so the real
   engine can be tested on a real file without playing anything aloud.
 - **`URLProtocol` is not `Sendable`, and saying `@unchecked Sendable` on a

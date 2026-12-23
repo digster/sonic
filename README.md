@@ -385,6 +385,10 @@ name and a link to its page; from the player also with the moment it is at ("12:
 time is in the text, and in the link for sites that can start there. It never shares the
 audio's address, which in a private feed holds your own key.
 
+Share a clip… in the player makes an audio file of up to two minutes. It starts with the
+half minute you just heard: drag the ends, or move them by a second, Listen, and Share. What
+you hear is the file that is sent, with the episode's name and link beside it.
+
 The speed button in the player also has Trim silence, which shortens the pauses
 between words, and Voice boost, which brings quiet and loud voices to one level and
 takes out rumble. Both are in Settings too, under Playback. They count for every show,
@@ -785,6 +789,10 @@ to keep it, or use `scripts/mac.sh install`.
 - **Share an episode:** the share button on its page, its context menu, or the player
   bar, which also offers the moment it is at. What is shared is its name and a link to its
   page, never the audio's address (in a private feed that holds your own key).
+- **Share a clip:** Share a Clip… in the player bar's share button makes an audio file of up
+  to two minutes, starting with the half minute you just heard. Drag the ends or step them by
+  a second, Listen, then Share or Save. An episode that is not downloaded is fetched first,
+  and let go again afterwards.
 - **Mark as played or unplayed:** on the episode's page or its context menu.
 - **Downloads:** Download on an episode's page or in its context menu keeps
   it on this Mac; it then plays from the file, offline too. The Downloads

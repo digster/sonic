@@ -22,5 +22,6 @@ all. Everything is in whole seconds.
    - it is cut after 80 characters (Unicode code points), and white space left at the end goes;
    - with nothing left, or without a title, it is `Clip`.
 
-With the clip goes the text that sharing the episode at the clip's start gives
-(`fixtures/sharing`), so whoever gets it can find the rest.
+On the phone the text that sharing the episode at the clip's start gives (`fixtures/sharing`)
+goes with the clip, so whoever gets it can find the rest. The Mac hands over the file alone, which
+holds the episode's title and the show's name; that is a choice, as macOS would take a text too.

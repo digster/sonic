@@ -98,7 +98,7 @@ with its own cases:
 White space in these rules is Unicode's `White_Space` property, spelt out in
 the reference because Python's `str.strip` counts four more characters.
 
-## Small shared rules (`fixtures/library-search/`, `episode-search/`, `show-skips/`, `chapter-skips/`, `show-folders/`, `listening-days/`, `listening-stats/`, `bookmarks/`, `sharing/`)
+## Small shared rules (`fixtures/library-search/`, `episode-search/`, `show-skips/`, `chapter-skips/`, `show-folders/`, `listening-days/`, `listening-stats/`, `bookmarks/`, `sharing/`, `clips/`)
 
 Rules both apps need to agree on, too small for a reference in `tools/`: each
 folder has a README with the rule and one `cases.json` that both apps run.
@@ -147,6 +147,15 @@ folder has a README with the rule and one `cases.json` that both apps run.
 - **`SharedEpisode`** (`:core:model`, `SonicModel`; `fixtures/sharing/`): the text and the
   link that sharing an episode, or a moment in it, hands to another app. Never the
   audio's or the feed's address: a private feed's hold the listener's own key.
+- **`Clip`** (`:core:model`, `SonicModel`; `fixtures/clips/`): which stretch of an episode a
+  clip is proposed with, how its ends move and take each other along, and its file's name.
+  `ClipEditor` (`ui/clip` on the phone, `SonicPlayback` on the Mac) is what the sheet does:
+  it cuts when a file is first needed, and what is heard is the file that is shared. The
+  phone cuts with Media3's Transformer, straight from the stream (`TransformerClipMaker`),
+  and hands the file over through a `FileProvider` that knows only `cache/clips`. The Mac's
+  AVFoundation cuts files only, so `ClipMaker` fetches an episode that is not downloaded into
+  the caches first, for as long as the sheet is open. Finished clips are kept for a day, as
+  the app they went to may still be reading them.
 - **`BookmarkedEpisodes`** (`:core:model`; `BookmarkedEpisode` in `SonicModel`):
   bookmarks by episode and as Markdown. A note is the owner's own Markdown and is
   written as it is; titles are escaped.

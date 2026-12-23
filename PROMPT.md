@@ -218,3 +218,14 @@
 - See this could be a problematic pattern. We worked on some other changes on a different branch as well in this session but you didn't offer to create PRs for both. If we just created PR for the latest one we could have missed those changes.
 
 - Yes, I was referring to search everywhere. You don't need to search for other branches right now. (Push `search-everywhere` and open its pull request against main.)
+
+- What's next? Don't start the work yet. Also delete any other branches apart from main before starting.
+
+- Tell me one thing. Can I from the Mac app cast to my Google home speakers?
+
+- Okay, so - 
+
+  * work on the mac ci issue
+  * After that work on casting and clip sharing, I don't care about the other stuff.
+  * It would be good to play on the Google Home speakers from Mac without the Bluetooth, like Spotify's casting does. If you say there are solutions, just research those, but don't start work on it yet. 
+  * Apart from the things that you have mentioned here and the things we have picked, is there nothing else left to build?
