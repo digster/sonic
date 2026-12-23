@@ -120,10 +120,10 @@ struct SonicCommands: Commands {
             Button("Import from Spotify…") { openWindow(id: SpotifyImportModel.window) }
                 .keyboardShortcut("o", modifiers: [.command, .option])
         }
-        // Edit › Search Shows: the toolbar's field finds shows by name, feed or link.
+        // Edit › Search: the toolbar's field looks through the library and finds new shows.
         // Search Your Library: the sidebar's narrows it to what is there already.
         CommandGroup(after: .textEditing) {
-            Button("Search Shows") { model.focusSearch() }
+            Button("Search") { model.focusSearch() }
                 .keyboardShortcut("f")
             Button("Search Your Library") { model.focusLibrarySearch() }
                 .keyboardShortcut("f", modifiers: [.command, .option])

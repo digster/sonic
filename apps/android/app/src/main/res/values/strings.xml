@@ -145,6 +145,10 @@
     <string name="problem_gone">The publisher\'s server no longer has this episode.</string>
     <string name="problem_unplayable">This episode\'s audio can\'t be played.</string>
     <string name="problem_other">This episode could not be played.</string>
+    <string name="share">Share</string>
+    <string name="share_episode">Share episode</string>
+    <string name="share_from">Share from %1$s</string>
+    <string name="share_nothing">Nothing is known of this episode that could be shared.</string>
     <string name="search_recent">Recent searches</string>
     <string name="search_recent_clear">Clear all</string>
     <string name="search_recent_remove">Remove “%1$s” from recent searches</string>

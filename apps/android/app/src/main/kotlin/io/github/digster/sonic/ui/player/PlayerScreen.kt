@@ -17,7 +17,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.HorizontalDivider
@@ -60,6 +63,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.digster.sonic.R
+import io.github.digster.sonic.core.model.BookmarkedEpisodes
 import io.github.digster.sonic.core.model.Chapter
 import io.github.digster.sonic.core.model.Chapters
 import io.github.digster.sonic.core.model.EpisodeRef
@@ -140,6 +144,8 @@ fun PlayerScreen(
     onBookmark: (ref: EpisodeRef, positionSec: Long) -> Unit = { _, _ -> },
     /** Opens the playing episode's transcript; null when it has none. */
     onOpenTranscript: (() -> Unit)? = null,
+    /** Shares the playing episode, at a place in it when one is given. */
+    onShare: (ref: EpisodeRef, positionSec: Long?) -> Unit = { _, _ -> },
     nowMillis: () -> Long = System::currentTimeMillis,
 ) {
     var showChapters by rememberSaveable { mutableStateOf(false) }
@@ -170,6 +176,7 @@ fun PlayerScreen(
                     ) {
                         Icon(SonicIcons.Flag, contentDescription = stringResource(R.string.bookmark_add))
                     }
+                    if (episode != null) ShareButton(state.positionMs / 1000) { onShare(episode, it) }
                     IconButton(onClick = onOpenUpNext) {
                         Icon(SonicIcons.QueueMusic, contentDescription = stringResource(R.string.up_next))
                     }
@@ -296,6 +303,36 @@ fun PlayerScreen(
         ChaptersSheet(chapters, chapterIndex, onDismiss = { showChapters = false }) {
             actions.seekTo(it.startMs)
             showChapters = false
+        }
+    }
+}
+
+/** Asks whether to share the episode, or the moment it was at when the button was tapped. */
+@Composable
+private fun ShareButton(
+    positionSec: Long,
+    onShare: (positionSec: Long?) -> Unit,
+) {
+    // The moment of the tap: the episode plays on while the menu is open.
+    var moment by rememberSaveable { mutableStateOf<Long?>(null) }
+    Box {
+        IconButton(onClick = { moment = positionSec }) {
+            Icon(Icons.Filled.Share, contentDescription = stringResource(R.string.share))
+        }
+        val at = moment ?: 0
+        DropdownMenu(expanded = moment != null, onDismissRequest = { moment = null }) {
+            DropdownMenuItem(text = { Text(stringResource(R.string.share_episode)) }, onClick = {
+                moment = null
+                onShare(null)
+            })
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.share_from, BookmarkedEpisodes.moment(at))) },
+                enabled = at > 0,
+                onClick = {
+                    moment = null
+                    onShare(at)
+                },
+            )
         }
     }
 }

@@ -36,6 +36,7 @@ Phase 3 (power listening) has started, on both apps:
 | Transcripts from the feed, which follow the episode, with search and tap-to-seek | Done: in the player and on the episode's page | Done: in the player bar and on the episode's page |
 | Trim silence and voice boost | Done: with the speed in the player, and in Settings | Done: in the speed menu and in Settings; trim silence for downloaded episodes |
 | Searching what is in the library | Done: Library, a show's episodes, a playlist | Done: the sidebar's shows and playlists, a show's episodes, a playlist |
+| Sharing an episode, or a moment in it | Done: the player and every episode's menu | Done: the same |
 | Searching the episodes of every show, with filters, bookmarks' notes, transcripts and recent searches | Done: the Search tab | Done: the toolbar's search |
 
 Phase 2 (the Mac app) is built:
@@ -91,6 +92,7 @@ Phase 1 (the Android app) is built:
 | [fixtures/show-folders/README.md](fixtures/show-folders/README.md) | How a folder for shows is named, and when two names are one folder |
 | [fixtures/listening-days/README.md](fixtures/listening-days/README.md) | How listening history is put into days |
 | [fixtures/bookmarks/README.md](fixtures/bookmarks/README.md) | The order bookmarks are listed in, and what their Markdown looks like |
+| [fixtures/sharing/README.md](fixtures/sharing/README.md) | What sharing an episode, or a moment in it, hands to another app |
 | [fixtures/transcripts/README.md](fixtures/transcripts/README.md) | Which transcript of an episode is read, and how the files say who speaks when |
 | [fixtures/voice-boost/README.md](fixtures/voice-boost/README.md) | What voice boost does to the sound, and the levels it has to reach |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Architecture of what is built so far, with build and test commands |
@@ -347,6 +349,11 @@ that opens them all: tap one to play from there, the pencil to change its note o
 remove it. Export writes every bookmark to a Markdown file where you choose. Notes
 are kept as you wrote them, so links and tags for a notes app work there. Bookmarks
 sync, and stay when you unfollow their show.
+
+Share, in the player or in an episode's menu, hands an episode to another app as its
+name and a link to its page; from the player also with the moment it is at ("12:34"). The
+time is in the text, and in the link for sites that can start there. It never shares the
+audio's address, which in a private feed holds your own key.
 
 The speed button in the player also has Trim silence, which shortens the pauses
 between words, and Voice boost, which brings quiet and loud voices to one level and
@@ -735,6 +742,9 @@ to keep it, or use `scripts/mac.sh install`.
   publisher's chapters file, else the ones inside the audio); click one to
   play from there. Timestamps in the show notes (12:34, 1:02:03) play from
   that moment.
+- **Share an episode:** the share button on its page, its context menu, or the player
+  bar, which also offers the moment it is at. What is shared is its name and a link to its
+  page, never the audio's address (in a private feed that holds your own key).
 - **Mark as played or unplayed:** on the episode's page or its context menu.
 - **Downloads:** Download on an episode's page or in its context menu keeps
   it on this Mac; it then plays from the file, offline too. The Downloads

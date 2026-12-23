@@ -11,6 +11,7 @@ import io.github.digster.sonic.core.model.EpisodeRef
 import io.github.digster.sonic.core.model.ListeningDay
 import io.github.digster.sonic.core.model.ListeningDays
 import io.github.digster.sonic.core.model.ListeningStretch
+import io.github.digster.sonic.core.model.SharedEpisode
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -94,6 +95,23 @@ class ListeningRepository(
      * all there is to show of an episode the library does not have.
      */
     suspend fun cachedDetails(ref: EpisodeRef): CachedEpisode? = db.cachedEpisode(ref.podcastId, ref.guid)
+
+    /** What is handed to another app to share the episode, at [positionSec] when given; null when nothing is known of it. */
+    suspend fun shared(
+        ref: EpisodeRef,
+        positionSec: Long? = null,
+    ): SharedEpisode? {
+        val episode = db.episodes().get(ref.podcastId, ref.guid)
+        val podcast = db.podcasts().get(ref.podcastId)
+        val cached = cachedDetails(ref)
+        return SharedEpisode.of(
+            title = episode?.title ?: cached?.title,
+            show = podcast?.title ?: cached?.podcastTitle,
+            page = episode?.link,
+            showPage = podcast?.link,
+            positionSec = positionSec,
+        )
+    }
 
     /** Where one episode stands, as it changes; null before it is first played or marked. */
     fun observeProgress(ref: EpisodeRef): Flow<ProgressEntity?> = db.progress().observe(ref.podcastId, ref.guid)

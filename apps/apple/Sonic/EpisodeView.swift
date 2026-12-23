@@ -135,6 +135,9 @@ struct EpisodeView: View {
                     model.setPlayed(ref, episode.state != .played)
                 }
                 TranscriptButton(ref: ref)
+                ShareEpisodeLink(episode: episode)
+                    .labelStyle(.iconOnly)
+                    .help("Share this episode")
             }
         }
         .controlSize(.large)

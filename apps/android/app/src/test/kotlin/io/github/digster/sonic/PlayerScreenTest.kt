@@ -106,6 +106,42 @@ class PlayerScreenTest {
     }
 
     @Test
+    fun `an episode that does not play says why, in both players, and can be tried again`() {
+        val actions = RecordingActions()
+        val failed = playing.copy(isPlaying = false, problem = PlaybackProblem.CONNECTION)
+        compose.setContent {
+            SonicTheme(dynamicColor = false) {
+                Column {
+                    Box(Modifier.weight(1f)) { PlayerScreen(failed, SleepSetting.Off, actions, onClose = {}) }
+                    MiniPlayer(failed, onTogglePlayPause = {}, onOpen = {})
+                }
+            }
+        }
+        compose.onAllNodesWithText("Can't reach the episode. Check your connection.").assertCountEquals(2)
+        compose.onNodeWithText("Try again").performClick()
+        assertEquals(listOf("toggle"), actions.calls)
+    }
+
+    @Test
+    fun `sharing offers the episode, or the moment of the tap`() {
+        val shared = mutableListOf<Long?>()
+        var state by mutableStateOf(playing)
+        compose.setContent {
+            SonicTheme(dynamicColor = false) {
+                PlayerScreen(state, SleepSetting.Off, RecordingActions(), onClose = {}, onShare = { _, at ->
+                    shared += at
+                })
+            }
+        }
+        compose.onNodeWithContentDescription("Share").performClick()
+        state = playing.copy(positionMs = 800_000)
+        compose.onNodeWithText("Share from 12:34").performClick()
+        compose.onNodeWithContentDescription("Share").performClick()
+        compose.onNodeWithText("Share episode").performClick()
+        assertEquals(listOf(754L, null), shared)
+    }
+
+    @Test
     fun `speed is chosen in a dialog`() {
         val actions = RecordingActions()
         compose.setContent {

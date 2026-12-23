@@ -64,11 +64,57 @@ struct EpisodeMenu: View {
         AddToPlaylistMenu(ref: ref)
         DownloadMenuItems(ref: ref)
             .disabled(!episode.hasAudio)
+        ShareEpisodeLink(episode: episode)
         Divider()
         if episode.state == .played {
             Button("Mark as Unplayed", systemImage: "circle") { model.setPlayed(ref, false) }
         } else {
             Button("Mark as Played", systemImage: "checkmark.circle") { model.setPlayed(ref, true) }
+        }
+    }
+}
+
+/// Hands an episode to another app, by itself or at a moment: its page, with its
+/// name beside it. Nothing at all when nothing is known that could be shared.
+struct ShareEpisodeLink: View {
+    let episode: EpisodeSummary
+    var positionSec: Int64?
+
+    var body: some View {
+        if let shared = episode.shared(at: positionSec) {
+            let title = positionSec.map { "Share from \(BookmarkedEpisode.moment($0))…" } ?? "Share…"
+            let text = shared.text ?? ""
+            if let link = shared.link.flatMap(URL.init(string:)) {
+                ShareLink(item: link, subject: Text(text), message: Text(text)) {
+                    Label(title, systemImage: "square.and.arrow.up")
+                }
+            } else {
+                ShareLink(item: text) { Label(title, systemImage: "square.and.arrow.up") }
+            }
+        }
+    }
+}
+
+/// The player bar's share button: the episode, or the moment it is at.
+struct ShareMenu: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        if let ref = model.player.episode?.ref {
+            WithEpisodes([ref]) { index in
+                Menu("Share", systemImage: "square.and.arrow.up") {
+                    if let episode = index.summary(ref) {
+                        ShareEpisodeLink(episode: episode)
+                        ShareEpisodeLink(episode: episode, positionSec: max(1, Int64(model.player.position)))
+                    }
+                }
+            }
+            .labelStyle(.iconOnly)
+            .menuStyle(.button)
+            .buttonStyle(.borderless)
+            .menuIndicator(.hidden)
+            .fixedSize()
+            .help("Share the episode, or this moment in it")
         }
     }
 }

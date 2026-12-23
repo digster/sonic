@@ -166,6 +166,13 @@ class DownloadScreensTest {
         val calls = mutableListOf<String>()
         val handler =
             object : EpisodeActionHandler {
+                override fun share(
+                    ref: EpisodeRef,
+                    positionSec: Long?,
+                ) {
+                    calls += "share ${ref.guid}"
+                }
+
                 override fun play(ref: EpisodeRef) = Unit
 
                 override fun playNext(ref: EpisodeRef) = Unit

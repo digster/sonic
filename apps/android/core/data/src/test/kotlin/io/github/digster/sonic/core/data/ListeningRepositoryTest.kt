@@ -7,6 +7,8 @@ import io.github.digster.sonic.core.data.db.PodcastEntity
 import io.github.digster.sonic.core.data.db.RemovalEntity
 import io.github.digster.sonic.core.data.db.SavedEntity
 import io.github.digster.sonic.core.data.db.SonicDatabase
+import io.github.digster.sonic.core.model.EpisodeRef
+import io.github.digster.sonic.core.model.SharedEpisode
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -180,5 +182,21 @@ class ListeningRepositoryTest {
             val all = repo.observeHistory(limit = 6, zone = ZoneOffset.UTC).first()
             assertEquals(listOf(60L, 120L, 120L, 60L), all.days.map { it.listenedSec })
             assertEquals(false, all.more)
+        }
+
+    @Test
+    fun `an episode is shared by its page, one of a show not followed by what a playlist keeps`() =
+        runTest {
+            db.episodes().upsert(
+                listOf(db.episodes().get("p", "e1")!!.copy(title = "Rye", link = "https://example.com/rye")),
+            )
+            assertEquals(
+                SharedEpisode("Rye · Show · 1:30", "https://example.com/rye#t=90"),
+                repo.shared(EpisodeRef("p", "e1"), 90),
+            )
+            assertEquals(null, repo.shared(EpisodeRef("elsewhere", "x")))
+            val saved = SavedEntity("gone", "x", savedAt = 0, changedAt = 0, title = "Kept", podcastTitle = "Old show")
+            db.saved().upsert(saved)
+            assertEquals(SharedEpisode("Kept · Old show", null), repo.shared(EpisodeRef("gone", "x")))
         }
 }

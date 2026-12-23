@@ -1,6 +1,7 @@
 package io.github.digster.sonic.ui
 
 import android.Manifest
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -335,8 +336,10 @@ private fun SonicShell(
         .collectAsStateWithLifecycle(initialValue = SoundSettings())
     // Any episode row, the player's title, a saved or downloaded episode: all open its page.
     val openEpisode: (EpisodeRef) -> Unit = { backStack.add(EpisodeKey(it.podcastId, it.guid)) }
+    // The activity: the system's share sheet opens over it.
+    val context = LocalContext.current
     val episodeActions =
-        remember(container, resources) {
+        remember(container, resources, context) {
             AppEpisodeActions(
                 container,
                 notify = { message, args ->
@@ -346,6 +349,7 @@ private fun SonicShell(
                     }
                 },
                 openPlaylistPicker = { pickPlaylistFor = it },
+                context = context,
             )
         }
     Scaffold(
@@ -482,6 +486,7 @@ private fun SonicShell(
                                     }
                                 },
                             onBookmark = { ref, positionSec -> bookmarkDraft = BookmarkDraft(ref, positionSec) },
+                            onShare = episodeActions::share,
                         )
                     }
                     entry<UpNextKey> { UpNextRoute(container, onBack = { backStack.removeLastOrNull() }) }
@@ -1149,6 +1154,7 @@ private class AppEpisodeActions(
     /** Shows a message: a string resource and its format arguments. */
     val notify: (message: Int, args: List<Any>) -> Unit,
     private val openPlaylistPicker: (EpisodeTarget) -> Unit,
+    private val context: Context,
 ) : EpisodeActionHandler {
     override fun play(ref: EpisodeRef) = container.player.play(ref)
 
@@ -1192,6 +1198,25 @@ private class AppEpisodeActions(
 
     override fun removeDownload(ref: EpisodeRef) {
         container.scope.launch { container.downloads.remove(ref) }
+    }
+
+    override fun share(
+        ref: EpisodeRef,
+        positionSec: Long?,
+    ) {
+        container.scope.launch {
+            val shared = container.listening.shared(ref, positionSec)
+            if (shared == null) {
+                notify(R.string.share_nothing, emptyList())
+                return@launch
+            }
+            val send =
+                Intent(Intent.ACTION_SEND)
+                    .setType("text/plain")
+                    .putExtra(Intent.EXTRA_TEXT, shared.message)
+                    .putExtra(Intent.EXTRA_SUBJECT, shared.text)
+            withContext(Dispatchers.Main) { context.startActivity(Intent.createChooser(send, null)) }
+        }
     }
 
     /** Makes the bookmark, or gives one that is there its new note. */
