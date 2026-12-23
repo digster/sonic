@@ -1,0 +1,40 @@
+{
+  "proposed": [
+    { "name": "the last half minute", "momentSec": 754, "durationSec": 2640, "startSec": 724, "endSec": 754 },
+    { "name": "near the start", "momentSec": 12, "durationSec": 2640, "startSec": 0, "endSec": 30 },
+    { "name": "at the very start", "momentSec": 0, "durationSec": 2640, "startSec": 0, "endSec": 30 },
+    { "name": "exactly half a minute in", "momentSec": 30, "durationSec": 2640, "startSec": 0, "endSec": 30 },
+    { "name": "at the end", "momentSec": 2640, "durationSec": 2640, "startSec": 2610, "endSec": 2640 },
+    { "name": "past the end", "momentSec": 2700, "durationSec": 2640, "startSec": 2610, "endSec": 2640 },
+    { "name": "a short episode", "momentSec": 10, "durationSec": 20, "startSec": 0, "endSec": 20 },
+    { "name": "one shorter than a clip may be", "momentSec": 1, "durationSec": 2, "startSec": 0, "endSec": 2 },
+    { "name": "the length is not known", "momentSec": 5, "durationSec": null, "startSec": 0, "endSec": 30 }
+  ],
+  "moved": [
+    { "name": "the start alone", "startSec": 724, "endSec": 754, "durationSec": 2640, "edge": "start", "toSec": 740, "newStartSec": 740, "newEndSec": 754 },
+    { "name": "the end alone", "startSec": 724, "endSec": 754, "durationSec": 2640, "edge": "end", "toSec": 800, "newStartSec": 724, "newEndSec": 800 },
+    { "name": "the start takes the end along when it gets too close", "startSec": 724, "endSec": 754, "durationSec": 2640, "edge": "start", "toSec": 753, "newStartSec": 753, "newEndSec": 756 },
+    { "name": "the start past the end", "startSec": 724, "endSec": 754, "durationSec": 2640, "edge": "start", "toSec": 900, "newStartSec": 900, "newEndSec": 903 },
+    { "name": "the end takes the start along when it gets too close", "startSec": 724, "endSec": 754, "durationSec": 2640, "edge": "end", "toSec": 725, "newStartSec": 722, "newEndSec": 725 },
+    { "name": "the start takes the end along when the clip gets too long", "startSec": 724, "endSec": 754, "durationSec": 2640, "edge": "start", "toSec": 600, "newStartSec": 600, "newEndSec": 720 },
+    { "name": "the end takes the start along when the clip gets too long", "startSec": 724, "endSec": 754, "durationSec": 2640, "edge": "end", "toSec": 850, "newStartSec": 730, "newEndSec": 850 },
+    { "name": "exactly as long as it may be", "startSec": 724, "endSec": 754, "durationSec": 2640, "edge": "end", "toSec": 844, "newStartSec": 724, "newEndSec": 844 },
+    { "name": "before the episode", "startSec": 10, "endSec": 40, "durationSec": 2640, "edge": "start", "toSec": -5, "newStartSec": 0, "newEndSec": 40 },
+    { "name": "past the episode", "startSec": 2610, "endSec": 2630, "durationSec": 2640, "edge": "end", "toSec": 2700, "newStartSec": 2610, "newEndSec": 2640 },
+    { "name": "the start at the episode's end leaves room for a clip", "startSec": 2610, "endSec": 2640, "durationSec": 2640, "edge": "start", "toSec": 2640, "newStartSec": 2637, "newEndSec": 2640 },
+    { "name": "the end at the episode's start leaves room for a clip", "startSec": 0, "endSec": 30, "durationSec": 2640, "edge": "end", "toSec": 0, "newStartSec": 0, "newEndSec": 3 },
+    { "name": "an episode shorter than a clip may be stays whole", "startSec": 0, "endSec": 2, "durationSec": 2, "edge": "start", "toSec": 1, "newStartSec": 0, "newEndSec": 2 },
+    { "name": "the length is not known", "startSec": 0, "endSec": 30, "durationSec": null, "edge": "end", "toSec": 90, "newStartSec": 0, "newEndSec": 90 }
+  ],
+  "names": [
+    { "name": "a title", "title": "Rye bread, slowly", "startSec": 754, "file": "Rye bread, slowly (12.34).m4a" },
+    { "name": "past the first hour", "title": "Rye", "startSec": 3723, "file": "Rye (1.02.03).m4a" },
+    { "name": "what a file's name may not have", "title": "AC/DC: \"Live\" <a|b>? *yes* \\o/", "startSec": 5, "file": "AC DC Live a b yes o (0.05).m4a" },
+    { "name": "white space and control characters", "title": "  Rye\n\u0007\tbread\u00a0now ", "startSec": 0, "file": "Rye bread now (0.00).m4a" },
+    { "name": "no hidden files", "title": "... and then", "startSec": 0, "file": "and then (0.00).m4a" },
+    { "name": "other scripts stay", "title": "Zürich – 東京 🎧", "startSec": 0, "file": "Zürich – 東京 🎧 (0.00).m4a" },
+    { "name": "cut after 80 characters, which emoji are too", "title": "🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧 ab", "startSec": 0, "file": "🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧🎧 (0.00).m4a" },
+    { "name": "nothing left", "title": " ?? ", "startSec": 61, "file": "Clip (1.01).m4a" },
+    { "name": "no title", "title": null, "startSec": 61, "file": "Clip (1.01).m4a" }
+  ]
+}
