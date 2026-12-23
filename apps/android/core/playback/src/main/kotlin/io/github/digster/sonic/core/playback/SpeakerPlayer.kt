@@ -64,6 +64,12 @@ internal class SpeakerPlayer(
     /** The speaker's word on the length, else the feed's. */
     private val length get() = durationMs ?: item?.mediaMetadata?.durationMs
 
+    /** Where the speaker last gave up and was given the episode once more; null when it has not. */
+    private var gaveUpAtMs: Long? = null
+
+    /** Why it does not play. Kept, as a new one would be told as a new error each time. */
+    private var failure: PlaybackException? = null
+
     /** Counts the loads, so an answer to an older one is known as such. */
     private var loads = 0
     private val log get() = Timber.tag("sonic.player")
@@ -98,13 +104,21 @@ internal class SpeakerPlayer(
             }
 
             SpeakerStatus.Phase.FAILED -> {
-                log.w("the speaker could not play %s", item?.mediaId)
-                stage = Stage.FAILED
+                placeMs = status.positionMs
+                val gaveUpBefore = gaveUpAtMs
+                if (gaveUpBefore == null || placeMs - gaveUpBefore > GETS_ON_MS) {
+                    log.w("the speaker gave up at %d ms; it is given the episode once more", placeMs)
+                    gaveUpAtMs = placeMs
+                    load()
+                } else {
+                    fail()
+                }
                 return
             }
 
             SpeakerStatus.Phase.IDLE -> {
                 log.i("stopped on the speaker")
+                placeMs = status.positionMs
                 stage = Stage.PARKED
                 wantsToPlay = false
                 return
@@ -136,8 +150,7 @@ internal class SpeakerPlayer(
     ) {
         val phase = speaker.status().phase
         if (phase == SpeakerStatus.Phase.FAILED || phase == SpeakerStatus.Phase.IDLE) {
-            log.w("the speaker did not take %s", item?.mediaId)
-            stage = Stage.FAILED
+            fail()
         } else {
             stage = Stage.LOADED
             // Noted first: with each command the speaker may speak up about the ones before.
@@ -155,6 +168,13 @@ internal class SpeakerPlayer(
             if (wishes == Triple(startMs, atSpeed, plays)) follow() else wantsToPlay = toPlay
         }
         invalidateState()
+    }
+
+    /** The speaker says no more than that it could not: the reason stays general ([PlaybackProblem.OTHER]). */
+    private fun fail() {
+        log.w("the speaker cannot play %s", item?.mediaId)
+        stage = Stage.FAILED
+        failure = PlaybackException("the speaker could not play it", null, PlaybackException.ERROR_CODE_REMOTE_ERROR)
     }
 
     private fun mediaOf(item: MediaItem): SpeakerMedia? {
@@ -210,15 +230,11 @@ internal class SpeakerPlayer(
                     Stage.PARKED -> Player.STATE_READY
                     Stage.LOADED -> if (isBuffering()) Player.STATE_BUFFERING else Player.STATE_READY
                 },
-            ).setPlayerError(if (stage == Stage.FAILED) failure() else null)
+            ).setPlayerError(failure.takeIf { stage == Stage.FAILED })
             .build()
     }
 
     private fun isBuffering() = speaker.status().phase == SpeakerStatus.Phase.BUFFERING
-
-    /** The speaker says no more than that it could not: the reason stays general ([PlaybackProblem.OTHER]). */
-    private fun failure() =
-        PlaybackException("the speaker could not play it", null, PlaybackException.ERROR_CODE_REMOTE_ERROR)
 
     override fun handleSetMediaItems(
         mediaItems: List<MediaItem>,
@@ -230,6 +246,7 @@ internal class SpeakerPlayer(
         uid = Any()
         placeMs = if (startPositionMs == C.TIME_UNSET) 0 else startPositionMs
         durationMs = null
+        gaveUpAtMs = null
         stage = Stage.WAITING
         loads++ // an answer to the last load is about another episode
         // As the phone's player: one that was ready goes straight on with the new episode.
@@ -315,6 +332,9 @@ internal class SpeakerPlayer(
     }
 
     private companion object {
+        /** Playing this much further, it was not the same trouble again. */
+        const val GETS_ON_MS = 10_000L
+
         /** What an episode is when its feed does not say. */
         const val DEFAULT_TYPE = "audio/mpeg"
 

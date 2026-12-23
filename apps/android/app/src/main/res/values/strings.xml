@@ -195,7 +195,7 @@
     <string name="problem_unplayable">This episode\'s audio can\'t be played.</string>
     <string name="problem_other">This episode could not be played.</string>
     <string name="cast">Play on a speaker</string>
-    <string name="cast_on">Playing on %1$s</string>
+    <string name="cast_on">On %1$s</string>
     <string name="cast_connecting">Connecting to %1$s…</string>
     <string name="cast_title">Play on</string>
     <string name="cast_phone">This phone</string>

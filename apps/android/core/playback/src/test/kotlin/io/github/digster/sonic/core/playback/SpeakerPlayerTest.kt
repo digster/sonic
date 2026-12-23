@@ -5,6 +5,7 @@ import androidx.core.net.toUri
 import androidx.media3.common.DeviceInfo
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
+import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import org.junit.Assert.assertEquals
@@ -156,7 +157,7 @@ class SpeakerPlayerTest {
         assertTrue(player.isPlaying)
 
         // "Hey Google, stop": the speaker forgets the episode, Sonic does not.
-        speaker.say(SpeakerStatus.Phase.IDLE, positionMs = 0)
+        speaker.say(SpeakerStatus.Phase.IDLE)
         settle()
         assertFalse(player.playWhenReady)
         assertEquals("a", player.currentMediaItem?.mediaId)
@@ -185,11 +186,73 @@ class SpeakerPlayerTest {
         assertNull(player.playerError)
         assertEquals(listOf("load a at 60000 playing 1.0"), speaker.asked)
         assertTrue(player.isPlaying)
+    }
 
-        // Also in the middle of it.
+    /** A real one did this after jumps to the very end and back; loaded again it played on. */
+    @Test
+    fun `a speaker that gives up in the middle is given the episode once more, from there`() {
+        play()
+        speaker.asked.clear()
+        speaker.say(SpeakerStatus.Phase.PLAYING, positionMs = 90_000)
+        speaker.say(SpeakerStatus.Phase.FAILED)
+        settle()
+        assertEquals(listOf("load a at 90000 playing 1.0"), speaker.asked)
+        assertNull(player.playerError)
+        assertEquals(Player.STATE_BUFFERING, player.playbackState)
+        speaker.answer()
+        settle()
+        assertTrue(player.isPlaying)
+
+        // At the same place again: then it is the episode, and the listener is told, once.
+        val errors = mutableListOf<PlaybackException>()
+        player.addListener(
+            object : Player.Listener {
+                override fun onPlayerError(error: PlaybackException) {
+                    errors += error
+                }
+            },
+        )
+        speaker.say(SpeakerStatus.Phase.PLAYING, positionMs = 92_000)
         speaker.say(SpeakerStatus.Phase.FAILED)
         settle()
         assertNotNull(player.playerError)
+        player.pause()
+        settle()
+        assertEquals(1, errors.size)
+        assertEquals(1, speaker.asked.size)
+    }
+
+    /** A speaker speaks up when something changes, and playing on is no change. */
+    @Test
+    fun `after a long stretch without a word it stops, or gives up, where it is`() {
+        play()
+        speaker.positionMs = 1_260_000
+        speaker.say(SpeakerStatus.Phase.IDLE)
+        settle()
+        assertEquals(1_260_000, player.currentPosition)
+
+        player.play()
+        speaker.answer()
+        settle()
+        speaker.asked.clear()
+        speaker.positionMs = 1_500_000
+        speaker.say(SpeakerStatus.Phase.FAILED)
+        settle()
+        assertEquals(listOf("load a at 1500000 playing 1.0"), speaker.asked)
+    }
+
+    @Test
+    fun `further on it may give up again`() {
+        play()
+        speaker.say(SpeakerStatus.Phase.PLAYING, positionMs = 90_000)
+        speaker.say(SpeakerStatus.Phase.FAILED)
+        speaker.answer()
+        settle()
+        speaker.asked.clear()
+        speaker.say(SpeakerStatus.Phase.PLAYING, positionMs = 200_000)
+        speaker.say(SpeakerStatus.Phase.FAILED)
+        settle()
+        assertEquals(listOf("load a at 200000 playing 1.0"), speaker.asked)
     }
 
     @Test

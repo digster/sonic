@@ -9,6 +9,7 @@ import androidx.mediarouter.media.MediaRouter
 import com.google.android.gms.cast.Cast
 import com.google.android.gms.cast.CastDevice
 import com.google.android.gms.cast.CastMediaControlIntent
+import com.google.android.gms.cast.MediaError
 import com.google.android.gms.cast.MediaInfo
 import com.google.android.gms.cast.MediaLoadRequestData
 import com.google.android.gms.cast.MediaMetadata
@@ -319,6 +320,11 @@ internal class CastSpeaker(
     private val events =
         object : RemoteMediaClient.Callback() {
             override fun onStatusUpdated() = onChange()
+
+            /** The status after it says only that there was an error; this says which. */
+            override fun onMediaError(error: MediaError) {
+                log.w("the speaker reports %s, %s, code %s", error.type, error.reason, error.detailedErrorCode)
+            }
         }
     private val progress = RemoteMediaClient.ProgressListener { _, _ -> status() }
     private val volumeEvents =

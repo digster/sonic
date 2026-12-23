@@ -286,7 +286,7 @@ class PlayerScreenTest {
             }
         }
         compose.onNodeWithText("Kitchen", useUnmergedTree = true).assertIsDisplayed()
-        compose.onNodeWithText("Playing on Kitchen").assertIsDisplayed() // the mini player
+        compose.onNodeWithText("On Kitchen").assertIsDisplayed() // the mini player
         compose.onNodeWithText("Speed 2×").performClick()
         compose.onNodeWithText("Trim silence", substring = false).assertDoesNotExist()
         compose.onNodeWithText("work on the phone only", substring = true).performScrollTo().assertIsDisplayed()

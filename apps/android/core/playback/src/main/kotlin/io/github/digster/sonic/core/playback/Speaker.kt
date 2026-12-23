@@ -54,7 +54,10 @@ interface Speaker {
     /** Called when [status], [volume] or [isMuted] may have changed. */
     var onChange: () -> Unit
 
-    /** As things stand now, the position included. Keeps the last place once the connection is gone. */
+    /**
+     * As things stand now, the position included. An episode that stopped or failed, and
+     * one whose connection is gone, is where it was last known to be.
+     */
     fun status(): SpeakerStatus
 
     fun load(
