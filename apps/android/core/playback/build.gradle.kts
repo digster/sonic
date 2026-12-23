@@ -43,6 +43,8 @@ dependencies {
     implementation(libs.media3.datasource.okhttp)
     // Chapter metadata types (ID3 CHAP frames, QuickTime chapters), used directly.
     implementation(libs.media3.extractor)
+    // Cuts clips out of episodes.
+    implementation(libs.media3.transformer)
     api(libs.media3.session)
     implementation(libs.androidx.core.ktx)
     implementation(libs.coroutines.core)

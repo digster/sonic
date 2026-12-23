@@ -151,6 +151,8 @@ fun PlayerScreen(
     onOpenTranscript: (() -> Unit)? = null,
     /** Shares the playing episode, at a place in it when one is given. */
     onShare: (ref: EpisodeRef, positionSec: Long?) -> Unit = { _, _ -> },
+    /** Makes a clip of the playing episode, around a place in it. */
+    onClip: (positionSec: Long) -> Unit = {},
     /** Where the sound comes out. */
     output: SoundOutput = SoundOutput.Phone(),
     /** Asks where to play; null when there is no choice (no Google Play services). */
@@ -185,7 +187,7 @@ fun PlayerScreen(
                     ) {
                         Icon(SonicIcons.Flag, contentDescription = stringResource(R.string.bookmark_add))
                     }
-                    if (episode != null) ShareButton(state.positionMs / 1000) { onShare(episode, it) }
+                    if (episode != null) ShareButton(state.positionMs / 1000, onClip) { onShare(episode, it) }
                     IconButton(onClick = onOpenUpNext) {
                         Icon(SonicIcons.QueueMusic, contentDescription = stringResource(R.string.up_next))
                     }
@@ -364,6 +366,7 @@ private fun OutputButton(
 @Composable
 private fun ShareButton(
     positionSec: Long,
+    onClip: (positionSec: Long) -> Unit,
     onShare: (positionSec: Long?) -> Unit,
 ) {
     // The moment of the tap: the episode plays on while the menu is open.
@@ -386,6 +389,10 @@ private fun ShareButton(
                     onShare(at)
                 },
             )
+            DropdownMenuItem(text = { Text(stringResource(R.string.share_clip)) }, onClick = {
+                moment = null
+                onClip(at)
+            })
         }
     }
 }

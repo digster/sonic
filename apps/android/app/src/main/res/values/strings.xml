@@ -207,6 +207,22 @@
     <string name="share">Share</string>
     <string name="share_episode">Share episode</string>
     <string name="share_from">Share from %1$s</string>
+    <string name="share_clip">Share a clip…</string>
+    <string name="clip_title">Share a clip</string>
+    <string name="clip_slider">Clip</string>
+    <string name="clip_start">Start</string>
+    <string name="clip_end">End</string>
+    <string name="clip_earlier">%1$s one second earlier</string>
+    <string name="clip_later">%1$s one second later</string>
+    <string name="clip_listen">Listen</string>
+    <string name="clip_stop">Stop</string>
+    <string name="clip_making">Making it…</string>
+    <string name="clip_failed">The clip could not be made. Check your connection and try again.</string>
+    <string name="clip_note">Shares an audio file of up to 2 minutes, with the episode\'s name and link.</string>
+    <plurals name="clip_range">
+        <item quantity="one">%1$s – %2$s · %3$d second</item>
+        <item quantity="other">%1$s – %2$s · %3$d seconds</item>
+    </plurals>
     <string name="share_nothing">Nothing is known of this episode that could be shared.</string>
     <string name="search_recent">Recent searches</string>
     <string name="search_recent_clear">Clear all</string>

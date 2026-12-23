@@ -25,10 +25,12 @@ import io.github.digster.sonic.core.data.transcripts.TranscriptRepository
 import io.github.digster.sonic.core.directory.ShowFinder
 import io.github.digster.sonic.core.drive.DriveRestClient
 import io.github.digster.sonic.core.playback.CastSpeakers
+import io.github.digster.sonic.core.playback.ClipMaker
 import io.github.digster.sonic.core.playback.PlaybackEnvironment
 import io.github.digster.sonic.core.playback.PlayerConnection
 import io.github.digster.sonic.core.playback.SkipLengths
 import io.github.digster.sonic.core.playback.Speakers
+import io.github.digster.sonic.core.playback.TransformerClipMaker
 import io.github.digster.sonic.download.DownloadEnvironment
 import io.github.digster.sonic.download.Downloads
 import io.github.digster.sonic.logging.LogCategory
@@ -180,6 +182,8 @@ class AppContainer(
         val chosen = ShowSettings.speedOnTenth(speed.toDouble())
         if (podcastId == null || !library.setOwnSpeed(podcastId, chosen)) settings.setPlaybackSpeed(chosen)
     }
+
+    val clips: ClipMaker by lazy { TransformerClipMaker(context) }
 
     /** Google Cast; it looks for speakers only while they are shown. */
     val speakers: Speakers by lazy { CastSpeakers(context) }
