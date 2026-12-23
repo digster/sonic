@@ -63,6 +63,34 @@ class FeedFetcher(
             }
         }
 
+    /**
+     * Fetches the top of a feed, up to its first item, as a feed of its own: it says
+     * what the show is called, and a feed can be megabytes long.
+     */
+    suspend fun fetchHead(url: String): ByteArray =
+        withContext(Dispatchers.IO) {
+            try {
+                client.newCall(Request.Builder().url(url).build()).execute().use { response ->
+                    if (!response.isSuccessful) throw FeedFetchException("the server answered ${response.code}")
+                    val out = ByteArrayOutputStream()
+                    val input = response.body.byteStream()
+                    val buffer = ByteArray(16 * 1024)
+                    while (out.size() < MAX_HEAD) {
+                        val read = input.read(buffer)
+                        if (read < 0) return@use out.toByteArray()
+                        out.write(buffer, 0, read)
+                        FeedHead.cut(out.toByteArray())?.let { return@use it }
+                    }
+                    throw FeedFetchException("no episode in the first $MAX_HEAD bytes")
+                }
+            } catch (error: IOException) {
+                if (error is FeedFetchException) throw error
+                throw FeedFetchException("could not fetch $url: ${error.message}", error)
+            } catch (error: IllegalArgumentException) {
+                throw FeedFetchException("not a URL: $url", error)
+            }
+        }
+
     private fun result(response: Response): FetchResult {
         if (response.code == 304) return FetchResult.NotModified
         if (!response.isSuccessful) throw FeedFetchException("the server answered ${response.code}")
@@ -89,6 +117,9 @@ class FeedFetcher(
     }
 
     companion object {
+        /** Show notes of the show itself are never this long. */
+        private const val MAX_HEAD = 512 * 1024
+
         /** A generic client name: requests say nothing about the person listening. */
         const val USER_AGENT = "Sonic/0.1 (podcast app; Android)"
 

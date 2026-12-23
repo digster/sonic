@@ -175,6 +175,20 @@ that answers "not modified" gives nothing to read. The phone's migration clears 
 validators (`SonicDatabase.ReadFeedsAgain`); on the Mac `Refresher.feedVersion` does, so
 that its migration stays additive. Raise either when the next such field comes.
 
+## Credits (people, support links, recommended shows)
+
+The feed reader gives every show's and episode's `podcast:person`s and `podcast:funding`s,
+and the shows of a show's `podcast:podroll`. Both apps keep them as one JSON value
+(`Credits`): a column of the show and of the episode on the phone (database version 6), a
+row of `FeedCredits` on the Mac (`LibrarySchemaV6`; an empty episode key is the show's).
+An episode's own people and links take the place of its show's when it is shown
+(`Credits.orOf` / `or(of:)`), as the namespace says; the reader only reports.
+
+Real podrolls hold addresses and no names, and the namespace's guids need a directory that
+wants a key. So the list of recommended shows reads the *top* of each show's own feed as its
+row comes into sight (`previewHead`): `fetchHead` stops at the first `<item`, and `FeedHead`
+closes the elements it is in, so that the strict feed reader can read it.
+
 ## Voice boost (`fixtures/voice-boost/`)
 
 One signal chain on both platforms (a high-pass, a presence filter, a slow gain towards
@@ -526,7 +540,7 @@ Rules worth knowing before changing `:core:data`:
 - **A show's choices are a change**: `setShowChoices` stamps the
   subscription's `changedAt` (they sync), unlike a refresh.
 - The Room schema is exported to `core/data/schemas/`: commit every change.
-  Database version 2 added `downloads`, version 3 `chapters`, version 4 `bookmarks` and version 5 `transcripts`, each by an
+  Database version 2 added `downloads`, version 3 `chapters`, version 4 `bookmarks` version 5 `transcripts` and version 6 `creditsJson` on shows and episodes, each by an
   `AutoMigration`; `SonicDatabaseMigrationTest` runs each step against the
   exported schemas.
 
@@ -697,7 +711,7 @@ rules, so Drive sync can map one database onto the other field by field.
   playback keeps (`HistoryEntry`, `QueueEntry`, `Download`, `ChapterSet`), and
   `LibrarySchemaV3` saved episodes and playlists (`SavedEpisode`, `Playlist`,
   `PlaylistItem`), `LibrarySchemaV4` bookmarks (`Bookmark`), and `LibrarySchemaV5`
-  transcripts (`EpisodeTranscript`); each reuses the earlier versions' classes
+  transcripts (`EpisodeTranscript`), and `LibrarySchemaV6` credits (`FeedCredits`); each reuses the earlier versions' classes
   unchanged.
   `LibraryMigrationPlan` lists the versions with a lightweight stage between
   them, so each change is an explicit stage (`ListeningTests` and `SavedTests`

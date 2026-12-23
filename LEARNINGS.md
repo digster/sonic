@@ -48,6 +48,9 @@ Things that cost time once. Read before working in the area.
   7 feeds): JSON word by word, or as a bare list with other names; speakers as prefixes in
   VTT; SRT sent as `text/plain`. Look at the shape of real files (letters masked, so no
   text is copied) before writing the rules.
+- **Podrolls give addresses and no names** (85 shows in 2 of 37 feeds, December 2026), and
+  the specification's guids can only be looked up with a key. The top of a feed names its
+  show: cut it before the first `<item` and close what is open, and the strict reader takes it.
 - **A new field of the feed stays empty for a feed that does not change**: conditional
   requests get "not modified", and nothing is read. Clear the validators once.
 

@@ -505,6 +505,34 @@ public enum LibrarySchemaV5: VersionedSchema {
     }
 }
 
+/// Version 6: who is behind shows and episodes. Earlier versions' models are unchanged,
+/// for the reason version 5 gives.
+public enum LibrarySchemaV6: VersionedSchema {
+    public static var versionIdentifier: Schema.Version { Schema.Version(6, 0, 0) }
+
+    public static var models: [any PersistentModel.Type] { LibrarySchemaV5.models + [FeedCredits.self] }
+
+    /// What a feed says of the people behind a show or in an episode, of ways to
+    /// support it, and of the shows it recommends. There is a row only where it says
+    /// anything.
+    @Model
+    public final class FeedCredits {
+        #Unique<FeedCredits>([\.showID, \.episodeGuid])
+
+        public var showID: String
+        /// Empty for the show itself.
+        public var episodeGuid: String
+        /// `Credits`, as JSON.
+        public var json: Data
+
+        public init(showID: String, episodeGuid: String, json: Data) {
+            self.showID = showID
+            self.episodeGuid = episodeGuid
+            self.json = json
+        }
+    }
+}
+
 /// The current schema's models, by their plain names.
 public typealias Show = LibrarySchemaV1.Show
 public typealias Episode = LibrarySchemaV1.Episode
@@ -519,6 +547,7 @@ public typealias Playlist = LibrarySchemaV3.Playlist
 public typealias PlaylistItem = LibrarySchemaV3.PlaylistItem
 public typealias Bookmark = LibrarySchemaV4.Bookmark
 public typealias EpisodeTranscript = LibrarySchemaV5.EpisodeTranscript
+public typealias FeedCredits = LibrarySchemaV6.FeedCredits
 
 /// How the library's store moves between schema versions. Each new version adds
 /// itself to `schemas` and a stage to `stages`.
@@ -526,11 +555,11 @@ public enum LibraryMigrationPlan: SchemaMigrationPlan {
     public static var schemas: [any VersionedSchema.Type] {
         [
             LibrarySchemaV1.self, LibrarySchemaV2.self, LibrarySchemaV3.self, LibrarySchemaV4.self,
-            LibrarySchemaV5.self,
+            LibrarySchemaV5.self, LibrarySchemaV6.self,
         ]
     }
 
-    public static var stages: [MigrationStage] { [v1ToV2, v2ToV3, v3ToV4, v4ToV5] }
+    public static var stages: [MigrationStage] { [v1ToV2, v2ToV3, v3ToV4, v4ToV5, v5ToV6] }
 
     /// Version 2 only adds models, so SwiftData moves the store on its own.
     static let v1ToV2 = MigrationStage.lightweight(fromVersion: LibrarySchemaV1.self, toVersion: LibrarySchemaV2.self)
@@ -540,6 +569,8 @@ public enum LibraryMigrationPlan: SchemaMigrationPlan {
     static let v3ToV4 = MigrationStage.lightweight(fromVersion: LibrarySchemaV3.self, toVersion: LibrarySchemaV4.self)
     /// And version 5.
     static let v4ToV5 = MigrationStage.lightweight(fromVersion: LibrarySchemaV4.self, toVersion: LibrarySchemaV5.self)
+    /// And version 6.
+    static let v5ToV6 = MigrationStage.lightweight(fromVersion: LibrarySchemaV5.self, toVersion: LibrarySchemaV6.self)
 }
 
 /// Where the library lives.
@@ -556,7 +587,7 @@ extension ModelContainer {
     /// The library's container: the current schema, its migration plan, and a
     /// store named `Sonic` (Sonic.store), not SwiftData's generic default.store.
     public static func library(_ location: LibraryStoreLocation = .onDisk) throws -> ModelContainer {
-        try library(location, schema: LibrarySchemaV5.self, migrationPlan: LibraryMigrationPlan.self)
+        try library(location, schema: LibrarySchemaV6.self, migrationPlan: LibraryMigrationPlan.self)
     }
 
     /// A container for `schema`, so a test can make a store of an older version.

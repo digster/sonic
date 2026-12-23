@@ -57,6 +57,7 @@ import io.github.digster.sonic.AppContainer
 import io.github.digster.sonic.BuildConfig
 import io.github.digster.sonic.R
 import io.github.digster.sonic.SonicApplication
+import io.github.digster.sonic.core.data.Credits
 import io.github.digster.sonic.core.data.PlaylistImportResult
 import io.github.digster.sonic.core.data.ShowSettings
 import io.github.digster.sonic.core.data.db.BookmarkRow
@@ -77,6 +78,7 @@ import io.github.digster.sonic.core.playback.SleepTimer
 import io.github.digster.sonic.core.playback.SoundSettings
 import io.github.digster.sonic.logging.LogCategory
 import io.github.digster.sonic.refresh.Refresher
+import io.github.digster.sonic.search.FollowedShows
 import io.github.digster.sonic.sync.SyncStatus
 import io.github.digster.sonic.ui.bookmarks.BookmarkActions
 import io.github.digster.sonic.ui.bookmarks.BookmarkDialog
@@ -127,6 +129,8 @@ import io.github.digster.sonic.ui.search.ShowPreviewViewModel
 import io.github.digster.sonic.ui.settings.SettingsActions
 import io.github.digster.sonic.ui.settings.SettingsScreen
 import io.github.digster.sonic.ui.settings.SettingsStatus
+import io.github.digster.sonic.ui.show.RecommendedScreen
+import io.github.digster.sonic.ui.show.RecommendedViewModel
 import io.github.digster.sonic.ui.show.ShowScreen
 import io.github.digster.sonic.ui.show.ShowViewModel
 import io.github.digster.sonic.ui.stats.StatsScreen
@@ -211,6 +215,12 @@ data class TranscriptKey(
 @Serializable
 data class PlaylistKey(
     val playlistId: String,
+) : NavKey
+
+/** The shows that a show recommends. */
+@Serializable
+data class RecommendedKey(
+    val podcastId: String,
 ) : NavKey
 
 /** A folder of shows, by its name. */
@@ -580,6 +590,16 @@ private fun SonicShell(
                             onOpenEpisode = openEpisode,
                             onEpisodeMore = { sheetFor = it },
                             onNewFolder = { backStack.add(FolderEditKey(adding = key.podcastId)) },
+                            onOpenRecommended = { backStack.add(RecommendedKey(key.podcastId)) },
+                        )
+                    }
+                    entry<RecommendedKey> { key ->
+                        RecommendedRoute(
+                            container,
+                            key.podcastId,
+                            onBack = { backStack.removeLastOrNull() },
+                            onOpenShow = { backStack.add(ShowKey(it)) },
+                            onPreview = { backStack.add(it) },
                         )
                     }
                 },
@@ -1416,6 +1436,40 @@ private fun LibraryRoute(
 }
 
 @Composable
+private fun RecommendedRoute(
+    container: AppContainer,
+    podcastId: String,
+    onBack: () -> Unit,
+    onOpenShow: (String) -> Unit,
+    onPreview: (ShowPreviewKey) -> Unit,
+) {
+    val shows by remember(container, podcastId) {
+        container.library.observePodcast(podcastId).map { Credits.decode(it?.creditsJson).recommended }
+    }.collectAsStateWithLifecycle(initialValue = emptyList())
+    val viewModel = viewModel { RecommendedViewModel(container.library::previewHead) }
+    val known by viewModel.known.collectAsStateWithLifecycle()
+    val followed by container.search.followed.collectAsStateWithLifecycle(initialValue = FollowedShows(emptyList()))
+    val following by container.search.following.collectAsStateWithLifecycle()
+    RecommendedScreen(
+        shows,
+        known,
+        followed,
+        following,
+        onName = viewModel::name,
+        onOpen = { show ->
+            val id = followed.podcastId(show.feedUrl)
+            if (id != null) {
+                onOpenShow(id)
+            } else {
+                onPreview(ShowPreviewKey(show.feedUrl, show.title, show.author, show.artworkUrl))
+            }
+        },
+        onFollow = container.search::follow,
+        onBack = onBack,
+    )
+}
+
+@Composable
 private fun FolderRoute(
     container: AppContainer,
     name: String,
@@ -1468,6 +1522,7 @@ private fun ShowRoute(
     onOpenEpisode: (EpisodeRef) -> Unit,
     onEpisodeMore: (EpisodeTarget) -> Unit,
     onNewFolder: () -> Unit,
+    onOpenRecommended: () -> Unit,
 ) {
     val viewModel = viewModel(key = podcastId) { ShowViewModel(podcastId, container.library) }
     val folders by remember(container) {
@@ -1484,6 +1539,7 @@ private fun ShowRoute(
         folders = folders,
         onMoveToFolder = { container.scope.launch { container.library.moveToFolder(listOf(podcastId), it) } },
         onNewFolder = onNewFolder,
+        onOpenRecommended = onOpenRecommended,
         onEpisode = { onOpenEpisode(EpisodeRef(it.podcastId, it.guid)) },
         onPlay = { container.playOrPause(EpisodeRef(it.podcastId, it.guid)) },
         nowPlaying = rememberNowPlaying(container),

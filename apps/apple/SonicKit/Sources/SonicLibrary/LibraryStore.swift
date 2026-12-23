@@ -69,6 +69,7 @@ actor LibraryStore {
             try clearRemoval(.subscriptions, showID)
             _ = try storeEpisodes(of: show, from: feed, now: now)
             try storeTranscripts(of: showID, from: feed)
+            try storeCredits(of: showID, from: feed)
         }
         return true
     }
@@ -79,6 +80,7 @@ actor LibraryStore {
         try saving {
             if let show = try show(showID) { modelContext.delete(show) }
             try removeTranscripts(of: showID)
+            try removeCredits(of: showID)
             try markRemoved(.subscriptions, showID, now: now)
         }
     }
@@ -107,6 +109,7 @@ actor LibraryStore {
             show.assign(\.refreshError, nil)
             added = try storeEpisodes(of: show, from: feed, now: now)
             try storeTranscripts(of: showID, from: feed)
+            try storeCredits(of: showID, from: feed)
         }
         return added
     }

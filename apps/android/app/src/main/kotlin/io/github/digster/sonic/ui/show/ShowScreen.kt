@@ -2,6 +2,7 @@ package io.github.digster.sonic.ui.show
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -19,6 +20,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -42,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.digster.sonic.R
+import io.github.digster.sonic.core.data.Credits
 import io.github.digster.sonic.core.data.LibraryRepository
 import io.github.digster.sonic.core.data.ShowSettings
 import io.github.digster.sonic.core.data.db.EpisodeEntity
@@ -57,8 +60,10 @@ import io.github.digster.sonic.ui.components.EpisodeListItem
 import io.github.digster.sonic.ui.components.EpisodeState
 import io.github.digster.sonic.ui.components.Formatting
 import io.github.digster.sonic.ui.components.NoMatches
+import io.github.digster.sonic.ui.components.PeopleRow
 import io.github.digster.sonic.ui.components.PullDownSearch
 import io.github.digster.sonic.ui.components.PullDownSearchButton
+import io.github.digster.sonic.ui.components.SupportButton
 import io.github.digster.sonic.ui.components.rememberPullDownSearchState
 import io.github.digster.sonic.ui.components.rememberSearchedListState
 import io.github.digster.sonic.ui.library.MoveToFolderDialog
@@ -149,6 +154,8 @@ fun ShowScreen(
     /** Moves the show to a folder, or out of the one it is in (null). */
     onMoveToFolder: (String?) -> Unit = {},
     onNewFolder: () -> Unit = {},
+    /** Lists the shows this one recommends. */
+    onOpenRecommended: () -> Unit = {},
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
 ) {
     var menuOpen by remember { mutableStateOf(false) }
@@ -209,7 +216,7 @@ fun ShowScreen(
                 return@PullDownSearch
             }
             LazyColumn(Modifier.fillMaxSize(), state = listState) {
-                if (terms.isEmpty) item(key = "header") { ShowHeader(podcast) }
+                if (terms.isEmpty) item(key = "header") { ShowHeader(podcast, onOpenRecommended) }
                 item(key = "title") {
                     // One line for both, as the phone has little room: the chips scroll beside the heading.
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -299,7 +306,11 @@ fun ShowScreen(
 }
 
 @Composable
-private fun ShowHeader(podcast: PodcastEntity) {
+private fun ShowHeader(
+    podcast: PodcastEntity,
+    onOpenRecommended: () -> Unit,
+) {
+    val credits = remember(podcast.creditsJson) { Credits.decode(podcast.creditsJson) }
     Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             Artwork(podcast.imageUrl, size = 120.dp)
@@ -327,6 +338,18 @@ private fun ShowHeader(podcast: PodcastEntity) {
                 maxLines = 4,
                 overflow = TextOverflow.Ellipsis,
             )
+        }
+        if (credits.people.isNotEmpty()) PeopleRow(credits.people)
+        if (credits.funding.isNotEmpty() || credits.recommended.isNotEmpty()) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (credits.funding.isNotEmpty()) SupportButton(credits.funding)
+                if (credits.recommended.isNotEmpty()) {
+                    OutlinedButton(onClick = onOpenRecommended) {
+                        val count = credits.recommended.size
+                        Text(pluralStringResource(R.plurals.recommends_shows, count, count), maxLines = 1)
+                    }
+                }
+            }
         }
         podcast.refreshError?.let {
             Text(

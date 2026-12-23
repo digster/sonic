@@ -61,9 +61,9 @@ public final class Refresher {
     @ObservationIgnored public var afterCheck: (@MainActor ([RefreshResult]) async -> Void)?
 
     /// Raised when the library starts to keep something more of a feed (2: which
-    /// transcript an episode has). A server that says "not modified" gives nothing
+    /// transcript an episode has; 3: its credits). A server that says "not modified" gives nothing
     /// to read it from, so the first check after that reads every feed whole.
-    static let feedVersion = 2
+    static let feedVersion = 3
 
     /// Opening the app checks again when the last check is older than this.
     public static let staleAfter: TimeInterval = 30 * 60

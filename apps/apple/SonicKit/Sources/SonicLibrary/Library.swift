@@ -128,6 +128,19 @@ public final class Library: Sendable {
         }
     }
 
+    /// The same without its episodes: only the top of the feed is fetched. For naming a
+    /// show of which nothing but the address is known, as one that another recommends.
+    public func previewHead(_ feedURL: String) async -> PreviewResult {
+        do {
+            let head = try await transport.fetchHead(feedURL)
+            return .preview(FeedPreview(try FeedReader.read(head, feedURL: feedURL), feedURL: feedURL))
+        } catch let error as FeedFetchError {
+            return .failed(error.message)
+        } catch {
+            return .failed("The feed could not be read.")
+        }
+    }
+
     /// A feed fetched and read, and the address to follow it at.
     private struct ReadFeed {
         let feed: Feed

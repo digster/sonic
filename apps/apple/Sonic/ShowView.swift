@@ -84,12 +84,20 @@ struct ShowView: View {
 /// The top of a show's page.
 private struct ShowHeader: View {
     @Environment(AppModel.self) private var model
+    @Query private var credits: [FeedCredits]
     let show: Show
     let episodeCount: Int
     @State private var summaryExpanded = false
     @State private var summary: AttributedString?
 
+    init(show: Show, episodeCount: Int) {
+        self.show = show
+        self.episodeCount = episodeCount
+        _credits = Query(FeedCredits.ofShow(show.showID))
+    }
+
     var body: some View {
+        let credits = credits.first?.credits ?? .none
         HStack(alignment: .top, spacing: 20) {
             Artwork(address: show.imageURL, title: show.title, size: 140)
             VStack(alignment: .leading, spacing: 8) {
@@ -111,6 +119,7 @@ private struct ShowHeader: View {
                     Button(summaryExpanded ? "Less" : "More") { summaryExpanded.toggle() }
                         .buttonStyle(.link)
                 }
+                if !credits.people.isEmpty { PeopleRow(people: credits.people) }
                 HStack {
                     Button("Settings…") { model.askForSettings(of: show) }
                         .help("This show’s own speed, skips and downloads")
@@ -125,6 +134,17 @@ private struct ShowHeader: View {
                     }
                 }
                 .padding(.top, 4)
+                if !credits.funding.isEmpty || !credits.recommended.isEmpty {
+                    HStack {
+                        SupportButton(funding: credits.funding)
+                        if !credits.recommended.isEmpty {
+                            let count = credits.recommended.count
+                            Button(count == 1 ? "Recommends 1 Show" : "Recommends \(count) Shows") {
+                                model.open(.recommended(showID: show.showID))
+                            }
+                        }
+                    }
+                }
             }
             Spacer(minLength: 0)
         }

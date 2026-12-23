@@ -24,6 +24,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import java.io.File
 import java.time.Instant
 import java.util.concurrent.ConcurrentHashMap
 
@@ -385,6 +386,42 @@ class LibraryRepositoryTest {
             now += 1000
             repo.setShowSettings(id, ShowSettings(notifyNewEpisodes = true))
             assertEquals(now - 1000, db.podcasts().get(id)!!.changedAt)
+        }
+
+    @Test
+    fun `people, support links and recommended shows are kept, and an episode's own come first`() =
+        runTest {
+            val file = File(System.getProperty("sonic.repoRoot")!!, "fixtures/feeds/cases/people-and-support.xml")
+            server.enqueue(ok(file.readText()))
+            val id = (repo.subscribe(server.url("/feed.xml").toString()) as SubscribeResult.Subscribed).podcastId
+            val show = Credits.decode(db.podcasts().get(id)!!.creditsJson)
+            assertEquals(listOf("Ada & Co", "Ben Example", "Cleo Example"), show.people.map { it.name })
+            assertEquals("https://slowlathe.example.org/ada.jpg", show.people.first().imageUrl)
+            assertEquals(listOf("Support the show!", null), show.funding.map { it.text })
+            assertEquals(listOf(null, "Tin & Zinc"), show.recommended.map { it.title })
+
+            val guest = Credits.decode(db.episodes().get(id, "sl-2")!!.creditsJson).orOf(show)
+            assertEquals(listOf("host", "guest"), guest.people.map { it.role })
+            assertEquals(listOf("Back this episode"), guest.funding.map { it.text })
+            assertNull(db.episodes().get(id, "sl-1")!!.creditsJson)
+            assertEquals(show.people, Credits.decode(null).orOf(show).people)
+        }
+
+    @Test
+    fun `a show is named from the top of its feed, which is not read further`() =
+        runTest {
+            val top = """<rss version="2.0"><channel><title>Copper</title>"""
+            // Cut in the middle of an episode: the rest of the feed does not matter.
+            server.enqueue(ok("$top\n<item>\n<title>One</ti"))
+            val head = repo.previewHead(server.url("/a.xml").toString()) as PreviewResult.Preview
+            assertEquals("Copper" to 0, head.preview.title to head.preview.episodes.size)
+            server.enqueue(ok("$top<itemised/></channel></rss>"))
+            assertEquals(
+                "Copper",
+                (repo.previewHead(server.url("/b.xml").toString()) as PreviewResult.Preview).preview.title,
+            )
+            server.enqueue(MockResponse(code = 404))
+            assertTrue(repo.previewHead(server.url("/c.xml").toString()) is PreviewResult.Failed)
         }
 
     @Test

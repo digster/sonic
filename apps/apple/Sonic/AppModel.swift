@@ -22,6 +22,8 @@ enum Route: Hashable {
     case episode(showID: String, guid: String)
     /// `paragraph` is the one search found, if that is what led there.
     case transcript(showID: String, guid: String, paragraph: Int? = nil)
+    /// The shows that a show recommends.
+    case recommended(showID: String)
     /// A show that is not followed yet, read from its feed (a search result).
     case preview(ShowPreviewRequest)
 }
@@ -426,7 +428,7 @@ final class AppModel {
         } else {
             path.removeAll { route in
                 switch route {
-                case .show(let id), .episode(let id, _), .transcript(let id, _, _): id == showID
+                case .show(let id), .episode(let id, _), .transcript(let id, _, _), .recommended(let id): id == showID
                 case .preview: false
                 }
             }

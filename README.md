@@ -37,6 +37,7 @@ Phase 3 (power listening) has started, on both apps:
 | Transcripts from the feed, which follow the episode, with search and tap-to-seek | Done: in the player and on the episode's page | Done: in the player bar and on the episode's page |
 | Trim silence and voice boost | Done: with the speed in the player, and in Settings | Done: in the speed menu and in Settings; trim silence for downloaded episodes |
 | Searching what is in the library | Done: Library, a show's episodes, a playlist | Done: the sidebar's shows and playlists, a show's episodes, a playlist |
+| Who is behind a show or in an episode, ways to support it, and the shows it recommends, from the feed | Done: on both pages | Done: the same |
 | Listening stats: time by week, month and year, and by show | Done: from History | Done: Stats in History |
 | Sharing an episode, or a moment in it | Done: the player and every episode's menu | Done: the same |
 | Searching the episodes of every show, with filters, bookmarks' notes, transcripts and recent searches | Done: the Search tab | Done: the toolbar's search |
@@ -356,6 +357,10 @@ that opens them all: tap one to play from there, the pencil to change its note o
 remove it. Export writes every bookmark to a Markdown file where you choose. Notes
 are kept as you wrote them, so links and tags for a notes app work there. Bookmarks
 sync, and stay when you unfollow their show.
+
+Where a feed names them, a show's page lists the people behind it, an episode's page who
+is in it; tap a person for their page. Support the show opens the publisher's own page for
+that. A show can also recommend others: "Recommends 8 shows" lists them, each with Follow.
 
 Share, in the player or in an episode's menu, hands an episode to another app as its
 name and a link to its page; from the player also with the moment it is at ("12:34"). The
@@ -678,6 +683,10 @@ to keep it, or use `scripts/mac.sh install`.
 - **A show:** pick it in the sidebar. Its page has every episode Sonic has
   seen, Check for New Episodes and Unfollow; right-click it in the sidebar for
   the same. Go, Back (⌘[) returns from an episode's page.
+- **People, support and recommendations:** where a feed names them, a show's page and an
+  episode's list who is behind them (click a person for their page) and have Support the
+  Show, which opens the publisher's own page. Recommends 8 Shows lists the shows that this
+  one recommends, each with Follow.
 - **Search your library:** the field at the top of the sidebar (Edit, Search Your
   Library, ⌥⌘F) narrows it to the playlists and shows that match, by name or by
   who makes the show. Return opens the first; Find New Shows looks for the same

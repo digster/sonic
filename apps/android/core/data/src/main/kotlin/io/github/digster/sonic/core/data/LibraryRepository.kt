@@ -157,6 +157,20 @@ class LibraryRepository(
             is FeedRead.Failed -> PreviewResult.Failed(read.reason)
         }
 
+    /**
+     * The same without its episodes: only the top of the feed is fetched. For naming
+     * a show of which nothing but the address is known, as one that another recommends.
+     */
+    suspend fun previewHead(feedUrl: String): PreviewResult =
+        try {
+            val head = fetcher.fetchHead(feedUrl)
+            PreviewResult.Preview(FeedPreview.of(FeedReader.read(head, feedUrl), feedUrl))
+        } catch (error: FeedFetchException) {
+            PreviewResult.Failed(error.message ?: "fetch failed")
+        } catch (error: FeedReadException) {
+            PreviewResult.Failed(error.kind)
+        }
+
     /** A feed fetched and read, and the address to follow it at; or why it could not be. */
     private sealed interface FeedRead {
         data class Read(
@@ -495,6 +509,7 @@ class LibraryRepository(
                     transcriptUrl = TranscriptReader.choose(item.transcripts),
                     firstSeenAt = firstSeen[item.key] ?: now,
                     inFeed = true,
+                    creditsJson = Credits(item.people, item.funding).encode(),
                 )
             },
         )
@@ -537,6 +552,7 @@ private fun Feed.toPodcast(
     type = type,
     subscribedAt = subscribedAt,
     changedAt = changedAt,
+    creditsJson = Credits(people, funding, podroll).encode(),
 )
 
 /** The show with what its feed says about it; everything the listener chose stays. */
@@ -550,4 +566,5 @@ private fun PodcastEntity.withDetailsOf(feed: Feed) =
         language = feed.language,
         explicit = feed.explicit,
         type = feed.type,
+        creditsJson = Credits(feed.people, feed.funding, feed.podroll).encode(),
     )

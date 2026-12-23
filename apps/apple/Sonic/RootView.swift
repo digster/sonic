@@ -62,6 +62,7 @@ struct RootView: View {
                         case .episode(let showID, let guid): EpisodeView(showID: showID, guid: guid)
                         case .transcript(let showID, let guid, let paragraph):
                             TranscriptView(ref: EpisodeRef(showID: showID, guid: guid), found: paragraph)
+                        case .recommended(let showID): RecommendedView(showID: showID)
                         case .preview(let request): ShowPreviewView(request: request)
                         }
                     }

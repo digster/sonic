@@ -16,6 +16,8 @@ struct EpisodeView: View {
     private let ref: EpisodeRef
     private var lookup: EpisodeLookup
     @Query private var chapterSets: [ChapterSet]
+    /// The feed's credits of the episode, and of its show.
+    @Query private var creditRows: [FeedCredits]
     /// The show notes, once read; nil until then.
     @State private var notes: [NoteBlock]?
 
@@ -23,6 +25,7 @@ struct EpisodeView: View {
         ref = EpisodeRef(showID: showID, guid: guid)
         lookup = EpisodeLookup([ref])
         _chapterSets = Query(ChapterSet.withKey(showID: showID, guid: guid))
+        _creditRows = Query(FeedCredits.ofEpisode(EpisodeRef(showID: showID, guid: guid)))
     }
 
     var body: some View {
@@ -33,6 +36,9 @@ struct EpisodeView: View {
                 VStack(alignment: .leading, spacing: 20) {
                     header(summary, episode)
                     actions(summary, isSaved: index.isSaved(ref))
+                    let credits = creditRows.credits(of: ref)
+                    if !credits.people.isEmpty { PeopleRow(people: credits.people) }
+                    if !credits.funding.isEmpty { SupportButton(funding: credits.funding) }
                     EpisodeBookmarks(ref: ref)
                     if let chapters = chapterSets.first?.chapters, !chapters.isEmpty {
                         ChapterList(

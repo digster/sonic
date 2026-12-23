@@ -25,15 +25,16 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         BookmarkEntity::class,
         TranscriptEntity::class,
     ],
-    // 2: downloads; 3: chapters; 4: bookmarks; 5: transcripts. Each version's schema is in core/data/schemas;
+    // 2: downloads; 3: chapters; 4: bookmarks; 5: transcripts; 6: credits. Each version's schema is in core/data/schemas;
     // AutoMigration derives each step, and SonicDatabaseMigrationTest runs them.
-    version = 5,
+    version = 6,
     exportSchema = true,
     autoMigrations = [
         AutoMigration(from = 1, to = 2),
         AutoMigration(from = 2, to = 3),
         AutoMigration(from = 3, to = 4),
         AutoMigration(from = 4, to = 5, spec = SonicDatabase.ReadFeedsAgain::class),
+        AutoMigration(from = 5, to = 6, spec = SonicDatabase.ReadFeedsAgain::class),
     ],
 )
 abstract class SonicDatabase : RoomDatabase() {

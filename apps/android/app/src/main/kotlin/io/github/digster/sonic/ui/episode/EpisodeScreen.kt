@@ -46,6 +46,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.digster.sonic.R
 import io.github.digster.sonic.core.data.BookmarkRepository
+import io.github.digster.sonic.core.data.Credits
 import io.github.digster.sonic.core.data.LibraryRepository
 import io.github.digster.sonic.core.data.ListeningRepository
 import io.github.digster.sonic.core.data.SavedRepository
@@ -63,8 +64,10 @@ import io.github.digster.sonic.ui.bookmarks.BookmarkItem
 import io.github.digster.sonic.ui.components.Artwork
 import io.github.digster.sonic.ui.components.EpisodeState
 import io.github.digster.sonic.ui.components.Formatting
+import io.github.digster.sonic.ui.components.PeopleRow
 import io.github.digster.sonic.ui.components.SonicIcons
 import io.github.digster.sonic.ui.components.StateMarker
+import io.github.digster.sonic.ui.components.SupportButton
 import io.github.digster.sonic.ui.player.ChapterList
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -100,6 +103,8 @@ data class EpisodeUiState(
     val bookmarks: List<BookmarkEntity> = emptyList(),
     /** Whether its feed names a transcript. */
     val hasTranscript: Boolean = false,
+    /** Who is in it and how to support it: its own, else its show's. */
+    val credits: Credits = Credits.NONE,
 )
 
 /**
@@ -151,6 +156,7 @@ class EpisodeViewModel(
                 skipRules = podcast?.let { ShowSettings(it).skipChapters },
                 bookmarks = marks,
                 hasTranscript = episode?.transcriptUrl != null,
+                credits = Credits.decode(episode?.creditsJson).orOf(Credits.decode(podcast?.creditsJson)),
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
@@ -251,6 +257,8 @@ fun EpisodeScreen(
                     Text(stringResource(R.string.transcript), Modifier.padding(start = ButtonDefaults.IconSpacing))
                 }
             }
+            if (state.credits.people.isNotEmpty()) PeopleRow(state.credits.people)
+            if (state.credits.funding.isNotEmpty()) SupportButton(state.credits.funding)
             HorizontalDivider()
             if (state.bookmarks.isNotEmpty()) {
                 Column {

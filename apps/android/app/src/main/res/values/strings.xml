@@ -153,6 +153,12 @@
     <string name="show_skip_chapters_none">Such as “Sponsors”, in episodes with chapters</string>
     <string name="show_skip_chapters_add">Add chapters to skip</string>
     <string name="show_skip_chapters_remove">Stop skipping “%1$s”</string>
+    <string name="support_show">Support the show</string>
+    <plurals name="recommends_shows">
+        <item quantity="one">Recommends %d show</item>
+        <item quantity="other">Recommends %d shows</item>
+    </plurals>
+    <string name="recommended_title">Recommended by this show</string>
     <string name="stats_title">Listening stats</string>
     <string name="stats_week">Week</string>
     <string name="stats_month">Month</string>
