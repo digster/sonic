@@ -591,6 +591,17 @@ Things that cost time once. Read before working in the area.
 
 ## Mac app and Xcode
 
+- **Never wait on one of Swift's threads.** There is one for each core, and the queues that
+  AVFoundation answers on draw on the same supply. `copyNextSampleBuffer()` called from as many
+  tasks as there are cores takes them all, and nothing goes on, ever. GitHub's Macs have three
+  cores: three tests were enough, and the job hung for six hours; a Mac with 14 never showed it.
+  Such work goes through `BlockingWork` (a queue of its own). To see a hang like this at home,
+  start twice as many tasks as `activeProcessorCount`.
+- **To find out where a job hangs on GitHub**, push a throwaway workflow that runs the tests in
+  the background, waits a minute, then runs `sample <pid>` and prints the stacks. The log of the
+  tests is no help: they all start, and the last name in it is only the last to start.
+- **A Mac job that hangs takes the next ones down**: there are few `xcode-27` runners, and a run
+  that finds none in 15 minutes ends as failed, without a step. Hence `timeout-minutes`.
 - **GitHub's `xcode-27` runner label** (arm64, macOS 27) carries Xcode 27, so
   CI can build an app that targets macOS 27. SonicKit asks only for macOS 15
   so its tests run on any image.
