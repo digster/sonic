@@ -70,6 +70,7 @@ Phase 1 (the Android app) is built:
 | Search (directory, pasted Apple Podcasts, Spotify and feed links), with a preview of a show before following it (`:core:directory`, `ui/search`) | Done; checked on an Android 16 emulator, not yet on the phone |
 | Home, Library and Show screens | Done. Home groups "New from your shows" (the last 30 days) by show |
 | Playback service, Player screen and mini player | Done: background audio, lock-screen and notification controls, resume, speed, sleep timer |
+| Casting to Google Home speakers, speaker groups and TVs | Done; finds real speakers, not yet played on one |
 | Listening history and progress recorded from the first build | Done |
 | Up Next: play next or last, reorder, continuous play | Done |
 | Manual playlists, with playlist-file import (the Spotify import's included) | Done |
@@ -370,6 +371,14 @@ sync, and stay when you unfollow their show.
 Where a feed names them, a show's page lists the people behind it, an episode's page who
 is in it; tap a person for their page. Support the show opens the publisher's own page for
 that. A show can also recommend others: "Recommends 8 shows" lists them, each with Follow.
+
+To play on a Google Home speaker, or a TV with Google Cast, tap the button between the speed
+and the sleep timer in the player and choose it; speaker groups are in the list too. The
+speaker streams the episode from its publisher, and the phone is its remote: the controls, the
+notification, the volume keys, Up Next, your place, the skips and the sleep timer work as
+always. Trim silence and voice boost are the phone's only, and a speaker plays at up to 2×.
+Choose This phone to go on there; if the speaker is lost, the episode waits on the phone.
+Phone and speaker have to be on the same Wi-Fi.
 
 Share, in the player or in an episode's menu, hands an episode to another app as its
 name and a link to its page; from the player also with the moment it is at ("12:34"). The

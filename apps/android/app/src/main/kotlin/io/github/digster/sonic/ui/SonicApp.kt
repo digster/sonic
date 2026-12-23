@@ -75,7 +75,10 @@ import io.github.digster.sonic.core.model.EpisodeRef
 import io.github.digster.sonic.core.playback.SkipLengths
 import io.github.digster.sonic.core.playback.SleepSetting
 import io.github.digster.sonic.core.playback.SleepTimer
+import io.github.digster.sonic.core.playback.SoundOutput
 import io.github.digster.sonic.core.playback.SoundSettings
+import io.github.digster.sonic.core.playback.Speakers
+import io.github.digster.sonic.core.playback.SystemOutputs
 import io.github.digster.sonic.logging.LogCategory
 import io.github.digster.sonic.refresh.Refresher
 import io.github.digster.sonic.search.FollowedShows
@@ -114,6 +117,7 @@ import io.github.digster.sonic.ui.onboarding.SetupStatus
 import io.github.digster.sonic.ui.player.MiniPlayer
 import io.github.digster.sonic.ui.player.PlayerActions
 import io.github.digster.sonic.ui.player.PlayerScreen
+import io.github.digster.sonic.ui.player.SpeakersSheet
 import io.github.digster.sonic.ui.playlist.AddToPlaylistDialog
 import io.github.digster.sonic.ui.playlist.PlaylistActions
 import io.github.digster.sonic.ui.playlist.PlaylistNameDialog
@@ -330,6 +334,10 @@ private fun SonicShell(
     var sheetFor by remember { mutableStateOf<EpisodeTarget?>(null) }
     var pickPlaylistFor by remember { mutableStateOf<EpisodeTarget?>(null) }
     var newPlaylistFor by remember { mutableStateOf<EpisodeTarget?>(null) }
+    // Where the sound comes out, and whether the list of speakers is open.
+    val output by container.speakers.output.collectAsStateWithLifecycle()
+    val canCast by container.speakers.isAvailable.collectAsStateWithLifecycle()
+    var choosingOutput by rememberSaveable { mutableStateOf(false) }
     // The bookmark being made or changed, whichever screen that started on.
     var bookmarkDraft by rememberSaveable(stateSaver = BookmarkDraft.Saver) { mutableStateOf(null) }
     val bookmarkActions = remember(container) { AppBookmarkActions(container, edit = { bookmarkDraft = it }) }
@@ -385,6 +393,7 @@ private fun SonicShell(
                         playerState,
                         onTogglePlayPause = actions::togglePlayPause,
                         onOpen = { backStack.add(PlayerKey) },
+                        speaker = (output as? SoundOutput.On)?.speaker?.name,
                     )
                 }
                 NavigationBar {
@@ -525,6 +534,13 @@ private fun SonicShell(
                                 },
                             onBookmark = { ref, positionSec -> bookmarkDraft = BookmarkDraft(ref, positionSec) },
                             onShare = episodeActions::share,
+                            output = output,
+                            onChooseOutput =
+                                if (canCast) {
+                                    { if (!SystemOutputs.show(context)) choosingOutput = true }
+                                } else {
+                                    null
+                                },
                         )
                     }
                     entry<UpNextKey> { UpNextRoute(container, onBack = { backStack.removeLastOrNull() }) }
@@ -630,6 +646,7 @@ private fun SonicShell(
             onDismiss = { pickPlaylistFor = null },
         )
     }
+    if (choosingOutput) SpeakersRoute(container.speakers, output, onDismiss = { choosingOutput = false })
     bookmarkDraft?.let { draft ->
         BookmarkDialog(
             draft,
@@ -655,6 +672,33 @@ private fun SonicShell(
             onDismiss = { newPlaylistFor = null },
         )
     }
+}
+
+/** The list of speakers. It closes itself once the speaker that was chosen in it plays. */
+@Composable
+private fun SpeakersRoute(
+    speakers: Speakers,
+    output: SoundOutput,
+    onDismiss: () -> Unit,
+) {
+    // Speakers are looked for while this is on screen.
+    val devices by speakers.found.collectAsStateWithLifecycle(initialValue = emptyList())
+    var hasChosen by rememberSaveable { mutableStateOf(false) }
+    val currentOnDismiss by rememberUpdatedState(onDismiss)
+    LaunchedEffect(output) { if (hasChosen && output is SoundOutput.On) currentOnDismiss() }
+    SpeakersSheet(
+        output,
+        devices,
+        onPhone = {
+            if (output !is SoundOutput.Phone) speakers.disconnect(goesOn = true)
+            onDismiss()
+        },
+        onDevice = {
+            hasChosen = true
+            speakers.connect(it.id)
+        },
+        onDismiss = onDismiss,
+    )
 }
 
 @Composable
