@@ -1,5 +1,6 @@
 import AVFoundation
 import Combine
+import SonicLibrary
 import SonicModel
 
 /// The player's engine on Apple's platforms: one `AVPlayer`.
@@ -90,7 +91,9 @@ public final class AVPlayerEngine: PlayerEngine {
         edits?.place(at: max(0, played)) ?? max(0, played)
     }
 
-    public func load(_ url: URL, startAt: Double) {
+    public func load(_ episode: PlayableEpisode, startAt: Double) { load(episode.audioURL, startAt: startAt) }
+
+    func load(_ url: URL, startAt: Double) {
         loadGeneration += 1
         let generation = loadGeneration
         itemObservations.removeAll()

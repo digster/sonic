@@ -24,6 +24,8 @@ import SonicModel
 /// - **A downloaded file that has gone** (removed after playing) is answered
 ///   by asking the library again, which now gives the stream, and playing on
 ///   from the same place: the phone's `MissingFileRecovery`.
+/// - **Where it plays** is the engine's matter: this Mac's, or a speaker's
+///   (`SoundOutputs` chooses). `move(to:)` takes the episode from one to the other.
 /// - **Sleep timer**: minutes count down on the wall clock and fade out over
 ///   the last 10 seconds; the end of the episode stops continuous play.
 ///
@@ -43,6 +45,8 @@ public final class Player {
     public private(set) var duration: Double?
     /// The speed this episode plays at.
     public private(set) var speed: Double
+    /// The speeds there are where it plays now: a speaker's end at 2×.
+    public private(set) var rates: ClosedRange<Double>
     /// The sleep timer, when one is set.
     public private(set) var sleepTimer: SleepTimer?
     /// Why the last episode could not play, written to be shown; cleared by the next action.
@@ -65,7 +69,8 @@ public final class Player {
     public static let saveInterval: Double = 15
 
     @ObservationIgnored private let library: Library
-    @ObservationIgnored private let engine: any PlayerEngine
+    /// Where it plays now.
+    @ObservationIgnored private(set) var engine: any PlayerEngine
     @ObservationIgnored private let clock: any ChangeClock
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private let work = SerialWork()
@@ -104,7 +109,13 @@ public final class Player {
         self.clock = clock
         self.defaults = defaults
         speed = settings.speed
+        rates = engine.rates
+        listen(to: engine)
+    }
+
+    private func listen(to engine: any PlayerEngine) {
         engine.setSound(settings.sound)
+        engine.setVolume(1)
         engine.onEvent = { [weak self] event in self?.handle(event) }
     }
 
@@ -122,7 +133,7 @@ public final class Player {
         }
         generation += 1
         let asked = generation
-        guard let playable = await library.playable(ref) else {
+        guard let playable = await playable(ref) else {
             guard asked == generation else { return }
             problem = "This episode has no audio to play."
             SonicLog.player.warning("nothing to play for \(ref.description, privacy: .public)")
@@ -156,7 +167,7 @@ public final class Player {
         guard episode == nil, let ref = lastEpisodeRef() else { return }
         generation += 1
         let asked = generation
-        guard let playable = await library.playable(ref), asked == generation, episode == nil else { return }
+        guard let playable = await playable(ref), asked == generation, episode == nil else { return }
         start(playable, at: nil, autoplay: false)
     }
 
@@ -167,7 +178,7 @@ public final class Player {
         guard let current = episode, !isPlaying else { return }
         let asked = generation
         await work.flush()  // this player's own saves first
-        guard let fresh = await library.playable(current.ref), asked == generation, !isPlaying else { return }
+        guard let fresh = await playable(current.ref), asked == generation, !isPlaying else { return }
         // At its end here, the episode already starts over from 0. A place within the
         // intro is as good as its end, on either side.
         let here = fresh.trim.start(
@@ -189,13 +200,13 @@ public final class Player {
         guard let current = episode else { return }
         let asked = generation
         await work.flush()  // a speed just chosen here is the newest
-        guard let fresh = await library.playable(current.ref), asked == generation, episode?.ref == current.ref
+        guard let fresh = await playable(current.ref), asked == generation, episode?.ref == current.ref
         else { return }
         episode?.trim = fresh.trim
         episode?.skipChapters = fresh.skipChapters
         planSkips()
         episode?.playbackSpeed = fresh.playbackSpeed
-        let wanted = fresh.playbackSpeed.map(Speed.clamped) ?? settings.speed
+        let wanted = speedHere(for: fresh)
         guard wanted != speed else { return }
         speed = wanted
         engine.setRate(wanted)
@@ -206,8 +217,92 @@ public final class Player {
         generation += 1
         let asked = generation
         await work.flush()
-        guard let next = await library.takeNextPlayable(), asked == generation else { return }
+        guard let next = await takeNextPlayable(), asked == generation else { return }
         start(next, at: nil, autoplay: true)
+    }
+
+    /// `ref` for the engine there is once it has been looked up: that can change meanwhile.
+    private func playable(_ ref: EpisodeRef) async -> PlayableEpisode? {
+        while true {
+            let asked = engine
+            let found = await library.playable(ref, forSpeaker: !asked.playsFiles)
+            if asked === engine { return found }
+        }
+    }
+
+    private func takeNextPlayable() async -> PlayableEpisode? {
+        let asked = engine
+        guard let next = await library.takeNextPlayable(forSpeaker: !asked.playsFiles) else { return nil }
+        return asked === engine ? next : await playable(next.ref)
+    }
+
+    // MARK: - Where it plays
+
+    /// Takes the episode over to `next`, where it goes on from the same place: playing,
+    /// if it was and `goesOn`. The engine before is left empty.
+    func move(to next: any PlayerEngine, goesOn: Bool) async {
+        guard next !== engine else { return }
+        // Looked up before anything stops. Another episode may start meanwhile.
+        var ref: EpisodeRef?
+        var found: PlayableEpisode?
+        repeat {
+            ref = episode?.ref
+            if let ref { found = await library.playable(ref, forSpeaker: !next.playsFiles) }
+        } while ref != episode?.ref
+
+        let place = hasEnded ? position : engine.currentTime
+        let plays = goesOn && isPlaying
+        leaveCurrent()
+        change(to: next)
+        guard let ref else { return }
+        (isPlaying, isBuffering) = (false, false)
+        recorder.started(ref)
+        guard let found else {
+            problem = "This episode is only on this Mac, so a speaker cannot play it."
+            return
+        }
+        SonicLog.player.info(
+            "\(ref.description, privacy: .public) goes on \(next.playsFiles ? "here" : "on a speaker", privacy: .public)"
+        )
+        episode = found
+        position = place
+        speed = speedHere(for: found)
+        next.load(found, startAt: place)
+        if plays {
+            next.play(rate: speed)
+            isPlaying = true
+        }
+    }
+
+    /// Puts an episode in the player that is playing on `next` already, and leaves it as
+    /// it is there. False when the library knows nothing of it.
+    func takeOver(_ playing: SpeakerMediaPlaying, on next: SpeakerEngine) async -> Bool {
+        guard let found = await library.playable(playing.ref, forSpeaker: true) else { return false }
+        generation += 1
+        leaveCurrent()
+        change(to: next)
+        show(found, at: playing.status.position)
+        // It is where the listener has it, even inside a chapter that the show skips.
+        askedMs = Self.milliseconds(position)
+        speed = min(rates.upperBound, max(rates.lowerBound, playing.rate))
+        duration = playing.status.duration ?? duration
+        SonicLog.player.info("took over \(found.ref.description, privacy: .public) on a speaker")
+        await next.adopt(playing, found)
+        return true
+    }
+
+    private func change(to next: any PlayerEngine) {
+        engine.onEvent = nil
+        engine.unload()
+        engine = next
+        rates = next.rates
+        listen(to: next)
+    }
+
+    /// The speed for `episode`, as far as it can be had where it plays.
+    private func speedHere(for episode: PlayableEpisode) -> Double {
+        let wanted = episode.playbackSpeed.map(Speed.clamped) ?? settings.speed
+        return min(rates.upperBound, max(rates.lowerBound, wanted))
     }
 
     /// Empties the player, saving where the episode was.
@@ -290,11 +385,11 @@ public final class Player {
         seek(to: Double(Chapters.previousStart(in: chapters, from: Self.milliseconds(engine.currentTime))) / 1000)
     }
 
-    /// Changes the speed (0.5× to 3×, in steps of 0.1). A show with a speed of
+    /// Changes the speed (0.5× to 3×, or 2× on a speaker, in steps of 0.1). A show with a speed of
     /// its own keeps the change to itself; otherwise it is remembered for the
     /// next episode too, unless that show has its own.
     public func setSpeed(_ value: Double) {
-        speed = Speed.clamped(value)
+        speed = min(rates.upperBound, Speed.clamped(value))
         engine.setRate(speed)
         guard let current = episode, current.playbackSpeed != nil else {
             settings.setSpeed(speed)
@@ -327,10 +422,11 @@ public final class Player {
 
     /// Goes quiet, saves where the episode is and waits for every write: before
     /// quitting, which may take a few seconds more while the last changes sync.
+    /// A speaker plays on without Sonic.
     public func prepareToQuit() async {
         if let episode {
             leaveCurrent()
-            pause()
+            if engine.playsFiles { pause() }
             recorder.started(episode.ref)  // still the player's, if quitting is cancelled
         }
         await work.flush()
@@ -359,22 +455,12 @@ public final class Player {
 
     private func start(_ playable: PlayableEpisode, at startAt: Double?, autoplay: Bool) {
         leaveCurrent()
-        episode = playable
-        hasEnded = false
-        isAudible = false
-        lastSaveAt = nil
-        askedMs = startAt.map(Self.milliseconds)
+        let asked = startAt
         let startAt = max(0, startAt ?? Double(playable.startAtSec))
-        position = startAt
-        duration = playable.durationSec.map(Double.init)
-        speed = playable.playbackSpeed.map(Speed.clamped) ?? settings.speed
-        recorder.started(playable.ref)
-        remember(playable.ref)
-        chapters = []
-        if sleepTimer?.setting == .endOfChapter { setSleep(nil) }
-        loadChapters(of: playable)
+        show(playable, at: startAt)
+        askedMs = asked.map(Self.milliseconds)
         engine.setVolume(1)
-        engine.load(playable.audioURL, startAt: startAt)
+        engine.load(playable, startAt: startAt)
         SonicLog.player.info(
             "loaded \(playable.ref.description, privacy: .public) at \(Int(startAt)) s\(playable.isDownloaded ? " (downloaded)" : "", privacy: .public)"
         )
@@ -387,6 +473,25 @@ public final class Player {
         } else {
             isPlaying = false
         }
+    }
+
+    /// Makes `playable` the episode in the player, at `startAt`.
+    private func show(_ playable: PlayableEpisode, at startAt: Double) {
+        episode = playable
+        hasEnded = false
+        isAudible = false
+        (isPlaying, isBuffering) = (false, false)
+        problem = nil
+        lastSaveAt = nil
+        position = startAt
+        duration = playable.durationSec.map(Double.init)
+        speed = speedHere(for: playable)
+        recorder.started(playable.ref)
+        remember(playable.ref)
+        askedMs = nil
+        chapters = []
+        if sleepTimer?.setting == .endOfChapter { setSleep(nil) }
+        loadChapters(of: playable)
     }
 
     /// Records the end of the current episode's time in the player.
@@ -426,6 +531,8 @@ public final class Player {
             if isPlaying { leaveSkippedChapter(comingFrom: before) }
         case .ended:
             ended()
+        case .endedUnheard:
+            ended(goesOn: false)
         case .failed(let message, let isFileMissing):
             failed(message, isFileMissing: isFileMissing)
         case .chapters(let found):
@@ -477,7 +584,7 @@ public final class Player {
         apply(recorder.playingChanged(audible, position: engine.currentTime, duration: duration, now: clock.now()))
     }
 
-    private func ended() {
+    private func ended(goesOn: Bool = true) {
         guard !hasEnded, let episode else { return }
         hasEnded = true
         isAudible = false
@@ -498,12 +605,12 @@ public final class Player {
             setSleep(nil)
             return
         }
+        guard goesOn else { return }
         generation += 1
         let asked = generation
-        let library = library
         inBackground { [self] in
             await work.flush()
-            guard let next = await library.takeNextPlayable(), asked == generation else { return }
+            guard let next = await takeNextPlayable(), asked == generation else { return }
             start(next, at: nil, autoplay: true)
         }
     }
@@ -520,7 +627,10 @@ public final class Player {
         isAudible = false
         isPlaying = false
         isBuffering = false
-        problem = "This episode could not be played. Check your connection and try again."
+        problem =
+            engine.playsFiles
+            ? "This episode could not be played. Check your connection and try again."
+            : "The speaker could not play this episode."
     }
 
     /// The downloaded file is gone: ask the library again (it now gives the
@@ -529,7 +639,7 @@ public final class Player {
         generation += 1
         let asked = generation
         inBackground { [self] in
-            guard let again = await library.playable(lost.ref), !again.isDownloaded, asked == generation,
+            guard let again = await playable(lost.ref), !again.isDownloaded, asked == generation,
                 episode?.ref == lost.ref
             else {
                 problem = "This episode's download is gone, and it could not be streamed."
@@ -538,7 +648,7 @@ public final class Player {
             }
             SonicLog.player.warning("the download of \(lost.ref.description, privacy: .public) is gone; streaming it")
             episode = again
-            engine.load(again.audioURL, startAt: seconds)
+            engine.load(again, startAt: seconds)
             if playing { engine.play(rate: speed) }
         }
     }
