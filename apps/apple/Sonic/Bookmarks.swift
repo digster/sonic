@@ -2,7 +2,6 @@ import SonicLibrary
 import SonicModel
 import SwiftData
 import SwiftUI
-import UniformTypeIdentifiers
 
 /// What the bookmark sheet is open for: a new bookmark (`bookmarkID` is nil) or
 /// one that is there. It holds the episode and the moment, not "what is playing
@@ -118,8 +117,8 @@ private struct BookmarkList: View {
             }
         }
         .fileExporter(
-            isPresented: $isExporterShown, document: MarkdownFile(text: markdown),
-            contentType: MarkdownFile.type, defaultFilename: "Sonic bookmarks"
+            isPresented: $isExporterShown, document: TextFile(text: markdown),
+            contentType: TextFile.markdown, defaultFilename: "Sonic bookmarks"
         ) { result in
             if case .failure(let error) = result {
                 SonicLog.app.error("could not export the bookmarks: \(error)")
@@ -273,24 +272,5 @@ struct BookmarkButton: View {
             .buttonStyle(.borderless)
             .disabled(model.player.episode == nil)
             .help("Bookmark this moment (⌘B)")
-    }
-}
-
-/// A Markdown file, for the save panel. Sonic only writes them.
-struct MarkdownFile: FileDocument {
-    static let type = UTType(filenameExtension: "md", conformingTo: .plainText) ?? .plainText
-    static let readableContentTypes = [type]
-    let text: String
-
-    init(text: String) {
-        self.text = text
-    }
-
-    init(configuration: ReadConfiguration) throws {
-        text = String(decoding: configuration.file.regularFileContents ?? Data(), as: UTF8.self)
-    }
-
-    func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper {
-        FileWrapper(regularFileWithContents: Data(text.utf8))
     }
 }

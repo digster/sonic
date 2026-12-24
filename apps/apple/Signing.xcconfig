@@ -1,0 +1,13 @@
+// How the app and its tests are signed. As it stands: to run on the Mac that
+// built them, which needs no Apple account and is what GitHub's job does.
+//
+// macOS knows an app by its signature when it remembers what the person allowed
+// (the local network, for speakers; the Keychain's items). That signature is a new
+// one with every build unless it is made with an Apple Development certificate:
+// `scripts/mac.sh sign` finds the one in the Keychain and writes
+// Signing.local.xcconfig, which git ignores, as the team's id is nobody else's.
+
+CODE_SIGN_STYLE = Manual
+CODE_SIGN_IDENTITY = -
+
+#include? "Signing.local.xcconfig"

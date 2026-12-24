@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- What Xcode's generated Info.plist has no build setting for, or is easier read here. -->
+<plist version="1.0">
+<dict>
+	<!-- Finding speakers (SonicCast): the one service Sonic looks for, and what macOS says as it asks. -->
+	<key>NSBonjourServices</key>
+	<array>
+		<string>_googlecast._tcp</string>
+	</array>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Sonic looks for the speakers in your home, to play podcasts on the one you choose.</string>
+</dict>
+</plist>

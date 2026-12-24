@@ -26,6 +26,7 @@ let package = Package(
         .library(name: "SonicPlayback", targets: ["SonicPlayback"]),
         .library(name: "SonicDrive", targets: ["SonicDrive"]),
         .library(name: "SonicSpotify", targets: ["SonicSpotify"]),
+        .library(name: "SonicCast", targets: ["SonicCast"]),
     ],
     targets: [
         // Shared value types: show ids, instants, exact strings, feed addresses, logging.
@@ -52,6 +53,11 @@ let package = Package(
         // Playback: the player (AVFoundation), what it records in the library,
         // the sleep timer, chapters, and Now Playing with the system's controls.
         .target(name: "SonicPlayback", dependencies: ["SonicModel", "SonicLibrary"]),
+
+        // Google Cast's speakers: finding them, and the few messages Sonic needs. Google
+        // has no kit for Mac apps, so it is written out here; what playback makes of a
+        // speaker is SonicPlayback's (`Speaker`, `SpeakerEngine`).
+        .target(name: "SonicCast", dependencies: ["SonicModel", "SonicPlayback"]),
 
         // The Spotify import: signing in, reading the owner's Spotify library, finding
         // its shows and saved episodes in feeds (fixtures/spotify-import/README.md),
@@ -97,6 +103,8 @@ let package = Package(
         .testTarget(
             name: "SonicPlaybackTests",
             dependencies: ["SonicPlayback", "SonicLibrary", "SonicModel", "SonicTestSupport", "SonicWebTestSupport"]),
+        .testTarget(
+            name: "SonicCastTests", dependencies: ["SonicCast", "SonicPlayback", "SonicLibrary", "SonicModel"]),
     ],
     swiftLanguageModes: [.v6]
 )

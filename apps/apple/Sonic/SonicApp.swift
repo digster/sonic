@@ -127,6 +127,9 @@ struct SonicCommands: Commands {
                 .keyboardShortcut("o", modifiers: [.command, .shift])
             Button("Import from Spotify…") { openWindow(id: SpotifyImportModel.window) }
                 .keyboardShortcut("o", modifiers: [.command, .option])
+            Divider()
+            Button("Export OPML…") { Task { await model.exportSubscriptions() } }
+                .keyboardShortcut("e", modifiers: [.command, .shift])
         }
         // Edit › Search: the toolbar's field looks through the library and finds new shows.
         // Search Your Library: the sidebar's narrows it to what is there already.
@@ -202,14 +205,25 @@ struct PlaybackCommands: Commands {
             Divider()
             Button("Faster") { player.setSpeed(player.speed + Speed.step) }
                 .keyboardShortcut(.upArrow, modifiers: [.command, .option])
-                .disabled(player.speed >= Speed.range.upperBound)
+                .disabled(player.speed >= player.rates.upperBound)
             Button("Slower") { player.setSpeed(player.speed - Speed.step) }
                 .keyboardShortcut(.downArrow, modifiers: [.command, .option])
-                .disabled(player.speed <= Speed.range.lowerBound)
+                .disabled(player.speed <= player.rates.lowerBound)
             Button("Normal Speed") { player.setSpeed(1) }
                 .disabled(player.speed == 1)
             SoundToggles(player: player)
+                .disabled(model.outputs.speaker != nil)  // a speaker has neither
             Divider()
+            Button("Volume Up") { model.outputs.changeVolume(bySteps: 1) }
+                .keyboardShortcut(.upArrow)
+                .disabled(!model.outputs.isMuted && model.outputs.volume >= 1)
+            Button("Volume Down") { model.outputs.changeVolume(bySteps: -1) }
+                .keyboardShortcut(.downArrow)
+                .disabled(model.outputs.isSilent)
+            Button(model.outputs.isSilent ? "Unmute" : "Mute") { model.outputs.toggleMute() }
+                .keyboardShortcut(.downArrow, modifiers: [.command, .shift])
+            Button("Speakers…") { model.isSpeakersListShown = true }
+                .keyboardShortcut("k")
             Menu("Sleep Timer") {
                 ForEach(SleepSetting.minuteChoices, id: \.self) { minutes in
                     Button("\(minutes) Minutes") { player.setSleep(.minutes(minutes)) }

@@ -29,7 +29,7 @@ class SearchTerms private constructor(
         fun of(query: String): SearchTerms = SearchTerms(words(query))
 
         /** How [text] reads once folded: equal for two names that differ in case, accents or dashes alone. */
-        internal fun reading(text: String): String = words(text).joinToString(" ")
+        fun reading(text: String): String = words(text).joinToString(" ")
 
         private fun words(text: String): List<String> =
             fold(text).splitToSequence(*WHITE_SPACE).filter { it.isNotEmpty() }.toList()

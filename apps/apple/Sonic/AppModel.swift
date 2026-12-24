@@ -1,6 +1,7 @@
 import AppKit
 import Foundation
 import Observation
+import SonicCast
 import SonicDirectory
 import SonicDrive
 import SonicLibrary
@@ -95,6 +96,8 @@ final class AppModel {
     let search: SearchModel
     /// What is playing, and every control.
     let player: Player
+    /// Where it plays: this Mac, or a speaker.
+    let outputs: SoundOutputs
     /// Cuts clips out of episodes, to share.
     let clips = ClipMaker()
     /// Episodes kept on this Mac.
@@ -132,9 +135,13 @@ final class AppModel {
     private(set) var librarySearchFocusRequests = 0
 
     var isFollowSheetShown = false
+    /// The list of speakers, by its button or ⌘K.
+    var isSpeakersListShown = false
     /// The file picker, and what it is open for: one picker serves every kind of file.
     var isFilePickerShown = false
     private(set) var fileImport = FileImport.opml
+    /// The subscription list the save panel is open for, if it is.
+    var subscriptionExport: TextFile?
     /// The playlist name sheet, when it is open.
     var playlistNameRequest: PlaylistNameRequest?
     /// The show settings sheet, when it is open.
@@ -205,6 +212,11 @@ final class AppModel {
                 ? .offline()
                 : SearchModel(finder: ShowFinder(directory: directory), library: library.search, defaults: defaults),
             player: player,
+            // The test host must not ask for the local network.
+            outputs: testing
+                ? nil
+                : SoundOutputs(
+                    player: player, speakers: CastSpeakers(owner: SoundOutputs.owner(in: defaults)), defaults: defaults),
             downloads: Downloader(library: library, folder: folder, settings: DownloadSettings(defaults: defaults)),
             sync: testing ? .offline(library) : .google(library, clock: clock, defaults: defaults),
             spotify: testing
@@ -240,7 +252,7 @@ final class AppModel {
 
     init(
         container: ModelContainer, library: Library, refresher: Refresher, search: SearchModel, player: Player,
-        downloads: Downloader, sync: SyncCoordinator, spotify: SpotifyImportModel? = nil,
+        outputs: SoundOutputs? = nil, downloads: Downloader, sync: SyncCoordinator, spotify: SpotifyImportModel? = nil,
         menuBar: MenuBarSetting? = nil, appearance: Appearance? = nil,
         isTestHost: Bool? = nil
     ) {
@@ -249,6 +261,7 @@ final class AppModel {
         self.refresher = refresher
         self.search = search
         self.player = player
+        self.outputs = outputs ?? SoundOutputs(player: player, speakers: NoSpeakers())
         self.downloads = downloads
         self.sync = sync
         self.spotify = spotify ?? .offline(library: library)
@@ -284,6 +297,9 @@ final class AppModel {
         }
         sync.onSignedIn = { NSApp.activate() }
         await player.restore()
+        // It may take seconds to find the speaker, or not to.
+        Task { [outputs] in await outputs.resume() }
+        followSleep()
         await downloads.start()
         // Before the check, so that shows followed on another device are in it.
         await sync.sync(.launch)
@@ -298,10 +314,27 @@ final class AppModel {
     /// Whether quitting has anything to finish: a place to save, or a change to send.
     var needsTimeToQuit: Bool { player.episode != nil || sync.state.isConnected }
 
+    /// A speaker plays on while the Mac sleeps, and is asked how far it is afterwards.
+    private func followSleep() {
+        let center = NSWorkspace.shared.notificationCenter
+        Task { [outputs] in
+            for await _ in center.notifications(named: NSWorkspace.willSleepNotification).map({ _ in () }) {
+                outputs.rest()
+            }
+        }
+        Task { [outputs] in
+            for await _ in center.notifications(named: NSWorkspace.didWakeNotification).map({ _ in () }) {
+                outputs.wake()
+            }
+        }
+    }
+
     /// Saves where the episode is, then sends what Drive has not got yet. The
-    /// player comes first: its place is the change most worth sending.
+    /// player comes first: its place is the change most worth sending. A speaker
+    /// plays on without Sonic.
     func prepareToQuit() async {
         await player.prepareToQuit()
+        outputs.leave()
         await sync.prepareToQuit()
     }
 

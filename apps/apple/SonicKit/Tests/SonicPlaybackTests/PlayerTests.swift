@@ -30,6 +30,45 @@ struct PlayerTests {
         #expect(await rig.library.upNext() == [Rig.ref("b")])
     }
 
+    @Test("the volume is Sonic's own, holds for every episode, and is kept")
+    func volume() async throws {
+        let rig = try await Rig()
+        #expect(rig.player.settings.volume == 1 && rig.engine.volume == 1)
+        rig.player.setVolume(0.5)
+        #expect(rig.engine.volume == 0.25)  // about half as loud
+        await rig.player.play(Rig.ref("a"))
+        #expect(rig.engine.volume == 0.25)
+        rig.player.setMuted(true)
+        rig.player.pause()
+        rig.player.resume()
+        #expect(rig.engine.volume == 0 && rig.player.settings.volume == 0.5)
+        rig.player.setVolume(0.6)
+        #expect(!rig.player.isMuted && abs(rig.engine.volume - 0.36) < 0.001)
+        rig.player.setVolume(7)
+        #expect(rig.player.settings.volume == 1)
+        rig.player.setVolume(.nan)
+        #expect(rig.player.settings.volume == 1)
+        rig.player.setVolume(0.3)
+        #expect(PlaybackSettings(defaults: rig.defaults).volume == 0.3)
+    }
+
+    @Test("the sleep timer fades from the volume that was chosen, and gives it back")
+    func fadeFromVolume() async throws {
+        let rig = try await Rig()
+        rig.player.setVolume(0.5)
+        await rig.player.play(Rig.ref("a"))
+        rig.engine.soundStarts()
+        rig.player.setSleep(.minutes(15))
+        rig.clock.advance(seconds: 15 * 60 - 5)
+        rig.engine.send(.time(895))
+        #expect(rig.engine.volume == 0.125)
+        // Louder in the middle of it: still fading.
+        rig.player.setVolume(1)
+        #expect(rig.engine.volume == 0.5)
+        rig.player.setSleep(nil)
+        #expect(rig.engine.volume == 1)
+    }
+
     @Test("a list plays through: its first now, the rest ahead of what was queued")
     func playThrough() async throws {
         let rig = try await Rig()

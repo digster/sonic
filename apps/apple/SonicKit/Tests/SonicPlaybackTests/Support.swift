@@ -25,8 +25,11 @@ final class FakeEngine: PlayerEngine {
     private(set) var sound = SoundSettings()
     var currentTime: Double = 0
 
-    func load(_ url: URL, startAt: Double) {
-        calls.append(.load(url, startAt: startAt))
+    var playsFiles = true
+    var rates = Speed.range
+
+    func load(_ episode: PlayableEpisode, startAt: Double) {
+        calls.append(.load(episode.audioURL, startAt: startAt))
         currentTime = startAt
     }
 

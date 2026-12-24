@@ -26,7 +26,6 @@
     <string name="bookmarks_empty">Bookmark a moment with the flag in the player. Your bookmarks and their notes appear here.</string>
     <string name="bookmarks_export">Export</string>
     <string name="bookmarks_exported">Bookmarks exported</string>
-    <string name="bookmarks_not_exported">The file could not be written</string>
     <plurals name="bookmark_count">
         <item quantity="one">%d moment</item>
         <item quantity="other">%d moments</item>
@@ -60,6 +59,12 @@
     <string name="more">More</string>
     <string name="back">Back</string>
     <string name="import_opml">Import subscriptions (OPML)</string>
+    <string name="export_opml">Export subscriptions (OPML)</string>
+    <string name="export_opml_title">Export subscriptions</string>
+    <string name="export_opml_body">Saves the shows you follow to a file that other podcast apps can import. The address of a private feed holds your own key, so keep the file to yourself if you follow one.</string>
+    <string name="export_opml_confirm">Choose where</string>
+    <string name="export_opml_done">Subscriptions exported</string>
+    <string name="export_failed">The file could not be written</string>
     <string name="import_done">Followed %1$d, already following %2$d, failed %3$d.</string>
     <string name="import_failed">That file could not be read as an OPML subscription list.</string>
     <string name="unfollow">Unfollow</string>

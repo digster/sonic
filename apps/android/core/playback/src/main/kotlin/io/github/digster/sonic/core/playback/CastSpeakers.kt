@@ -41,8 +41,10 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
+import org.json.JSONObject
 import timber.log.Timber
 import java.io.IOException
+import java.util.UUID
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import kotlin.math.roundToInt
@@ -72,6 +74,9 @@ class CastSpeakers(
     }
     private var isStarted = false
     private var cast: CastContext? = null
+
+    /** This phone's name in the note on its episodes. A new process has nothing on a speaker, so a new name will do. */
+    private val owner = UUID.randomUUID().toString()
 
     /** What the end of the connection means for an episode that is playing ([SoundOutput.Phone.goesOn]). */
     private var goesOnHere = false
@@ -184,11 +189,26 @@ class CastSpeakers(
         if (current.value is SoundOutput.Connecting) current.value = SoundOutput.Phone()
     }
 
+    /**
+     * Another device plays there now. The phone goes, and leaves it playing: ending the
+     * session as [disconnect] does would stop it.
+     */
+    private fun leaveTo(other: CastSpeaker) {
+        if ((current.value as? SoundOutput.On)?.speaker !== other) return
+        log.i("another device plays on the speaker now")
+        goesOnHere = false
+        cast?.sessionManager?.endCurrentSession(false)
+        backHere()
+    }
+
     private fun use(session: CastSession) {
         val client = session.remoteMediaClient ?: return
         (current.value as? SoundOutput.On)?.let { (it.speaker as CastSpeaker).close() }
         log.i("playing on a speaker")
-        current.value = SoundOutput.On(CastSpeaker(session, client, context))
+        val speaker = CastSpeaker(session, client, context, owner)
+        // Not within the speaker's own call: letting it go takes its listeners away.
+        speaker.onTaken = { ContextCompat.getMainExecutor(context).execute { leaveTo(speaker) } }
+        current.value = SoundOutput.On(speaker)
     }
 
     private fun backHere(failed: String? = null) {
@@ -222,7 +242,10 @@ class CastSpeakers(
 
         override fun onSessionEnding(session: CastSession) {
             // Its place is still known now, and no longer once the session has ended.
-            (current.value as? SoundOutput.On)?.let { (it.speaker as CastSpeaker).close() }
+            val speaker = (current.value as? SoundOutput.On)?.speaker as? CastSpeaker ?: return
+            speaker.close()
+            // However it came to an end (the system's own list can do it too): what is ours falls silent.
+            if (!speaker.isTaken) session.remoteMediaClient?.stop()
         }
 
         override fun onSessionEnded(
@@ -274,7 +297,10 @@ class CastSpeakers(
             CastOptions
                 .Builder()
                 .setReceiverApplicationId(RECEIVER)
-                .setStopReceiverApplicationWhenEndingSession(true)
+                // Said each time instead ([disconnect], [Sessions.onSessionEnding]): with it on, a phone
+                // that leaves a speaker to another device stops what that one plays, whatever
+                // `endCurrentSession` is told.
+                .setStopReceiverApplicationWhenEndingSession(false)
                 .setRemoteToLocalEnabled(true)
                 // The playback service holds the connection; a new process starts on the phone.
                 .setResumeSavedSession(false)
@@ -301,8 +327,13 @@ internal class CastSpeaker(
     private val session: CastSession,
     private val client: RemoteMediaClient,
     private val context: Context,
+    private val owner: String,
 ) : Speaker {
     override var onChange: () -> Unit = {}
+
+    /** The episode there is another device's from now on. */
+    var onTaken: () -> Unit = {}
+    private val episode = EpisodeOnSpeaker(owner)
     override val name: String = session.castDevice?.friendlyName.orEmpty()
 
     /** The last that was heard of the episode, for when the speaker can no longer be asked. */
@@ -326,7 +357,18 @@ internal class CastSpeaker(
                 log.w("the speaker reports %s, %s, code %s", error.type, error.reason, error.detailedErrorCode)
             }
         }
-    private val progress = RemoteMediaClient.ProgressListener { _, _ -> status() }
+    private var ticks = 0
+
+    /**
+     * Comes once a second while it plays. The place in between is guessed from the clock and the
+     * speed, and a speaker can be slower than it says: a Nest Mini that was asked for 1.5x went
+     * at 1.2x. So it is asked now and then, or an hour's guess would be minutes ahead.
+     */
+    private val progress =
+        RemoteMediaClient.ProgressListener { _, _ ->
+            status()
+            if (++ticks % ASK_EVERY == 0) client.requestStatus()
+        }
     private val volumeEvents =
         object : Cast.Listener() {
             override fun onVolumeChanged() {
@@ -342,6 +384,8 @@ internal class CastSpeaker(
     }
 
     fun isOf(other: CastSession) = session === other
+
+    val isTaken get() = episode.isTaken
 
     /** Keeps what is known now; the speaker is not asked again. */
     fun close() {
@@ -368,8 +412,16 @@ internal class CastSpeaker(
 
     override fun status(): SpeakerStatus {
         if (isClosed) return last
+        // Where ours was when it was last heard of; the speaker's word is about another's now.
+        if (episode.isTaken) return last.copy(phase = SpeakerStatus.Phase.IDLE)
         if (hasFailed) return last.copy(phase = SpeakerStatus.Phase.FAILED)
         val status = client.mediaStatus ?: return SpeakerStatus(SpeakerStatus.Phase.IDLE)
+        if (status.playerState > MediaStatus.PLAYER_STATE_IDLE &&
+            episode.hears(status.mediaInfo?.contentId, status.note)
+        ) {
+            onTaken()
+            return last.copy(phase = SpeakerStatus.Phase.IDLE)
+        }
         val phase =
             when (status.playerState) {
                 MediaStatus.PLAYER_STATE_PLAYING -> {
@@ -407,6 +459,18 @@ internal class CastSpeaker(
         return if (waits) now.copy(phase = SpeakerStatus.Phase.BUFFERING) else now
     }
 
+    /**
+     * Who looks after the episode: the last device that put its name into the queue ahead of it, which is
+     * how the Mac takes over (`CastSpeaker.takeOver` there), else the one that loaded it. This phone
+     * loads one episode at a time, so nothing else is ever ahead of it.
+     */
+    private val MediaStatus.note: String?
+        get() {
+            val ahead = queueItems.getOrNull(queueItems.indexOfFirst { it.itemId == currentItemId } - 1)
+            return listOfNotNull(ahead?.media?.customData, mediaInfo?.customData)
+                .firstNotNullOfOrNull { about -> about.optString(EpisodeOnSpeaker.NOTE).ifEmpty { null } }
+        }
+
     override fun load(
         media: SpeakerMedia,
         startMs: Long,
@@ -414,6 +478,7 @@ internal class CastSpeaker(
         speed: Float,
     ): ListenableFuture<*> {
         hasFailed = false
+        episode.loading(media.mediaId)
         last = SpeakerStatus(SpeakerStatus.Phase.BUFFERING, startMs, speed = speed)
         // The speaker shows these, when it has a screen.
         val about = MediaMetadata(MediaMetadata.MEDIA_TYPE_MUSIC_TRACK)
@@ -427,6 +492,7 @@ internal class CastSpeaker(
                 .setContentType(media.type)
                 .setStreamType(MediaInfo.STREAM_TYPE_BUFFERED)
                 .setMetadata(about)
+                .setCustomData(JSONObject().put(EpisodeOnSpeaker.NOTE, owner))
                 .build()
         val request =
             MediaLoadRequestData
@@ -436,7 +502,7 @@ internal class CastSpeaker(
                 .setCurrentTime(startMs)
                 .setPlaybackRate(speed.toDouble())
                 .build()
-        return ask("load", onFailure = { hasFailed = true }) { load(request) }
+        return ask("load", onFailure = { hasFailed = true }, onAnswer = episode::loaded) { load(request) }
     }
 
     override fun play() = ask("play") { play() }
@@ -451,6 +517,7 @@ internal class CastSpeaker(
     private fun ask(
         what: String,
         onFailure: () -> Unit = {},
+        onAnswer: () -> Unit = {},
         command: RemoteMediaClient.() -> PendingResult<RemoteMediaClient.MediaChannelResult>,
     ): ListenableFuture<*> {
         if (isClosed) return Futures.immediateVoidFuture()
@@ -462,6 +529,8 @@ internal class CastSpeaker(
                 log.w("%s failed on the speaker: %d", what, status.statusCode)
                 onFailure()
             }
+            // A load that another one took the place of leaves that one on its way.
+            if (status.statusCode != RemoteMediaClient.STATUS_REPLACED) onAnswer()
             answered.set(Unit)
             onChange()
         }, ANSWER_SEC, TimeUnit.SECONDS)
@@ -511,6 +580,7 @@ internal class CastSpeaker(
 
     private companion object {
         const val PROGRESS_MS = 1_000L
+        const val ASK_EVERY = 5
         const val ANSWER_SEC = 15L
     }
 }

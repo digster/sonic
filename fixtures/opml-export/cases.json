@@ -1,0 +1,386 @@
+{
+  "cases": [
+    {
+      "name": "no shows",
+      "madeAt": 1798027200000,
+      "shows": [],
+      "opml": [
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>",
+        "<opml version=\"2.0\">",
+        "  <head>",
+        "    <title>Sonic subscriptions</title>",
+        "    <dateCreated>Wed, 23 Dec 2026 12:00:00 GMT</dateCreated>",
+        "  </head>",
+        "  <body>",
+        "  </body>",
+        "</opml>"
+      ]
+    },
+    {
+      "name": "one show, with its website",
+      "madeAt": 1798049109999,
+      "shows": [
+        {
+          "feedUrl": "https://example.com/minds.xml",
+          "title": "Curious Minds",
+          "link": "https://example.com/minds",
+          "folder": null
+        }
+      ],
+      "opml": [
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>",
+        "<opml version=\"2.0\">",
+        "  <head>",
+        "    <title>Sonic subscriptions</title>",
+        "    <dateCreated>Wed, 23 Dec 2026 18:05:09 GMT</dateCreated>",
+        "  </head>",
+        "  <body>",
+        "    <outline type=\"rss\" text=\"Curious Minds\" title=\"Curious Minds\" xmlUrl=\"https://example.com/minds.xml\" htmlUrl=\"https://example.com/minds\"/>",
+        "  </body>",
+        "</opml>"
+      ]
+    },
+    {
+      "name": "a day of one digit has two",
+      "madeAt": 1772323201000,
+      "shows": [],
+      "opml": [
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>",
+        "<opml version=\"2.0\">",
+        "  <head>",
+        "    <title>Sonic subscriptions</title>",
+        "    <dateCreated>Sun, 01 Mar 2026 00:00:01 GMT</dateCreated>",
+        "  </head>",
+        "  <body>",
+        "  </body>",
+        "</opml>"
+      ]
+    },
+    {
+      "name": "folders first, in order, each with its shows in order",
+      "madeAt": 1798027200000,
+      "shows": [
+        {
+          "feedUrl": "https://example.com/z",
+          "title": "Zebra",
+          "link": null,
+          "folder": null
+        },
+        {
+          "feedUrl": "https://example.com/s2",
+          "title": "The Slow Lathe",
+          "link": null,
+          "folder": "science"
+        },
+        {
+          "feedUrl": "https://example.com/a",
+          "title": "apple",
+          "link": null,
+          "folder": null
+        },
+        {
+          "feedUrl": "https://example.com/n",
+          "title": "Nightly",
+          "link": null,
+          "folder": "News"
+        },
+        {
+          "feedUrl": "https://example.com/s1",
+          "title": "Atoms",
+          "link": null,
+          "folder": "science"
+        }
+      ],
+      "opml": [
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>",
+        "<opml version=\"2.0\">",
+        "  <head>",
+        "    <title>Sonic subscriptions</title>",
+        "    <dateCreated>Wed, 23 Dec 2026 12:00:00 GMT</dateCreated>",
+        "  </head>",
+        "  <body>",
+        "    <outline text=\"News\" title=\"News\">",
+        "      <outline type=\"rss\" text=\"Nightly\" title=\"Nightly\" xmlUrl=\"https://example.com/n\"/>",
+        "    </outline>",
+        "    <outline text=\"science\" title=\"science\">",
+        "      <outline type=\"rss\" text=\"Atoms\" title=\"Atoms\" xmlUrl=\"https://example.com/s1\"/>",
+        "      <outline type=\"rss\" text=\"The Slow Lathe\" title=\"The Slow Lathe\" xmlUrl=\"https://example.com/s2\"/>",
+        "    </outline>",
+        "    <outline type=\"rss\" text=\"apple\" title=\"apple\" xmlUrl=\"https://example.com/a\"/>",
+        "    <outline type=\"rss\" text=\"Zebra\" title=\"Zebra\" xmlUrl=\"https://example.com/z\"/>",
+        "  </body>",
+        "</opml>"
+      ]
+    },
+    {
+      "name": "marks and case do not decide the order, unless nothing else does",
+      "madeAt": 1798027200000,
+      "shows": [
+        {
+          "feedUrl": "https://example.com/3",
+          "title": "Eclair",
+          "link": null,
+          "folder": null
+        },
+        {
+          "feedUrl": "https://example.com/2",
+          "title": "\u00c9clair",
+          "link": null,
+          "folder": null
+        },
+        {
+          "feedUrl": "https://example.com/4",
+          "title": "eclair",
+          "link": null,
+          "folder": null
+        },
+        {
+          "feedUrl": "https://example.com/1",
+          "title": "Edge",
+          "link": null,
+          "folder": null
+        },
+        {
+          "feedUrl": "https://example.com/b",
+          "title": "Eclair",
+          "link": null,
+          "folder": null
+        }
+      ],
+      "opml": [
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>",
+        "<opml version=\"2.0\">",
+        "  <head>",
+        "    <title>Sonic subscriptions</title>",
+        "    <dateCreated>Wed, 23 Dec 2026 12:00:00 GMT</dateCreated>",
+        "  </head>",
+        "  <body>",
+        "    <outline type=\"rss\" text=\"Eclair\" title=\"Eclair\" xmlUrl=\"https://example.com/3\"/>",
+        "    <outline type=\"rss\" text=\"Eclair\" title=\"Eclair\" xmlUrl=\"https://example.com/b\"/>",
+        "    <outline type=\"rss\" text=\"eclair\" title=\"eclair\" xmlUrl=\"https://example.com/4\"/>",
+        "    <outline type=\"rss\" text=\"\u00c9clair\" title=\"\u00c9clair\" xmlUrl=\"https://example.com/2\"/>",
+        "    <outline type=\"rss\" text=\"Edge\" title=\"Edge\" xmlUrl=\"https://example.com/1\"/>",
+        "  </body>",
+        "</opml>"
+      ]
+    },
+    {
+      "name": "folders that differ only in case are two",
+      "madeAt": 1798027200000,
+      "shows": [
+        {
+          "feedUrl": "https://example.com/1",
+          "title": "One",
+          "link": null,
+          "folder": "news"
+        },
+        {
+          "feedUrl": "https://example.com/2",
+          "title": "Two",
+          "link": null,
+          "folder": "News"
+        }
+      ],
+      "opml": [
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>",
+        "<opml version=\"2.0\">",
+        "  <head>",
+        "    <title>Sonic subscriptions</title>",
+        "    <dateCreated>Wed, 23 Dec 2026 12:00:00 GMT</dateCreated>",
+        "  </head>",
+        "  <body>",
+        "    <outline text=\"News\" title=\"News\">",
+        "      <outline type=\"rss\" text=\"Two\" title=\"Two\" xmlUrl=\"https://example.com/2\"/>",
+        "    </outline>",
+        "    <outline text=\"news\" title=\"news\">",
+        "      <outline type=\"rss\" text=\"One\" title=\"One\" xmlUrl=\"https://example.com/1\"/>",
+        "    </outline>",
+        "  </body>",
+        "</opml>"
+      ]
+    },
+    {
+      "name": "without a title the address stands in, and sorts as text",
+      "madeAt": 1798027200000,
+      "shows": [
+        {
+          "feedUrl": "https://example.com/untitled",
+          "title": null,
+          "link": null,
+          "folder": null
+        },
+        {
+          "feedUrl": "https://example.com/2",
+          "title": " \u00a0\n",
+          "link": null,
+          "folder": null
+        },
+        {
+          "feedUrl": "https://example.com/3",
+          "title": "Zebra",
+          "link": null,
+          "folder": null
+        },
+        {
+          "feedUrl": "https://example.com/4",
+          "title": "Ant",
+          "link": null,
+          "folder": null
+        }
+      ],
+      "opml": [
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>",
+        "<opml version=\"2.0\">",
+        "  <head>",
+        "    <title>Sonic subscriptions</title>",
+        "    <dateCreated>Wed, 23 Dec 2026 12:00:00 GMT</dateCreated>",
+        "  </head>",
+        "  <body>",
+        "    <outline type=\"rss\" text=\"Ant\" title=\"Ant\" xmlUrl=\"https://example.com/4\"/>",
+        "    <outline type=\"rss\" text=\"https://example.com/2\" title=\"https://example.com/2\" xmlUrl=\"https://example.com/2\"/>",
+        "    <outline type=\"rss\" text=\"https://example.com/untitled\" title=\"https://example.com/untitled\" xmlUrl=\"https://example.com/untitled\"/>",
+        "    <outline type=\"rss\" text=\"Zebra\" title=\"Zebra\" xmlUrl=\"https://example.com/3\"/>",
+        "  </body>",
+        "</opml>"
+      ]
+    },
+    {
+      "name": "signs XML keeps for itself",
+      "madeAt": 1798027200000,
+      "shows": [
+        {
+          "feedUrl": "https://example.com/feed?a=1&b=2",
+          "title": "Q&A: \"Is 1 < 2 > 0?\" It's &amp;",
+          "link": "https://example.com/?x=1&y=2",
+          "folder": "Arts & Crafts"
+        }
+      ],
+      "opml": [
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>",
+        "<opml version=\"2.0\">",
+        "  <head>",
+        "    <title>Sonic subscriptions</title>",
+        "    <dateCreated>Wed, 23 Dec 2026 12:00:00 GMT</dateCreated>",
+        "  </head>",
+        "  <body>",
+        "    <outline text=\"Arts &amp; Crafts\" title=\"Arts &amp; Crafts\">",
+        "      <outline type=\"rss\" text=\"Q&amp;A: &quot;Is 1 &lt; 2 &gt; 0?&quot; It's &amp;amp;\" title=\"Q&amp;A: &quot;Is 1 &lt; 2 &gt; 0?&quot; It's &amp;amp;\" xmlUrl=\"https://example.com/feed?a=1&amp;b=2\" htmlUrl=\"https://example.com/?x=1&amp;y=2\"/>",
+        "    </outline>",
+        "  </body>",
+        "</opml>"
+      ]
+    },
+    {
+      "name": "white space is collapsed",
+      "madeAt": 1798027200000,
+      "shows": [
+        {
+          "feedUrl": "https://example.com/1",
+          "title": "  Two\n\tlines\u2003here ",
+          "link": null,
+          "folder": " Late \u00a0 night "
+        }
+      ],
+      "opml": [
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>",
+        "<opml version=\"2.0\">",
+        "  <head>",
+        "    <title>Sonic subscriptions</title>",
+        "    <dateCreated>Wed, 23 Dec 2026 12:00:00 GMT</dateCreated>",
+        "  </head>",
+        "  <body>",
+        "    <outline text=\"Late night\" title=\"Late night\">",
+        "      <outline type=\"rss\" text=\"Two lines here\" title=\"Two lines here\" xmlUrl=\"https://example.com/1\"/>",
+        "    </outline>",
+        "  </body>",
+        "</opml>"
+      ]
+    },
+    {
+      "name": "characters XML cannot hold are left out",
+      "madeAt": 1798027200000,
+      "shows": [
+        {
+          "feedUrl": "https://example.com/1",
+          "title": "Be\u0007ll \u0000 and\ufffe w\u001bhistle\uffff",
+          "link": null,
+          "folder": null
+        },
+        {
+          "feedUrl": "https://example.com/2",
+          "title": "\u0001",
+          "link": null,
+          "folder": "\u0002"
+        }
+      ],
+      "opml": [
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>",
+        "<opml version=\"2.0\">",
+        "  <head>",
+        "    <title>Sonic subscriptions</title>",
+        "    <dateCreated>Wed, 23 Dec 2026 12:00:00 GMT</dateCreated>",
+        "  </head>",
+        "  <body>",
+        "    <outline type=\"rss\" text=\"Bell and whistle\" title=\"Bell and whistle\" xmlUrl=\"https://example.com/1\"/>",
+        "    <outline type=\"rss\" text=\"https://example.com/2\" title=\"https://example.com/2\" xmlUrl=\"https://example.com/2\"/>",
+        "  </body>",
+        "</opml>"
+      ]
+    },
+    {
+      "name": "other alphabets and emoji are written as they are",
+      "madeAt": 1798027200000,
+      "shows": [
+        {
+          "feedUrl": "https://example.com/1",
+          "title": "\u4eca\u65e5\u306e\u8a71 \ud83c\udfa7",
+          "link": null,
+          "folder": null
+        },
+        {
+          "feedUrl": "https://example.com/2",
+          "title": "\u0939\u093f\u0928\u094d\u0926\u0940 \u0915\u0939\u093e\u0928\u0940",
+          "link": null,
+          "folder": null
+        }
+      ],
+      "opml": [
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>",
+        "<opml version=\"2.0\">",
+        "  <head>",
+        "    <title>Sonic subscriptions</title>",
+        "    <dateCreated>Wed, 23 Dec 2026 12:00:00 GMT</dateCreated>",
+        "  </head>",
+        "  <body>",
+        "    <outline type=\"rss\" text=\"\u0939\u093f\u0928\u094d\u0926\u0940 \u0915\u0939\u093e\u0928\u0940\" title=\"\u0939\u093f\u0928\u094d\u0926\u0940 \u0915\u0939\u093e\u0928\u0940\" xmlUrl=\"https://example.com/2\"/>",
+        "    <outline type=\"rss\" text=\"\u4eca\u65e5\u306e\u8a71 \ud83c\udfa7\" title=\"\u4eca\u65e5\u306e\u8a71 \ud83c\udfa7\" xmlUrl=\"https://example.com/1\"/>",
+        "  </body>",
+        "</opml>"
+      ]
+    },
+    {
+      "name": "a private feed keeps its key",
+      "madeAt": 1798027200000,
+      "shows": [
+        {
+          "feedUrl": "https://feeds.example.com/private?auth=AbC-123_x",
+          "title": "Members only",
+          "link": null,
+          "folder": null
+        }
+      ],
+      "opml": [
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>",
+        "<opml version=\"2.0\">",
+        "  <head>",
+        "    <title>Sonic subscriptions</title>",
+        "    <dateCreated>Wed, 23 Dec 2026 12:00:00 GMT</dateCreated>",
+        "  </head>",
+        "  <body>",
+        "    <outline type=\"rss\" text=\"Members only\" title=\"Members only\" xmlUrl=\"https://feeds.example.com/private?auth=AbC-123_x\"/>",
+        "  </body>",
+        "</opml>"
+      ]
+    }
+  ]
+}

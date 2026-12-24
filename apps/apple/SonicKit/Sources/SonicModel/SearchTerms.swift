@@ -14,7 +14,7 @@ public struct SearchTerms: Sendable, Equatable {
 
     /// How `text` reads once folded: equal for two names that differ in case,
     /// accents or dashes alone.
-    static func reading(_ text: String) -> String {
+    package static func reading(_ text: String) -> String {
         words(text).joined(separator: " ")
     }
 

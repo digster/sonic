@@ -17,6 +17,8 @@ keystore.properties
 local.properties
 # Google's OAuth client file for the Mac app
 client_secret*.json
+# The Mac app's own signing certificate (scripts/mac.sh sign)
+Signing.local.xcconfig
 
 # --- Apple (Xcode / Swift Package Manager) ---
 xcuserdata/

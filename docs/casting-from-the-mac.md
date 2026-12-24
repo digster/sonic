@@ -1,20 +1,27 @@
 # Casting from the Mac
 
-Research, 23 December 2026. **Nothing of this is built.** The aim: play on Google Home speakers
-from the Mac app without Bluetooth, as Spotify does and as Sonic on the phone now does
-(ARCHITECTURE.md, "Casting"). What was tried is marked *tried*; the rest is read, and says where.
+Researched and built on 23 December 2026. The aim: play on Google Home speakers from the Mac app
+without Bluetooth, as Spotify does and as Sonic on the phone does. How the code is laid out is in
+ARCHITECTURE.md ("Speakers"); this is the protocol, what real speakers do, what was decided, and what
+is still to be tried. What was tried is marked *tried*; the rest is read, and says where.
 
-## In short
+## What was tried on a real one
 
-It can be done, and most of the work on the phone's side carries over. Google has no Cast kit for
-Mac apps (Android, iOS and the web only), so Sonic would speak the protocol itself. Do these in
-order:
+On the owner's Nest Mini, 23 December 2026, with the Mac's player and library run from a terminal, and
+Sonic 0.1.8 on the Android emulator. All of it works now; five faults were found and fixed (next
+section, and "What the phone's speaker taught").
 
-1. Sign the Mac app with an Apple Development certificate. Without that macOS's permission for the
-   local network is unreliable, and nothing else can be trusted to keep working.
-2. Find the speakers, and connect to one.
-3. A `SpeakerEngine` beside `AVPlayerEngine`, and the handover between the two.
-4. The list of speakers in the player bar.
+- Interrupting Spotify; play from a place, pause, resume, jump, skip, speeds, volume, the next
+  episode, back to the Mac.
+- **Taking over from the phone app**: the Mac had the episode at once and the sound went on. The phone
+  was paused at that place, and closing its app left the speaker playing.
+- Quitting and opening again, sleeping and waking (`rest` and `wake`, not a closed lid), an episode's
+  end and Up Next after it, an end while asleep.
+
+The installed app, sandboxed and signed with the certificate, asked for the local network, listed the
+speakers and played on one (the owner's word, the same evening).
+
+**Not yet:** a lid that is really closed, a speaker group, a connection held for an hour, the media keys, the owner's own phone.
 
 ## What works from this Mac (*tried*)
 
@@ -34,9 +41,9 @@ With a small script outside the app (Python's standard library, about 60 lines):
   - `urn:x-cast:com.google.cast.media`, to that `transportId`: `GET_STATUS`, `PAUSE`, `PLAY`, `STOP`
     with the `mediaSessionId`. The phone followed a pause made this way to the millisecond.
 
-Not tried from the Mac: `LAUNCH` of Google's Default Media Receiver (`CC1AD845`, which the phone
-uses) and `LOAD`, a connection held for hours (it needs a `PING` and `PONG` on
-`urn:x-cast:com.google.cast.tp.heartbeat`), a group, and any of it from inside the sandboxed app.
+The receiver app is Google's Default Media Receiver, `CC1AD845`, as on the phone: `LAUNCH` it, say
+`CONNECT` to its `transportId`, then `LOAD`. `PING` and `PONG` on
+`urn:x-cast:com.google.cast.tp.heartbeat` keep the connection.
 
 ## The permission for the local network
 
@@ -48,14 +55,10 @@ From Apple's TN3179, "Understanding local network privacy":
   for that to be reliable. Sonic is signed to run locally (`CODE_SIGN_IDENTITY = "-"`), which gives
   every build another signature.
 
-The owner's Mac already has an Apple Development certificate. To settle on the way:
-
-- The team's id should not go into this public repository: a git-ignored `.xcconfig` that the project
-  includes when it is there, with signing to run locally as the fallback, so GitHub's job goes on
-  without a certificate (`keystore.properties` does the same for the phone).
-- The Keychain will ask once more for the Google Drive item, as the app's signature is another.
-- The sandbox's outgoing connections are on already. Whether it lets the browsing through as it is
-  has to be tried; the script above ran in a terminal, which proves nothing about the app.
+So Sonic is signed with the owner's Apple Development certificate (`scripts/mac.sh sign`). The team's
+id stays out of this public repository, in a git-ignored `.xcconfig` that the project includes when
+it is there; without it the app is signed to run locally, as on GitHub. The Keychain asks once more
+for the Google Drive item after the change, as the app's signature is another.
 
 ## A library, or our own
 
@@ -66,23 +69,28 @@ The owner's Mac already has an Apple Development certificate. To settle on the w
 | [CastKit](https://github.com/Highnote-Labs-LLC/CastKit) | MIT, active in December 2026, needs swift-protobuf, built around SwiftUI. Not looked at closely. |
 | [OpenCastSwift](https://github.com/mhmiles/OpenCastSwift) | The oldest and best known. Nothing since 2019. |
 
-**Recommended: our own small client**, with the fork as the reference. Sonic needs finding, one
-connection, and about ten messages, which is a few hundred lines; the parts that are hard (what a
-speaker's word means, below) are Sonic's own either way. The other way is a pinned copy of the fork.
-Do not follow either by version: one person's three-month-old package would hold up every release.
+**Decided: our own small client**, `SonicCast`. Sonic needs finding, one connection, and about ten
+messages; the parts that are hard (what a speaker's word means, below) are Sonic's own either way,
+and one person's three-month-old package would hold up every release.
 
-## Where it goes in the Mac app
+## What the Mac's first hour on a speaker taught (*tried*)
 
-- `Player` talks to a `PlayerEngine` (`SonicPlayback/PlayerEngine.swift`): load, play at a rate,
-  pause, seek, and events for the status, the place about twice a second, the end and a failure. A
-  `SpeakerEngine` fits that. The skips of intros, outros and chapters go by the places the engine
-  reports, so they should work unchanged.
-- To change: `Player` is given one engine for good, and has to take over an episode from one to the
-  other; `load` has only an address, and a speaker with a screen wants the title and the artwork.
-- `setSound` (trim silence, voice boost) and `setVolume` (the sleep timer's fade) do nothing on a
-  speaker. Speeds end at 2.
-- The address: the publisher's, never a downloaded file, and through `AudioRoute` for a plain one.
-- Now Playing and the media keys go on working from the Mac, as they follow `Player`.
+- **`LOAD` can be answered before there is anything to hear**, when the app has just started: `IDLE`,
+  at 0 seconds, with `extendedStatus.playerState` `LOADING` beside it. It is neither a failure nor a
+  place.
+- **Setting the level unmutes.** Mute has to be asked for again after it.
+- **A speed is not what it says.** Asked for 1.2, 1.5 and 2, the Nest Mini went at 1.0, 1.2 and 1.6,
+  by its own places. A guess from the clock is minutes ahead after an episode, so a speaker that plays
+  is asked every five seconds (`GET_STATUS`), and its pace is learnt.
+- **`QUEUE_UPDATE` with new `customData` is accepted and has no effect** that anyone can see, on the
+  item or later. `QUEUE_INSERT` *before* the current item is told to everyone with the whole queue,
+  and what it adds is never played: that is how taking over leaves its name.
+- **A status goes to everyone with the number of the request that caused it.** Two devices that both
+  count from 1 take each other's answers for their own; numbers start anywhere now.
+- **After the end of an episode the speaker says nothing of it**: the app still runs, with an empty
+  status. Asked later, an end and a stop look the same.
+- On Android, `setStopReceiverApplicationWhenEndingSession(true)` stops the speaker at every end of a
+  session, whatever `endCurrentSession(false)` was told.
 
 ## What the phone's speaker taught (*tried*, on a real one)
 
@@ -96,10 +104,17 @@ Do not follow either by version: one person's three-month-old package would hold
 - **It may be busy.** Connecting ends what is playing there. The status says so beforehand, which
   Google's kit for the phone does not show; the Mac could ask first.
 
-## To decide with the owner
+## What the owner decided
 
-- Should the Mac stay awake while a speaker plays? If it sleeps, the speaker plays on to the end of
-  the episode, but Up Next, the skips and the sleep timer stop, and the place is only known again
-  when the Mac wakes.
-- Quitting Sonic: stop the speaker, or let it play the episode out?
-- Should the Mac see that the phone is casting, and take it over? The status has what is needed.
+- **The Mac may sleep** while a speaker plays. The speaker plays the episode to its end; Up Next, the
+  skips and the sleep timer wait until the Mac is awake, and nothing starts by itself then.
+- **Quitting Sonic leaves the speaker playing.** Opening it again finds the episode.
+- **A busy speaker may be interrupted** without asking. The list says what it is busy with.
+- **The Mac takes over what the phone plays** on a speaker, as it is.
+
+## What follows from that, and is not solved
+
+- An episode that ends while nobody listens for it is not marked played, if the speaker has forgotten
+  it by the time it is asked: its place is the last one known. Guessing would lose a place whenever
+  someone stopped it by voice.
+- A phone with Sonic 0.1.7 or older does not read the note and does not let go: update both.

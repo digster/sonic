@@ -5,7 +5,7 @@ import SwiftUI
 
 /// The player along the bottom of the window, on every screen (plan, "The
 /// player bar stays in view on every screen"): the episode, the transport,
-/// the scrubber, and its chapters, speed and sleep timer. A click on the
+/// the scrubber, its chapters, speed and sleep timer, and the volume. A click on the
 /// episode opens its page. Hidden while the player is empty.
 struct PlayerBar: View {
     @Environment(AppModel.self) private var model
@@ -22,10 +22,15 @@ struct PlayerBar: View {
                             Text(episode.title ?? "Untitled episode")
                                 .font(.callout.weight(.semibold))
                                 .lineLimit(1)
-                            Text(episode.showTitle ?? "")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                                .lineLimit(1)
+                            HStack(spacing: 6) {
+                                Text(episode.showTitle ?? "")
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                                    .lineLimit(1)
+                                // The show gives way, as the place is what is new here.
+                                SpeakerName(outputs: model.outputs)
+                                    .layoutPriority(1)
+                            }
                         }
                     }
                     .frame(width: 220, alignment: .leading)
@@ -36,7 +41,7 @@ struct PlayerBar: View {
 
                 TransportButtons()
 
-                if let problem = model.player.problem {
+                if let problem = model.player.problem ?? model.outputs.problem {
                     Label(problem, systemImage: "exclamationmark.triangle")
                         .font(.callout)
                         .foregroundStyle(.orange)
@@ -52,7 +57,11 @@ struct PlayerBar: View {
                     ShareMenu()
                     ChaptersMenu()
                     SpeedMenu()
+                    SpeakersButton()
+                        .buttonStyle(.borderless)
                     SleepMenu()
+                    VolumeControl()
+                        .frame(width: 96)
                 }
             }
             .padding(.horizontal, 16)
@@ -61,6 +70,10 @@ struct PlayerBar: View {
             .overlay(alignment: .top) { Divider() }
             .accessibilityElement(children: .contain)
             .accessibilityLabel("Player")
+            // Why a speaker let go is said until the episode plays on.
+            .onChange(of: model.player.isPlaying) { _, isPlaying in
+                if isPlaying { model.outputs.dismissProblem() }
+            }
         }
     }
 }

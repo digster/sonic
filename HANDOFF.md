@@ -30,8 +30,9 @@ neither. This file is for you and for any session that continues the work.
   - Drive is connected on the Mac and on the phone, and the two sync with each
     other (the owner's word, 22 December 2026). Left of step 5: whether sign-in
     still holds after 7 days, about 29 December, which is the phase 0 check.
-  - Install 0.1.7 on the phone (`scripts/android.sh install`) and the new Mac app
-    (`scripts/mac.sh install`): the checklist is in step 4, "Since 0.1.7", and "Since 0.1.6"
+  - Install 0.1.8 on the phone (`scripts/android.sh install`) and the new Mac app
+    (`scripts/mac.sh sign` once, then `scripts/mac.sh install`): the checklist is in step 4,
+    "Since 0.1.8", with "Since 0.1.7" and "Since 0.1.6"
     if that was not installed yet. If 0.1.5 was
     not installed yet, its list applies too: what 0.1.4 brought (the compact Library, searching
     by pulling down, a show's own speed and skips), and folders, listening history,
@@ -176,8 +177,20 @@ neither. This file is for you and for any session that continues the work.
     ends, and the share and save panels.
   - The Mac job on GitHub hung since `power-listening` because reading a file for trim silence
     waited on Swift's threads. Fixed, and the whole job passed on GitHub in 8 minutes.
-  - Casting from the Mac was researched, not built: `docs/casting-from-the-mac.md` has what was
-    found, the steps in order, and what to decide first.
+  - Casting from the Mac was researched here, and built next (below).
+
+- **OPML export on both apps, and casting from the Mac** (23 December 2026, branches
+  `opml-export` and, built on it, `mac-casting`, Android 0.1.8).
+  - OPML: File, Export OPML (⇧⌘E), and Library's menu on the phone. Checked by shared cases, by
+    the Mac's save panel in a test, and on the emulator with two real shows. Sonic's own import
+    still ignores folders.
+  - Casting: ⌘K, or the button in the player bar. The owner's choices: the Mac may sleep, quitting
+    leaves the speaker playing, a busy speaker may be interrupted, and the phone's episode can be
+    taken over. Checked by tests against a speaker in memory that speaks the real protocol, by
+    rendered screens, and on the real Nest Mini: playing, taking over from the phone app (on the
+    emulator), quitting, sleep, and the end of an episode. It found five faults, all fixed.
+    The installed app finds the speakers and plays on them (the owner's word).
+  - **Not tried:** a closed lid, a speaker group, the owner's phone. `docs/casting-from-the-mac.md` has the list.
 
 ## Results of the device runs
 
@@ -499,6 +512,20 @@ Since 0.1.7, on the phone and on the Mac:
 - [ ] Choose This phone: it goes on here. Unplug the speaker instead: the phone waits, paused.
 - [ ] Share a clip… on both: listen, move an end, listen again, and send it to someone. On the
       Mac also Save…, and AirDrop.
+
+Since 0.1.8, on the phone and on the Mac:
+
+- [ ] `scripts/mac.sh sign`, then install. Allow the Keychain (Always Allow) once more; the next
+      install does not ask.
+- [ ] ⌘K on the Mac: macOS asks about the local network. After that the speakers are listed.
+- [ ] Choose one while an episode plays: it goes on there from the same place. Pause, skip, the
+      volume in the list, a media key, "Hey Google, pause", and This Mac.
+- [ ] Play on a speaker from the phone, pause the Mac, and choose that speaker on the Mac: the
+      episode appears there and the sound does not stop. The phone is paused at that place, and
+      stays so when its app is closed: the speaker plays on.
+- [ ] Quit Sonic while a speaker plays, wait a minute, open it again: it shows where the speaker is.
+- [ ] Close the lid for a few minutes and open it: the same.
+- [ ] Export your shows on both, and compare the two files: only the date differs.
 
 ## 5. Connect Google Drive
 

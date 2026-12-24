@@ -98,7 +98,7 @@ with its own cases:
 White space in these rules is Unicode's `White_Space` property, spelt out in
 the reference because Python's `str.strip` counts four more characters.
 
-## Small shared rules (`fixtures/library-search/`, `episode-search/`, `show-skips/`, `chapter-skips/`, `show-folders/`, `listening-days/`, `listening-stats/`, `bookmarks/`, `sharing/`, `clips/`)
+## Small shared rules (`fixtures/library-search/`, `episode-search/`, `show-skips/`, `chapter-skips/`, `show-folders/`, `listening-days/`, `listening-stats/`, `bookmarks/`, `opml-export/`, `sharing/`, `clips/`)
 
 Rules both apps need to agree on, too small for a reference in `tools/`: each
 folder has a README with the rule and one `cases.json` that both apps run.
@@ -144,6 +144,13 @@ folder has a README with the rule and one `cases.json` that both apps run.
   shows by time, and the episodes heard and finished. The day a week starts on comes from
   the device's region. The stats pages read the whole history, which only grows by a row a
   stretch (`ui/stats/StatsScreen` over `observeHeard`; `StatsView`, with Swift Charts).
+- **Exporting shows as OPML** (`Opml.write` in `:core:data`, `OPML.write` in
+  `SonicLibrary`, each beside its reader; `fixtures/opml-export/`): the same library gives
+  the same file from either app, so the order is by text folded as a search folds it, not
+  the system's. A private feed's address is written with the listener's key in it, as the
+  file would not bring the show back otherwise; nothing says which feeds are private, so
+  both apps say so before a place is chosen (a dialog on the phone, the save panel's
+  message on the Mac). The importers read folders as nothing but nesting.
 - **`SharedEpisode`** (`:core:model`, `SonicModel`; `fixtures/sharing/`): the text and the
   link that sharing an episode, or a moment in it, hands to another app. Never the
   audio's or the feed's address: a private feed's hold the listener's own key.
@@ -475,6 +482,14 @@ phone's own playback is the same with and without casting.
 - From Android 17 the button opens the system's list (`SystemOutputs`): an app that looks for
   speakers itself needs a permission for the local network there. `MediaTransferReceiver` in the
   manifest puts the speakers in that list.
+- **One device looks after an episode on a speaker.** All connected devices hear the same, so
+  an episode carries a note with its device's name (`sonicOwner` in the media's `customData`;
+  `EpisodeOnSpeaker` here, `OwnerNote` in `SonicCast`). Taking over puts another entry for the
+  episode into the queue *ahead* of the one that plays, with the new name: it is never played, and
+  every device is told. Whoever reads another name, or finds another episode there, lets go without
+  stopping it. Otherwise both would record the listening and both start their own Up Next at the end.
+- A speaker is asked for its place every five seconds while it plays: it can be slower than the speed
+  it says, and the SDK's guess goes by that speed.
 - Tests: `FakeSpeaker` in `:core:playback`'s test fixtures; `PlaybackServiceSpeakerTest` runs the
   real service with it.
 
@@ -747,8 +762,8 @@ the macOS in use). Two parts:
 
 | Part | Kind | Role |
 | --- | --- | --- |
-| `SonicKit/` | Swift package (tools 6.0, macOS 15 / iOS 18 minimum, so CI and a later iOS target can use it) | Everything that is not UI. `SonicModel`: `PodcastID`, `Instant`, `ExactString`, `FeedAddress`, `UserAgent`, `SonicLog`, and `package` text helpers (`UnicodeText`: trimming and collapsing by Unicode `White_Space`). `SonicSync`: the Drive file rules (strict JSON, canonical writer, `Timestamps`, `Kind`, `Normalise`, `Shapes`/`Schemas`, `Validator`, `Merge`), a port of `:core:sync`. `SonicFeed`: the feed reader (`FeedText` decoding, `FeedXML` on Foundation's `XMLParser`, `FeedValues`, `FeedReader`), a port of `:core:feed`. `SonicLibrary`: the library in SwiftData (`Schema`, `LibraryStore`, `Library`, `Queries`), `URLSessionFeedFetcher`, `OPML`, `FeedPreview` (a show read without following it), `Refresher`, and what lists show (`Presentation/`: `EpisodeState`, `EpisodeSummary` and `EpisodeIndex`, `ShowGroups`, `Formatting`, `ShowNotes`). `SonicDirectory`: search (`DirectoryAnswer`, `SearchInput`, `SpotifyPage`: the readers of `fixtures/directory/`; `ItunesDirectory`, `WebSpotifyPages`, `URLSessionWebClient`, `ShowFinder`). `SonicPlayback`: the player (`Player`, `PlayerEngine` and `AVPlayerEngine`, `ListeningRecorder`, `PlaybackSettings`, `SleepTimer`, `NowPlaying`). `SonicDrive`: Google Drive (`DriveAPI` and `DriveRestClient`, a port of `:core:drive`; `SignIn/`: `GoogleAccess`, `OAuthClient`). `SonicSignIn`: what signing in through the browser takes, whatever the service (`LoopbackReceiver` told by a `SignInService`, `ProofKey`, `FormEncoding`, `KeychainSecretStore`). `SonicSpotify`: the Spotify import (`FoldedTitle`, `Matching`, `LibraryPage`: the readers of `fixtures/spotify-import/`; `SpotifySignIn`, `SpotifyClient`, `SpotifyClientStore`, `SpotifyImport` with its `ImportShow`s and `ImportEpisode`s). `SonicLibrary/Sync/`: `DriveSync`, `LocalSync`, `SyncRecords`, `SyncCache`, `CorrectedClock`, `SyncCoordinator`, `SyncState`. `SonicDriveTestSupport` holds `InMemoryDrive`; `SonicWebTestSupport` a web server inside `URLSession` (`HandlerURLProtocol`) and a Keychain in memory. `SonicTestSupport` finds the repository root for the tests |
-| `Sonic.xcodeproj` + `Sonic/` + `SonicTests/` | App target and hosted Swift Testing target | `SonicApp` (scenes: the library `Window`, the Spotify import's `Window`, the `MenuBarExtra`, Settings; `SonicCommands`, `PlaybackCommands`, `AppDelegate`), `AppModel` (the shared state), `RootView` (`NavigationSplitView`: `Sidebar`, a `NavigationStack` in the detail pane, the player bar below both), `HomeView` (`HomeRows`, `ShowGroupHeader`), `ShowView`, `EpisodeView`, `UpNextView`, `SavedView`, `DownloadsView`, `Playlists/` (`PlaylistView`, `PlaylistsSection`, `AddToPlaylistMenu`, `PlaylistNameSheet`), `FollowSheet`, `SettingsView`, `Player/` (`PlayerBar`, `MiniPlayer`, `PlayerControls`: transport, scrubber, chapter, speed and sleep menus), `Search/` (`SearchModel`, `FollowedShows`, `SearchView`, `DirectoryShowRow`, `FollowButton`, `ShowPreviewView`), `Sync/` (`SyncSetup`, `DriveSyncSection` in Settings, `SyncNotice` on Home, `SyncText`), `Spotify/` (`SpotifyImportModel`, `SpotifyImportView` with its start page, `SpotifyReviewPage`, `SpotifyResultPage`, `SpotifySettingsSection`, `SpotifyText`), `Components/` (`Artwork` with `ArtworkLoader`, `EpisodeRow`, `EpisodeListRow`, `EpisodeStateMark`, `EpisodeLookup`, `EpisodeActions`: `PlayButton`, `EpisodeMenu`), `AppInfo` (version and the `generatedBy` header, `sonic-mac/<version>`) |
+| `SonicKit/` | Swift package (tools 6.0, macOS 15 / iOS 18 minimum, so CI and a later iOS target can use it) | Everything that is not UI. `SonicModel`: `PodcastID`, `Instant`, `ExactString`, `FeedAddress`, `UserAgent`, `SonicLog`, and `package` text helpers (`UnicodeText`: trimming and collapsing by Unicode `White_Space`). `SonicSync`: the Drive file rules (strict JSON, canonical writer, `Timestamps`, `Kind`, `Normalise`, `Shapes`/`Schemas`, `Validator`, `Merge`), a port of `:core:sync`. `SonicFeed`: the feed reader (`FeedText` decoding, `FeedXML` on Foundation's `XMLParser`, `FeedValues`, `FeedReader`), a port of `:core:feed`. `SonicLibrary`: the library in SwiftData (`Schema`, `LibraryStore`, `Library`, `Queries`), `URLSessionFeedFetcher`, `OPML`, `FeedPreview` (a show read without following it), `Refresher`, and what lists show (`Presentation/`: `EpisodeState`, `EpisodeSummary` and `EpisodeIndex`, `ShowGroups`, `Formatting`, `ShowNotes`). `SonicDirectory`: search (`DirectoryAnswer`, `SearchInput`, `SpotifyPage`: the readers of `fixtures/directory/`; `ItunesDirectory`, `WebSpotifyPages`, `URLSessionWebClient`, `ShowFinder`). `SonicPlayback`: the player (`Player`, `PlayerEngine` and `AVPlayerEngine`, `ListeningRecorder`, `PlaybackSettings`, `SleepTimer`, `NowPlaying`). `SonicDrive`: Google Drive (`DriveAPI` and `DriveRestClient`, a port of `:core:drive`; `SignIn/`: `GoogleAccess`, `OAuthClient`). `SonicSignIn`: what signing in through the browser takes, whatever the service (`LoopbackReceiver` told by a `SignInService`, `ProofKey`, `FormEncoding`, `KeychainSecretStore`). `SonicSpotify`: the Spotify import (`FoldedTitle`, `Matching`, `LibraryPage`: the readers of `fixtures/spotify-import/`; `SpotifySignIn`, `SpotifyClient`, `SpotifyClientStore`, `SpotifyImport` with its `ImportShow`s and `ImportEpisode`s). `SonicCast`: Google Cast speakers (`CastSpeakers`, `CastSpeaker`, `CastClient`, `CastMessage`, `NetworkLink`). `SonicLibrary/Sync/`: `DriveSync`, `LocalSync`, `SyncRecords`, `SyncCache`, `CorrectedClock`, `SyncCoordinator`, `SyncState`. `SonicDriveTestSupport` holds `InMemoryDrive`; `SonicWebTestSupport` a web server inside `URLSession` (`HandlerURLProtocol`) and a Keychain in memory. `SonicTestSupport` finds the repository root for the tests |
+| `Sonic.xcodeproj` + `Sonic/` + `SonicTests/` | App target and hosted Swift Testing target | `SonicApp` (scenes: the library `Window`, the Spotify import's `Window`, the `MenuBarExtra`, Settings; `SonicCommands`, `PlaybackCommands`, `AppDelegate`), `AppModel` (the shared state), `RootView` (`NavigationSplitView`: `Sidebar`, a `NavigationStack` in the detail pane, the player bar below both), `HomeView` (`HomeRows`, `ShowGroupHeader`), `ShowView`, `EpisodeView`, `UpNextView`, `SavedView`, `DownloadsView`, `Playlists/` (`PlaylistView`, `PlaylistsSection`, `AddToPlaylistMenu`, `PlaylistNameSheet`), `FollowSheet`, `SettingsView`, `Player/` (`PlayerBar`, `MiniPlayer`, `PlayerControls`: transport, scrubber, chapter, speed and sleep menus, `SpeakersList`), `Search/` (`SearchModel`, `FollowedShows`, `SearchView`, `DirectoryShowRow`, `FollowButton`, `ShowPreviewView`), `Sync/` (`SyncSetup`, `DriveSyncSection` in Settings, `SyncNotice` on Home, `SyncText`), `Spotify/` (`SpotifyImportModel`, `SpotifyImportView` with its start page, `SpotifyReviewPage`, `SpotifyResultPage`, `SpotifySettingsSection`, `SpotifyText`), `Components/` (`Artwork` with `ArtworkLoader`, `EpisodeRow`, `EpisodeListRow`, `EpisodeStateMark`, `EpisodeLookup`, `EpisodeActions`: `PlayButton`, `EpisodeMenu`), `AppInfo` (version and the `generatedBy` header, `sonic-mac/<version>`) |
 
 Points that differ from common practice:
 
@@ -1034,6 +1049,49 @@ menu bar and Now Playing talk to.
   play, pause, skip by the lengths in Settings (also for next and previous
   track: the F7 and F9 keys and headphone presses), seek and change speed.
 
+### Speakers (`SonicPlayback/Speakers/`, `SonicCast`)
+
+Google has no Cast kit for Mac apps, so Sonic speaks the protocol itself
+(`docs/casting-from-the-mac.md` has it, and what real speakers do). In layers, each tested
+against a fake of the one below:
+
+- **`SoundOutputs`** is where the sound comes out: the list, connecting, and one switch after
+  another. It hands the episode over with `Player.move(to:goesOn:)`, or puts one that is on the
+  speaker already in the player with `Player.takeOver` (only while nothing plays here). It
+  remembers the speaker, so that opening Sonic again finds an episode it left playing.
+- **`SpeakerEngine`** is a `PlayerEngine` beside `AVPlayerEngine`, with the rules of the phone's
+  `SpeakerPlayer`. The player's skips, sleep timer and saves go by the places an engine reports,
+  so they are the same on a speaker. An engine says whether it `playsFiles` (else the library
+  gives the stream) and which `rates` it has. Nothing is sent to a speaker before Play.
+- **`Speaker` and `Speakers`** are what playback expects of one; `SonicCast` has Google's:
+  `CastSpeakers` (Bonjour, `NWBrowser`), `CastSpeaker` (what it is doing, whose episode it is,
+  losing it and getting it back), `CastClient` (one connection: answers matched to questions, the
+  heartbeat), `CastMessage` (the wire format) and `NetworkLink` (TLS). The tests put
+  `FakeReceiver` in the place of the last: a speaker in memory with several devices on it.
+
+Points that are easy to break:
+
+- **Until a command is answered the state is what was asked for** (`wantedPlace`,
+  `wantedPlay`), each with its command's number; a jump can take 20 seconds.
+- **A place is guessed from the last word and the clock, but only for as long as the speaker may
+  be silent.** The clock goes on while the Mac sleeps, and hours would be added on waking. The
+  speaker is asked every five seconds, and the guess uses the pace it was seen to keep
+  (`learnPace`), as a real one falls short of the speed it is asked for.
+- **An end that came while nobody could hear it** (`endedUnheard`) marks the episode played and
+  starts nothing: opening the lid in the morning must not make a speaker talk.
+- **One volume control for two volumes** (`VolumeControl`, `SoundOutputs.volume`): Sonic's own on
+  this Mac (`Player.setVolume`, kept in `PlaybackSettings`), or the speaker's. The player gives the
+  engine the square of what was chosen, times what the sleep timer leaves of it: nothing else may
+  set the engine's volume, or one would undo the other.
+- **The Mac may sleep** (the owner's choice), so there is no power assertion. `SoundOutputs` holds
+  an activity that allows it and only keeps macOS from slowing Sonic down (App Nap).
+- **The certificate of a speaker is not checked**, as nobody a Mac knows signs it. A stranger on
+  the network who poses as a speaker would learn the address of an episode played on it.
+- **The local network needs a permission** that macOS ties to the signature:
+  `Signing.xcconfig` signs to run locally unless `Signing.local.xcconfig` (git-ignored, from
+  `scripts/mac.sh sign`) names a certificate. `Sonic-Info.plist` has the two keys for it. The
+  test host gets `NoSpeakers`, so tests never ask.
+
 ### Drive sync (`SonicDrive`, `SonicLibrary/Sync/`)
 
 The phone's design ("Drive sync flow" and the rules under it, above) with the
@@ -1198,7 +1256,8 @@ same names, so the two read side by side: `DriveSync` owns one run,
   was just made empty, or the only one an import added, opens.
 - **One file picker** (`AppModel.chooseFile(for:)`, `FileImport`) serves OPML
   and playlist files; what was asked for decides the types it offers and who
-  reads the file.
+  reads the file. What Sonic writes is a `TextFile` (bookmarks as Markdown, shows as
+  OPML); the window's save panel for the shows is `SubscriptionExporter`.
 - **One library window** (a `Window` scene, so "Open Sonic" in the menu bar
   brings it back rather than opening a second). The `MenuBarExtra` is bound to
   `MenuBarSetting`, which ignores writes that change nothing: SwiftUI writes the
@@ -1242,6 +1301,8 @@ through `run`, which prints instead) and `doctor`.
   `install` replaces only an app whose bundle id is Sonic's, asks a running
   Sonic to quit first, copies to a temporary name before swapping it in, then
   gives the app a new date and registers it, or the Dock would keep the old icon.
+  `sign` reads the team's id from the Apple Development certificate in the Keychain and
+  writes `Signing.local.xcconfig`.
 
 ## CI (`.github/workflows/`)
 

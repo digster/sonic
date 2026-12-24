@@ -74,6 +74,11 @@ Things that cost time once. Read before working in the area.
   show: cut it before the first `<item` and close what is open, and the strict reader takes it.
 - **A new field of the feed stays empty for a feed that does not change**: conditional
   requests get "not modified", and nothing is read. Clear the validators once.
+- **"(Video)" in a title is not a video in the feed.** Creative Codex has such episodes, and the
+  owner has watched them elsewhere, but Spotify hosts the show: it keeps the picture to itself and
+  gives every other app an MP3 (`audio/mpeg`, checked in the file too). None of its 101 episodes has
+  a video enclosure or a `podcast:alternateEnclosure`. The same videos are on the show's own YouTube
+  channel, under other titles. Look at the enclosure before building anything on a title.
 
 ## Porting the contracts to Kotlin
 
@@ -195,6 +200,21 @@ Things that cost time once. Read before working in the area.
   "no", or none, for a while: with Spotify on one speaker, it and the group it leads were gone for
   ten minutes, and back at once after Play services was restarted. `dumpsys media_router` shows
   all of them; `MediaRouter2.getRoutes()` only those that count.
+- **Every device on a speaker hears the same status**, so a phone went on following the Mac's
+  episode as its own. The status names nobody: put a note in the media's `customData`, which
+  comes back to all of them. To take over without a break, `QUEUE_INSERT` an entry with the new name
+  *before* the current one; `QUEUE_UPDATE` with a new note is accepted and does nothing.
+- **A fake written from what one has read agrees with what one has read.** Thirty tests passed for a
+  way of taking over that no real speaker follows. Try the one step that was only read about on the
+  real thing first, then make the fake do as it does, see the tests fail, and fix the code.
+- **`endCurrentSession(false)` stops the speaker all the same** when the Cast options say
+  `setStopReceiverApplicationWhenEndingSession(true)`. Leave that off, and stop what is yours yourself.
+- **Media session numbers start from 1 again with every run of the receiver app.** "Session 1" of
+  a new run is another episode: compare the app's `sessionId` too.
+- **One `Task` for each command loses their order.** A pause could overtake the jump before it.
+  Send at once, and only wait for the answer in a task.
+- **A clock that goes on during sleep adds the night to an episode's place.** Guess on from the last
+  word only for as long as a speaker may be silent.
 - **A fake that is kinder than the real thing hides faults.** The fake speaker told its place with
   every change; a real one is silent while it plays, so its last word can be an hour old.
 - `SimpleBasePlayer` caches its state: a test stub that changes position by
@@ -690,6 +710,20 @@ Things that cost time once. Read before working in the area.
   ones turns into the dimmer of the two. Give such layers a `tinted` fill.
 - **`ictool` writes Display P3 PNGs.** Read as sRGB they look washed out;
   convert before judging colours (`magick in.png -profile "sRGB Profile.icc"`).
+
+- **macOS ties permissions to the signature**: the local network's, the Keychain's. A build signed to
+  run locally has a new one each time. Signing by hand (`CODE_SIGN_STYLE = Manual`) with an Apple
+  Development certificate needs no provisioning profile, as nothing Sonic uses is restricted, and
+  hosted tests still load.
+- **The build settings in a target win over its `.xcconfig`**, so a setting that a private file is
+  to change must not be in the project at all. `#include?` leaves out a file that is not there.
+- **`log` is a builtin of zsh**, so `log show …` in a script prints nothing of use, or "too many
+  arguments". Call `/usr/bin/log`.
+- **`UserDefaults` reads launch arguments**: `open App --args -some.key "<hex>"` gives a copy of the app
+  a setting (this one as `Data`) without touching its container.
+- **The app's container cannot be read from a shell** (macOS protects other apps' data). Pictures from
+  a throwaway test come out as attachments: `Attachment.record`, then `xcrun xcresulttool export
+  attachments`.
 
 ## Testing playback
 

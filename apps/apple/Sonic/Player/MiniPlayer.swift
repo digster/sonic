@@ -26,6 +26,7 @@ struct MiniPlayer: View {
                             .font(.caption)
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
+                        SpeakerName(outputs: model.outputs)
                     }
                 }
                 if let problem = model.player.problem {
@@ -42,6 +43,7 @@ struct MiniPlayer: View {
                     SpeedMenu()
                     SleepMenu()
                 }
+                VolumeControl()
             } else {
                 Label("Nothing playing", systemImage: "headphones")
                     .foregroundStyle(.secondary)

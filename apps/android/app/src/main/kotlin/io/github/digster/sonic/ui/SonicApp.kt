@@ -100,10 +100,11 @@ import io.github.digster.sonic.ui.clip.ClipDraft
 import io.github.digster.sonic.ui.clip.ClipEditor
 import io.github.digster.sonic.ui.clip.ClipSheet
 import io.github.digster.sonic.ui.components.EpisodeState
+import io.github.digster.sonic.ui.components.ExportFileType
 import io.github.digster.sonic.ui.components.ImportFileTypes
 import io.github.digster.sonic.ui.components.SonicIcons
 import io.github.digster.sonic.ui.components.rememberFilePicker
-import io.github.digster.sonic.ui.components.rememberMarkdownSaver
+import io.github.digster.sonic.ui.components.rememberTextSaver
 import io.github.digster.sonic.ui.downloads.DownloadsScreen
 import io.github.digster.sonic.ui.episode.EpisodeActionHandler
 import io.github.digster.sonic.ui.episode.EpisodeActions
@@ -1288,12 +1289,13 @@ private fun BookmarksRoute(
     val bookmarks by remember(container) { container.bookmarks.observeAll() }
         .collectAsStateWithLifecycle(initialValue = null)
     val export =
-        rememberMarkdownSaver(
+        rememberTextSaver(
+            ExportFileType.MARKDOWN,
             text = {
                 val episodes = BookmarkedEpisodes.of(bookmarks.orEmpty().map(BookmarkRow::summary))
                 BookmarkedEpisodes.markdown(episodes, ZoneId.systemDefault())
             },
-            onDone = { notify(if (it) R.string.bookmarks_exported else R.string.bookmarks_not_exported, emptyList()) },
+            onDone = { notify(if (it) R.string.bookmarks_exported else R.string.export_failed, emptyList()) },
         )
     BookmarksScreen(
         bookmarks,
@@ -1521,6 +1523,14 @@ private fun LibraryRoute(
     val unreadable: () -> Unit = { scope.launch { snackbar.showSnackbar(importFailed) } }
     val pickOpml = rememberFilePicker(viewModel::importOpml, unreadable)
     val pickPlaylists = rememberFilePicker(viewModel::importPlaylists, unreadable)
+    val exported = stringResource(R.string.export_opml_done)
+    val notExported = stringResource(R.string.export_failed)
+    val saveOpml =
+        rememberTextSaver(
+            ExportFileType.OPML,
+            text = container.library::exportOpml,
+            onDone = { scope.launch { snackbar.showSnackbar(if (it) exported else notExported) } },
+        )
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
             val message =
@@ -1569,6 +1579,7 @@ private fun LibraryRoute(
         onSubscribe = viewModel::subscribe,
         // OPML files come as text/x-opml, application/xml or plain text, depending on the app that saved them.
         onImportOpml = { pickOpml(ImportFileTypes.OPML) },
+        onExportOpml = { saveOpml("Sonic subscriptions ${LocalDate.now()}.opml") },
         playlists = playlists,
         onOpenPlaylist = onOpenPlaylist,
         onCreatePlaylist = viewModel::createPlaylist,

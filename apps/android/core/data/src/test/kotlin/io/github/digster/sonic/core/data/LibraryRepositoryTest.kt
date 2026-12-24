@@ -502,4 +502,13 @@ class LibraryRepositoryTest {
             assertEquals(1, result.subscribed)
             assertEquals("Gone", result.failed.single().first)
         }
+
+    @Test
+    fun `the followed shows are exported`() =
+        runTest {
+            server.enqueue(ok(feed("a")))
+            val address = server.url("/1.xml").toString()
+            repo.subscribe(address)
+            assertEquals(listOf(address), Opml.read(repo.exportOpml().toByteArray()).map { it.feedUrl })
+        }
 }

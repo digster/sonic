@@ -15,6 +15,8 @@ public struct PlayableEpisode: Sendable, Equatable {
     /// The downloaded file when there is one, else the feed's enclosure.
     public let audioURL: URL
     public let isDownloaded: Bool
+    /// The kind of audio, as the feed has it.
+    public let audioType: String?
     public let artworkURL: String?
     /// The length the feed or an earlier play gave; the player learns the real one.
     public let durationSec: Int64?
@@ -30,8 +32,10 @@ public struct PlayableEpisode: Sendable, Equatable {
     public let chaptersURL: String?
 
     public init(
-        ref: EpisodeRef, title: String?, showTitle: String?, audioURL: URL, isDownloaded: Bool, artworkURL: String?,
-        durationSec: Int64?, resumeAtSec: Int64, playbackSpeed: Double?, trim: EpisodeTrim = EpisodeTrim(),
+        ref: EpisodeRef, title: String?, showTitle: String?, audioURL: URL, isDownloaded: Bool,
+        audioType: String? = nil,
+        artworkURL: String?, durationSec: Int64?, resumeAtSec: Int64, playbackSpeed: Double?,
+        trim: EpisodeTrim = EpisodeTrim(),
         skipChapters: [String] = [], chaptersURL: String?
     ) {
         self.ref = ref
@@ -39,6 +43,7 @@ public struct PlayableEpisode: Sendable, Equatable {
         self.showTitle = showTitle
         self.audioURL = audioURL
         self.isDownloaded = isDownloaded
+        self.audioType = audioType
         self.artworkURL = artworkURL
         self.durationSec = durationSec
         self.resumeAtSec = resumeAtSec
@@ -57,6 +62,7 @@ struct PlayableRecord: Sendable {
     let title: String?
     let showTitle: String?
     let enclosureURL: String?
+    let enclosureType: String?
     let artworkURL: String?
     let durationSec: Int64?
     let resumeAtSec: Int64
@@ -136,6 +142,7 @@ extension LibraryStore {
             title: episode?.title ?? cached?.title,
             showTitle: show?.title ?? cached?.showTitle,
             enclosureURL: enclosureURL,
+            enclosureType: episode?.enclosureType,
             artworkURL: episode?.imageURL ?? show?.imageURL,
             durationSec: progress?.durationSec ?? episode?.durationSec ?? cached?.durationSec,
             resumeAtSec: progress.map { $0.played ? 0 : max(0, $0.positionSec) } ?? 0,
@@ -235,8 +242,9 @@ extension Library {
     /// knows the episode, or its feed item has no enclosure).
     ///
     /// A finished download plays from its file, if the file is still there;
-    /// otherwise the episode streams.
-    public func playable(_ ref: EpisodeRef) async -> PlayableEpisode? {
+    /// otherwise the episode streams. `forSpeaker`: always its stream, as a speaker
+    /// fetches the audio itself and cannot read a file on this Mac.
+    public func playable(_ ref: EpisodeRef, forSpeaker: Bool = false) async -> PlayableEpisode? {
         let record: PlayableRecord
         do {
             guard let found = try await store.playableRecord(showID: ref.showID, guid: ref.guid) else { return nil }
@@ -245,12 +253,13 @@ extension Library {
             SonicLog.db.error("could not read \(ref.description, privacy: .public): \(String(describing: error))")
             return nil
         }
-        let local = record.downloadedFile.flatMap { downloadFolder?.existingFile(named: $0) }
+        let local = forSpeaker ? nil : record.downloadedFile.flatMap { downloadFolder?.existingFile(named: $0) }
         guard var audio = local ?? record.enclosureURL.flatMap(URL.init(string:)) else { return nil }
         if local == nil { audio = await audioRoute.best(for: audio) }
         return PlayableEpisode(
             ref: ref, title: record.title, showTitle: record.showTitle, audioURL: audio, isDownloaded: local != nil,
-            artworkURL: record.artworkURL, durationSec: record.durationSec, resumeAtSec: record.resumeAtSec,
+            audioType: record.enclosureType, artworkURL: record.artworkURL, durationSec: record.durationSec,
+            resumeAtSec: record.resumeAtSec,
             playbackSpeed: record.playbackSpeed, trim: record.trim, skipChapters: record.skipChapters,
             chaptersURL: record.chaptersURL)
     }
@@ -319,9 +328,9 @@ extension Library {
     /// Continuous play's choice of what comes next: entries come off the front
     /// of Up Next until one can play. One that cannot (gone from the library,
     /// or without audio) is dropped rather than left to block the queue.
-    public func takeNextPlayable() async -> PlayableEpisode? {
+    public func takeNextPlayable(forSpeaker: Bool = false) async -> PlayableEpisode? {
         while let next = try? await store.popNext() {
-            if let playable = await playable(next) { return playable }
+            if let playable = await playable(next, forSpeaker: forSpeaker) { return playable }
             SonicLog.player.info("dropped \(next.description, privacy: .public) from Up Next: nothing to play")
         }
         return nil

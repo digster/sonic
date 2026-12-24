@@ -104,6 +104,8 @@ fun LibraryScreen(
     onCreatePlaylist: (String) -> Unit,
     onImportPlaylists: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Opens the system's "save as" screen for the subscription list. */
+    onExportOpml: () -> Unit = {},
     saved: List<EpisodeRow>? = null,
     onOpenEpisode: (EpisodeRow) -> Unit = {},
     onPlayEpisode: (EpisodeRow) -> Unit = {},
@@ -122,6 +124,7 @@ fun LibraryScreen(
     var menuOpen by remember { mutableStateOf(false) }
     var tab by rememberSaveable { mutableIntStateOf(TAB_SHOWS) }
     var newPlaylist by rememberSaveable { mutableStateOf(false) }
+    var confirmExport by rememberSaveable { mutableStateOf(false) }
     val search = rememberPullDownSearchState()
     val terms = search.terms
     val gridState = rememberSearchedGridState(terms)
@@ -170,6 +173,12 @@ fun LibraryScreen(
                             menuOpen = false
                             onImportPlaylists()
                         })
+                        if (!podcasts.isNullOrEmpty()) {
+                            DropdownMenuItem(text = { Text(stringResource(R.string.export_opml)) }, onClick = {
+                                menuOpen = false
+                                confirmExport = true
+                            })
+                        }
                     }
                 },
             )
@@ -261,6 +270,23 @@ fun LibraryScreen(
                 onCreatePlaylist(it)
             },
             onDismiss = { newPlaylist = false },
+        )
+    }
+    if (confirmExport) {
+        // Said before the file is there: nothing tells Sonic which feeds are private.
+        AlertDialog(
+            onDismissRequest = { confirmExport = false },
+            title = { Text(stringResource(R.string.export_opml_title)) },
+            text = { Text(stringResource(R.string.export_opml_body)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmExport = false
+                    onExportOpml()
+                }) { Text(stringResource(R.string.export_opml_confirm)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmExport = false }) { Text(stringResource(R.string.cancel)) }
+            },
         )
     }
 }

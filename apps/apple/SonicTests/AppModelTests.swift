@@ -133,6 +133,20 @@ struct AppModelTests {
         #expect(model.notice == nil)
     }
 
+    @Test("exporting opens the save panel with the shows, or says there are none")
+    func exportSubscriptions() async throws {
+        await model.exportSubscriptions()
+        #expect(model.notice?.title == "No shows to export")
+        #expect(model.subscriptionExport == nil)
+
+        _ = await model.follow("https://a.example.com/feed")
+        await model.exportSubscriptions()
+        let opml = try #require(model.subscriptionExport?.text)
+        #expect(try OPML.read(Data(opml.utf8)).map(\.title) == ["Copper Hour"])
+        #expect(TextFile.writableContentTypes.contains(TextFile.opml))
+        #expect(TextFile.opml.preferredFilenameExtension == "opml")
+    }
+
     @Test("initials stand in for missing artwork")
     func initials() {
         #expect(Artwork.initials(of: "Copper Hour") == "CH")
@@ -237,5 +251,20 @@ struct AppModelTests {
         #expect(SecondsField.seconds(typed: "0") == nil)
         #expect(SecondsField.seconds(typed: "601") == 600)
         #expect(SecondsField.seconds(typed: "99999999999999999999") == 600)
+    }
+}
+
+/// The speakers in the app; what they do is SonicKit's (`SoundOutputsTests`).
+@MainActor
+@Suite("Speakers in the app")
+struct SpeakersModelTests {
+    @Test("the test host has none, and macOS is told what Sonic looks for and why")
+    func permission() throws {
+        let model = AppModel.preview()
+        model.outputs.startLooking()
+        #expect(model.outputs.search == .off && model.outputs.found.isEmpty)
+        let info = Bundle.main
+        #expect(info.object(forInfoDictionaryKey: "NSBonjourServices") as? [String] == ["_googlecast._tcp"])
+        #expect((info.object(forInfoDictionaryKey: "NSLocalNetworkUsageDescription") as? String)?.isEmpty == false)
     }
 }

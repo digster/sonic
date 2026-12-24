@@ -49,12 +49,13 @@ Phase 2 (the Mac app) is built:
 | Phase 2 piece | State |
 | --- | --- |
 | Library in SwiftData with the phone's change times and removal markers (`SonicLibrary`) | Done |
-| Follow by address, unfollow, refresh, OPML import; refresh interval, Refresh (⌘R) | Done |
+| Follow by address, unfollow, refresh, OPML import and export; refresh interval, Refresh (⌘R) | Done |
 | Home (grouped by show), the shows in the sidebar, Show and Episode pages, Settings | Done |
 | Search (directory, pasted Spotify or Apple links), with a preview of a show before following it | Done |
 | Spotify import inside the app: sign-in in the browser, every show's feed found and open to review, then follows and a playlist (`SonicSpotify`) | Done; run on the owner's Spotify library (22 December 2026) |
 | Drive sync: sign-in in the browser, first merge, sync on opening, after changes and on quitting, status in Settings (`SonicDrive`, `SonicLibrary/Sync`) | Done; connected to the real Drive |
 | Playback: player bar, Now Playing, media keys and AirPods, chapters, speed, sleep timer, progress and history | Done |
+| Playing on Google Home speakers, speaker groups and TVs, and taking over what the phone plays there (`SonicCast`) | Done; played on a Google Nest Mini, and an episode taken over there from the phone app; the owner plays on speakers with the installed app |
 | Up Next and the menu-bar mini player | Done |
 | Downloads: by hand and automatic, removed once played | Done |
 | Saved episodes and playlists, with playlist-file import | Done |
@@ -66,7 +67,7 @@ Phase 1 (the Android app) is built:
 | Drive file rules in Kotlin (`:core:sync`) | Done: passes every shared fixture |
 | Feed reader in Kotlin (`:core:feed`) | Done: passes the corpus and matches the reference on all 37 real feeds |
 | Local database with change times and removal markers (`:core:data`) | Done |
-| Follow by address, unfollow, refresh, OPML import | Done |
+| Follow by address, unfollow, refresh, OPML import and export | Done |
 | Search (directory, pasted Apple Podcasts, Spotify and feed links), with a preview of a show before following it (`:core:directory`, `ui/search`) | Done; checked on an Android 16 emulator, not yet on the phone |
 | Home, Library and Show screens | Done. Home groups "New from your shows" (the last 30 days) by show |
 | Playback service, Player screen and mini player | Done: background audio, lock-screen and notification controls, resume, speed, sleep timer |
@@ -88,7 +89,7 @@ Phase 1 (the Android app) is built:
 | File | Contents |
 | --- | --- |
 | [docs/plan.html](docs/plan.html) | The build plan in one document: requirements, open decisions, architecture, Google Drive sync design, feature scope, mockups of the phone and Mac screens with the design rules, colour themes and design options, roadmap, testing approach, risks, and the feature comparison of the leading podcast apps |
-| [docs/casting-from-the-mac.md](docs/casting-from-the-mac.md) | Research for playing on Google Home speakers from the Mac: what works, what macOS asks for, and where it would go. Not built |
+| [docs/casting-from-the-mac.md](docs/casting-from-the-mac.md) | How the Mac plays on Google Home speakers: the protocol, what macOS asks for, what was decided, what a real speaker taught, and what is still to be tried |
 | [schema/README.md](schema/README.md) | The Drive file contract both apps implement: formats, reading checks, canonical form, merge rules, fixtures |
 | [fixtures/feeds/README.md](fixtures/feeds/README.md) | How both apps must read a feed: the rules, the synthetic cases, the survey of real feeds, the live check |
 | [fixtures/directory/README.md](fixtures/directory/README.md) | How search reads the directory's answers, pasted links and Spotify pages: the rules and their cases |
@@ -101,6 +102,7 @@ Phase 1 (the Android app) is built:
 | [fixtures/listening-days/README.md](fixtures/listening-days/README.md) | How listening history is put into days |
 | [fixtures/listening-stats/README.md](fixtures/listening-stats/README.md) | How the listening stats are added up |
 | [fixtures/bookmarks/README.md](fixtures/bookmarks/README.md) | The order bookmarks are listed in, and what their Markdown looks like |
+| [fixtures/opml-export/README.md](fixtures/opml-export/README.md) | The subscription list both apps export |
 | [fixtures/sharing/README.md](fixtures/sharing/README.md) | What sharing an episode, or a moment in it, hands to another app |
 | [fixtures/transcripts/README.md](fixtures/transcripts/README.md) | Which transcript of an episode is read, and how the files say who speaks when |
 | [fixtures/voice-boost/README.md](fixtures/voice-boost/README.md) | What voice boost does to the sound, and the levels it has to reach |
@@ -283,6 +285,11 @@ or follow a show by its address. The second asks for notifications,
 background activity and, on a Samsung phone, Never sleeping apps. Both can
 be skipped; everything in them is also in Library and Settings.
 
+Library's menu, Export subscriptions (OPML), saves the shows you follow to a file that
+other podcast apps can import, with folders as groups. The address of a private feed holds
+your own key, so keep the file to yourself if you follow one. Importing it into Sonic
+follows the shows again, without the folders.
+
 The Search tab looks through your library as you type: your shows, the episodes of
 all of them, and moments (the notes of your bookmarks, and the transcripts you have
 opened). The chips choose which of these are listed; under Episodes, more chips narrow
@@ -379,7 +386,8 @@ speaker streams the episode from its publisher, and the phone is its remote: the
 notification, the volume keys, Up Next, your place, the skips and the sleep timer work as
 always. Trim silence and voice boost are the phone's only, and a speaker plays at up to 2×.
 Choose This phone to go on there; if the speaker is lost, the episode waits on the phone.
-Phone and speaker have to be on the same Wi-Fi.
+Phone and speaker have to be on the same Wi-Fi. When the Mac takes the episode over, or plays
+its own there, the phone lets the speaker go and keeps your place, paused.
 
 Share, in the player or in an episode's menu, hands an episode to another app as its
 name and a link to its page; from the player also with the moment it is at ("12:34"). The
@@ -562,9 +570,9 @@ debug key, which has a different fingerprint. If it says the Drive API is
 turned off, step 2 is missing or still taking effect. If Google refuses your
 account, it is missing from the test users (step 4).
 
-The Mac app is signed to run on this Mac only, so macOS sees every new build
-as a new app: after an update it may ask whether Sonic can use "Sonic: Google
-Drive" in the Keychain. Choose **Always Allow**.
+Unless it is signed with a certificate (Mac app, "Signing" below), macOS sees every
+new build of the Mac app as a new app: after an update it may ask whether Sonic can
+use "Sonic: Google Drive" in the Keychain. Choose **Always Allow**.
 
 How sync behaves:
 
@@ -606,13 +614,29 @@ search (`SonicDirectory`: the podcast directory, pasted links, Spotify pages),
 playback (`SonicPlayback`: the player, Now Playing, chapters, the sleep timer),
 Google Drive (`SonicDrive`: its REST API and signing in to Google),
 the Spotify import (`SonicSpotify`), signing in through the browser
-(`SonicSignIn`)
+(`SonicSignIn`), Google Cast speakers (`SonicCast`)
 and the shared value types and loggers (`SonicModel`). The window finds and
 follows shows, lists their episodes, plays, saves and downloads them, keeps
 playlists, syncs with the phone, and brings a Spotify library over.
 
 Needs Xcode 27 on macOS 27 (the app targets the macOS in use). No Apple
 developer account is needed: the app is signed to run on this Mac only.
+
+### Signing
+
+macOS remembers what you allowed an app by its signature, and an app that is signed to
+run on this Mac only gets a new one with every build. To play on speakers Sonic needs
+the permission for the local network, so sign it with an Apple Development certificate,
+which is free with an Apple account (Xcode makes one: Settings, Apple Accounts, Manage
+Certificates). Once is enough:
+
+```bash
+scripts/mac.sh sign
+```
+
+It writes `apps/apple/Signing.local.xcconfig`, which git ignores. After the next install
+macOS asks once more about the Keychain (Always Allow), and about the local network when
+you first open the list of speakers.
 
 ### The short way
 
@@ -629,7 +653,7 @@ scripts/mac.sh install
 `run` builds the Debug app and opens it. `install` builds the Release app and
 copies it to /Applications, after asking a running Sonic to quit; it only
 ever replaces a Sonic there, and `--to ~/Applications` installs elsewhere.
-The other commands are `doctor`, `check` (the checks CI runs), `build`
+The other commands are `doctor`, `sign`, `check` (the checks CI runs), `build`
 (Release, or `--debug`; prints where the app is), `log` and `xcode` (opens the
 project). `--dry-run` prints the commands instead of running them.
 
@@ -698,6 +722,9 @@ to keep it, or use `scripts/mac.sh install`.
   Spotify changes the client ID.
 - **Import a subscription list:** File, Import OPML (⌘O), for the file
   `sonic-tools spotify-import` writes or another podcast app exports.
+- **Export your shows:** File, Export OPML (⇧⌘E), as a backup or for another podcast app.
+  Folders are kept as groups. The address of a private feed holds your own key, so keep the
+  file to yourself if you follow one. Importing it follows the shows again, without the folders.
 - **New episodes:** Sonic checks when it opens (if the last check is over half
   an hour old), at the interval in Settings (⌘,; every 5 hours unless
   changed), and with View, Refresh (⌘R). Home lists what is in progress, then
@@ -753,6 +780,25 @@ to keep it, or use `scripts/mac.sh install`.
   chapter). Click the episode in the bar to open its page. An episode resumes
   where it stopped; a show's own speed wins over the last one chosen, and
   changing the speed while such a show plays changes the show's.
+- **Volume:** the slider at the end of the player bar, and in the menu-bar player; ⌘↑ and
+  ⌘↓ go a step, ⇧⌘↓ or the icon mutes. It is Sonic's own, on top of the Mac's, and is kept.
+  While a speaker plays it is that speaker's volume, for everyone who plays there.
+- **Speakers:** the button between the speed and the sleep timer (⌘K) lists the Google
+  Home speakers, speaker groups and Cast TVs in the house, with what each is busy with.
+  Choose one and the episode goes on there from the same place; This Mac brings it back.
+  While an episode is paused, what the speaker plays goes on until you press Play.
+  Chapters, skips, Up Next, the sleep timer, the media
+  keys and your place work as always; trim silence and voice boost are the Mac's only, and
+  a speaker plays at up to 2×.
+  - **Taking over:** when nothing plays on the Mac and you choose a speaker that plays an
+    episode from the phone, the Mac shows that episode and controls it from there on. The
+    sound does not stop, and the phone lets go.
+  - **Quitting Sonic, or the Mac asleep:** the speaker plays the episode to its end.
+    Meanwhile there are no skips, no sleep timer and no Up Next. On waking, or when Sonic
+    opens, it asks the speaker how far it is. If the episode is over by then, your place
+    is where the Mac last heard of it.
+  - A speaker that is lost, or that something else plays on, leaves the episode waiting
+    on the Mac, paused.
 - **The keyboard and the system's controls:** Space plays and pauses (except
   while typing); the Controls menu has skip back and forward (⌘← and ⌘→),
   previous and next chapter (⇧⌘← and ⇧⌘→), faster and slower (⌥⌘↑ and ⌥⌘↓),
