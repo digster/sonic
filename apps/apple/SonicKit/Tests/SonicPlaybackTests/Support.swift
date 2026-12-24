@@ -66,8 +66,18 @@ final class TestClock: ChangeClock {
     static let start = Instant(year: 2026, month: 12, day: 21, hour: 12)!
 
     private let current = Mutex(TestClock.start)
+    private let delay = Mutex<Duration?>(nil)
 
-    func now() -> Instant { current.withLock { $0 } }
+    func now() -> Instant {
+        // The library asks for the time before each write, away from the main thread.
+        if !Thread.isMainThread, let delay = delay.withLock({ $0 }) {
+            Thread.sleep(forTimeInterval: Double(delay.components.attoseconds) / 1e18)
+        }
+        return current.withLock { $0 }
+    }
+
+    /// Makes the library slow to write, as on a busy Mac.
+    func slowWrites(by delay: Duration) { self.delay.withLock { $0 = delay } }
 
     func advance(seconds: Double) {
         current.withLock { $0 = $0.adding(milliseconds: Int64(seconds * 1000)) }

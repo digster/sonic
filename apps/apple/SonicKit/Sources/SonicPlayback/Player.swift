@@ -166,6 +166,8 @@ public final class Player {
         }
         generation += 1
         let asked = generation
+        // It may be the episode left just now, whose place is still on its way to the library.
+        await work.flush()
         guard let playable = await playable(ref) else {
             guard asked == generation else { return }
             problem = "This episode has no audio to play."
