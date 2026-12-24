@@ -260,3 +260,5 @@
 - Okay, work on everything from still to build except video which we won't build for now. Also, we are not building anything from also open for now. (The list: on-device transcription, generated chapters and summaries, ad detection with auto-skip.)
 
 - Yes, download all four. (Answering whether four real episodes may be fetched into a temporary folder to check ad detection against real ads.) Mac makes, phone uses. (Answering how the phone gets transcripts, chapters, summaries and ad skipping.)
+
+- Create a pull request for the changes in this session, ready for review. (The app's Create PR button, for `on-device-listening` against `main`.)
