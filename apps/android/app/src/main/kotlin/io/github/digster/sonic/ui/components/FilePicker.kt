@@ -22,15 +22,22 @@ object ImportFileTypes {
     val PLAYLISTS = arrayOf("application/json", "text/plain", "application/octet-stream")
 }
 
+/** The kinds of text file Sonic writes, as the system's "save as" screen names them. */
+object ExportFileType {
+    const val MARKDOWN = "text/markdown"
+    const val OPML = "text/x-opml"
+}
+
 /**
- * The system's "save as" screen, for writing a text file where the listener
- * chooses. The text is asked for once a place is chosen, and written off the main
- * thread; [onDone] says whether that worked. Returns the function that opens the
- * screen, with a name to start from.
+ * The system's "save as" screen, for writing a text file of a [type] of
+ * [ExportFileType] where the listener chooses. The text is asked for once a place
+ * is chosen, and written off the main thread; [onDone] says whether that worked.
+ * Returns the function that opens the screen, with a name to start from.
  */
 @Composable
-fun rememberMarkdownSaver(
-    text: () -> String,
+fun rememberTextSaver(
+    type: String,
+    text: suspend () -> String,
     onDone: (Boolean) -> Unit,
 ): (name: String) -> Unit {
     val context = LocalContext.current
@@ -38,13 +45,13 @@ fun rememberMarkdownSaver(
     val currentText by rememberUpdatedState(text)
     val currentOnDone by rememberUpdatedState(onDone)
     val launcher =
-        rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/markdown")) { uri ->
+        rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(type)) { uri ->
             if (uri == null) return@rememberLauncherForActivityResult // the screen was closed
-            val content = currentText()
             scope.launch {
                 val written =
                     withContext(Dispatchers.IO) {
                         runCatching {
+                            val content = currentText()
                             // "wt": over a longer file of that name, what is left of it goes.
                             checkNotNull(context.contentResolver.openOutputStream(uri, "wt")).use {
                                 it.write(content.toByteArray())

@@ -98,7 +98,7 @@ with its own cases:
 White space in these rules is Unicode's `White_Space` property, spelt out in
 the reference because Python's `str.strip` counts four more characters.
 
-## Small shared rules (`fixtures/library-search/`, `episode-search/`, `show-skips/`, `chapter-skips/`, `show-folders/`, `listening-days/`, `listening-stats/`, `bookmarks/`, `sharing/`, `clips/`)
+## Small shared rules (`fixtures/library-search/`, `episode-search/`, `show-skips/`, `chapter-skips/`, `show-folders/`, `listening-days/`, `listening-stats/`, `bookmarks/`, `opml-export/`, `sharing/`, `clips/`)
 
 Rules both apps need to agree on, too small for a reference in `tools/`: each
 folder has a README with the rule and one `cases.json` that both apps run.
@@ -144,6 +144,13 @@ folder has a README with the rule and one `cases.json` that both apps run.
   shows by time, and the episodes heard and finished. The day a week starts on comes from
   the device's region. The stats pages read the whole history, which only grows by a row a
   stretch (`ui/stats/StatsScreen` over `observeHeard`; `StatsView`, with Swift Charts).
+- **Exporting shows as OPML** (`Opml.write` in `:core:data`, `OPML.write` in
+  `SonicLibrary`, each beside its reader; `fixtures/opml-export/`): the same library gives
+  the same file from either app, so the order is by text folded as a search folds it, not
+  the system's. A private feed's address is written with the listener's key in it, as the
+  file would not bring the show back otherwise; nothing says which feeds are private, so
+  both apps say so before a place is chosen (a dialog on the phone, the save panel's
+  message on the Mac). The importers read folders as nothing but nesting.
 - **`SharedEpisode`** (`:core:model`, `SonicModel`; `fixtures/sharing/`): the text and the
   link that sharing an episode, or a moment in it, hands to another app. Never the
   audio's or the feed's address: a private feed's hold the listener's own key.
@@ -1198,7 +1205,8 @@ same names, so the two read side by side: `DriveSync` owns one run,
   was just made empty, or the only one an import added, opens.
 - **One file picker** (`AppModel.chooseFile(for:)`, `FileImport`) serves OPML
   and playlist files; what was asked for decides the types it offers and who
-  reads the file.
+  reads the file. What Sonic writes is a `TextFile` (bookmarks as Markdown, shows as
+  OPML); the window's save panel for the shows is `SubscriptionExporter`.
 - **One library window** (a `Window` scene, so "Open Sonic" in the menu bar
   brings it back rather than opening a second). The `MenuBarExtra` is bound to
   `MenuBarSetting`, which ignores writes that change nothing: SwiftUI writes the

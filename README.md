@@ -49,7 +49,7 @@ Phase 2 (the Mac app) is built:
 | Phase 2 piece | State |
 | --- | --- |
 | Library in SwiftData with the phone's change times and removal markers (`SonicLibrary`) | Done |
-| Follow by address, unfollow, refresh, OPML import; refresh interval, Refresh (⌘R) | Done |
+| Follow by address, unfollow, refresh, OPML import and export; refresh interval, Refresh (⌘R) | Done |
 | Home (grouped by show), the shows in the sidebar, Show and Episode pages, Settings | Done |
 | Search (directory, pasted Spotify or Apple links), with a preview of a show before following it | Done |
 | Spotify import inside the app: sign-in in the browser, every show's feed found and open to review, then follows and a playlist (`SonicSpotify`) | Done; run on the owner's Spotify library (22 December 2026) |
@@ -66,7 +66,7 @@ Phase 1 (the Android app) is built:
 | Drive file rules in Kotlin (`:core:sync`) | Done: passes every shared fixture |
 | Feed reader in Kotlin (`:core:feed`) | Done: passes the corpus and matches the reference on all 37 real feeds |
 | Local database with change times and removal markers (`:core:data`) | Done |
-| Follow by address, unfollow, refresh, OPML import | Done |
+| Follow by address, unfollow, refresh, OPML import and export | Done |
 | Search (directory, pasted Apple Podcasts, Spotify and feed links), with a preview of a show before following it (`:core:directory`, `ui/search`) | Done; checked on an Android 16 emulator, not yet on the phone |
 | Home, Library and Show screens | Done. Home groups "New from your shows" (the last 30 days) by show |
 | Playback service, Player screen and mini player | Done: background audio, lock-screen and notification controls, resume, speed, sleep timer |
@@ -101,6 +101,7 @@ Phase 1 (the Android app) is built:
 | [fixtures/listening-days/README.md](fixtures/listening-days/README.md) | How listening history is put into days |
 | [fixtures/listening-stats/README.md](fixtures/listening-stats/README.md) | How the listening stats are added up |
 | [fixtures/bookmarks/README.md](fixtures/bookmarks/README.md) | The order bookmarks are listed in, and what their Markdown looks like |
+| [fixtures/opml-export/README.md](fixtures/opml-export/README.md) | The subscription list both apps export |
 | [fixtures/sharing/README.md](fixtures/sharing/README.md) | What sharing an episode, or a moment in it, hands to another app |
 | [fixtures/transcripts/README.md](fixtures/transcripts/README.md) | Which transcript of an episode is read, and how the files say who speaks when |
 | [fixtures/voice-boost/README.md](fixtures/voice-boost/README.md) | What voice boost does to the sound, and the levels it has to reach |
@@ -282,6 +283,11 @@ app's OPML export), import the `spotify-playlist.json` of saved episodes,
 or follow a show by its address. The second asks for notifications,
 background activity and, on a Samsung phone, Never sleeping apps. Both can
 be skipped; everything in them is also in Library and Settings.
+
+Library's menu, Export subscriptions (OPML), saves the shows you follow to a file that
+other podcast apps can import, with folders as groups. The address of a private feed holds
+your own key, so keep the file to yourself if you follow one. Importing it into Sonic
+follows the shows again, without the folders.
 
 The Search tab looks through your library as you type: your shows, the episodes of
 all of them, and moments (the notes of your bookmarks, and the transcripts you have
@@ -698,6 +704,9 @@ to keep it, or use `scripts/mac.sh install`.
   Spotify changes the client ID.
 - **Import a subscription list:** File, Import OPML (⌘O), for the file
   `sonic-tools spotify-import` writes or another podcast app exports.
+- **Export your shows:** File, Export OPML (⇧⌘E), as a backup or for another podcast app.
+  Folders are kept as groups. The address of a private feed holds your own key, so keep the
+  file to yourself if you follow one. Importing it follows the shows again, without the folders.
 - **New episodes:** Sonic checks when it opens (if the last check is over half
   an hour old), at the interval in Settings (⌘,; every 5 hours unless
   changed), and with View, Refresh (⌘R). Home lists what is in progress, then

@@ -11,6 +11,7 @@ import io.github.digster.sonic.core.data.network.FeedFetchException
 import io.github.digster.sonic.core.data.network.FeedFetcher
 import io.github.digster.sonic.core.data.network.FetchResult
 import io.github.digster.sonic.core.data.opml.Opml
+import io.github.digster.sonic.core.data.opml.OpmlShow
 import io.github.digster.sonic.core.data.sync.SyncRecords
 import io.github.digster.sonic.core.data.transcripts.TranscriptReader
 import io.github.digster.sonic.core.feed.Feed
@@ -463,6 +464,13 @@ class LibraryRepository(
             }
         }
         return ImportResult(subscribed, already, failed)
+    }
+
+    /** The followed shows as an OPML list, private feeds' keys included. */
+    suspend fun exportOpml(): String {
+        val shows = db.podcasts().all()
+        log.i("OPML export: %d shows", shows.size)
+        return Opml.write(shows.map { OpmlShow(it.feedUrl, it.title, it.link, it.folder) }, clock.nowMillis())
     }
 
     private suspend fun failed(
