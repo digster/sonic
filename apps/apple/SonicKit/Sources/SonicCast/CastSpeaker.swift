@@ -292,6 +292,9 @@ final class CastSpeaker: Speaker {
             let status = try JSONDecoder().decode(MediaStatusMessage.self, from: answer).status.first
             guard let status else { throw CastFailure.refused("nothing is loaded") }
             session = Session(run: app.sessionId, id: status.mediaSessionId)
+            // "Playing" may have come already, with the answer or ahead of it, when the episode
+            // was not known to be ours; the speaker says nothing more while it plays.
+            askWhilePlaying()
         } catch CastFailure.replaced {
             // By a load of ours, whose answer counts, or by someone else's, whose status will.
         } catch {

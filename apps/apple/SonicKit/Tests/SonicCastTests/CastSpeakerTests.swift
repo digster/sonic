@@ -303,9 +303,8 @@ struct CastSpeakerTests {
         let speaker = try await connected("mac", timings)
         await speaker.load(media(), startAt: 100, play: true, rate: 2)
         #expect(await eventually { speaker.status.phase == .playing })
-        // Told to everyone, so the asking has begun by now in whatever order the answer to the
-        // load and "playing" came. That order matters, see `askedAfterAnswer`.
-        receiver.change { ($0.pace, $0.since) = (0.5, .now) }
+        receiver.loaded?.pace = 0.5
+        receiver.loaded?.since = .now
         #expect(await eventually { receiver.asksForStatus >= 4 })
         // Going by the clock alone it would be further off with every second.
         #expect(await eventually { abs(speaker.status.position - (receiver.loaded?.place ?? 0)) < 0.1 })
@@ -337,20 +336,15 @@ struct CastSpeakerTests {
         return (speaker.status.position - from) / start.duration(to: .now).seconds
     }
 
-    /// A bug that is still there. The asking begins with a status that says "playing", and only
-    /// once `load` has its answer; when the answer itself says so, or "playing" overtakes it,
-    /// nothing begins it, and the place is a guess until the speaker next says something.
-    ///
-    /// Once it is fixed this fails, for want of the issue: then take `withKnownIssue` away.
+    /// "Playing" can come before `load` knows that the episode is ours, as part of the answer or
+    /// ahead of it. No other status follows while it plays, so `load` has to begin the asking.
     @Test("a speaker that answers a load with the episode playing is asked as well")
     func askedAfterAnswer() async throws {
         receiver.answersLoadsEarly = false
         var timings = CastTimings.hurried
         timings.asking = .milliseconds(20)
         let speaker = try await playing("mac", timings)
-        await withKnownIssue("CastSpeaker.load does not begin the asking") {
-            #expect(await eventually(within: .milliseconds(500)) { receiver.asksForStatus > 0 })
-        }
+        #expect(await eventually { receiver.asksForStatus > 0 })
         #expect(speaker.status.phase == .playing)
     }
 

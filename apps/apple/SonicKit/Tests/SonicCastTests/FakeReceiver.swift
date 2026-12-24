@@ -352,13 +352,12 @@ extension CastTimings {
         fetching: .milliseconds(300), retry: .milliseconds(20), patience: .milliseconds(300))
 }
 
-/// Waits until `condition` holds, for five seconds at most; true when it does. A shorter
-/// `limit` is for what is not expected to come.
+/// Waits until `condition` holds, for five seconds at most; true when it does.
 @MainActor
-func eventually(within limit: Duration = .seconds(5), _ condition: () -> Bool) async -> Bool {
+func eventually(_ condition: () -> Bool) async -> Bool {
     let start = ContinuousClock.now
     while !condition() {
-        guard start.duration(to: .now) < limit else { return false }
+        guard start.duration(to: .now) < .seconds(5) else { return false }
         try? await Task.sleep(for: .milliseconds(2))
     }
     return true

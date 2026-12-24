@@ -744,10 +744,10 @@ Things that cost time once. Read before working in the area.
   need `kotlin.OptIn`; write both when a class needs both.
 - **A test that fails only on CI is not slow until that is shown.** The Mac's speaker was asked 0 times
   where 4 were expected, while its neighbours in the suite finished on time: a slow machine gives fewer,
-  none means that it never began. Two messages had changed places, and the app has a bug in one order.
+  none means that it never began. Two messages had changed places, and in one order the app never asked.
 - **`taskpolicy -b swift test --skip-build --filter …`** runs tests at background priority, which brings
   out on this Mac the orders that CI's runner meets. Wait for what has to have happened (`eventually`),
-  not for a time in which it should have.
+  not for a time in which it should have. (Several `swift test` on one build folder wait for each other.)
 - **`withKnownIssue` keeps a bug that is not to be fixed yet**: the test passes while the bug is there, and
   fails once it is gone.
 

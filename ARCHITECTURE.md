@@ -1096,7 +1096,8 @@ Points that are easy to break:
   `wantedPlay`), each with its command's number; a jump can take 20 seconds.
 - **A place is guessed from the last word and the clock, but only for as long as the speaker may
   be silent.** The clock goes on while the Mac sleeps, and hours would be added on waking. The
-  speaker is asked every five seconds, and the guess uses the pace it was seen to keep
+  speaker is asked every five seconds (begun by a status, or by `load` when "playing" came before it
+  knew the episode as its own), and the guess uses the pace it was seen to keep
   (`learnPace`), as a real one falls short of the speed it is asked for.
 - **An end that came while nobody could hear it** (`endedUnheard`) marks the episode played and
   starts nothing: opening the lid in the morning must not make a speaker talk.
