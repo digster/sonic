@@ -36,6 +36,7 @@ final class SearchModel {
     var text = "" {
         didSet {
             guard text != oldValue else { return }
+            if isActive != (SearchInput.classify(oldValue) != .empty) { onActiveChange?() }
             // An emptied field starts over, with everything listed.
             if !isActive {
                 scope = .all
@@ -67,6 +68,9 @@ final class SearchModel {
 
     /// Whether the field holds anything: the results page replaces the detail pane.
     var isActive: Bool { SearchInput.classify(text) != .empty }
+
+    /// Runs when a search begins or ends.
+    @ObservationIgnored var onActiveChange: (@MainActor () -> Void)?
 
     private let find: @Sendable (SearchInput) async throws(DirectoryError) -> SearchOutcome
     private let look: @Sendable (LibraryQuery) async -> LibraryFound?

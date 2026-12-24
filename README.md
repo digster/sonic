@@ -807,9 +807,12 @@ to keep it, or use `scripts/mac.sh install`.
   forward (the lengths in Settings), play and pause, the scrubber with the
   time played, the chapter and the time left, and menus for chapters, speed
   (0.5× to 3×) and the sleep timer (minutes, the end of the episode or of the
-  chapter). Click the episode in the bar to open its page. An episode resumes
-  where it stopped; a show's own speed wins over the last one chosen, and
-  changing the speed while such a show plays changes the show's.
+  chapter). An episode resumes where it stopped; a show's own speed wins over the
+  last one chosen, and changing the speed while such a show plays changes the show's.
+- **Titles and names are links:** in every list, and in the player bar, a click on an
+  episode's title opens its page, with the description, and one on a show's name opens the
+  show's. They are underlined while the pointer is on them. The name of a show you don't
+  follow opens the page that search would show for it.
 - **Volume:** the slider at the end of the player bar, and in the menu-bar player; ⌘↑ and
   ⌘↓ go a step, ⇧⌘↓ or the icon mutes. It is Sonic's own, on top of the Mac's, and is kept.
   While a speaker plays it is that speaker's volume, for everyone who plays there.
@@ -847,8 +850,8 @@ to keep it, or use `scripts/mac.sh install`.
   sidebar. Fill it with Add to Playlist, on an episode's page or in its context
   menu, which can also start a new playlist with that episode. A playlist's
   page plays from the top (Play All) or from any episode (its round button, a
-  double click or Return) to the end: the rest go to the front of Up Next. The
-  **ⓘ** on a row opens the episode's page. Save All keeps every episode in Saved,
+  double click or Return) to the end: the rest go to the front of Up Next. A click
+  on a row selects it. Save All keeps every episode in Saved,
   in the playlist's order; with rows selected (⌘-click, ⇧-click) it saves those,
   and so does the context menu. A bookmark marks the rows already saved. Drag
   to reorder; Delete or the context menu removes. Rename and Delete Playlist

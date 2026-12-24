@@ -290,6 +290,9 @@ final class AppModel {
                 await ArtworkLoader.shared.image(at: address, pixels: 600)
             }
         spotlight = isTestHost ? nil : library.spotlightIndexer()
+        // Starting or ending a search shows its own root, not a page pushed before. At once,
+        // not when the window sees the change: by then the page to show instead may be there.
+        search.onActiveChange = { [weak self] in self?.path = [] }
     }
 
     /// Connects the system's media controls, puts the episode played last back
@@ -357,15 +360,25 @@ final class AppModel {
 
     // MARK: - Navigation
 
-    /// Opens a show's page in the detail pane, above what is open there.
-    func open(_ route: Route) {
+    /// Opens a page in the detail pane, above what is open there, or in the place of a search's
+    /// results; nothing happens when the page is already in front.
+    func open(_ route: Route, leavingSearch: Bool = false) {
+        // First: the end of a search closes the pages over its results, and may show the page itself.
+        if leavingSearch, !isInFront(route) { search.clear() }
+        guard !isInFront(route) else { return }
         path.append(route)
     }
 
-    /// Opens an episode's page (from the player), leaving search; nothing
-    /// happens when the page is already in front.
+    private func isInFront(_ route: Route) -> Bool {
+        if let last = path.last { return last == route }
+        // A followed show's page is also a place in the sidebar.
+        if case .show(let id) = route { return selection == .show(id) && !search.isActive }
+        return false
+    }
+
+    /// Opens an episode's page (from the player, or a menu), leaving search.
     func openEpisodePage(_ ref: EpisodeRef) {
-        openPage(.episode(showID: ref.showID, guid: ref.guid))
+        open(.episode(showID: ref.showID, guid: ref.guid), leavingSearch: true)
     }
 
     /// Opens what a Spotlight result stands for.
@@ -381,13 +394,7 @@ final class AppModel {
 
     /// Opens an episode's transcript, from its page or the player.
     func openTranscript(_ ref: EpisodeRef) {
-        openPage(.transcript(showID: ref.showID, guid: ref.guid))
-    }
-
-    private func openPage(_ route: Route) {
-        guard path.last != route else { return }
-        search.clear()
-        path.append(route)
+        open(.transcript(showID: ref.showID, guid: ref.guid), leavingSearch: true)
     }
 
     /// Puts the cursor in the search field.

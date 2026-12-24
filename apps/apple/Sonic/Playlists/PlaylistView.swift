@@ -4,8 +4,8 @@ import SwiftData
 import SwiftUI
 
 /// A playlist's page: its episodes in play order. Play All, a row's play
-/// button, a double click or Return plays from there to the end; a row's info
-/// button opens the episode. Drag to reorder; remove from the context menu or
+/// button, a double click or Return plays from there to the end; a click on an
+/// episode's title opens it. Drag to reorder; remove from the context menu or
 /// with the Delete key. Save All keeps the episodes in Saved, or only the
 /// selected ones while there is a selection. The field in the header narrows the
 /// list by title and show; the order cannot be changed while it does.
@@ -65,9 +65,7 @@ struct PlaylistView: View {
         return List(selection: $selection) {
             Section {
                 ForEach(shown, id: \.self) { ref in
-                    KeyedEpisodeRow(
-                        ref: ref, episode: episodes.summary(ref), isSaved: episodes.isSaved(ref), opensPage: true
-                    ) {
+                    KeyedEpisodeRow(ref: ref, episode: episodes.summary(ref), isSaved: episodes.isSaved(ref)) {
                         model.playPlaylist(playlistID, from: ref)
                     }
                 }
@@ -79,6 +77,7 @@ struct PlaylistView: View {
                 header(playlist, toSave: selection.isEmpty ? refs : refs.filter(selection.contains), episodes)
             }
         }
+        .environment(\.clicksSelectRows, true)
         .overlay {
             if shown.isEmpty, !refs.isEmpty { ContentUnavailableView.search(text: search) }
         }

@@ -50,35 +50,37 @@ struct RootView: View {
     var body: some View {
         @Bindable var model = model
         @Bindable var search = model.search
-        NavigationSplitView {
-            Sidebar()
-                .navigationSplitViewColumnWidth(min: 200, ideal: 230, max: 320)
-        } detail: {
-            NavigationStack(path: $model.path) {
-                detailRoot
-                    .themedPage(model.appearance)
-                    .navigationDestination(for: Route.self) { route in
-                        Group {
-                            switch route {
-                            case .show(let id): ShowView(showID: id)
-                            case .episode(let showID, let guid): EpisodeView(showID: showID, guid: guid)
-                            case .transcript(let showID, let guid, let paragraph):
-                                TranscriptView(ref: EpisodeRef(showID: showID, guid: guid), found: paragraph)
-                            case .recommended(let showID): RecommendedView(showID: showID)
-                            case .preview(let request): ShowPreviewView(request: request)
-                            }
-                        }
+        // Below the split view, not over it: a safe area given to the split view does not reach
+        // the pages inside, which then scroll until their last lines are behind the bar.
+        VStack(spacing: 0) {
+            NavigationSplitView {
+                Sidebar()
+                    .navigationSplitViewColumnWidth(min: 200, ideal: 230, max: 320)
+            } detail: {
+                NavigationStack(path: $model.path) {
+                    detailRoot
                         .themedPage(model.appearance)
-                    }
+                        .navigationDestination(for: Route.self) { route in
+                            Group {
+                                switch route {
+                                case .show(let id): ShowView(showID: id)
+                                case .episode(let showID, let guid): EpisodeView(showID: showID, guid: guid)
+                                case .transcript(let showID, let guid, let paragraph):
+                                    TranscriptView(ref: EpisodeRef(showID: showID, guid: guid), found: paragraph)
+                                case .recommended(let showID): RecommendedView(showID: showID)
+                                case .preview(let request): ShowPreviewView(request: request)
+                                }
+                            }
+                            .themedPage(model.appearance)
+                        }
+                }
             }
+            PlayerBar()
         }
-        .safeAreaInset(edge: .bottom, spacing: 0) { PlayerBar() }
         .searchable(text: $search.text, placement: .toolbar, prompt: Text("Shows, episodes, or a link"))
         .searchSuggestions { RecentSearchSuggestions() }
         .searchFocused($isSearchFocused)
         .onSubmit(of: .search) { model.search.submit() }
-        // Starting or ending a search shows its own root, not a page pushed before.
-        .onChange(of: model.search.isActive) { model.path = [] }
         // A search counts as made once one of its results is opened.
         .onChange(of: model.path) { if !model.path.isEmpty { model.search.remember() } }
         // Picking a place in the sidebar leaves search.

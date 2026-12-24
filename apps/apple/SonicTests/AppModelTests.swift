@@ -99,6 +99,46 @@ struct AppModelTests {
         #expect(model.path.isEmpty)
     }
 
+    @Test("a page that is in front is not opened again")
+    func openTwice() {
+        model.open(.show("a"))
+        model.open(.show("a"))
+        #expect(model.path == [.show("a")])
+        model.open(.episode(showID: "a", guid: "1"))
+        model.open(.show("a"))
+        #expect(model.path == [.show("a"), .episode(showID: "a", guid: "1"), .show("a")])
+
+        // The sidebar shows it already.
+        model.selection = .show("b")
+        model.open(.show("b"))
+        #expect(model.path.isEmpty)
+        // But not while a search has its place: from the results it opens, from the player they go.
+        model.search.text = "bread"
+        model.open(.show("b"))
+        #expect(model.path == [.show("b")])
+        model.path = []
+        model.open(.show("b"), leavingSearch: true)
+        #expect(model.path.isEmpty && !model.search.isActive)
+    }
+
+    @Test("a search that begins or ends closes the pages, but not the one it ends for")
+    func searchAndPages() {
+        model.open(.show("a"))
+        model.search.text = "bread"
+        #expect(model.path.isEmpty)
+        // More words are the same search.
+        model.open(.show("a"))
+        model.search.text = "bread and butter"
+        #expect(model.path == [.show("a")])
+        model.search.clear()
+        #expect(model.path.isEmpty)
+
+        model.search.text = "bread"
+        model.openEpisodePage(EpisodeRef(showID: "a", guid: "1"))
+        #expect(model.path == [.episode(showID: "a", guid: "1")])
+        #expect(!model.search.isActive)
+    }
+
     @Test("an import's alert says what was followed, what was there already and what failed")
     func importNotice() {
         let all = Notice.imported(ImportResult(followed: 3, alreadyFollowed: 0, failed: []))
