@@ -262,3 +262,5 @@
 - Yes, download all four. (Answering whether four real episodes may be fetched into a temporary folder to check ad detection against real ads.) Mac makes, phone uses. (Answering how the phone gets transcripts, chapters, summaries and ad skipping.)
 
 - Create a pull request for the changes in this session, ready for review. (The app's Create PR button, for `on-device-listening` against `main`.)
+
+- Push a tag. (`v0.1.9`, the first one, on `main` after pull request 25.)
