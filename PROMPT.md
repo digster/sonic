@@ -274,3 +274,5 @@
 - Push tag. (`v0.1.10`, on `main` after pull request 26.)
 
 - Commit the notes and push. (The notes of the second tag; on the branch `second-tag-notes`.)
+
+- Fix it here. Write a failing test, fix AudioFetcher, commit on second-tag-notes; no new tag. (A progress report that came after the last one, which failed the Apple check of `v0.1.10`.)
