@@ -151,6 +151,7 @@ class DriveSyncTest {
                     "progress.json",
                     "playlists.json",
                     "bookmarks.json",
+                    "digests.json",
                     "history-2026.json",
                 ),
                 report.uploaded.toSet(),

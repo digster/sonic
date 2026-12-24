@@ -1,0 +1,89 @@
+{
+  "description": "The Mac made one digest again and removed another; the phone, with its older copies, takes both.",
+  "expected": {
+    "document": {
+      "digests": [
+        {
+          "ads": [
+            {
+              "endMs": 31000,
+              "startMs": 1000
+            }
+          ],
+          "audioMs": 60000,
+          "changedAt": "2026-12-23T18:00:00.000Z",
+          "chapters": [],
+          "episodeGuid": "e1",
+          "podcastId": "917393e3-1b1e-5cef-ace4-edaa54e1f810",
+          "summary": "A newer one."
+        }
+      ],
+      "removed": [
+        {
+          "episodeGuid": "e2",
+          "podcastId": "917393e3-1b1e-5cef-ace4-edaa54e1f810",
+          "removedAt": "2026-12-22T18:00:00.000Z"
+        }
+      ],
+      "schemaVersion": 1
+    },
+    "guard": null,
+    "uploadNeeded": false
+  },
+  "kind": "digests",
+  "local": {
+    "digests": [
+      {
+        "ads": [],
+        "audioMs": 60000,
+        "changedAt": "2026-12-20T18:00:00.000Z",
+        "chapters": [],
+        "episodeGuid": "e1",
+        "podcastId": "917393e3-1b1e-5cef-ace4-edaa54e1f810",
+        "summary": "An older try."
+      },
+      {
+        "ads": [],
+        "audioMs": 60000,
+        "changedAt": "2026-12-21T18:00:00.000Z",
+        "chapters": [],
+        "episodeGuid": "e2",
+        "podcastId": "917393e3-1b1e-5cef-ace4-edaa54e1f810"
+      }
+    ],
+    "generatedBy": "sonic-mac/0.1.0",
+    "removed": [],
+    "schemaVersion": 1,
+    "updatedAt": "2026-12-23T18:03:00.000Z"
+  },
+  "mode": "sync",
+  "now": "2026-12-23T19:00:00.000Z",
+  "remote": {
+    "digests": [
+      {
+        "ads": [
+          {
+            "endMs": 31000,
+            "startMs": 1000
+          }
+        ],
+        "audioMs": 60000,
+        "changedAt": "2026-12-23T18:00:00.000Z",
+        "chapters": [],
+        "episodeGuid": "e1",
+        "podcastId": "917393e3-1b1e-5cef-ace4-edaa54e1f810",
+        "summary": "A newer one."
+      }
+    ],
+    "generatedBy": "sonic-mac/0.1.0",
+    "removed": [
+      {
+        "episodeGuid": "e2",
+        "podcastId": "917393e3-1b1e-5cef-ace4-edaa54e1f810",
+        "removedAt": "2026-12-22T18:00:00.000Z"
+      }
+    ],
+    "schemaVersion": 1,
+    "updatedAt": "2026-12-23T18:03:00.000Z"
+  }
+}

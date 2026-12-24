@@ -10,8 +10,10 @@ import io.github.digster.sonic.core.data.sync.SyncCache
 import io.github.digster.sonic.core.data.sync.SyncFolderGoneException
 import io.github.digster.sonic.core.data.sync.SyncIssue
 import io.github.digster.sonic.core.data.sync.SyncReport
+import io.github.digster.sonic.core.data.transcripts.TranscriptParagraph
 import io.github.digster.sonic.core.drive.DriveApi
 import io.github.digster.sonic.core.drive.DriveException
+import io.github.digster.sonic.core.model.EpisodeRef
 import io.github.digster.sonic.core.sync.MergeMode
 import io.github.digster.sonic.logging.LogCategory
 import kotlinx.coroutines.CancellationException
@@ -118,6 +120,13 @@ class SyncCoordinator(
                 if (store.current().connected) scheduleSync()
             }
         }
+    }
+
+    /** An episode's transcript, which the Mac made, from Drive; null when it has none. */
+    suspend fun madeTranscript(ref: EpisodeRef): List<TranscriptParagraph>? {
+        val state = store.current()
+        val folder = state.folderId?.takeIf { state.connected } ?: return null
+        return engine.transcript(folder, ref)
     }
 
     /** One sync with the connected folder; does nothing when Drive is not connected. */

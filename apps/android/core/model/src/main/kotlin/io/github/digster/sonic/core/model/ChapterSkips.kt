@@ -1,8 +1,9 @@
 package io.github.digster.sonic.core.model
 
 /**
- * The parts of an episode that its show's rules skip, by its chapters' titles.
- * The rules and their cases are shared with the Mac (fixtures/chapter-skips).
+ * The parts of an episode that are skipped: those its show's rules mean, by its chapters'
+ * titles, and its ads, when they are to be ([adding]). The rules and their cases are
+ * shared with the Mac (fixtures/chapter-skips, fixtures/digests).
  */
 data class ChapterSkips(
     /** Apart from each other, in order. */
@@ -15,6 +16,31 @@ data class ChapterSkips(
     ) {
         operator fun contains(positionMs: Long): Boolean =
             positionMs >= startMs && (endMs == null || positionMs < endMs)
+    }
+
+    /** These with the [ads] of an episode of this length. */
+    fun adding(
+        ads: List<EpisodeDigest.Ad>,
+        durationMs: Long,
+    ): ChapterSkips {
+        val theirs =
+            ads.filter { it.endMs > it.startMs }.map { ad ->
+                Range(ad.startMs, ad.endMs.takeIf { it < durationMs - 3_000 })
+            }
+        if (theirs.isEmpty()) return this
+        val joined = mutableListOf<Range>()
+        for (range in (ranges + theirs).sortedBy { it.startMs }) {
+            val last = joined.lastOrNull()
+            // Everything after one that goes on to the end is in it.
+            if (last != null && last.endMs == null) break
+            if (last?.endMs != null && range.startMs <= last.endMs + 1_000) {
+                joined[joined.lastIndex] = Range(last.startMs, range.endMs?.let { maxOf(it, last.endMs) })
+            } else {
+                joined += range
+            }
+        }
+        val first = joined.first()
+        return if (first.startMs < 1_000 && first.endMs == null) NONE else ChapterSkips(joined)
     }
 
     /** The range [positionMs] is in. */

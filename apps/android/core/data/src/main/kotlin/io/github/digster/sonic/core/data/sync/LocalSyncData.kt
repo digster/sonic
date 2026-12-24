@@ -212,7 +212,7 @@ class LocalSyncData(
      */
     suspend fun fingerprint(): String {
         val digests = mutableMapOf<String, String?>()
-        for (kind in Kind.entries.filter { it.keyed }) digests[fileName(kind, null)] = digest(snapshot(kind))
+        for (kind in Kind.MERGED) digests[fileName(kind, null)] = digest(snapshot(kind))
         for (year in historyYears()) digests[fileName(Kind.HISTORY, year)] = digest(snapshot(Kind.HISTORY, year))
         return combine(digests)
     }
@@ -278,6 +278,18 @@ class LocalSyncData(
                     .map(SyncRecords::bookmark)
             }
 
+            Kind.DIGESTS -> {
+                db
+                    .digests()
+                    .all()
+                    .filter { SyncRecords.validEpisodeKey(it.podcastId, it.episodeGuid) }
+                    .mapNotNull(DigestFiles::record)
+            }
+
+            Kind.TRANSCRIPTS -> {
+                error("a transcript's file is no part of a merge")
+            }
+
             Kind.HISTORY -> {
                 error("history is read by year")
             }
@@ -312,6 +324,14 @@ class LocalSyncData(
 
                 Kind.BOOKMARKS -> {
                     db.bookmarks().get(key[0])?.let(SyncRecords::bookmark)
+                }
+
+                Kind.DIGESTS -> {
+                    db.digests().get(key[0], key[1])?.let(DigestFiles::record)
+                }
+
+                Kind.TRANSCRIPTS -> {
+                    error("a transcript's file is no part of a merge")
                 }
 
                 Kind.HISTORY -> {
@@ -390,6 +410,20 @@ class LocalSyncData(
                 }
             }
 
+            Kind.DIGESTS -> {
+                // Its transcript was of the digest there was; it is fetched again when it is opened.
+                db.transcripts().deleteMade(key[0], key[1], DigestFiles.MADE)
+                if (record == null) {
+                    db.digests().delete(key[0], key[1])
+                } else {
+                    db.digests().upsert(DigestFiles.entity(record))
+                }
+            }
+
+            Kind.TRANSCRIPTS -> {
+                error("a transcript's file is no part of a merge")
+            }
+
             Kind.HISTORY -> {
                 error("history is add-only")
             }
@@ -430,6 +464,16 @@ class LocalSyncData(
             MessageDigest.getInstance("SHA-256").digest(text.toByteArray()).joinToString("") { "%02x".format(it) }
 
         private val SYNCED_TABLES =
-            arrayOf("podcasts", "saved", "progress", "playlists", "playlist_items", "bookmarks", "history", "removals")
+            arrayOf(
+                "podcasts",
+                "saved",
+                "progress",
+                "playlists",
+                "playlist_items",
+                "bookmarks",
+                "digests",
+                "history",
+                "removals",
+            )
     }
 }

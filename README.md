@@ -106,6 +106,7 @@ Phase 1 (the Android app) is built:
 | [fixtures/sharing/README.md](fixtures/sharing/README.md) | What sharing an episode, or a moment in it, hands to another app |
 | [fixtures/transcripts/README.md](fixtures/transcripts/README.md) | Which transcript of an episode is read, and how the files say who speaks when |
 | [fixtures/voice-boost/README.md](fixtures/voice-boost/README.md) | What voice boost does to the sound, and the levels it has to reach |
+| [fixtures/digests/README.md](fixtures/digests/README.md) | What an app does with a digest: when its times hold, and how its ads are skipped |
 | [fixtures/themes/README.md](fixtures/themes/README.md) | The six colour themes, as both apps must have them |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Architecture of what is built so far, with build and test commands |
 | [LEARNINGS.md](LEARNINGS.md) | Pitfalls met while building, so they are not met twice |

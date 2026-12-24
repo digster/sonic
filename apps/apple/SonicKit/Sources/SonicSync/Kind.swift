@@ -4,7 +4,7 @@ import SonicModel
 /// by code point.
 public typealias RecordKey = [ExactString]
 
-/// The six kinds of file in the Drive folder and how each is laid out: its
+/// The eight kinds of file in the Drive folder and how each is laid out: its
 /// collections, record keys, sort order and timestamp fields. Mirrors
 /// `tools/src/sonic_tools/kinds.py` and the Android app's `Kind`.
 public enum Kind: String, CaseIterable, Sendable {
@@ -13,6 +13,10 @@ public enum Kind: String, CaseIterable, Sendable {
     case progress
     case playlists
     case bookmarks
+    /// What Sonic on the Mac made of episodes by listening to them.
+    case digests
+    /// One episode's transcript, made by Sonic: a file for each (`DigestFiles`).
+    case transcripts
     case history
 
     /// The name in file names and fixtures: `subscriptions`, `history`…
@@ -22,9 +26,10 @@ public enum Kind: String, CaseIterable, Sendable {
     public var records: String {
         switch self {
         case .subscriptions: "podcasts"
-        case .saved, .progress: "episodes"
+        case .saved, .progress, .transcripts: "episodes"
         case .playlists: "playlists"
         case .bookmarks: "bookmarks"
+        case .digests: "digests"
         case .history: "entries"
         }
     }
@@ -38,7 +43,7 @@ public enum Kind: String, CaseIterable, Sendable {
     public var keyFields: [String] {
         switch self {
         case .subscriptions, .playlists, .bookmarks, .history: ["id"]
-        case .saved, .progress: ["podcastId", "episodeGuid"]
+        case .saved, .progress, .digests, .transcripts: ["podcastId", "episodeGuid"]
         }
     }
 
@@ -52,7 +57,7 @@ public enum Kind: String, CaseIterable, Sendable {
         switch self {
         case .subscriptions: ["changedAt", "subscribedAt"]
         case .saved: ["changedAt", "publishedAt", "savedAt"]
-        case .progress: ["changedAt"]
+        case .progress, .digests, .transcripts: ["changedAt"]
         case .playlists, .bookmarks: ["changedAt", "createdAt", "publishedAt"]
         case .history: ["startedAt"]
         }
@@ -60,6 +65,10 @@ public enum Kind: String, CaseIterable, Sendable {
 
     /// Keyed files merge record by record; the history file is add-only.
     public var keyed: Bool { removed != nil }
+
+    /// The files that a sync merges whole, each with its one name. History has a file for
+    /// each year, and a transcript's is fetched when it is opened.
+    public static let merged: [Kind] = allCases.filter { $0.keyed && $0 != .transcripts }
 
     /// Top-level fields the contract knows; any other is kept as an unknown field.
     public var knownTopLevel: Set<String> {
@@ -93,7 +102,8 @@ public enum Kind: String, CaseIterable, Sendable {
     }
 
     private nonisolated(unsafe) static let fileName =
-        #/(subscriptions|saved|progress|playlists|bookmarks|history)(?:[\-.].*)?/#.matchingSemantics(.unicodeScalar)
+        #/(subscriptions|saved|progress|playlists|bookmarks|digests|transcripts|history)(?:[\-.].*)?/#
+        .matchingSemantics(.unicodeScalar)
 }
 
 extension Array where Element == ExactString {

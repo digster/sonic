@@ -417,13 +417,13 @@ internal object SyncRecords {
 
     private fun time(millis: Long): JsonString = JsonString(Timestamps.format(Instant.ofEpochMilli(millis)))
 
-    private fun millis(
+    fun millis(
         record: JsonObject,
         name: String,
     ): Long? = record.string(name)?.let { Timestamps.parse(it).toEpochMilli() }
 
     /** A whole number of the record as a Long, clamped to what every platform reads exactly. */
-    private fun long(
+    fun long(
         record: JsonObject,
         name: String,
     ): Long? = (record[name] as? JsonNumber)?.double?.coerceIn(0.0, MAX_SAFE.toDouble())?.toLong()

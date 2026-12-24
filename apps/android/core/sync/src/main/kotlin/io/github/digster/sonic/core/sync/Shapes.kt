@@ -132,7 +132,7 @@ internal class ObjectShape(
     }
 }
 
-/** The definitions of schema/common.schema.json and the six file schemas. */
+/** The definitions of schema/common.schema.json and the eight file schemas. */
 internal object Schemas {
     private val uuid = StringShape("^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
     private val timestamp =
@@ -270,6 +270,46 @@ internal object Schemas {
                 ),
             )
 
+    private val audioLength = NumberShape(integer = true, minimum = 1.0)
+    private val place = NumberShape(integer = true, minimum = 0.0)
+    private val digest =
+        episodeKey +
+            ObjectShape(
+                setOf("changedAt", "audioMs", "chapters", "ads"),
+                mapOf(
+                    "changedAt" to timestamp,
+                    "audioMs" to audioLength,
+                    "summary" to StringShape(minLength = 1, maxLength = 4_000),
+                    "points" to ArrayShape(StringShape(minLength = 1, maxLength = 1_000)),
+                    "chapters" to
+                        ArrayShape(
+                            ObjectShape(
+                                setOf("startMs", "title"),
+                                mapOf("startMs" to place, "title" to StringShape(minLength = 1, maxLength = 200)),
+                            ),
+                        ),
+                    "ads" to
+                        ArrayShape(ObjectShape(setOf("startMs", "endMs"), mapOf("startMs" to place, "endMs" to place))),
+                    "hasTranscript" to BooleanShape,
+                ),
+            )
+    private val transcript =
+        episodeKey +
+            ObjectShape(
+                setOf("changedAt", "audioMs", "paragraphs"),
+                mapOf(
+                    "changedAt" to timestamp,
+                    "audioMs" to audioLength,
+                    "paragraphs" to
+                        ArrayShape(
+                            ObjectShape(
+                                setOf("startMs", "text"),
+                                mapOf("startMs" to place, "text" to StringShape(minLength = 1)),
+                            ),
+                        ),
+                ),
+            )
+
     private fun file(
         records: String,
         record: ObjectShape,
@@ -300,6 +340,14 @@ internal object Schemas {
 
             Kind.BOOKMARKS -> {
                 file("bookmarks", bookmark, idRemoval)
+            }
+
+            Kind.DIGESTS -> {
+                file("digests", digest, episodeRemoval)
+            }
+
+            Kind.TRANSCRIPTS -> {
+                file("episodes", transcript, episodeRemoval)
             }
 
             Kind.HISTORY -> {

@@ -259,6 +259,21 @@ data class TranscriptEntity(
     val paragraphsJson: String,
 )
 
+/**
+ * What Sonic on the Mac made of an episode by listening to it (digests.json). It is made
+ * and replaced as a whole, so [recordJson] is the record as Drive has it, with whatever a
+ * later version put in it (`DigestRepository` reads it).
+ */
+@Entity(tableName = "digests", primaryKeys = ["podcastId", "episodeGuid"])
+data class DigestEntity(
+    val podcastId: String,
+    val episodeGuid: String,
+    val changedAt: Long,
+    /** Whether Drive has a transcript of it, for an episode whose publisher gives none. */
+    val hasTranscript: Boolean,
+    val recordJson: String,
+)
+
 /** Where an episode's chapters came from. */
 enum class ChapterSource {
     /** The podcast:chapters JSON file the feed names: preferred, it is the richer of the two. */

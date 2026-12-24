@@ -9,8 +9,9 @@ built yet, lives in the "Architecture" chapter of [docs/plan.html](docs/plan.htm
   built) and `apps/apple` (Swift/SwiftUI, phase 2 built). No backend: each app fetches
   feeds and audio itself and keeps its data in its own database.
 - One store between devices: a private `Sonic` folder in the owner's Google
-  Drive holding six kinds of JSON file (`subscriptions.json`, `saved.json`,
-  `progress.json`, `history-<year>.json`, `playlists.json`, `bookmarks.json`). There is no
+  Drive holding eight kinds of JSON file (`subscriptions.json`, `saved.json`,
+  `progress.json`, `history-<year>.json`, `playlists.json`, `bookmarks.json`,
+  `digests.json`, `transcripts-<key>.json`). There is no
   GitHub sync; it was planned at first and withdrawn on 2026-12-18.
 - The apps meet only at the **contract** in `schema/`: the file formats, the
   rules for reading, writing and merging, and fixtures that both apps' test
@@ -50,6 +51,15 @@ fixture file is missing from it.
   five files; the plan had put them inside `saved.json`. As `bookmarks.json` they cost
   one `Kind` in each implementation, and an app from before them leaves the file
   alone, since it only looks for the names it knows.
+
+- **Digests travel one way.** What the Mac made of an episode by listening to it is a record
+  of `digests.json`, stored whole as JSON on both platforms (`DigestEntity.recordJson`,
+  `DigestRecord.recordJSON`), since it is made and replaced as a whole; that also keeps the
+  fields a later version adds. Its transcript has a file of its own that no merge touches
+  (`Kind.MERGED` leaves `transcripts` out): `DriveSync.sendTranscripts` on the Mac, fetched by
+  `TranscriptRepository` and `Library.transcript` when it is opened. On the Mac an
+  `EpisodeTranscript` whose address is `madeHere` is sent and one that is `madeElsewhere` never
+  is: a device that sent back what it had fetched put an old text over a new one.
 
 ## The feed corpus (`fixtures/feeds/`)
 
@@ -98,7 +108,7 @@ with its own cases:
 White space in these rules is Unicode's `White_Space` property, spelt out in
 the reference because Python's `str.strip` counts four more characters.
 
-## Small shared rules (`fixtures/library-search/`, `episode-search/`, `show-skips/`, `chapter-skips/`, `show-folders/`, `listening-days/`, `listening-stats/`, `bookmarks/`, `opml-export/`, `sharing/`, `clips/`)
+## Small shared rules (`fixtures/library-search/`, `episode-search/`, `show-skips/`, `chapter-skips/`, `show-folders/`, `listening-days/`, `listening-stats/`, `bookmarks/`, `opml-export/`, `sharing/`, `clips/`, `digests/`)
 
 Rules both apps need to agree on, too small for a reference in `tools/`: each
 folder has a README with the rule and one `cases.json` that both apps run.
@@ -163,6 +173,9 @@ folder has a README with the rule and one `cases.json` that both apps run.
   AVFoundation cuts files only, so `ClipMaker` fetches an episode that is not downloaded into
   the caches first, for as long as the sheet is open. Finished clips are kept for a day, as
   the app they went to may still be reading them.
+- **`EpisodeDigest`** (`:core:model`, `SonicModel`; `fixtures/digests/`): when a digest's
+  times hold (the audio here is as long as the audio it was made from, within two seconds),
+  and how its ads join the ranges that `ChapterSkips` skips (`adding`).
 - **`BookmarkedEpisodes`** (`:core:model`; `BookmarkedEpisode` in `SonicModel`):
   bookmarks by episode and as Markdown. A note is the owner's own Markdown and is
   written as it is; titles are escaped.
@@ -647,7 +660,7 @@ Rules worth knowing before changing `:core:data`:
 - **A show's choices are a change**: `setShowChoices` stamps the
   subscription's `changedAt` (they sync), unlike a refresh.
 - The Room schema is exported to `core/data/schemas/`: commit every change.
-  Database version 2 added `downloads`, version 3 `chapters`, version 4 `bookmarks` version 5 `transcripts` and version 6 `creditsJson` on shows and episodes, each by an
+  Database version 2 added `downloads`, version 3 `chapters`, version 4 `bookmarks` version 5 `transcripts`, version 6 `creditsJson` on shows and episodes and version 7 `digests`, each by an
   `AutoMigration`; `SonicDatabaseMigrationTest` runs each step against the
   exported schemas.
 
@@ -818,7 +831,7 @@ rules, so Drive sync can map one database onto the other field by field.
   playback keeps (`HistoryEntry`, `QueueEntry`, `Download`, `ChapterSet`), and
   `LibrarySchemaV3` saved episodes and playlists (`SavedEpisode`, `Playlist`,
   `PlaylistItem`), `LibrarySchemaV4` bookmarks (`Bookmark`), and `LibrarySchemaV5`
-  transcripts (`EpisodeTranscript`), and `LibrarySchemaV6` credits (`FeedCredits`); each reuses the earlier versions' classes
+  transcripts (`EpisodeTranscript`), `LibrarySchemaV6` credits (`FeedCredits`) and `LibrarySchemaV7` digests (`DigestRecord`); each reuses the earlier versions' classes
   unchanged.
   `LibraryMigrationPlan` lists the versions with a lightweight stage between
   them, so each change is an explicit stage (`ListeningTests` and `SavedTests`

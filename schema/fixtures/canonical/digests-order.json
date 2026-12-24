@@ -1,0 +1,46 @@
+{
+  "digests": [
+    {
+      "ads": [],
+      "audioMs": 60000,
+      "changedAt": "2026-12-23T18:00:00.000Z",
+      "chapters": [],
+      "episodeGuid": "z",
+      "podcastId": "917393e3-1b1e-5cef-ace4-edaa54e1f810"
+    },
+    {
+      "ads": [
+        {
+          "endMs": 900,
+          "startMs": 100
+        },
+        {
+          "endMs": 50,
+          "startMs": 10
+        }
+      ],
+      "audioMs": 61000,
+      "changedAt": "2026-12-23T18:00:00.000Z",
+      "chapters": [
+        {
+          "startMs": 500,
+          "title": "Z"
+        },
+        {
+          "startMs": 0,
+          "title": "A"
+        }
+      ],
+      "episodeGuid": "b",
+      "podcastId": "9b024349-ccf0-5f69-a609-6b82873eab3c",
+      "points": [
+        "b",
+        "a"
+      ]
+    }
+  ],
+  "generatedBy": "sonic-mac/0.1.0",
+  "removed": [],
+  "schemaVersion": 1,
+  "updatedAt": "2026-12-23T18:03:00.000Z"
+}

@@ -701,6 +701,41 @@ interface TranscriptDao {
     @Upsert
     suspend fun upsert(transcript: TranscriptEntity)
 
+    /** Deletes an episode's transcript if it was read from [url]. */
+    @Query("DELETE FROM transcripts WHERE podcastId = :podcastId AND episodeGuid = :guid AND url = :url")
+    suspend fun deleteMade(
+        podcastId: String,
+        guid: String,
+        url: String,
+    )
+
     @Query("DELETE FROM transcripts WHERE podcastId = :podcastId")
     suspend fun deleteForPodcast(podcastId: String)
+}
+
+@Dao
+interface DigestDao {
+    @Query("SELECT * FROM digests WHERE podcastId = :podcastId AND episodeGuid = :guid")
+    fun observe(
+        podcastId: String,
+        guid: String,
+    ): Flow<DigestEntity?>
+
+    @Query("SELECT * FROM digests WHERE podcastId = :podcastId AND episodeGuid = :guid")
+    suspend fun get(
+        podcastId: String,
+        guid: String,
+    ): DigestEntity?
+
+    @Query("SELECT * FROM digests")
+    suspend fun all(): List<DigestEntity>
+
+    @Upsert
+    suspend fun upsert(digest: DigestEntity)
+
+    @Query("DELETE FROM digests WHERE podcastId = :podcastId AND episodeGuid = :guid")
+    suspend fun delete(
+        podcastId: String,
+        guid: String,
+    )
 }

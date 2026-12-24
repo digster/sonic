@@ -3,7 +3,7 @@ package io.github.digster.sonic.core.sync
 import io.github.digster.sonic.core.sync.json.JsonObject
 
 /**
- * The six kinds of file in the Drive folder and how each is laid out: its
+ * The eight kinds of file in the Drive folder and how each is laid out: its
  * collections, record keys, sort order and timestamp fields. Mirrors
  * `tools/src/sonic_tools/kinds.py`.
  */
@@ -53,6 +53,19 @@ enum class Kind(
         "changedAt",
         setOf("changedAt", "createdAt", "publishedAt"),
     ),
+
+    /** What Sonic on the Mac made of episodes by listening to them. */
+    DIGESTS("digests", "digests", "removed", listOf("podcastId", "episodeGuid"), "changedAt", setOf("changedAt")),
+
+    /** One episode's transcript, made by Sonic on the Mac: a file for each. */
+    TRANSCRIPTS(
+        "transcripts",
+        "episodes",
+        "removed",
+        listOf("podcastId", "episodeGuid"),
+        "changedAt",
+        setOf("changedAt"),
+    ),
     HISTORY("history", "entries", null, listOf("id"), "startedAt", setOf("startedAt")),
     ;
 
@@ -80,7 +93,14 @@ enum class Kind(
         }
 
     companion object {
-        private val FILE_NAME = Regex("^(subscriptions|saved|progress|playlists|bookmarks|history)(?:[-.].*)?$")
+        /**
+         * The files that a sync merges whole, each with its one name. History has a file
+         * for each year, and a transcript's is fetched when it is opened.
+         */
+        val MERGED: List<Kind> = entries.filter { it.keyed && it != TRANSCRIPTS }
+
+        private val FILE_NAME =
+            Regex("^(subscriptions|saved|progress|playlists|bookmarks|digests|transcripts|history)(?:[-.].*)?$")
 
         fun fromWireName(name: String): Kind = entries.first { it.wireName == name }
 

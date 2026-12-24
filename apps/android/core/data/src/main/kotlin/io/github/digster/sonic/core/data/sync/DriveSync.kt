@@ -1,9 +1,11 @@
 package io.github.digster.sonic.core.data.sync
 
 import io.github.digster.sonic.core.data.Clock
+import io.github.digster.sonic.core.data.transcripts.TranscriptParagraph
 import io.github.digster.sonic.core.drive.DriveApi
 import io.github.digster.sonic.core.drive.DriveException
 import io.github.digster.sonic.core.drive.DriveFile
+import io.github.digster.sonic.core.model.EpisodeRef
 import io.github.digster.sonic.core.sync.Guard
 import io.github.digster.sonic.core.sync.Kind
 import io.github.digster.sonic.core.sync.Merge
@@ -75,11 +77,19 @@ data class SyncCounts(
         count: Int,
     ) = when (kind) {
         Kind.SUBSCRIPTIONS -> copy(shows = shows + count)
+
         Kind.SAVED -> copy(savedEpisodes = savedEpisodes + count)
+
         Kind.PLAYLISTS -> copy(playlists = playlists + count)
+
         Kind.PROGRESS -> copy(progress = progress + count)
+
         Kind.BOOKMARKS -> copy(bookmarks = bookmarks + count)
+
         Kind.HISTORY -> copy(historyEntries = historyEntries + count)
+
+        // Made from the audio, and made again when they are lost: nothing to ask the owner about.
+        Kind.DIGESTS, Kind.TRANSCRIPTS -> this
     }
 }
 
@@ -150,6 +160,16 @@ class DriveSync(
         approvals: Set<Approval> = emptySet(),
     ): SyncReport = run(folderId, mode, approvals, commit = true)
 
+    /** An episode's transcript, which the Mac made; null when the folder has none. */
+    suspend fun transcript(
+        folderId: String,
+        ref: EpisodeRef,
+    ): List<TranscriptParagraph>? {
+        val name = DigestFiles.transcriptName(ref)
+        val file = drive.listFiles(folderId).firstOrNull { it.name == name } ?: return null
+        return DigestFiles.paragraphs(drive.download(file.id), ref)
+    }
+
     /** One Drive file: a keyed kind, or one year of history. */
     private class Target(
         val kind: Kind,
@@ -182,7 +202,7 @@ class DriveSync(
                         ?.toInt()
                 }.filter { it in LocalSyncData.MIN_YEAR..LocalSyncData.MAX_YEAR }
         val targets =
-            Kind.entries.filter { it.keyed }.map { Target(it, null) } +
+            Kind.MERGED.map { Target(it, null) } +
                 (local.historyYears() + remoteYears).sorted().map { Target(Kind.HISTORY, it) }
 
         val written = mutableSetOf<String>()

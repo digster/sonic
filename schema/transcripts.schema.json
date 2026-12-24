@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sonic.invalid/schema/transcripts.schema.json",
+  "title": "transcripts-<key>.json",
+  "description": "One episode's transcript, made by Sonic on the Mac. An hour is some 60 KB, so each episode has a file of its own, which a device fetches when it is first opened.",
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "common.schema.json#/$defs/header"
+    }
+  ],
+  "required": [
+    "episodes",
+    "removed"
+  ],
+  "properties": {
+    "episodes": {
+      "description": "The one episode the file is for.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/transcript"
+      }
+    },
+    "removed": {
+      "description": "Always empty: the file goes with its digest.",
+      "type": "array",
+      "items": {
+        "$ref": "common.schema.json#/$defs/episodeRemoval"
+      }
+    }
+  },
+  "$defs": {
+    "transcript": {
+      "type": "object",
+      "allOf": [
+        {
+          "$ref": "common.schema.json#/$defs/episodeKey"
+        }
+      ],
+      "required": [
+        "changedAt",
+        "audioMs",
+        "paragraphs"
+      ],
+      "properties": {
+        "changedAt": {
+          "$ref": "common.schema.json#/$defs/timestamp"
+        },
+        "audioMs": {
+          "description": "The length of the audio it was made from, as in its digest.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "paragraphs": {
+          "description": "In the order they are said.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/paragraph"
+          }
+        }
+      }
+    },
+    "paragraph": {
+      "type": "object",
+      "required": [
+        "startMs",
+        "text"
+      ],
+      "properties": {
+        "startMs": {
+          "description": "Where it starts.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}

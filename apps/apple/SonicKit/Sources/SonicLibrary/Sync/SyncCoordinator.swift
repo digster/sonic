@@ -155,6 +155,12 @@ public final class SyncCoordinator {
         }
     }
 
+    /// A transcript that another device made, from Drive; nil when it has none.
+    public func madeTranscript(of ref: EpisodeRef) async throws -> [TranscriptParagraph]? {
+        guard state.isConnected, let folderID = state.folderID else { return nil }
+        return try await engine.fetchTranscript(of: ref, folderID: folderID)
+    }
+
     /// Sonic came back to the front: a Mac app stays open for days, so this
     /// stands in for the phone's sync on opening.
     public func becameActive() async {

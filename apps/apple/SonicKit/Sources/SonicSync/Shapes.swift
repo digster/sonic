@@ -131,7 +131,7 @@ struct ObjectShape: Shape {
     }
 }
 
-/// The definitions of schema/common.schema.json and the six file schemas.
+/// The definitions of schema/common.schema.json and the eight file schemas.
 enum Schemas {
     private static let uuid = StringShape("^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
     private static let timestamp = StringShape(
@@ -245,6 +245,48 @@ enum Schemas {
                 ("createdAt", timestamp),
             ])
 
+    private static let audioLength = NumberShape(integer: true, minimum: 1)
+    private static let place = NumberShape(integer: true, minimum: 0)
+    private static let digest =
+        episodeKey
+        + ObjectShape(
+            required: ["changedAt", "audioMs", "chapters", "ads"],
+            properties: [
+                ("changedAt", timestamp),
+                ("audioMs", audioLength),
+                ("summary", StringShape(minLength: 1, maxLength: 4_000)),
+                ("points", ArrayShape(items: StringShape(minLength: 1, maxLength: 1_000))),
+                (
+                    "chapters",
+                    ArrayShape(
+                        items: ObjectShape(
+                            required: ["startMs", "title"],
+                            properties: [("startMs", place), ("title", StringShape(minLength: 1, maxLength: 200))]))
+                ),
+                (
+                    "ads",
+                    ArrayShape(
+                        items: ObjectShape(
+                            required: ["startMs", "endMs"], properties: [("startMs", place), ("endMs", place)]))
+                ),
+                ("hasTranscript", BooleanShape()),
+            ])
+    private static let transcript =
+        episodeKey
+        + ObjectShape(
+            required: ["changedAt", "audioMs", "paragraphs"],
+            properties: [
+                ("changedAt", timestamp),
+                ("audioMs", audioLength),
+                (
+                    "paragraphs",
+                    ArrayShape(
+                        items: ObjectShape(
+                            required: ["startMs", "text"],
+                            properties: [("startMs", place), ("text", StringShape(minLength: 1))]))
+                ),
+            ])
+
     private static func file(records: String, record: ObjectShape, removed: ObjectShape?) -> ObjectShape {
         var collections: [(name: String, shape: any Shape)] = [(records, ArrayShape(items: record))]
         if let removed { collections.append(("removed", ArrayShape(items: removed))) }
@@ -258,6 +300,8 @@ enum Schemas {
         case .progress: file(records: "episodes", record: episodeProgress, removed: episodeRemoval)
         case .playlists: file(records: "playlists", record: playlist, removed: idRemoval)
         case .bookmarks: file(records: "bookmarks", record: bookmark, removed: idRemoval)
+        case .digests: file(records: "digests", record: digest, removed: episodeRemoval)
+        case .transcripts: file(records: "episodes", record: transcript, removed: episodeRemoval)
         case .history:
             file(records: "entries", record: historyEntry, removed: nil)
                 + ObjectShape(

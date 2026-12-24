@@ -4,7 +4,7 @@ Both apps implement these rules natively; the fixtures in
 ``schema/fixtures/merge`` hold them to it. See ``schema/README.md`` for the
 rules in prose. In short:
 
-Keyed files (subscriptions, saved, progress, playlists, bookmarks)
+Keyed files (subscriptions, saved, progress, playlists, bookmarks, digests)
     For each key, the candidates are the local and remote record and the local
     and remote removal marker, where present. The winner is the one with the
     latest time (``changedAt`` for a record, ``removedAt`` for a marker). On

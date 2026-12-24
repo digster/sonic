@@ -1,0 +1,129 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sonic.invalid/schema/digests.schema.json",
+  "title": "digests.json",
+  "description": "What Sonic on the Mac made of episodes by listening to them: a summary, chapters, and where the ads are. Other devices use them; only the Mac makes them.",
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "common.schema.json#/$defs/header"
+    }
+  ],
+  "required": [
+    "digests",
+    "removed"
+  ],
+  "properties": {
+    "digests": {
+      "description": "Canonical order: by podcastId, then episodeGuid.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/digest"
+      }
+    },
+    "removed": {
+      "description": "Digests removed in the last 90 days. Canonical order: by podcastId, then episodeGuid.",
+      "type": "array",
+      "items": {
+        "$ref": "common.schema.json#/$defs/episodeRemoval"
+      }
+    }
+  },
+  "$defs": {
+    "digest": {
+      "type": "object",
+      "allOf": [
+        {
+          "$ref": "common.schema.json#/$defs/episodeKey"
+        }
+      ],
+      "required": [
+        "changedAt",
+        "audioMs",
+        "chapters",
+        "ads"
+      ],
+      "properties": {
+        "changedAt": {
+          "$ref": "common.schema.json#/$defs/timestamp"
+        },
+        "audioMs": {
+          "description": "The length of the audio it was made from. Its times are places in audio of this length only: ads that are put in at download differ from copy to copy (fixtures/digests/README.md).",
+          "type": "integer",
+          "minimum": 1
+        },
+        "summary": {
+          "description": "What the episode is about, in a few sentences.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        },
+        "points": {
+          "description": "Things said in it that are worth knowing, one sentence each, in reading order.",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000
+          }
+        },
+        "chapters": {
+          "description": "Its parts, in the order of their starts. Empty when it was not divided.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/chapter"
+          }
+        },
+        "ads": {
+          "description": "Its ads, in order and apart from each other. Empty when none were found.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ad"
+          }
+        },
+        "hasTranscript": {
+          "description": "Whether the folder has a transcripts file for the episode. Its publisher gives none.",
+          "type": "boolean"
+        }
+      }
+    },
+    "chapter": {
+      "type": "object",
+      "required": [
+        "startMs",
+        "title"
+      ],
+      "properties": {
+        "startMs": {
+          "description": "Where it starts.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      }
+    },
+    "ad": {
+      "type": "object",
+      "required": [
+        "startMs",
+        "endMs"
+      ],
+      "properties": {
+        "startMs": {
+          "description": "Where it starts.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "endMs": {
+          "description": "Where the episode goes on.",
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    }
+  }
+}

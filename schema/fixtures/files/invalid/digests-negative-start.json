@@ -1,0 +1,21 @@
+{
+  "digests": [
+    {
+      "ads": [
+        {
+          "endMs": 5,
+          "startMs": -1
+        }
+      ],
+      "audioMs": 60000,
+      "changedAt": "2026-12-23T18:00:00.000Z",
+      "chapters": [],
+      "episodeGuid": "e1",
+      "podcastId": "917393e3-1b1e-5cef-ace4-edaa54e1f810"
+    }
+  ],
+  "generatedBy": "sonic-mac/0.1.0",
+  "removed": [],
+  "schemaVersion": 1,
+  "updatedAt": "2026-12-23T18:03:00.000Z"
+}

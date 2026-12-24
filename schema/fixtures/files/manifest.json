@@ -348,6 +348,69 @@
       "kind": "bookmarks",
       "layer": "rules",
       "note": "createdAt is a known timestamp too: 30 February matches the pattern but is no date."
+    },
+    {
+      "canonical": true,
+      "expect": "valid",
+      "file": "valid/digests-full.json",
+      "kind": "digests",
+      "note": "Every known field; chapters, ads and points keep their order, and hasTranscript points to a file of its own."
+    },
+    {
+      "canonical": true,
+      "expect": "valid",
+      "file": "valid/digests-empty.json",
+      "kind": "digests",
+      "note": "No digests yet."
+    },
+    {
+      "canonical": true,
+      "expect": "valid",
+      "file": "valid/transcripts-full.json",
+      "kind": "transcripts",
+      "note": "One episode in a file, its paragraphs in the order they are said."
+    },
+    {
+      "expect": "invalid",
+      "file": "invalid/digests-without-length.json",
+      "kind": "digests",
+      "layer": "schema",
+      "note": "Without the length of the audio nobody can tell whether its times hold."
+    },
+    {
+      "expect": "invalid",
+      "file": "invalid/digests-ad-without-end.json",
+      "kind": "digests",
+      "layer": "schema",
+      "note": "An ad has a start and an end."
+    },
+    {
+      "expect": "invalid",
+      "file": "invalid/digests-empty-chapter-title.json",
+      "kind": "digests",
+      "layer": "schema",
+      "note": "A chapter has a title."
+    },
+    {
+      "expect": "invalid",
+      "file": "invalid/digests-negative-start.json",
+      "kind": "digests",
+      "layer": "schema",
+      "note": "Nothing starts before the episode."
+    },
+    {
+      "expect": "invalid",
+      "file": "invalid/digests-duplicate-episode.json",
+      "kind": "digests",
+      "layer": "rules",
+      "note": "An episode has one digest."
+    },
+    {
+      "expect": "invalid",
+      "file": "invalid/transcripts-paragraph-without-text.json",
+      "kind": "transcripts",
+      "layer": "schema",
+      "note": "A paragraph says something."
     }
   ]
 }
