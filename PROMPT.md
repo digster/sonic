@@ -262,3 +262,11 @@
 - Yes, download all four. (Answering whether four real episodes may be fetched into a temporary folder to check ad detection against real ads.) Mac makes, phone uses. (Answering how the phone gets transcripts, chapters, summaries and ad skipping.)
 
 - Create a pull request for the changes in this session, ready for review. (The app's Create PR button, for `on-device-listening` against `main`.)
+
+- Push a tag. (`v0.1.9`, the first one, on `main` after pull request 25.)
+
+- Fix the test. On a new branch with the two notes; no change to the app. (The speaker test that failed on CI, "a speaker that is slower than it says is asked, and its place believed".)
+
+- Fix both. The line in load plus the test's wait, committed here; not pushed. (The Mac not asking a speaker for its place when "playing" comes before `load` has its answer, and `anotherRun`.)
+
+- Push the branch and open a pull request. (`steady-speaker-test` against `main`.)
