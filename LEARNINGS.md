@@ -197,7 +197,13 @@ Things that cost time once. Read before working in the area.
   all of them; `MediaRouter2.getRoutes()` only those that count.
 - **Every device on a speaker hears the same status**, so a phone went on following the Mac's
   episode as its own. The status names nobody: put a note in the media's `customData`, which
-  comes back to all of them, and change it with `QUEUE_UPDATE` to take over without a break.
+  comes back to all of them. To take over without a break, `QUEUE_INSERT` an entry with the new name
+  *before* the current one; `QUEUE_UPDATE` with a new note is accepted and does nothing.
+- **A fake written from what one has read agrees with what one has read.** Thirty tests passed for a
+  way of taking over that no real speaker follows. Try the one step that was only read about on the
+  real thing first, then make the fake do as it does, see the tests fail, and fix the code.
+- **`endCurrentSession(false)` stops the speaker all the same** when the Cast options say
+  `setStopReceiverApplicationWhenEndingSession(true)`. Leave that off, and stop what is yours yourself.
 - **Media session numbers start from 1 again with every run of the receiver app.** "Session 1" of
   a new run is another episode: compare the app's `sessionId` too.
 - **One `Task` for each command loses their order.** A pause could overtake the jump before it.
@@ -706,6 +712,10 @@ Things that cost time once. Read before working in the area.
   hosted tests still load.
 - **The build settings in a target win over its `.xcconfig`**, so a setting that a private file is
   to change must not be in the project at all. `#include?` leaves out a file that is not there.
+- **`log` is a builtin of zsh**, so `log show …` in a script prints nothing of use, or "too many
+  arguments". Call `/usr/bin/log`.
+- **`UserDefaults` reads launch arguments**: `open App --args -some.key "<hex>"` gives a copy of the app
+  a setting (this one as `Data`) without touching its container.
 - **The app's container cannot be read from a shell** (macOS protects other apps' data). Pictures from
   a throwaway test come out as attachments: `Attachment.record`, then `xcrun xcresulttool export
   attachments`.

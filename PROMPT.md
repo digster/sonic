@@ -245,3 +245,5 @@
   * busy speaker - it's okay to interrupt. "Taking over the phone's casting waits for later", what does this mean?
 
 - Okay, in that case, if you can include taking over for now.
+
+- Run it on Nest Mini. (Answering whether the speaker test may run now, on another speaker.)

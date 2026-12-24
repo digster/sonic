@@ -2,24 +2,24 @@
 
 Researched and built on 23 December 2026. The aim: play on Google Home speakers from the Mac app
 without Bluetooth, as Spotify does and as Sonic on the phone does. How the code is laid out is in
-ARCHITECTURE.md ("Speakers"); this is the protocol, what real speakers do, what was decided, and
-**what is still to be tried on a real one**. What was tried is marked *tried*; the rest is read, and
-says where.
+ARCHITECTURE.md ("Speakers"); this is the protocol, what real speakers do, what was decided, and what
+is still to be tried. What was tried is marked *tried*; the rest is read, and says where.
 
-## Still to be tried
+## What was tried on a real one
 
-The Mac's own code has found the owner's three speakers (a Nest Mini, another speaker, a group),
-connected to each and read what it was doing, from a terminal. It has not played on one, and has
-not run inside the sandboxed app. To look at, muted where the sound is not the point:
+On the owner's Nest Mini, 23 December 2026, with the Mac's player and library run from a terminal, and
+Sonic 0.1.8 on the Android emulator. All of it works now; five faults were found and fixed (next
+section, and "What the phone's speaker taught").
 
-1. The permission: macOS asks at the first look at the list. Whether browsing works in the sandbox.
-2. `LAUNCH`, `LOAD` with a start and a speed, `PLAY`, `PAUSE`, `SEEK`, the volume, `STOP`.
-3. **Taking over**, which rests on something only read about: that `QUEUE_UPDATE` with `customData`
-   for the item changes it, and that every connected device gets it with the next status. If it
-   does not, the sound still goes on and the Mac controls it, but the phone does not let go.
-4. The phone letting go (`endCurrentSession(false)`) without stopping what plays.
-5. Quitting and opening again; sleeping and waking; the end of an episode, and what a speaker says
-   that is asked minutes after it. A connection held for an hour. A group.
+- Interrupting Spotify; play from a place, pause, resume, jump, skip, speeds, volume, the next
+  episode, back to the Mac.
+- **Taking over from the phone app**: the Mac had the episode at once and the sound went on. The phone
+  was paused at that place, and closing its app left the speaker playing.
+- Quitting and opening again, sleeping and waking (`rest` and `wake`, not a closed lid), an episode's
+  end and Up Next after it, an end while asleep.
+
+**Not yet:** the permission for the local network and browsing from the sandboxed app, a lid that is
+really closed, a speaker group, a connection held for an hour, the media keys, the owner's own phone.
 
 ## What works from this Mac (*tried*)
 
@@ -70,6 +70,25 @@ for the Google Drive item after the change, as the app's signature is another.
 **Decided: our own small client**, `SonicCast`. Sonic needs finding, one connection, and about ten
 messages; the parts that are hard (what a speaker's word means, below) are Sonic's own either way,
 and one person's three-month-old package would hold up every release.
+
+## What the Mac's first hour on a speaker taught (*tried*)
+
+- **`LOAD` can be answered before there is anything to hear**, when the app has just started: `IDLE`,
+  at 0 seconds, with `extendedStatus.playerState` `LOADING` beside it. It is neither a failure nor a
+  place.
+- **Setting the level unmutes.** Mute has to be asked for again after it.
+- **A speed is not what it says.** Asked for 1.2, 1.5 and 2, the Nest Mini went at 1.0, 1.2 and 1.6,
+  by its own places. A guess from the clock is minutes ahead after an episode, so a speaker that plays
+  is asked every five seconds (`GET_STATUS`), and its pace is learnt.
+- **`QUEUE_UPDATE` with new `customData` is accepted and has no effect** that anyone can see, on the
+  item or later. `QUEUE_INSERT` *before* the current item is told to everyone with the whole queue,
+  and what it adds is never played: that is how taking over leaves its name.
+- **A status goes to everyone with the number of the request that caused it.** Two devices that both
+  count from 1 take each other's answers for their own; numbers start anywhere now.
+- **After the end of an episode the speaker says nothing of it**: the app still runs, with an empty
+  status. Asked later, an end and a stop look the same.
+- On Android, `setStopReceiverApplicationWhenEndingSession(true)` stops the speaker at every end of a
+  session, whatever `endCurrentSession(false)` was told.
 
 ## What the phone's speaker taught (*tried*, on a real one)
 

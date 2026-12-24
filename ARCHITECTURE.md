@@ -484,9 +484,12 @@ phone's own playback is the same with and without casting.
   manifest puts the speakers in that list.
 - **One device looks after an episode on a speaker.** All connected devices hear the same, so
   an episode carries a note with its device's name (`sonicOwner` in the media's `customData`;
-  `EpisodeOnSpeaker` here, `OwnerNote` in `SonicCast`). Whoever reads another name, or finds
-  another episode there, lets go without stopping it. Otherwise both would record the listening
-  and both start their own Up Next at the end.
+  `EpisodeOnSpeaker` here, `OwnerNote` in `SonicCast`). Taking over puts another entry for the
+  episode into the queue *ahead* of the one that plays, with the new name: it is never played, and
+  every device is told. Whoever reads another name, or finds another episode there, lets go without
+  stopping it. Otherwise both would record the listening and both start their own Up Next at the end.
+- A speaker is asked for its place every five seconds while it plays: it can be slower than the speed
+  it says, and the SDK's guess goes by that speed.
 - Tests: `FakeSpeaker` in `:core:playback`'s test fixtures; `PlaybackServiceSpeakerTest` runs the
   real service with it.
 
@@ -1071,7 +1074,9 @@ Points that are easy to break:
 - **Until a command is answered the state is what was asked for** (`wantedPlace`,
   `wantedPlay`), each with its command's number; a jump can take 20 seconds.
 - **A place is guessed from the last word and the clock, but only for as long as the speaker may
-  be silent.** The clock goes on while the Mac sleeps, and hours would be added on waking.
+  be silent.** The clock goes on while the Mac sleeps, and hours would be added on waking. The
+  speaker is asked every five seconds, and the guess uses the pace it was seen to keep
+  (`learnPace`), as a real one falls short of the speed it is asked for.
 - **An end that came while nobody could hear it** (`endedUnheard`) marks the episode played and
   starts nothing: opening the lid in the morning must not make a speaker talk.
 - **The Mac may sleep** (the owner's choice), so there is no power assertion. `SoundOutputs` holds

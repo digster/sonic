@@ -55,7 +55,7 @@ Phase 2 (the Mac app) is built:
 | Spotify import inside the app: sign-in in the browser, every show's feed found and open to review, then follows and a playlist (`SonicSpotify`) | Done; run on the owner's Spotify library (22 December 2026) |
 | Drive sync: sign-in in the browser, first merge, sync on opening, after changes and on quitting, status in Settings (`SonicDrive`, `SonicLibrary/Sync`) | Done; connected to the real Drive |
 | Playback: player bar, Now Playing, media keys and AirPods, chapters, speed, sleep timer, progress and history | Done |
-| Playing on Google Home speakers, speaker groups and TVs, and taking over what the phone plays there (`SonicCast`) | Built; the real speakers are found and read, playing on one is still to be tried |
+| Playing on Google Home speakers, speaker groups and TVs, and taking over what the phone plays there (`SonicCast`) | Done; played on a Google Nest Mini, and an episode taken over there from the phone app. The permission for the local network is still to be tried in the installed app |
 | Up Next and the menu-bar mini player | Done |
 | Downloads: by hand and automatic, removed once played | Done |
 | Saved episodes and playlists, with playlist-file import | Done |
@@ -89,7 +89,7 @@ Phase 1 (the Android app) is built:
 | File | Contents |
 | --- | --- |
 | [docs/plan.html](docs/plan.html) | The build plan in one document: requirements, open decisions, architecture, Google Drive sync design, feature scope, mockups of the phone and Mac screens with the design rules, colour themes and design options, roadmap, testing approach, risks, and the feature comparison of the leading podcast apps |
-| [docs/casting-from-the-mac.md](docs/casting-from-the-mac.md) | How the Mac plays on Google Home speakers: the protocol, what macOS asks for, what was decided, and what is still to be tried |
+| [docs/casting-from-the-mac.md](docs/casting-from-the-mac.md) | How the Mac plays on Google Home speakers: the protocol, what macOS asks for, what was decided, what a real speaker taught, and what is still to be tried |
 | [schema/README.md](schema/README.md) | The Drive file contract both apps implement: formats, reading checks, canonical form, merge rules, fixtures |
 | [fixtures/feeds/README.md](fixtures/feeds/README.md) | How both apps must read a feed: the rules, the synthetic cases, the survey of real feeds, the live check |
 | [fixtures/directory/README.md](fixtures/directory/README.md) | How search reads the directory's answers, pasted links and Spotify pages: the rules and their cases |

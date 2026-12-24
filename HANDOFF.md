@@ -187,10 +187,10 @@ neither. This file is for you and for any session that continues the work.
   - Casting: ⌘K, or the button in the player bar. The owner's choices: the Mac may sleep, quitting
     leaves the speaker playing, a busy speaker may be interrupted, and the phone's episode can be
     taken over. Checked by tests against a speaker in memory that speaks the real protocol, by
-    rendered screens, and by finding the three real speakers and asking what they were doing.
-  - **Not tried: playing on a real speaker from the Mac**, and with it taking over, the phone's
-    letting go, sleep, and macOS's permission for the local network. `docs/casting-from-the-mac.md`
-    lists what to look at.
+    rendered screens, and on the real Nest Mini: playing, taking over from the phone app (on the
+    emulator), quitting, sleep, and the end of an episode. It found five faults, all fixed.
+  - **Not tried:** the installed app with macOS's permission for the local network, a closed lid, a
+    speaker group, the owner's phone. `docs/casting-from-the-mac.md` has the list.
 
 ## Results of the device runs
 
