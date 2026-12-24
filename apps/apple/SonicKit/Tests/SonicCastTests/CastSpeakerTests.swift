@@ -39,7 +39,7 @@ struct CastSpeakerTests {
     private func playing(_ owner: String = "mac", _ timings: CastTimings = .hurried) async throws -> CastSpeaker {
         let speaker = try await connected(owner, timings)
         await speaker.load(media(), startAt: 100, play: true, rate: 1)
-        #expect(speaker.status.phase == .playing)
+        #expect(await eventually { speaker.status.phase == .playing })
         return speaker
     }
 
@@ -64,7 +64,7 @@ struct CastSpeakerTests {
         #expect((its["metadata"] as? [String: Any])?["title"] as? String == "Episode a")
         #expect(sent["currentTime"] as? Double == 90)
         #expect(sent["playbackRate"] as? Double == 1.5)
-        #expect(speaker.status.phase == .playing)
+        #expect(await eventually { speaker.status.phase == .playing })
         #expect(speaker.status.duration == 2700)
         #expect(speaker.status.position >= 90 && speaker.status.position < 110)
     }
@@ -74,7 +74,7 @@ struct CastSpeakerTests {
         let speaker = try await playing()
         await speaker.load(media("b"), startAt: 0, play: false, rate: 1)
         #expect(receiver.commands == ["LAUNCH", "LOAD", "LOAD"])
-        #expect(speaker.status.phase == .paused)
+        #expect(await eventually { speaker.status.phase == .paused })
         #expect(speaker.status.position == 0)
     }
 
@@ -91,10 +91,38 @@ struct CastSpeakerTests {
         #expect(speaker.status.phase == .failed)
     }
 
+    @Test("while it loads, the episode is where it was asked to be", arguments: [true, false])
+    func loading(_ answersEarly: Bool) async throws {
+        let speaker = try await connected()
+        receiver.answersLoadsEarly = answersEarly
+        receiver.holdsArrival = true
+        let loading = Task { await speaker.load(media(), startAt: 300, play: true, rate: 1) }
+        if answersEarly {
+            await loading.value
+            #expect(speaker.status == SpeakerStatus(.buffering, position: 300, duration: 2700))
+        } else {
+            #expect(await eventually { receiver.commands.last == "LOAD" })
+        }
+        receiver.answerHeld()
+        await loading.value
+        #expect(await eventually { speaker.status.phase == .playing })
+        #expect(speaker.status.position >= 300)
+    }
+
+    @Test("an episode that it takes and then cannot play is a failure, where it was to start")
+    func loadsToError() async throws {
+        let speaker = try await connected()
+        receiver.loadsToError = true
+        await speaker.load(media(), startAt: 300, play: true, rate: 1)
+        #expect(await eventually { speaker.status.phase == .failed })
+        #expect(speaker.status.position == 300)
+    }
+
     @Test("the place goes on by itself, at the episode's speed")
     func place() async throws {
         let speaker = try await connected()
         await speaker.load(media(), startAt: 10, play: true, rate: 2)
+        #expect(await eventually { speaker.status.phase == .playing })
         let before = ContinuousClock.now
         let first = speaker.status.position
         let read = ContinuousClock.now
@@ -171,7 +199,7 @@ struct CastSpeakerTests {
         receiver.change { ($0.state, $0.idleReason, $0.time) = ("IDLE", "FINISHED", 0) }
         #expect(await eventually { speaker.status.phase == .ended })
         await speaker.load(media(), startAt: 300, play: true, rate: 1)
-        #expect(speaker.status.phase == .playing)
+        #expect(await eventually { speaker.status.phase == .playing })
         receiver.change { ($0.state, $0.idleReason, $0.time) = ("IDLE", "ERROR", 0) }
         #expect(await eventually { speaker.status.phase == .failed })
         #expect(speaker.status.position >= 300)
@@ -187,8 +215,11 @@ struct CastSpeakerTests {
         #expect(receiver.commands.count < 10)
         speaker.setMuted(true)
         #expect(await eventually { receiver.isMuted })
+        #expect(receiver.volume == 0.5)
+        // Its level is set: a real speaker is heard again then, and so it is shown.
         speaker.setVolume(7)
-        #expect(await eventually { receiver.volume == 1 })
+        #expect(speaker.volume == 1 && !speaker.isMuted)
+        #expect(await eventually { receiver.volume == 1 && !receiver.isMuted })
     }
 
     // MARK: - Other devices
@@ -205,8 +236,12 @@ struct CastSpeakerTests {
 
         await speaker.takeOver()
 
-        #expect(receiver.commands == ["QUEUE_UPDATE"])  // nothing was loaded anew, or stopped
-        #expect(receiver.loaded?.itemNote?["sonicOwner"] as? String == "mac")
+        #expect(receiver.commands == ["QUEUE_INSERT"])  // nothing was loaded anew, or stopped
+        // Ahead of the one that plays, so its turn never comes; "go back" starts the same episode over.
+        let put = try #require(receiver.loaded?.before.first)
+        #expect((put["customData"] as? [String: Any])?["sonicOwner"] as? String == "mac")
+        #expect(put["contentId"] as? String == Self.id)
+        #expect(receiver.bodies["QUEUE_INSERT"]?["insertBefore"] as? Int == 100)
         #expect(speaker.status.phase == .playing && speaker.status.position >= 700)
         speaker.pause()
         #expect(await eventually { receiver.loaded?.state == "PAUSED" })
@@ -216,9 +251,9 @@ struct CastSpeakerTests {
     func takingOver() async throws {
         receiver.loadFromElsewhere(Self.id, at: 700)
         let speaker = try await connected()
-        receiver.holds = ["QUEUE_UPDATE"]
+        receiver.holds = ["QUEUE_INSERT"]
         let takingOver = Task { await speaker.takeOver() }
-        #expect(await eventually { receiver.commands == ["QUEUE_UPDATE"] })
+        #expect(await eventually { receiver.commands == ["QUEUE_INSERT"] })
         receiver.change { $0.time = 720 }
         #expect(await eventually { speaker.status.position >= 720 })
         #expect(speaker.status.phase == .playing)
@@ -242,6 +277,47 @@ struct CastSpeakerTests {
         #expect(receiver.app != nil && second.status.phase == .playing)
     }
 
+    @Test("an episode can go to another device and back, and is then found by the one that has it")
+    func thereAndBack() async throws {
+        let phone = try await playing("phone")
+        let mac = try await connected("mac")
+        await mac.takeOver()
+        #expect(await eventually { phone.status.phase == .taken })
+        phone.close(stopping: false)
+        let again = try await connected("phone")
+        #expect(again.playing?.isOurs == false)
+        await again.takeOver()
+        #expect(await eventually { mac.status.phase == .taken })
+        #expect(again.status.phase == .playing)
+        #expect(try await connected("phone").playing?.isOurs == true)
+        #expect(try await connected("mac").playing?.isOurs == false)
+    }
+
+    /// At 1.5× a Nest Mini went on at 1.2×, for as long as it was watched.
+    @Test("a speaker that is slower than it says is asked, and its place believed")
+    func pace() async throws {
+        var timings = CastTimings.hurried
+        timings.asking = .milliseconds(100)
+        let speaker = try await connected("mac", timings)
+        await speaker.load(media(), startAt: 100, play: true, rate: 2)
+        #expect(await eventually { speaker.status.phase == .playing })
+        receiver.loaded?.pace = 0.5
+        receiver.loaded?.since = .now
+        let start = ContinuousClock.now
+        // It has been asked a few times, and gone on by itself since.
+        try await Task.sleep(for: .milliseconds(550))
+        let went = speaker.status.position - 100
+        let real = start.duration(to: .now).seconds
+        #expect(receiver.asksForStatus >= 4)
+        #expect(abs(went - real) < 0.12, "went \(went) in \(real) s")
+        speaker.pause()
+        #expect(await eventually { receiver.loaded?.state == "PAUSED" })
+        try await Task.sleep(for: .milliseconds(50))
+        let asked = receiver.asksForStatus
+        try await Task.sleep(for: .milliseconds(300))
+        #expect(receiver.asksForStatus == asked)  // paused, there is nothing to ask
+    }
+
     @Test("another device's episode in place of ours, the same one even, means ours is over")
     func replaced() async throws {
         let first = try await playing("phone")
@@ -249,7 +325,7 @@ struct CastSpeakerTests {
         await second.load(media(), startAt: 5, play: true, rate: 1)
         #expect(await eventually { first.status.phase == .taken })
         #expect(first.status.position >= 100)  // its own place, not the other's
-        #expect(second.status.phase == .playing)
+        #expect(await eventually { second.status.phase == .playing })
     }
 
     @Test("a phone that leaves no note is noticed by its episode")
@@ -269,7 +345,7 @@ struct CastSpeakerTests {
         receiver.open(app: nil)
         #expect(await eventually { again.status.phase == .idle })
         await again.load(media(), startAt: 1, play: true, rate: 1)
-        #expect(again.status.phase == .playing)
+        #expect(await eventually { again.status.phase == .playing })
     }
 
     @Test("another run of the receiver counts from one again, and its episode is not ours")

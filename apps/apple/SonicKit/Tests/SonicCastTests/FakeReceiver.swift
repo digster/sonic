@@ -14,7 +14,11 @@ final class FakeReceiver {
         var idleReason: String?
         var time: Double
         var rate: Double
-        var itemNote: [String: Any]?
+        /// What was put into the queue ahead of it, the first first.
+        var before: [[String: Any]] = []
+        /// How fast it really goes, at the speed asked for: real ones fall short of theirs.
+        var pace = 1.0
+        var since = ContinuousClock.now
     }
 
     private(set) var links: [FakeLink] = []
@@ -32,8 +36,14 @@ final class FakeReceiver {
     var isGone = false
     /// What a `LOAD` comes to.
     var refusesToLoad = false
+    var answersLoadsEarly = true
+    /// It takes the episode, and then cannot play it.
+    var loadsToError = false
+    /// The episode is on its way until `answerHeld`.
+    var holdsArrival = false
     /// Commands that get no answer until `answerHeld`.
     var holds: Set<String> = []
+    private(set) var asksForStatus = 0
     private var held: [() -> Void] = []
     /// Each run of the app counts from 1 again.
     private var sessions = 0
@@ -48,6 +58,7 @@ final class FakeReceiver {
     /// Answers what was held back: all of it, or the first `count`.
     func answerHeld(_ count: Int = .max) {
         holds = []
+        holdsArrival = false
         let now = held.prefix(count)
         held = Array(held.dropFirst(count))
         now.forEach { $0() }
@@ -129,7 +140,10 @@ final class FakeReceiver {
                 app = nil
             case "SET_VOLUME":
                 let wanted = body["volume"] as? [String: Any]
-                volume = wanted?["level"] as? Double ?? volume
+                if let level = wanted?["level"] as? Double {
+                    // A real one makes itself heard again when its level is set.
+                    (volume, isMuted) = (level, false)
+                }
                 isMuted = wanted?["muted"] as? Bool ?? isMuted
             default: break
             }
@@ -140,6 +154,12 @@ final class FakeReceiver {
         guard let app, link.hellos.contains(transport(of: app)), message.destination == transport(of: app)
         else { return }
         if type == "GET_STATUS" {
+            asksForStatus += 1
+            if var now = loaded, now.state == "PLAYING" {
+                now.time += now.since.duration(to: .now).seconds * now.rate * now.pace
+                now.since = .now
+                loaded = now
+            }
             link.deliver(
                 [
                     "type": "MEDIA_STATUS", "requestId": request,
@@ -163,10 +183,21 @@ final class FakeReceiver {
             sessions += 1
             var media = body["media"] as? [String: Any] ?? [:]
             media["duration"] = 2700.0
-            loaded = Loaded(
-                id: sessions, media: media, state: body["autoplay"] as? Bool == false ? "PAUSED" : "PLAYING",
-                time: body["currentTime"] as? Double ?? 0, rate: body["playbackRate"] as? Double ?? 1)
-            tellMedia(asker: link, request, whole: true)
+            var its = Loaded(
+                id: sessions, media: media, state: "LOADING", time: 0, rate: body["playbackRate"] as? Double ?? 1)
+            // A real one answers before it has the episode when its app has just started, and
+            // then says "idle", at 0 seconds, with the loading beside it.
+            loaded = its
+            if answersLoadsEarly { tellMedia(asker: link, request, whole: true) }
+            its.state = body["autoplay"] as? Bool == false ? "PAUSED" : "PLAYING"
+            its.time = body["currentTime"] as? Double ?? 0
+            if loadsToError { (its.state, its.idleReason) = ("IDLE", "ERROR") }
+            let arrived = { [self] in
+                guard loaded?.id == its.id else { return }
+                loaded = its
+                tellMedia(asker: answersLoadsEarly ? nil : link, answersLoadsEarly ? 0 : request, whole: true)
+            }
+            if holdsArrival { held.append(arrived) } else { arrived() }
             return
         }
         guard var now = loaded, now.id == body["mediaSessionId"] as? Int else {
@@ -180,8 +211,13 @@ final class FakeReceiver {
         case "PAUSE": now.state = "PAUSED"
         case "SEEK": now.time = body["currentTime"] as? Double ?? now.time
         case "SET_PLAYBACK_RATE": now.rate = body["playbackRate"] as? Double ?? now.rate
-        case "QUEUE_UPDATE":
-            now.itemNote = (body["items"] as? [[String: Any]])?.first?["customData"] as? [String: Any]
+        case "QUEUE_INSERT":
+            now.before += (body["items"] as? [[String: Any]] ?? []).compactMap { $0["media"] as? [String: Any] }
+            loaded = now
+            // Told to everyone with the whole queue. (A new note on an entry that is there
+            // already, `QUEUE_UPDATE`, is accepted and then shown to nobody.)
+            tellMedia(asker: link, request, whole: true)
+            return
         default: break
         }
         loaded = now
@@ -215,7 +251,8 @@ final class FakeReceiver {
         for link in links where link.hellos.contains(transport(of: app)) {
             link.deliver(
                 [
-                    "type": "MEDIA_STATUS", "requestId": link === asker ? request : 0,
+                    // To everyone alike: a device reads the numbers of others' requests too.
+                    "type": "MEDIA_STATUS", "requestId": request,
                     "status": [status(loaded, whole: whole)],
                 ], .media, from: transport(of: app))
         }
@@ -223,15 +260,19 @@ final class FakeReceiver {
 
     private func status(_ loaded: Loaded, whole: Bool) -> [String: Any] {
         var status: [String: Any] = [
-            "mediaSessionId": loaded.id, "playerState": loaded.state, "currentTime": loaded.time,
-            "playbackRate": loaded.rate, "currentItemId": 1,
+            "mediaSessionId": loaded.id, "playerState": loaded.state == "LOADING" ? "IDLE" : loaded.state,
+            "currentTime": loaded.time,
+            "playbackRate": loaded.rate, "currentItemId": 100,
         ]
         status["idleReason"] = loaded.idleReason
-        if whole { status["media"] = loaded.media }
-        if whole || loaded.itemNote != nil {
-            var item: [String: Any] = ["itemId": 1]
-            item["customData"] = loaded.itemNote
-            status["items"] = [item]
+        if loaded.state == "LOADING" {
+            status["extendedStatus"] = ["playerState": "LOADING", "mediaSessionId": loaded.id]
+        }
+        if whole {
+            status["media"] = loaded.media
+            status["items"] =
+                loaded.before.enumerated().map { ["itemId": $0.offset + 101, "media": $0.element] as [String: Any] }
+                + [["itemId": 100, "media": loaded.media]]
         }
         return status
     }

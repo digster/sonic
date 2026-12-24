@@ -20,6 +20,8 @@ final class CastSpeaker: Speaker {
 
     var onChange: (@MainActor () -> Void)?
     private(set) var playing: SpeakerMediaPlaying?
+    /// The same as the speaker has it: only the first status tells all of it.
+    private var whole: MediaStatus.Media?
     private(set) var volume: Double = 0
     private(set) var isMuted = false
 
@@ -34,7 +36,7 @@ final class CastSpeaker: Speaker {
     private var busyWith: String?
     /// The last word on what is loaded, and when it came.
     private var media: MediaStatus?
-    private var heardAt = ContinuousClock.now
+    private var mediaAt = ContinuousClock.now
     /// Where our episode is; nil while there is none on the speaker.
     private var session: Session?
     /// Every run of the app counts its media sessions from 1, so the number alone tells little.
@@ -42,6 +44,11 @@ final class CastSpeaker: Speaker {
         let run: String
         let id: Int
     }
+    /// How fast it goes on, as a part of the speed it says. A Nest Mini that was asked for
+    /// 1.5× went at 1.2×, which over an episode comes to minutes.
+    private var pace = 1.0
+    /// Asks how far it is, while it plays.
+    private var asking: Task<Void, Never>?
     /// Given with the first status only, and then left out.
     private var duration: Double?
     private var note: OwnerNote?
@@ -50,7 +57,8 @@ final class CastSpeaker: Speaker {
     private var hasFailed = false
     private var isTaken = false
     private var isTakingOver = false
-    private var isSendingVolume = false
+    private var volumesOnTheirWay = 0
+    private var volumeToSend: [String: Any]?
 
     /// What was asked for and not answered yet, each with the number of its command:
     /// the answer to an older one changes nothing.
@@ -80,8 +88,9 @@ final class CastSpeaker: Speaker {
     func connect() async throws {
         try await establish()
         guard let media, let id = media.media?.contentId, let ref = SpeakerMedia.ref(of: id),
-            media.playerState != "IDLE"
+            !media.isIdle
         else { return }
+        whole = media.media
         playing = SpeakerMediaPlaying(
             ref: ref, status: status(of: media), rate: rate(of: media), isOurs: note?.sonicOwner == owner)
     }
@@ -115,9 +124,7 @@ final class CastSpeaker: Speaker {
     private func handle(_ event: CastClient.Event) {
         switch event {
         case .receiver(let status): receiverChanged(status)
-        case .media(let status):
-            heardAt = .now
-            mediaChanged(status)
+        case .media(let status): mediaChanged(status)
         case .appClosed(let transport):
             if transport == running?.transportId { running = nil }
         case .closed(let reason):
@@ -131,7 +138,7 @@ final class CastSpeaker: Speaker {
     }
 
     private func receiverChanged(_ status: ReceiverStatus) {
-        if !isSendingVolume {
+        if volumesOnTheirWay == 0 {
             volume = status.volume?.level ?? volume
             isMuted = status.volume?.muted ?? isMuted
         }
@@ -153,39 +160,70 @@ final class CastSpeaker: Speaker {
             media = nil
             return
         }
-        let isIdle = status.playerState == "IDLE"
         let its = Session(run: running.sessionId, id: status.mediaSessionId)
         if let session, its != session {
             // The end of what was there before ours, or something that took our place.
-            if !isIdle { isTaken = true }
+            if !status.isIdle { isTaken = true }
             return
         }
         if status.mediaSessionId != media?.mediaSessionId, session == nil { (duration, note) = (nil, nil) }
+        learnPace(from: media, to: status)
         media = status
-        if let known = status.media {
-            duration = known.duration.flatMap { $0 > 0 ? $0 : nil } ?? duration
-            note = known.note ?? note
-        }
-        // The item's note is the newer one: it is what taking over writes.
-        note = status.items?.first { $0.itemId == status.currentItemId }?.note ?? note
-        if session != nil, !isIdle {
+        mediaAt = .now
+        duration = status.media?.duration.flatMap { $0 > 0 ? $0 : nil } ?? duration
+        note = status.note ?? note
+        askWhilePlaying()
+        if session != nil, !status.isIdle {
             hadGap = false
             if !isTakingOver, let note, note.sonicOwner != owner { isTaken = true }
         }
     }
 
     private func keepPlace() {
-        if session != nil, let media, media.playerState != "IDLE" { place = currentPlace(of: media) }
+        if session != nil, let media, media.hasPlace { place = currentPlace(of: media) }
     }
 
     /// The place now. A speaker that is not heard is not taken at its word for longer
     /// than it may be silent: after a night's sleep the Mac knows nothing.
     private func currentPlace(of media: MediaStatus) -> Double {
         let said = media.currentTime ?? place
-        guard media.playerState == "PLAYING" else { return said }
-        let known = max(heardAt, client?.lastHeard ?? heardAt) + timings.silence
-        let since = heardAt.duration(to: min(.now, known))
-        return min(said + since.seconds * rate(of: media), duration ?? .infinity)
+        guard media.state == .playing else { return said }
+        let known = max(mediaAt, client?.lastHeard ?? mediaAt) + timings.silence
+        let since = mediaAt.duration(to: min(.now, known))
+        return min(said + since.seconds * rate(of: media) * pace, duration ?? .infinity)
+    }
+
+    /// Two places with nothing but playing between them tell how fast it goes.
+    private func learnPace(from last: MediaStatus?, to now: MediaStatus) {
+        guard let last, last.playbackRate == now.playbackRate else {
+            pace = 1
+            return
+        }
+        guard last.state == .playing, now.state == .playing, wantedPlace == nil, let from = last.currentTime,
+            let to = now.currentTime
+        else { return }
+        let took = mediaAt.duration(to: .now)
+        // Over a short time its own delays count for too much; and a jump is no pace.
+        guard took >= timings.asking / 2 else { return }
+        let measured = (to - from) / (took.seconds * rate(of: now))
+        if (0.4...1.2).contains(measured) { pace = min(1, measured) }
+    }
+
+    private func askWhilePlaying() {
+        guard session != nil, !isTaken, media?.state == .playing else {
+            asking?.cancel()
+            asking = nil
+            return
+        }
+        guard asking == nil else { return }
+        asking = Task { [weak self, timings] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: timings.asking)
+                guard !Task.isCancelled, let self, let client = self.client, let transport = self.running?.transportId
+                else { continue }
+                client.send(["type": "GET_STATUS"], .media, to: transport) { _ in }  // comes as an event
+            }
+        }
     }
 
     /// A paused speaker may say that it plays at speed 0.
@@ -203,21 +241,20 @@ final class CastSpeaker: Speaker {
     }
 
     private func status(of media: MediaStatus) -> SpeakerStatus {
-        var phase: SpeakerStatus.Phase
-        switch (media.playerState, media.idleReason) {
-        case ("PLAYING", _): phase = .playing
-        case ("PAUSED", _): phase = .paused
-        // Idle for an end, a stop and an error alike; the reason tells them apart.
-        case ("IDLE", "FINISHED"): phase = hadGap ? .endedUnheard : .ended
-        case ("IDLE", "ERROR"): phase = .failed
-        case ("IDLE", _): phase = .idle
-        default: phase = .buffering
-        }
+        var phase: SpeakerStatus.Phase =
+            switch media.state {
+            case .playing: .playing
+            case .paused: .paused
+            case .loading, .buffering: .buffering
+            case .finished: hadGap ? .endedUnheard : .ended
+            case .failed: .failed
+            case .stopped: .idle
+            }
         if phase == .playing || phase == .paused {
             if let wish = wantedPlay { phase = wish.value ? .playing : .paused }
             if wantedPlace != nil, phase == .playing { phase = .buffering }
         }
-        let here = wantedPlace?.value ?? (media.playerState == "IDLE" ? place : currentPlace(of: media))
+        let here = wantedPlace?.value ?? (media.hasPlace ? currentPlace(of: media) : place)
         return SpeakerStatus(phase, position: here, duration: duration)
     }
 
@@ -227,7 +264,7 @@ final class CastSpeaker: Speaker {
         (hasFailed, isTaken, hadGap) = (false, false, false)
         (playing, session, media) = (nil, nil, nil)
         (wantedPlace, wantedPlay) = (nil, nil)
-        (place, duration, note) = (startAt, nil, nil)
+        (place, duration, note, pace) = (startAt, nil, nil, 1)
         // One that is out of reach just now gets it as soon as it is back.
         while !isReachable, !isLost, !isClosed { try? await Task.sleep(for: timings.retry / 4) }
         guard let client else {
@@ -291,17 +328,27 @@ final class CastSpeaker: Speaker {
         guard let media, let client, let running, let transport = running.transportId else { return }
         session = Session(run: running.sessionId, id: media.mediaSessionId)
         playing = nil
+        askWhilePlaying()
         guard note?.sonicOwner != owner else { return }  // left here by this Mac
+        guard let episode = whole, let item = media.currentItemId else { return }
         isTakingOver = true
         defer { isTakingOver = false }
+        // A second entry for the episode goes into the queue ahead of it, with our name. It is
+        // never played, and everyone is told of it. Nothing smaller will do: a new note on the
+        // entry that is there is taken by a real speaker and then shown to nobody.
+        var entry: [String: Any] = [
+            "contentId": episode.contentId ?? "", "streamType": "BUFFERED",
+            "contentType": episode.contentType ?? SpeakerMedia.defaultType, "customData": [OwnerNote.key: owner],
+        ]
+        entry["contentUrl"] = episode.contentUrl
         do {
             try await client.ask(
                 [
-                    "type": "QUEUE_UPDATE", "mediaSessionId": media.mediaSessionId,
-                    "items": [["itemId": media.currentItemId ?? 1, "customData": [OwnerNote.key: owner]]],
+                    "type": "QUEUE_INSERT", "mediaSessionId": media.mediaSessionId, "insertBefore": item,
+                    "items": [["media": entry]],
                 ], .media, to: transport)
         } catch {
-            SonicLog.cast.warning("the episode's note could not be changed: \(String(describing: error))")
+            SonicLog.cast.warning("the other device could not be told: \(String(describing: error))")
         }
         // Whoever looked after it before, it is ours by the listener's wish.
         note = OwnerNote(sonicOwner: owner)
@@ -329,34 +376,37 @@ final class CastSpeaker: Speaker {
         }
     }
 
+    /// A speaker that is muted is heard again when its level is set; so it is shown at once.
     func setVolume(_ volume: Double) {
         self.volume = min(1, max(0, volume))
+        isMuted = false
+        volumeToSend = ["level": self.volume]
         sendVolume()
     }
 
     func setMuted(_ muted: Bool) {
         isMuted = muted
+        // A level that is still waiting goes first: it would undo this.
+        if let waiting = volumeToSend, waiting["level"] != nil { sendNow(waiting) }
+        volumeToSend = ["muted": muted]
         sendVolume()
     }
 
     /// One at a time, and then the newest: a slider that is dragged moves dozens of
     /// times a second. What the speaker says meanwhile is older than what was asked.
     private func sendVolume() {
-        guard !isSendingVolume, let client else { return }
-        isSendingVolume = true
-        Task {
-            defer { isSendingVolume = false }
-            var sent: (Double, Bool)?
-            while sent.map({ $0 != (volume, isMuted) }) ?? true {
-                sent = (volume, isMuted)
-                // Two commands: a speaker reads only one of the two from either.
-                for part in [["level": volume], ["muted": isMuted]] as [[String: Any]] {
-                    do {
-                        try await client.ask(
-                            ["type": "SET_VOLUME", "volume": part], .receiver, to: CastClient.receiver)
-                    } catch { return }
-                }
-            }
+        guard volumesOnTheirWay == 0, let next = volumeToSend else { return }
+        volumeToSend = nil
+        sendNow(next)
+    }
+
+    private func sendNow(_ volume: [String: Any]) {
+        guard let client else { return }
+        volumesOnTheirWay += 1
+        client.send(["type": "SET_VOLUME", "volume": volume], .receiver, to: CastClient.receiver) { [weak self] _ in
+            guard let self else { return }
+            self.volumesOnTheirWay -= 1
+            self.sendVolume()
         }
     }
 
@@ -424,6 +474,7 @@ final class CastSpeaker: Speaker {
         isClosed = true
         onChange = nil
         recovering?.cancel()
+        asking?.cancel()
         guard let client else { return }
         self.client = nil
         guard stopping, session != nil, media != nil, !isTaken, let running else {
@@ -443,9 +494,9 @@ final class CastSpeaker: Speaker {
 
     /// What the speaker is busy with, for the list.
     var activity: SpeakerActivity? {
-        if let media, media.playerState != "IDLE", let id = media.media?.contentId {
+        if let media, !media.isIdle, let id = media.media?.contentId {
             guard SpeakerMedia.ref(of: id) != nil else { return .app(media.media?.title ?? "Another app") }
-            return .episode(title: media.media?.title, isPlaying: media.playerState != "PAUSED")
+            return .episode(title: media.media?.title, isPlaying: media.state != .paused)
         }
         return busyWith.map(SpeakerActivity.app)
     }

@@ -12,6 +12,8 @@ struct CastTimings {
     /// Loading and jumping: the speaker fetches anew through all the publisher's
     /// redirects, which took up to 20 seconds on a real one.
     var fetching: Duration = .seconds(40)
+    /// How often a speaker that plays is asked how far it is.
+    var asking: Duration = .seconds(5)
     /// Between two attempts to get a lost speaker back.
     var retry: Duration = .seconds(2)
     /// How long a lost speaker is tried for, counting only the time the Mac is awake.
@@ -60,7 +62,9 @@ final class CastClient {
     /// Names this connection to the speaker, which knows its senders by it.
     private let sender = "sender-\(UUID().uuidString.lowercased().prefix(8))"
     private var reader = CastMessageReader()
-    private var lastRequest = 0
+    /// Starts anywhere: a speaker tells everyone about a change with the number of whoever
+    /// asked for it, and if all counted from 1, one device would take another's answer for its own.
+    private var lastRequest = Int.random(in: 1...1_000_000_000)
     typealias Answer = @MainActor (Result<Data, any Error>) -> Void
     private var waiting: [Int: Answer] = [:]
     private var opening: CheckedContinuation<Void, any Error>?

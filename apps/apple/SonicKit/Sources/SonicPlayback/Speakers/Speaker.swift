@@ -13,7 +13,7 @@ public struct SpeakerMedia: Sendable, Equatable {
     public let artworkURL: String?
 
     /// What an episode is when its feed does not say.
-    static let defaultType = "audio/mpeg"
+    public static let defaultType = "audio/mpeg"
 
     public init(_ episode: PlayableEpisode) {
         id = Self.id(of: episode.ref)

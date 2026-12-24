@@ -84,6 +84,7 @@ public final class CastSpeakers: Speakers {
             let order = $0.name.localizedStandardCompare($1.name)
             return order == .orderedSame ? $0.id < $1.id : order == .orderedAscending
         }
+        SonicLog.cast.debug("\(self.devices.count) speakers in reach")
         onFound?(devices)
     }
 
