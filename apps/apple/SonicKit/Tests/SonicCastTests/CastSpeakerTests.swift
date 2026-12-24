@@ -106,6 +106,19 @@ struct CastSpeakerTests {
         #expect(await eventually { receiver.loaded?.state == "PAUSED" })
     }
 
+    /// After the Mac slept, the clock has gone on for hours before anything else has happened.
+    @Test("a speaker that has not been heard for long is not said to have played on")
+    func placeUnheard() async throws {
+        var timings = CastTimings.hurried
+        (timings.heartbeat, timings.silence) = (.seconds(60), .milliseconds(50))
+        let speaker = try await playing("mac", timings)
+        try await Task.sleep(for: .milliseconds(200))
+        let place = speaker.status.position
+        try await Task.sleep(for: .milliseconds(200))
+        #expect(speaker.status.position == place)
+        #expect(place >= 100.05)
+    }
+
     @Test("until a command is answered, the state is what was asked for")
     func wishes() async throws {
         let speaker = try await playing()
@@ -133,6 +146,10 @@ struct CastSpeakerTests {
         receiver.holds = ["PLAY"]
         speaker.play()
         #expect(await eventually { receiver.commands.last == "PLAY" })
+        #expect(speaker.status.phase == .playing)
+        receiver.answerHeld(1)
+        #expect(await eventually { receiver.loaded?.state == "PAUSED" })
+        try await Task.sleep(for: .milliseconds(30))
         #expect(speaker.status.phase == .playing)
         receiver.answerHeld()
         #expect(await eventually { receiver.loaded?.state == "PLAYING" })
@@ -195,6 +212,21 @@ struct CastSpeakerTests {
         #expect(await eventually { receiver.loaded?.state == "PAUSED" })
     }
 
+    @Test("what the speaker says while it is being taken over does not undo that")
+    func takingOver() async throws {
+        receiver.loadFromElsewhere(Self.id, at: 700)
+        let speaker = try await connected()
+        receiver.holds = ["QUEUE_UPDATE"]
+        let takingOver = Task { await speaker.takeOver() }
+        #expect(await eventually { receiver.commands == ["QUEUE_UPDATE"] })
+        receiver.change { $0.time = 720 }
+        #expect(await eventually { speaker.status.position >= 720 })
+        #expect(speaker.status.phase == .playing)
+        receiver.answerHeld()
+        await takingOver.value
+        #expect(speaker.status.phase == .playing)
+    }
+
     @Test("the device that an episode was taken over from is told")
     func takenOver() async throws {
         let first = try await playing("phone")
@@ -245,7 +277,8 @@ struct CastSpeakerTests {
         let speaker = try await playing()
         receiver.open(app: "Default Media Receiver", id: CastSpeaker.app)
         #expect(await eventually { speaker.status.phase == .idle })
-        receiver.loadFromElsewhere(Self.id)
+        // The same number as ours had, and nothing else to tell it by.
+        receiver.loadFromElsewhere("another app's", note: nil)
         #expect(await eventually { speaker.status.phase == .taken })
     }
 

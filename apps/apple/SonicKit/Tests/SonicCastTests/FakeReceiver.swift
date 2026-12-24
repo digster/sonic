@@ -35,6 +35,7 @@ final class FakeReceiver {
     /// Commands that get no answer until `answerHeld`.
     var holds: Set<String> = []
     private var held: [() -> Void] = []
+    /// Each run of the app counts from 1 again.
     private var sessions = 0
     private var runs = 0
 
@@ -44,11 +45,12 @@ final class FakeReceiver {
         return link
     }
 
-    func answerHeld() {
+    /// Answers what was held back: all of it, or the first `count`.
+    func answerHeld(_ count: Int = .max) {
         holds = []
-        let all = held
-        held = []
-        all.forEach { $0() }
+        let now = held.prefix(count)
+        held = Array(held.dropFirst(count))
+        now.forEach { $0() }
     }
 
     /// Every connection breaks.
@@ -68,6 +70,7 @@ final class FakeReceiver {
     func open(app name: String?, id: String = "OTHER") {
         loaded = nil
         runs += 1
+        sessions = 0
         app = name.map { (id, $0, "run-\(runs)") }
         tellReceiver()
     }
@@ -118,6 +121,7 @@ final class FakeReceiver {
             switch type {
             case "LAUNCH":
                 runs += 1
+                sessions = 0
                 loaded = nil
                 app = (body["appId"] as? String ?? "", "Default Media Receiver", "run-\(runs)")
             case "STOP":
@@ -241,18 +245,19 @@ final class FakeLink: CastLink {
     var hellos: Set<String> = []
     var hasSaidGoodbye = false
     private(set) var isOver = false
-    private unowned let receiver: FakeReceiver
+    /// Weak: what is still on its way when a test is over arrives nowhere.
+    private weak var receiver: FakeReceiver?
     private var reader = CastMessageReader()
 
     init(_ receiver: FakeReceiver) { self.receiver = receiver }
 
     func open() {
-        later { [self] in receiver.isGone ? breakOff("no route") : onEvent?(.opened) }
+        later { [self] in receiver?.isGone != false ? breakOff("no route") : onEvent?(.opened) }
     }
 
     func send(_ data: Data) {
         guard !isOver, let messages = try? reader.read(data) else { return }
-        later { [self] in messages.forEach { receiver.received($0, from: self) } }
+        later { [self] in messages.forEach { receiver?.received($0, from: self) } }
     }
 
     func close() { isOver = true }
