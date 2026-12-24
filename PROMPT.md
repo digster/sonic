@@ -266,3 +266,5 @@
 - Push a tag. (`v0.1.9`, the first one, on `main` after pull request 25.)
 
 - Fix the test. On a new branch with the two notes; no change to the app. (The speaker test that failed on CI, "a speaker that is slower than it says is asked, and its place believed".)
+
+- Fix both. The line in load plus the test's wait, committed here; not pushed. (The Mac not asking a speaker for its place when "playing" comes before `load` has its answer, and `anotherRun`.)

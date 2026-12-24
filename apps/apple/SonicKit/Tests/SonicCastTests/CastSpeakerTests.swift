@@ -381,8 +381,12 @@ struct CastSpeakerTests {
     @Test("another run of the receiver counts from one again, and its episode is not ours")
     func anotherRun() async throws {
         let speaker = try await playing()
+        let link = try #require(receiver.links.last)
+        let hellos = link.hellos
         receiver.open(app: "Default Media Receiver", id: CastSpeaker.app)
         #expect(await eventually { speaker.status.phase == .idle })
+        // The new run tells only those who have said hello to it, which takes a moment.
+        #expect(await eventually { link.hellos != hellos })
         // The same number as ours had, and nothing else to tell it by.
         receiver.loadFromElsewhere("another app's", note: nil)
         #expect(await eventually { speaker.status.phase == .taken })
