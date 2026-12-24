@@ -1,0 +1,25 @@
+{
+  "description": "The name of an episode's transcripts file: 'transcripts-', the first 32 hex digits of the SHA-256 of podcastId, a line feed and episodeGuid in UTF-8, and '.json'.",
+  "vectors": [
+    {
+      "episodeGuid": "curious-minds-212",
+      "file": "transcripts-b1d9674a8344b0b78f1dcc4948265102.json",
+      "podcastId": "917393e3-1b1e-5cef-ace4-edaa54e1f810"
+    },
+    {
+      "episodeGuid": "https://podnews.net/audio/2026-12-15.mp3",
+      "file": "transcripts-3962e04c971fe65959fbe12c0778b148.json",
+      "podcastId": "917393e3-1b1e-5cef-ace4-edaa54e1f810"
+    },
+    {
+      "episodeGuid": "café",
+      "file": "transcripts-55d1b4b260346628bb325244fd924551.json",
+      "podcastId": "917393e3-1b1e-5cef-ace4-edaa54e1f810"
+    },
+    {
+      "episodeGuid": "café",
+      "file": "transcripts-8d74e408f1014fa415c24b79d869f271.json",
+      "podcastId": "917393e3-1b1e-5cef-ace4-edaa54e1f810"
+    }
+  ]
+}

@@ -1,0 +1,334 @@
+{
+  "fits": [
+    {
+      "name": "the same length",
+      "audioMs": 1823530,
+      "durationMs": 1823530,
+      "fits": true
+    },
+    {
+      "name": "players round, and guess at files of varying bit rate",
+      "audioMs": 2463817,
+      "durationMs": 2463974,
+      "fits": true
+    },
+    {
+      "name": "two seconds shorter still counts",
+      "audioMs": 60000,
+      "durationMs": 58000,
+      "fits": true
+    },
+    {
+      "name": "two seconds longer still counts",
+      "audioMs": 60000,
+      "durationMs": 62000,
+      "fits": true
+    },
+    {
+      "name": "more than that does not",
+      "audioMs": 60000,
+      "durationMs": 62001,
+      "fits": false
+    },
+    {
+      "name": "this copy has other ads in it",
+      "audioMs": 1823530,
+      "durationMs": 1518400,
+      "fits": false
+    },
+    {
+      "name": "nobody knows how long this copy is",
+      "audioMs": 60000,
+      "durationMs": null,
+      "fits": false
+    }
+  ],
+  "skips": [
+    {
+      "name": "an ad in the middle",
+      "rules": [],
+      "chapters": [],
+      "ads": [
+        {
+          "startMs": 130000,
+          "endMs": 171000
+        }
+      ],
+      "durationMs": 317000,
+      "ranges": [
+        {
+          "startMs": 130000,
+          "endMs": 171000
+        }
+      ]
+    },
+    {
+      "name": "an ad at the start",
+      "rules": [],
+      "chapters": [],
+      "ads": [
+        {
+          "startMs": 0,
+          "endMs": 24000
+        }
+      ],
+      "durationMs": 317000,
+      "ranges": [
+        {
+          "startMs": 0,
+          "endMs": 24000
+        }
+      ]
+    },
+    {
+      "name": "ads that end with the episode go on to its end",
+      "rules": [],
+      "chapters": [],
+      "ads": [
+        {
+          "startMs": 290000,
+          "endMs": 314500
+        }
+      ],
+      "durationMs": 317000,
+      "ranges": [
+        {
+          "startMs": 290000,
+          "endMs": null
+        }
+      ]
+    },
+    {
+      "name": "ads that end sooner do not",
+      "rules": [],
+      "chapters": [],
+      "ads": [
+        {
+          "startMs": 290000,
+          "endMs": 313000
+        }
+      ],
+      "durationMs": 317000,
+      "ranges": [
+        {
+          "startMs": 290000,
+          "endMs": 313000
+        }
+      ]
+    },
+    {
+      "name": "an ad inside a chapter to skip changes nothing",
+      "rules": [
+        "sponsors"
+      ],
+      "chapters": [
+        {
+          "startMs": 0,
+          "title": "Hello"
+        },
+        {
+          "startMs": 50000,
+          "title": "Sponsors"
+        },
+        {
+          "startMs": 90000,
+          "title": "Bees"
+        }
+      ],
+      "ads": [
+        {
+          "startMs": 60000,
+          "endMs": 80000
+        }
+      ],
+      "durationMs": 317000,
+      "ranges": [
+        {
+          "startMs": 50000,
+          "endMs": 90000
+        }
+      ]
+    },
+    {
+      "name": "an ad that outlasts a chapter to skip makes it longer",
+      "rules": [
+        "sponsors"
+      ],
+      "chapters": [
+        {
+          "startMs": 0,
+          "title": "Hello"
+        },
+        {
+          "startMs": 50000,
+          "title": "Sponsors"
+        },
+        {
+          "startMs": 90000,
+          "title": "Bees"
+        }
+      ],
+      "ads": [
+        {
+          "startMs": 45000,
+          "endMs": 95000
+        }
+      ],
+      "durationMs": 317000,
+      "ranges": [
+        {
+          "startMs": 45000,
+          "endMs": 95000
+        }
+      ]
+    },
+    {
+      "name": "less than a second between them is not worth hearing",
+      "rules": [],
+      "chapters": [],
+      "ads": [
+        {
+          "startMs": 10000,
+          "endMs": 20000
+        },
+        {
+          "startMs": 21000,
+          "endMs": 30000
+        }
+      ],
+      "durationMs": 317000,
+      "ranges": [
+        {
+          "startMs": 10000,
+          "endMs": 30000
+        }
+      ]
+    },
+    {
+      "name": "more than a second is",
+      "rules": [],
+      "chapters": [],
+      "ads": [
+        {
+          "startMs": 10000,
+          "endMs": 20000
+        },
+        {
+          "startMs": 21001,
+          "endMs": 30000
+        }
+      ],
+      "durationMs": 317000,
+      "ranges": [
+        {
+          "startMs": 10000,
+          "endMs": 20000
+        },
+        {
+          "startMs": 21001,
+          "endMs": 30000
+        }
+      ]
+    },
+    {
+      "name": "in any order, and without those that end before they start",
+      "rules": [],
+      "chapters": [],
+      "ads": [
+        {
+          "startMs": 200000,
+          "endMs": 210000
+        },
+        {
+          "startMs": 50000,
+          "endMs": 50000
+        },
+        {
+          "startMs": 10000,
+          "endMs": 20000
+        },
+        {
+          "startMs": 90000,
+          "endMs": 80000
+        }
+      ],
+      "durationMs": 317000,
+      "ranges": [
+        {
+          "startMs": 10000,
+          "endMs": 20000
+        },
+        {
+          "startMs": 200000,
+          "endMs": 210000
+        }
+      ]
+    },
+    {
+      "name": "a chapter to skip that goes on to the end takes in every ad after its start",
+      "rules": [
+        "credits"
+      ],
+      "chapters": [
+        {
+          "startMs": 0,
+          "title": "Hello"
+        },
+        {
+          "startMs": 250000,
+          "title": "Credits"
+        }
+      ],
+      "ads": [
+        {
+          "startMs": 260000,
+          "endMs": 270000
+        }
+      ],
+      "durationMs": 317000,
+      "ranges": [
+        {
+          "startMs": 250000,
+          "endMs": null
+        }
+      ]
+    },
+    {
+      "name": "nothing is skipped when nothing would be left",
+      "rules": [],
+      "chapters": [],
+      "ads": [
+        {
+          "startMs": 500,
+          "endMs": 316000
+        }
+      ],
+      "durationMs": 317000,
+      "ranges": []
+    },
+    {
+      "name": "no ads leave the chapters' ranges as they are",
+      "rules": [
+        "sponsors"
+      ],
+      "chapters": [
+        {
+          "startMs": 0,
+          "title": "Hello"
+        },
+        {
+          "startMs": 50000,
+          "title": "Sponsors"
+        }
+      ],
+      "ads": [],
+      "durationMs": 317000,
+      "ranges": [
+        {
+          "startMs": 50000,
+          "endMs": null
+        }
+      ]
+    }
+  ]
+}

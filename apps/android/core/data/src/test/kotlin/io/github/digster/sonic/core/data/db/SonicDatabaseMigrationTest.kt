@@ -132,6 +132,29 @@ class SonicDatabaseMigrationTest {
         db.close()
     }
 
+    @Test
+    fun `version 6 becomes version 7 with a digests table`() {
+        helper.createDatabase(NAME, 6).apply {
+            execSQL("INSERT INTO saved (podcastId, episodeGuid, savedAt, changedAt) VALUES ('p', 'a', 0, 0)")
+            execSQL(
+                "INSERT INTO podcasts (id, feedUrl, title, subscribedAt, changedAt, etag) " +
+                    "VALUES ('p', 'https://feeds.example.com/p.xml', 'Show', 0, 7, '\"1\"')",
+            )
+            close()
+        }
+        val db = helper.runMigrationsAndValidate(NAME, 7, true)
+        db
+            .query(
+                "SELECT (SELECT COUNT(*) FROM saved), (SELECT COUNT(*) FROM digests), (SELECT etag FROM podcasts)",
+            ).use {
+                it.moveToFirst()
+                assertEquals(1 to 0, it.getInt(0) to it.getInt(1))
+                // Nothing new is read from feeds, so none is read again.
+                assertEquals("\"1\"", it.getString(2))
+            }
+        db.close()
+    }
+
     private companion object {
         const val NAME = "migration-test"
     }

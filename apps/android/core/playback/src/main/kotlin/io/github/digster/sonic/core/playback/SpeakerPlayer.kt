@@ -64,6 +64,9 @@ internal class SpeakerPlayer(
     /** The speaker's word on the length, else the feed's. */
     private val length get() = durationMs ?: item?.mediaMetadata?.durationMs
 
+    /** How long the speaker says the audio is. Before that, [getDuration] is what the feed claims. */
+    val measuredDurationMs: Long? get() = durationMs
+
     /** Where the speaker last gave up and was given the episode once more; null when it has not. */
     private var gaveUpAtMs: Long? = null
 

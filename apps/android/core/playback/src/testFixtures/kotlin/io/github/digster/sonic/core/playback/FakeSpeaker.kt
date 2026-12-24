@@ -19,9 +19,12 @@ class FakeSpeaker(
     var phase = SpeakerStatus.Phase.IDLE
     var positionMs = 0L
     var speed = 1f
+
+    /** How long it finds the audio to be; null until it knows. */
+    var durationMs: Long? = null
     private var plays = false
 
-    override fun status() = SpeakerStatus(phase, positionMs, durationMs = null, speed = speed)
+    override fun status() = SpeakerStatus(phase, positionMs, durationMs = durationMs, speed = speed)
 
     override fun load(
         media: SpeakerMedia,

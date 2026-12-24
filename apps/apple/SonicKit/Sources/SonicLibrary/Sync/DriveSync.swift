@@ -54,6 +54,8 @@ public struct SyncCounts: Sendable, Equatable {
         case .progress: progress += count
         case .bookmarks: bookmarks += count
         case .history: historyEntries += count
+        // Made from the audio, and made again when they are lost: nothing to ask the owner about.
+        case .digests, .transcripts: break
         }
     }
 }
@@ -157,20 +159,70 @@ public struct DriveSync: Sendable {
         let listed = Dictionary(grouping: try await drive.files(in: folderID), by: \.name)
         let years = try await store.syncHistoryYears().union(listed.keys.compactMap(Self.historyYear))
         let targets =
-            Kind.allCases.filter(\.keyed).map { Target(kind: $0) }
+            Kind.merged.map { Target(kind: $0) }
             + years.sorted().map { Target(kind: .history, year: $0) }
 
         var run = Run(folderID: folderID, mode: mode, approvals: approvals, commit: commit)
+        // Before the digests that name them, so that no device looks for one in vain.
+        if commit { try await sendTranscripts(listed, &run) }
         for target in targets {
             try Task.checkCancellation()
             try await sync(target, files: listed[target.name] ?? [], in: &run)
         }
+        // Only now: a merge may have brought back what an old marker here says is removed.
+        if commit { try await binTranscripts(listed) }
         if commit { await cache.retain(run.written.union(listed.values.joined().map(\.id))) }
         let report = run.report
         SonicLog.sync.info(
             "sync (\(mode.rawValue, privacy: .public)\(commit ? "" : ", preview", privacy: .public)): \(report.uploaded.count) uploaded, \(report.addedHere.total) here, \(report.addedToDrive.total) to Drive, \(report.issues.count) issues"
         )
         return report
+    }
+
+    /// Sends the transcripts made on this Mac that Drive has not got as they are now. They
+    /// are no part of the merges: each is made on one device, and read whole on the others.
+    private func sendTranscripts(_ listed: [String: [DriveFile]], _ run: inout Run) async throws {
+        for made in try await store.madeTranscripts() {
+            let name = DigestFiles.transcriptName(of: made.ref)
+            let version = String(made.changedAt)
+            if listed[name] != nil, await cache.sentVersion(of: name) == version { continue }
+            try Task.checkCancellation()
+            guard let paragraphs = try await store.madeParagraphs(of: made.ref) else { continue }
+            let bytes = DigestFiles.transcript(
+                paragraphs, of: made.ref, audioMs: made.audioMs, changedAt: made.changedAt, generatedBy: generatedBy)
+            let checked = Validator.validate(.transcripts, bytes: bytes)
+            guard checked.outcome == .valid else {
+                SonicLog.sync.error(
+                    "refusing to upload a transcript, it fails the contract: \(checked.errors.prefix(3), privacy: .public)"
+                )
+                continue
+            }
+            let file =
+                if let known = listed[name]?.first {
+                    try await drive.update(known.id, content: bytes)
+                } else {
+                    try await drive.create(in: run.folderID, name: name, content: bytes)
+                }
+            try await cache.setSentVersion(version, of: name)
+            run.written.insert(file.id)
+            run.report.uploaded.append(name)
+        }
+    }
+
+    /// Puts the transcripts of removed digests in the bin.
+    private func binTranscripts(_ listed: [String: [DriveFile]]) async throws {
+        for ref in try await store.removedDigests() {
+            for file in listed[DigestFiles.transcriptName(of: ref)] ?? [] { try await drive.trash(file.id) }
+        }
+    }
+
+    /// An episode's transcript that another device made; nil when Drive has none.
+    func fetchTranscript(of ref: EpisodeRef, folderID: String) async throws -> [TranscriptParagraph]? {
+        let name = DigestFiles.transcriptName(of: ref)
+        guard let file = try await drive.files(in: folderID).first(where: { $0.name.exactlyEquals(name) }) else {
+            return nil
+        }
+        return DigestFiles.paragraphs(try await drive.download(file.id), of: ref)
     }
 
     /// The year of a history file this app could have written; nil for any other name.

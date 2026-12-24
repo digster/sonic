@@ -213,6 +213,9 @@ struct PlaybackCommands: Commands {
                 .disabled(player.speed == 1)
             SoundToggles(player: player)
                 .disabled(model.outputs.speaker != nil)  // a speaker has neither
+            SkipAdsToggle(player: player)
+            Button("Skip This Ad") { player.skipAd() }
+                .disabled(player.ad == nil)
             Divider()
             Button("Volume Up") { model.outputs.changeVolume(bySteps: 1) }
                 .keyboardShortcut(.upArrow)

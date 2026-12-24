@@ -15,6 +15,8 @@ import SonicModel
 ///   the last speed chosen.
 /// - **A show's outro** ends the episode when playing reaches it
 ///   (fixtures/show-skips); jumping there plays to the real end.
+/// - **Ads** that a digest found are marked, and skipped as chapters are when that is on
+///   (fixtures/digests): only in audio as long as the one that was listened to.
 /// - **Progress and history** come from `ListeningRecorder`, the phone's
 ///   rules. Its writes go to the library one after another through
 ///   `SerialWork`, so they land in the order they were made.
@@ -51,9 +53,28 @@ public final class Player {
     public private(set) var sleepTimer: SleepTimer?
     /// Why the last episode could not play, written to be shown; cleared by the next action.
     public private(set) var problem: String?
-    /// The episode's chapters: the publisher's file, else those inside the audio.
-    public private(set) var chapters: [Chapter] = [] {
-        didSet { planSkips() }
+    /// The episode's chapters: the publisher's file, else those inside the audio, else those
+    /// that Sonic made by listening to it.
+    public private(set) var chapters: [Chapter] = []
+    /// The episode's ads, when somebody listened to audio like the one playing.
+    public private(set) var ads: [EpisodeDigest.Ad] = []
+    /// The ad that was skipped just now, for as long as there is a way back to it.
+    public private(set) var skippedAd: SkippedAd?
+
+    /// An ad that Sonic skipped by itself.
+    public struct SkippedAd: Sendable, Equatable {
+        /// Where the episode was when it was skipped, in seconds.
+        public let from: Double
+        /// Where it went on.
+        public let to: Double
+        /// Grows by one, so that two skips of one ad are two.
+        let number: Int
+    }
+
+    /// The ad playing.
+    public var ad: EpisodeDigest.Ad? {
+        let here = Self.milliseconds(position)
+        return ads.first { $0.startMs <= here && here < $0.endMs }
     }
 
     /// The chapter playing, if the episode has chapters.
@@ -88,6 +109,13 @@ public final class Player {
     @ObservationIgnored private var lastSaveAt: Instant?
     /// The chapters that the show's rules skip (fixtures/chapter-skips).
     @ObservationIgnored private var skips = ChapterSkips.none
+    /// The publisher's chapters, or those inside the audio.
+    @ObservationIgnored private var publishers: [Chapter] = []
+    /// What Sonic made of the episode, and the length of the audio playing: its times are
+    /// places in this audio only if the lengths agree.
+    @ObservationIgnored private var digest: EpisodeDigest?
+    @ObservationIgnored private var audioMs: Int64?
+    @ObservationIgnored private var skippedAds = 0
     /// Where the person last asked to be, in milliseconds: a chapter to skip that
     /// holds it is kept. Nil while the episode goes its own way.
     @ObservationIgnored private var askedMs: Int64?
@@ -138,6 +166,8 @@ public final class Player {
         }
         generation += 1
         let asked = generation
+        // It may be the episode left just now, whose place is still on its way to the library.
+        await work.flush()
         guard let playable = await playable(ref) else {
             guard asked == generation else { return }
             problem = "This episode has no audio to play."
@@ -291,6 +321,7 @@ public final class Player {
         askedMs = Self.milliseconds(position)
         speed = min(rates.upperBound, max(rates.lowerBound, playing.rate))
         duration = playing.status.duration ?? duration
+        audioMs = playing.status.duration.map(Self.milliseconds)
         SonicLog.player.info("took over \(found.ref.description, privacy: .public) on a speaker")
         await next.adopt(playing, found)
         return true
@@ -372,6 +403,7 @@ public final class Player {
         var target = max(0, seconds)
         if let duration { target = min(target, duration) }
         hasEnded = false
+        skippedAd = nil
         engine.seek(to: target)
         position = target
         apply(recorder.seeked(position: target, duration: duration))
@@ -388,6 +420,31 @@ public final class Player {
     public func previousChapter() {
         guard !chapters.isEmpty else { return }
         seek(to: Double(Chapters.previousStart(in: chapters, from: Self.milliseconds(engine.currentTime))) / 1000)
+    }
+
+    /// Goes on after the ad playing.
+    public func skipAd() {
+        guard let ad else { return }
+        let end = Double(ad.endMs) / 1000
+        if let duration, end >= duration - 1 {
+            engine.pause()
+            ended()
+        } else {
+            move(to: end)
+        }
+    }
+
+    /// Back to the ad that was skipped just now, which then plays to its end.
+    public func unskipAd() {
+        guard let skipped = skippedAd else { return }
+        seek(to: skipped.from)
+    }
+
+    /// Turns skipping ads on or off: for this episode at once, and for every other.
+    public func setSkipsAds(_ value: Bool) {
+        guard value != settings.skipsAds else { return }
+        settings.setSkipsAds(value)
+        planSkips()
     }
 
     /// Changes the speed (0.5× to 3×, or 2× on a speaker, in steps of 0.1). A show with a speed of
@@ -519,9 +576,11 @@ public final class Player {
         recorder.started(playable.ref)
         remember(playable.ref)
         askedMs = nil
-        chapters = []
+        (publishers, digest, audioMs, skippedAd) = ([], nil, nil, nil)
+        useDigest()
         if sleepTimer?.setting == .endOfChapter { setSleep(nil) }
         loadChapters(of: playable)
+        inBackground { await self.followDigest() }
     }
 
     /// Records the end of the current episode's time in the player.
@@ -542,10 +601,14 @@ public final class Player {
             audibleChanged(playing && !buffering)
         case .duration(let seconds):
             duration = seconds
+            audioMs = Self.milliseconds(seconds)
+            useDigest()
         case .time(let seconds):
             guard !hasEnded else { return }
             let before = position  // where it was, or where a seek put it
             position = seconds
+            // The way back is of use to somebody who heard it go.
+            if let skipped = skippedAd, seconds > skipped.to + 10 { skippedAd = nil }
             if isPlaying, let outro = outroStart, before < outro, seconds >= outro {
                 SonicLog.player.info("skipping the outro")
                 engine.pause()
@@ -573,6 +636,7 @@ public final class Player {
     /// The chapters or the show's rules are other ones.
     private func planSkips() {
         skips = episode.map { ChapterSkips(rules: $0.skipChapters, chapters: chapters) } ?? .none
+        if settings.skipsAds, let audioMs { skips = skips.adding(ads: ads, durationMs: audioMs) }
         if isPlaying, !hasEnded { leaveSkippedChapter() }
     }
 
@@ -583,8 +647,14 @@ public final class Player {
         let here = Self.milliseconds(position)
         guard let range = skips.range(at: here), askedMs.map(range.contains) != true else { return }
         if let end = range.endMs.map({ Double($0) / 1000 }), outroStart.map({ end < $0 }) ?? true {
-            SonicLog.player.info("skipping a chapter, to \(Int(end)) s")
+            SonicLog.player.info("skipping to \(Int(end)) s")
+            let isAd = settings.skipsAds && ads.contains { range.contains($0.startMs) }
+            let from = position
             move(to: end)
+            if isAd {
+                skippedAds += 1
+                skippedAd = SkippedAd(from: from, to: end, number: skippedAds)
+            }
         } else if let before, Self.milliseconds(before) < range.startMs {
             SonicLog.player.info("skipping the last chapters")
             engine.pause()
@@ -715,9 +785,9 @@ public final class Player {
         let address = playable.chaptersURL
         inBackground {
             let cached = await self.library.chapters(of: ref)
-            if self.episode?.ref == ref, !cached.isEmpty { self.chapters = cached }
+            if self.episode?.ref == ref { self.use(cached) }
             let ensured = await self.library.ensureChapters(of: ref, from: address)
-            if self.episode?.ref == ref, !ensured.isEmpty, ensured != self.chapters { self.chapters = ensured }
+            if self.episode?.ref == ref { self.use(ensured) }
         }
     }
 
@@ -727,8 +797,35 @@ public final class Player {
         inBackground {
             await self.library.saveEmbeddedChapters(found, of: ref)
             let known = await self.library.chapters(of: ref)
-            if self.episode?.ref == ref, !known.isEmpty, known != self.chapters { self.chapters = known }
+            if self.episode?.ref == ref { self.use(known) }
         }
+    }
+
+    private func use(_ found: [Chapter]) {
+        guard !found.isEmpty, found != publishers else { return }
+        publishers = found
+        useDigest()
+    }
+
+    /// Takes up what Sonic made of the episode, as the library has it now: it was made just
+    /// now, or came with a sync.
+    public func followDigest() async {
+        guard let ref = episode?.ref else { return }
+        let found = await library.digest(of: ref)
+        guard episode?.ref == ref, found != digest else { return }
+        digest = found
+        useDigest()
+    }
+
+    /// Its ads and chapters count once the audio is known to be as long as what was heard.
+    private func useDigest() {
+        let here = digest.flatMap { $0.fits(durationMs: audioMs) ? $0 : nil }
+        let nextAds = here?.ads ?? []
+        let nextChapters = publishers.isEmpty ? here?.chapters ?? [] : publishers
+        guard nextAds != ads || nextChapters != chapters else { return }
+        ads = nextAds
+        chapters = nextChapters
+        planSkips()
     }
 
     /// Where the chapter playing ends, in seconds; nil without chapters.

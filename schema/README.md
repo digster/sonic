@@ -22,11 +22,13 @@ schema/
 ├── history.schema.json        # for history-<year>.json
 ├── playlists.schema.json      # also the format of playlist import files
 ├── bookmarks.schema.json
+├── digests.schema.json       # what Sonic on the Mac made of episodes
+├── transcripts.schema.json   # for transcripts-<key>.json, one episode each
 └── fixtures/
     ├── files/                 # valid, invalid and newer files, listed in manifest.json
     ├── canonical/             # input → exact canonical bytes, listed in manifest.json
     ├── merge/                 # local + remote → merged result, listed in manifest.json
-    └── ids/podcast-id.json    # feed URL (+ podcast:guid) → show id
+    └── ids/                   # feed URL (+ podcast:guid) → show id; episode → name of its transcripts file
 ```
 
 The schemas use JSON Schema draft 2020-12. Their `$id`s sit under
@@ -46,11 +48,13 @@ All live in one `Sonic` folder in the owner's Drive.
 | `history-<year>.json` | `entries`: stretches of listening, one file per UTC year | `id` | none: add-only |
 | `playlists.json` | `playlists`: manual playlists, items in play order | `id` | `removed` |
 | `bookmarks.json` | `bookmarks`: moments in episodes, with notes | `id` | `removed` |
+| `digests.json` | `digests`: what Sonic made of episodes by listening to them | `podcastId` + `episodeGuid` | `removed` |
+| `transcripts-<key>.json` | `episodes`: one episode's transcript, made by Sonic | `podcastId` + `episodeGuid` | always empty |
 
 A show's `settings.skipChapters` came later than the rest of its settings (December
 2026). An app from before it keeps it, as any field it does not know.
 
-`bookmarks.json` came later than the others (December 2026). A file whose name an
+`bookmarks.json`, `digests.json` and the transcripts came later than the others (December 2026). A file whose name an
 app does not know is no concern of its: it neither reads, changes nor removes it, so
 a new kind of file does not raise `schemaVersion`.
 
@@ -67,6 +71,23 @@ Every file starts with the same header:
 
 `generatedBy` and `updatedAt` describe the last write. They are not data:
 merging ignores them, and each writer sets its own.
+
+### Digests and transcripts
+
+The Mac listens to an episode and writes down a summary, chapters and where the ads are (a
+*digest*), and a transcript when the publisher gives none. Other devices use them; none but a
+Mac makes them. How an app uses a digest is in `fixtures/digests/README.md`.
+
+- A digest is keyed, merged and removed like any other record. It carries `audioMs`, the length
+  of the audio it was made from: its times are places in audio of that length only.
+- An hour of transcript is some 60 KB, so each has a file of its own and is **not part of a
+  sync's merges**. `hasTranscript` in the digest says that there is one. A device downloads it
+  when somebody opens it, and keeps it until the digest changes.
+- The file's name is `transcripts-`, the first 32 hex digits of the SHA-256 of the `podcastId`, a
+  line feed and the `episodeGuid` in UTF-8, and `.json` (`fixtures/ids/transcript-file.json`).
+- Only the device that made a transcript writes its file. One that has fetched it never sends it
+  back, since its copy may be the older. The file is written before the digest that names it, and
+  goes to the bin once the merged `digests.json` has a removal marker for the episode.
 
 ## Common rules
 
@@ -163,10 +184,11 @@ Two devices holding the same data write the same bytes. The writer:
 | Array | Order |
 | --- | --- |
 | `podcasts`, `playlists`, `bookmarks`, id markers | `id` |
-| `episodes` (saved, progress), episode markers | `podcastId`, then `episodeGuid` |
+| `episodes` (saved, progress, transcripts), `digests`, episode markers | `podcastId`, then `episodeGuid` |
 | history `entries` | `startedAt` (canonical form), then `id` |
 | playlist `items` | not sorted: play order |
 | a show's `skipChapters` | not sorted: the order they were added in |
+| a digest's `points`, `chapters` and `ads`, a transcript's `paragraphs` | not sorted: the episode's order |
 | arrays inside unknown fields | not sorted |
 
 "By code point" is the same order as comparing the strings' UTF-8 bytes,
@@ -182,7 +204,7 @@ first time a device connects to a folder). Both inputs have passed the
 reading checks first. It yields the merged file, whether Drive's copy needs
 replacing, and sometimes a guard.
 
-**Keyed files** (subscriptions, saved, progress, playlists, bookmarks). For every key,
+**Keyed files** (subscriptions, saved, progress, playlists, bookmarks, digests). For every key,
 the candidates are the local record, the remote record, the local marker and
 the remote marker, where present. The winner is:
 

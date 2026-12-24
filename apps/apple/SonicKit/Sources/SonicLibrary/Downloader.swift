@@ -64,6 +64,8 @@ public struct DownloadProgress: Sendable, Equatable {
 @MainActor
 @Observable
 public final class Downloader {
+    /// Runs when an episode has been downloaded.
+    @ObservationIgnored public var onDownloaded: (@MainActor (EpisodeRef) -> Void)?
     /// Downloads running or waiting, and how far each has come.
     public private(set) var progress: [EpisodeRef: DownloadProgress] = [:]
     public let settings: DownloadSettings
@@ -192,6 +194,7 @@ public final class Downloader {
                 await library.downloadFinished(job.ref, bytes: bytes)
                 progress[job.ref] = nil
                 SonicLog.downloads.info("downloaded \(job.ref.description, privacy: .public): \(bytes) bytes")
+                onDownloaded?(job.ref)
                 return
             } catch let problem as DownloadProblem {
                 if Task.isCancelled || problem.cancelled { return }

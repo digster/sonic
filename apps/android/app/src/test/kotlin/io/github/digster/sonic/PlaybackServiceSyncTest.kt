@@ -8,6 +8,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaSession
+import io.github.digster.sonic.core.data.DigestRepository
 import io.github.digster.sonic.core.data.ListeningRepository
 import io.github.digster.sonic.core.data.QueueRepository
 import io.github.digster.sonic.core.data.chapters.ChaptersRepository
@@ -46,15 +47,18 @@ class PlaybackTestApplication :
     /** The speed chosen last, as Settings keeps it. */
     val speed = MutableStateFlow(1.0)
     val sound = MutableStateFlow(SoundSettings())
+    val skipsAds = MutableStateFlow(false)
     val speakers = FakeSpeakers()
     override val playbackEnvironment by lazy {
         PlaybackEnvironment(
             ListeningRepository(database),
             QueueRepository(database),
             ChaptersRepository(database),
+            DigestRepository(database),
             synced = synced,
             speed = speed,
             sound = sound,
+            skipsAds = skipsAds,
             speakers = speakers,
         )
     }

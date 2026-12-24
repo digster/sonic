@@ -1,5 +1,6 @@
-/// The parts of an episode that its show's rules skip, by its chapters' titles.
-/// The rules and their cases are shared with the phone (fixtures/chapter-skips).
+/// The parts of an episode that are skipped: those its show's rules mean, by its chapters'
+/// titles, and its ads, when they are to be (`adding(ads:durationMs:)`). The rules and
+/// their cases are shared with the phone (fixtures/chapter-skips, fixtures/digests).
 public struct ChapterSkips: Sendable, Equatable {
     public struct Range: Sendable, Equatable {
         public let startMs: Int64
@@ -40,6 +41,30 @@ public struct ChapterSkips: Sendable, Equatable {
             let next = chapters.indices[(index + 1)...].first { !meant[$0] }
             return Range(startMs: chapters[index].startMs, endMs: next.map { chapters[$0].startMs })
         }
+    }
+
+    /// These with the `ads` of an episode of this length.
+    public func adding(ads: [EpisodeDigest.Ad], durationMs: Int64) -> ChapterSkips {
+        let theirs = ads.filter { $0.endMs > $0.startMs }.map { ad in
+            Range(startMs: ad.startMs, endMs: ad.endMs >= durationMs - 3_000 ? nil : ad.endMs)
+        }
+        guard !theirs.isEmpty else { return self }
+        var joined: [Range] = []
+        for range in (ranges + theirs).sorted(by: { $0.startMs < $1.startMs }) {
+            guard let last = joined.last else {
+                joined.append(range)
+                continue
+            }
+            // Everything after one that goes on to the end is in it.
+            guard let lastEnd = last.endMs else { break }
+            if range.startMs <= lastEnd + 1_000 {
+                joined[joined.count - 1] = Range(startMs: last.startMs, endMs: range.endMs.map { max($0, lastEnd) })
+            } else {
+                joined.append(range)
+            }
+        }
+        if let first = joined.first, first.startMs < 1_000, first.endMs == nil { return .none }
+        return ChapterSkips(ranges: joined)
     }
 
     /// The range `positionMs` is in.

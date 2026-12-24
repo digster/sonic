@@ -10,6 +10,18 @@ import Testing
 @Suite("Player")
 @MainActor
 struct PlayerTests {
+    @Test("an episode played again at once goes on where it was left, however slow the save is")
+    func playedAgainAtOnce() async throws {
+        let rig = try await Rig()
+        await rig.player.play(Rig.ref("a"))
+        await rig.player.flush()
+        rig.clock.slowWrites(by: .milliseconds(50))
+        rig.player.seek(to: 500)
+        rig.player.close()
+        await rig.player.play(Rig.ref("a"))
+        #expect(rig.player.position == 500)
+    }
+
     @Test("playing loads the episode at its saved place, plays at the chosen speed and leaves Up Next")
     func play() async throws {
         let rig = try await Rig()

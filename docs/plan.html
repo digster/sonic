@@ -1571,12 +1571,13 @@ figure svg .dg-quiet { fill: var(--muted); }
       <p><strong>Progress, 23 December 2026:</strong> the phone plays on Google Cast speakers. The speaker streams the episode from its publisher and the phone stays its remote, with the place, the skips, Up Next and the sleep timer as always. Trim silence and voice boost stay the phone’s, and a speaker plays at 2× at most. Tried on a Google Nest Mini. A clip of up to two minutes can be cut from an episode on both apps, heard, and shared as an audio file; the rules are shared cases (<code>fixtures/clips/</code>).</p>
       <p class="gate"><strong>Done when:</strong> the apps cover car, widget and casting use, and local state can be restored after a reinstall.</p>
       <h3 id="phase-5-stretch-open-ended">Phase 5: Stretch (open-ended)</h3>
-      <ul>
-        <li>On-device transcription.</li>
-        <li>Generated chapters and summaries.</li>
-        <li>Ad-segment detection with auto-skip. Stitched ads differ per download, so detection runs on each device for its own copy of the file.</li>
-        <li>Video podcasts.</li>
+      <ul class="checklist">
+        <li class="done">On-device transcription, for episodes whose publisher gives no transcript.</li>
+        <li class="done">Generated chapters and summaries.</li>
+        <li class="done">Ad-segment detection with auto-skip. The ads are marked on the scrubber, and skipped if the listener wants that.</li>
+        <li>Video podcasts. Set aside by the owner on 23 December 2026.</li>
       </ul>
+      <p><strong>Progress, 23 December 2026:</strong> the Mac listens to an episode with macOS’s own speech recognition and language model, and nothing leaves the Mac but the result. The phone cannot make them itself (Google’s model does not run on the S22 Ultra), so it gets them through Drive: <code>digests.json</code> holds the summaries, chapters and ads, and each transcript has a file of its own. This plan had detection run on each device, since stitched ads differ per download. Instead a digest carries the length of the audio it was made from, and a device uses its times only for audio of that length. The language model is asked little: plain rules say where to look, and it is asked once more of each ad whether it is one. On four real episodes that found 701 of 707 seconds of ads, and took nothing else for one.</p>
       <h3 id="later-ios-and-web">Later: iOS and web</h3>
       <ul>
         <li><strong>Casting from the Mac</strong> (built on 23 December 2026, and played on the owner’s Nest Mini). Google has no Cast kit for Mac apps, so Sonic speaks the protocol itself, in a small client of its own: Bonjour finds the speakers, and a TLS connection carries short messages. The speaker streams from the publisher, as with the phone. The Mac takes over an episode that the phone plays on a speaker without a break, and the phone lets go. The Mac may sleep, and Sonic may be quit: the speaker plays the episode out, and is asked how far it is afterwards. macOS asks for permission to use the local network and knows an app by its signature, so the app is signed with the owner’s Apple Development certificate. The protocol and the decisions are in <code>docs/casting-from-the-mac.md</code> in the repository.</li>

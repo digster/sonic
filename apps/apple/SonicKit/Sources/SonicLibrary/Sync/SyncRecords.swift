@@ -285,13 +285,13 @@ enum SyncRecords {
 
     private static func whole(_ value: Int64) -> JSONValue { .number(.of(min(max(0, value), maxSafe))) }
 
-    private static func milliseconds(_ record: JSONObject, _ name: String) -> Int64? {
+    static func milliseconds(_ record: JSONObject, _ name: String) -> Int64? {
         record.string(name).flatMap { try? Timestamps.parse($0) }?.millisecondsSinceEpoch
     }
 
     /// A whole number of the record, clamped to what every platform reads
     /// exactly (`Int64(1e300)` would trap).
-    private static func whole(_ record: JSONObject, _ name: String) -> Int64? {
+    static func whole(_ record: JSONObject, _ name: String) -> Int64? {
         record[name]?.numberValue.map { Int64(min(max(0, $0.double), Double(maxSafe))) }
     }
 

@@ -254,3 +254,11 @@
 
   * Our app should have volume control like most music apps.
   * You said you wouldn't build the video player now because there are no video feeds but I can see an example and I know for sure it's a video because I've played it on other apps.
+
+- If there is nothing left to build, push a tag. (Not pushed: transcription, chapters and summaries, ad detection and video are still open.)
+
+- Okay, work on everything from still to build except video which we won't build for now. Also, we are not building anything from also open for now. (The list: on-device transcription, generated chapters and summaries, ad detection with auto-skip.)
+
+- Yes, download all four. (Answering whether four real episodes may be fetched into a temporary folder to check ad detection against real ads.) Mac makes, phone uses. (Answering how the phone gets transcripts, chapters, summaries and ad skipping.)
+
+- Create a pull request for the changes in this session, ready for review. (The app's Create PR button, for `on-device-listening` against `main`.)

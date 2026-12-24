@@ -5,6 +5,7 @@ import android.os.Environment
 import androidx.work.WorkManager
 import io.github.digster.sonic.battery.BackgroundAccess
 import io.github.digster.sonic.core.data.BookmarkRepository
+import io.github.digster.sonic.core.data.DigestRepository
 import io.github.digster.sonic.core.data.LibraryRepository
 import io.github.digster.sonic.core.data.ListeningRepository
 import io.github.digster.sonic.core.data.PlaylistRepository
@@ -95,7 +96,12 @@ class AppContainer(
     val listening: ListeningRepository by lazy { ListeningRepository(database, clock, downloads = downloadRepository) }
     val queue: QueueRepository by lazy { QueueRepository(database) }
     val chapters: ChaptersRepository by lazy { ChaptersRepository(database) }
-    val transcripts: TranscriptRepository by lazy { TranscriptRepository(database) }
+    val transcripts: TranscriptRepository by lazy {
+        TranscriptRepository(database, fetchMade = { ref -> sync.madeTranscript(ref) })
+    }
+
+    /** What the Mac made of episodes by listening to them. */
+    val digests: DigestRepository by lazy { DigestRepository(database) }
     val playlists: PlaylistRepository by lazy { PlaylistRepository(database, clock) }
     val saved: SavedRepository by lazy { SavedRepository(database, clock) }
     val bookmarks: BookmarkRepository by lazy { BookmarkRepository(database, clock) }
@@ -194,6 +200,7 @@ class AppContainer(
             listening,
             queue,
             chapters,
+            digests,
             skipLengths =
                 settings.settings
                     .map {
@@ -206,6 +213,7 @@ class AppContainer(
             synced = flow { emitAll(sync.synced) },
             speed = settings.settings.map { it.playbackSpeed }.distinctUntilChanged(),
             sound = settings.settings.map { it.sound }.distinctUntilChanged(),
+            skipsAds = settings.settings.map { it.skipAds }.distinctUntilChanged(),
             speakers = speakers,
         )
     }

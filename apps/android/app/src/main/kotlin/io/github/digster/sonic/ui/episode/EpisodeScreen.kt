@@ -27,13 +27,20 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -47,6 +54,7 @@ import androidx.lifecycle.viewModelScope
 import io.github.digster.sonic.R
 import io.github.digster.sonic.core.data.BookmarkRepository
 import io.github.digster.sonic.core.data.Credits
+import io.github.digster.sonic.core.data.DigestRepository
 import io.github.digster.sonic.core.data.LibraryRepository
 import io.github.digster.sonic.core.data.ListeningRepository
 import io.github.digster.sonic.core.data.SavedRepository
@@ -58,6 +66,7 @@ import io.github.digster.sonic.core.data.db.DownloadState
 import io.github.digster.sonic.core.data.db.EpisodeEntity
 import io.github.digster.sonic.core.data.download.DownloadRepository
 import io.github.digster.sonic.core.model.Chapter
+import io.github.digster.sonic.core.model.EpisodeDigest
 import io.github.digster.sonic.core.model.EpisodeRef
 import io.github.digster.sonic.ui.bookmarks.BookmarkActions
 import io.github.digster.sonic.ui.bookmarks.BookmarkItem
@@ -101,7 +110,9 @@ data class EpisodeUiState(
     val skipRules: List<String>? = null,
     /** From the episode's start to its end. */
     val bookmarks: List<BookmarkEntity> = emptyList(),
-    /** Whether its feed names a transcript. */
+    /** What the Mac made of it: a summary, and its ads. */
+    val digest: EpisodeDigest? = null,
+    /** Whether its feed names a transcript, or the Mac made one. */
     val hasTranscript: Boolean = false,
     /** Who is in it and how to support it: its own, else its show's. */
     val credits: Credits = Credits.NONE,
@@ -121,6 +132,7 @@ class EpisodeViewModel(
     downloads: DownloadRepository,
     chapters: ChaptersRepository,
     bookmarks: BookmarkRepository,
+    digests: DigestRepository,
 ) : ViewModel() {
     init {
         // The chapters file, if the feed names one; the list fills in when it arrives.
@@ -129,14 +141,14 @@ class EpisodeViewModel(
 
     val state: StateFlow<EpisodeUiState?> =
         combine(
-            combine(library.observeEpisode(ref), library.observePodcast(ref.podcastId), ::Pair),
+            combine(library.observeEpisode(ref), library.observePodcast(ref.podcastId), digests.observe(ref), ::Triple),
             listening.observeProgress(ref),
             saved.isSaved(ref),
             combine(downloads.observe(ref), chapters.observe(ref), bookmarks.observe(ref), ::Triple),
             // What playback would use, and what a playlist or saved entry knows of an
             // episode outside the library: its title, say, even when not its audio.
             flow { emit(listening.playable(ref.podcastId, ref.guid) to listening.cachedDetails(ref)) },
-        ) { (episode, podcast), progress, isSaved, (download, chapterList, marks), (playable, cached) ->
+        ) { (episode, podcast, digest), progress, isSaved, (download, chapterList, marks), (playable, cached) ->
             EpisodeUiState(
                 ref = ref,
                 title = episode?.title ?: cached?.title ?: ref.guid,
@@ -152,13 +164,18 @@ class EpisodeViewModel(
                 saved = isSaved,
                 download = download,
                 playable = playable != null,
-                chapters = chapterList,
+                chapters = chapterList.ifEmpty { digest?.chaptersFor(progress?.durationSec).orEmpty() },
                 skipRules = podcast?.let { ShowSettings(it).skipChapters },
                 bookmarks = marks,
-                hasTranscript = episode?.transcriptUrl != null,
+                digest = digest,
+                hasTranscript = episode?.transcriptUrl != null || digest?.hasTranscript == true,
                 credits = Credits.decode(episode?.creditsJson).orOf(Credits.decode(podcast?.creditsJson)),
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** They help to decide whether to listen, so they are listed until the audio is known to be another. */
+    private fun EpisodeDigest.chaptersFor(playedSec: Long?): List<Chapter> =
+        if (playedSec == null || fits(playedSec * 1000)) chapters else emptyList()
 
     private fun numbering(episode: EpisodeEntity): String? =
         when (episode.episodeType) {
@@ -259,6 +276,7 @@ fun EpisodeScreen(
             }
             if (state.credits.people.isNotEmpty()) PeopleRow(state.credits.people)
             if (state.credits.funding.isNotEmpty()) SupportButton(state.credits.funding)
+            state.digest?.let { Summary(it) }
             HorizontalDivider()
             if (state.bookmarks.isNotEmpty()) {
                 Column {
@@ -290,6 +308,46 @@ fun EpisodeScreen(
                 HorizontalDivider()
             }
             Notes(state, actions)
+        }
+    }
+}
+
+/** What the episode is about, as the Mac made it out; what is worth knowing in it, on a tap. */
+@Composable
+private fun Summary(digest: EpisodeDigest) {
+    val summary = digest.summary ?: return
+    var isOpen by rememberSaveable { mutableStateOf(false) }
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(
+            stringResource(R.string.summary),
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.semantics { heading() },
+        )
+        Text(summary, style = MaterialTheme.typography.bodyMedium)
+        if (isOpen) {
+            digest.points.forEach { point ->
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("•", Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.bodyMedium)
+                    Text(point, style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            val ads =
+                digest.ads.size
+                    .takeIf { it > 0 }
+                    ?.let { " " + pluralStringResource(R.plurals.summary_ads, it, it) }
+            Text(
+                stringResource(R.string.summary_source) + ads.orEmpty(),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.weight(1f),
+            )
+            if (digest.points.isNotEmpty()) {
+                TextButton(onClick = { isOpen = !isOpen }) {
+                    Text(stringResource(if (isOpen) R.string.summary_less else R.string.summary_more))
+                }
+            }
         }
     }
 }

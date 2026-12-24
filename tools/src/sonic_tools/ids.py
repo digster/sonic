@@ -8,6 +8,7 @@ are removed. The id never changes after that, even if the feed moves.
 
 from __future__ import annotations
 
+import hashlib
 import re
 import uuid
 
@@ -41,3 +42,12 @@ def podcast_id(feed_url: str, feed_guid: str | None = None) -> str:
     if feed_guid is not None and _UUID.match(feed_guid.strip()):
         return feed_guid.strip().lower()
     return podcast_guid_for_feed(feed_url)
+
+
+def transcript_file(show_id: str, episode_guid: str) -> str:
+    """The name of the Drive file that holds one episode's transcript.
+
+    A guid can be a URL of any length, so its digest stands in the name.
+    """
+    digest = hashlib.sha256(f"{show_id}\n{episode_guid}".encode()).hexdigest()
+    return f"transcripts-{digest[:32]}.json"

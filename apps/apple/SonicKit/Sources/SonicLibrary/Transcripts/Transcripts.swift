@@ -41,6 +41,18 @@ enum TranscriptCodec {
 }
 
 extension EpisodeTranscript: AssignsChanges {
+    /// The address of a transcript that Sonic made on this Mac: no feed names it, and no
+    /// feed takes it away. This Mac sends it to Drive.
+    static let madeHere = "sonic:made-here"
+    /// The same, made on another device: it comes from Drive and is never sent back, as an
+    /// old copy would take the place of a new one there.
+    static let madeElsewhere = "sonic:made-elsewhere"
+
+    /// Whether Sonic made it, rather than the publisher.
+    public var isMade: Bool { Self.isMade(url) }
+
+    static func isMade(_ url: String) -> Bool { url == madeHere || url == madeElsewhere }
+
     /// One episode's row, if its feed names a transcript.
     public static func withKey(_ ref: EpisodeRef) -> FetchDescriptor<EpisodeTranscript> {
         let (showID, guid) = (ref.showID, ref.guid)
@@ -61,7 +73,7 @@ extension LibraryStore {
             let key = ExactString(item.key)
             guard let url = TranscriptReader.choose(item.transcripts) else {
                 // In the feed, without one: it has been taken away.
-                if let row = known[key] { modelContext.delete(row) }
+                if let row = known[key], !row.isMade { modelContext.delete(row) }
                 continue
             }
             if let row = known[key] {
@@ -75,9 +87,10 @@ extension LibraryStore {
         }
     }
 
-    /// Lets a show's transcripts go. Call it inside `saving`.
+    /// Lets a show's transcripts go, but for those Sonic made: they cannot be fetched again,
+    /// and stay with their digests. Call it inside `saving`.
     func removeTranscripts(of showID: String) throws {
-        for row in try transcripts(of: showID) { modelContext.delete(row) }
+        for row in try transcripts(of: showID) where !row.isMade { modelContext.delete(row) }
     }
 
     private func transcripts(of showID: String) throws -> [EpisodeTranscript] {
@@ -101,7 +114,10 @@ extension Library {
     /// is first opened, and kept, so it is there offline and in an instant after that.
     public func transcript(of ref: EpisodeRef) async -> TranscriptResult {
         guard let known = try? await store.transcript(ref) else { return .missing }
-        if let paragraphs = known.paragraphs.flatMap(TranscriptCodec.decode) { return .found(paragraphs) }
+        if let paragraphs = known.paragraphs.flatMap(TranscriptCodec.decode) {
+            return .found(EpisodeTranscript.isMade(known.url) ? await inTime(paragraphs, of: ref) : paragraphs)
+        }
+        if known.url == EpisodeTranscript.madeElsewhere { return await madeTranscript(of: ref) }
         let bytes: [UInt8]
         do {
             guard case .fetched(let fetched) = try await transport.fetch(known.url, etag: nil, lastModified: nil)

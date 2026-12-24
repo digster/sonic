@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 
 from sonic_tools import canonical
-from sonic_tools.ids import podcast_id
+from sonic_tools.ids import podcast_id, transcript_file
 from sonic_tools.kinds import Kind, kind_from_filename
 from sonic_tools.merge import Mode, merge
 from sonic_tools.paths import fixtures_dir
@@ -24,6 +24,7 @@ FILES = load_json(FIXTURES / "files" / "manifest.json")["fixtures"]
 CANONICAL = load_json(FIXTURES / "canonical" / "manifest.json")["cases"]
 MERGES = load_json(FIXTURES / "merge" / "manifest.json")["cases"]
 IDS = load_json(FIXTURES / "ids" / "podcast-id.json")["vectors"]
+TRANSCRIPT_FILES = load_json(FIXTURES / "ids" / "transcript-file.json")["vectors"]
 
 
 @pytest.mark.parametrize("entry", FILES, ids=[e["file"] for e in FILES])
@@ -110,3 +111,8 @@ def test_merge_is_symmetric_for_records(name: str) -> None:
 @pytest.mark.parametrize("vector", IDS, ids=[v["description"] for v in IDS])
 def test_podcast_id_vector(vector: dict) -> None:
     assert podcast_id(vector["feedUrl"], vector.get("feedGuid")) == vector["id"]
+
+
+@pytest.mark.parametrize("vector", TRANSCRIPT_FILES, ids=[v["file"] for v in TRANSCRIPT_FILES])
+def test_transcript_file_vector(vector: dict) -> None:
+    assert transcript_file(vector["podcastId"], vector["episodeGuid"]) == vector["file"]

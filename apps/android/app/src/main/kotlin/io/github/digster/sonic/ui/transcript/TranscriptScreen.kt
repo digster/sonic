@@ -179,17 +179,27 @@ fun TranscriptScreen(
                         NoMatches(search.text)
                         return@PullDownSearch
                     }
-                    // Room under the last paragraph for the button over it.
-                    LazyColumn(Modifier.fillMaxSize(), listState, contentPadding = PaddingValues(bottom = 88.dp)) {
-                        itemsIndexed(shown, key = { _, it -> it.index }) { place, (index, paragraph) ->
-                            Paragraph(
-                                paragraph,
-                                // Who speaks is said when it changes, and over the first of what a search found.
-                                namesSpeaker = place == 0 || shown[place - 1].value.speaker != paragraph.speaker,
-                                isCurrent = index == current,
-                                isFound = index == found,
-                                onPlayFrom,
+                    Column(Modifier.fillMaxSize()) {
+                        if (result.isMade) {
+                            Text(
+                                stringResource(R.string.transcript_made),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
                             )
+                        }
+                        // Room under the last paragraph for the button over it.
+                        LazyColumn(Modifier.weight(1f), listState, contentPadding = PaddingValues(bottom = 88.dp)) {
+                            itemsIndexed(shown, key = { _, it -> it.index }) { place, (index, paragraph) ->
+                                Paragraph(
+                                    paragraph,
+                                    // Who speaks is said when it changes, and over the first of what a search found.
+                                    namesSpeaker = place == 0 || shown[place - 1].value.speaker != paragraph.speaker,
+                                    isCurrent = index == current,
+                                    isFound = index == found,
+                                    onPlayFrom,
+                                )
+                            }
                         }
                     }
                 }

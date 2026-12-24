@@ -19,6 +19,8 @@ public final class PlaybackSettings {
     public private(set) var speed: Double
     /// Trim silence and voice boost, for every show.
     public private(set) var sound: SoundSettings
+    /// Skip the ads that a digest found, in every show.
+    public private(set) var skipsAds: Bool
     /// Sonic's own volume, from 0 to 1; the Mac's own is on top of it.
     public private(set) var volume: Double
 
@@ -31,6 +33,7 @@ public final class PlaybackSettings {
         static let trimSilence = "playback.trimSilence"
         static let voiceBoost = "playback.voiceBoost"
         static let volume = "playback.volume"
+        static let skipsAds = "playback.skipsAds"
     }
 
     public init(defaults: UserDefaults = .standard) {
@@ -40,6 +43,7 @@ public final class PlaybackSettings {
         skipBackSec = Self.skipBackChoices.contains(back) ? back : 15
         skipForwardSec = Self.skipForwardChoices.contains(forward) ? forward : 30
         speed = Speed.clamped(defaults.object(forKey: Key.speed) as? Double ?? 1)
+        skipsAds = defaults.bool(forKey: Key.skipsAds)
         volume = min(1, max(0, defaults.object(forKey: Key.volume) as? Double ?? 1))
         sound = SoundSettings(
             trimsSilence: defaults.bool(forKey: Key.trimSilence), boostsVoice: defaults.bool(forKey: Key.voiceBoost))
@@ -61,6 +65,11 @@ public final class PlaybackSettings {
         sound = value
         defaults.set(value.trimsSilence, forKey: Key.trimSilence)
         defaults.set(value.boostsVoice, forKey: Key.voiceBoost)
+    }
+
+    func setSkipsAds(_ value: Bool) {
+        skipsAds = value
+        defaults.set(value, forKey: Key.skipsAds)
     }
 
     func setVolume(_ value: Double) {

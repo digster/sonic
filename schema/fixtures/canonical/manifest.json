@@ -41,6 +41,12 @@
       "input": "bookmarks-order.input.json",
       "kind": "bookmarks",
       "note": "Bookmarks and markers sort by id, not by episode or moment; createdAt is rewritten like changedAt."
+    },
+    {
+      "expected": "digests-order.json",
+      "input": "digests-order.input.json",
+      "kind": "digests",
+      "note": "Digests sort by episode; what is inside one keeps its order, chapters and ads included."
     }
   ],
   "description": "Canonical-form fixtures. Reading each input and writing it back must give the expected file byte for byte. See schema/README.md, 'Canonical form'."

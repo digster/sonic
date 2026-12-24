@@ -1,0 +1,24 @@
+{
+  "episodes": [
+    {
+      "audioMs": 2640120,
+      "changedAt": "2026-12-23T18:00:00.000Z",
+      "episodeGuid": "curious-minds-212",
+      "paragraphs": [
+        {
+          "startMs": 31200,
+          "text": "Welcome back. Today: the paper clip, and a “patent” that never was."
+        },
+        {
+          "startMs": 44010,
+          "text": "It begins in 1867."
+        }
+      ],
+      "podcastId": "917393e3-1b1e-5cef-ace4-edaa54e1f810"
+    }
+  ],
+  "generatedBy": "sonic-mac/0.1.0",
+  "removed": [],
+  "schemaVersion": 1,
+  "updatedAt": "2026-12-23T18:03:00.000Z"
+}

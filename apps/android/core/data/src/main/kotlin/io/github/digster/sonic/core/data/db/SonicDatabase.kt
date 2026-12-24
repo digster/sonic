@@ -24,10 +24,11 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         ChapterSetEntity::class,
         BookmarkEntity::class,
         TranscriptEntity::class,
+        DigestEntity::class,
     ],
-    // 2: downloads; 3: chapters; 4: bookmarks; 5: transcripts; 6: credits. Each version's schema is in core/data/schemas;
+    // 2: downloads; 3: chapters; 4: bookmarks; 5: transcripts; 6: credits; 7: digests. Each version's schema is in core/data/schemas;
     // AutoMigration derives each step, and SonicDatabaseMigrationTest runs them.
-    version = 6,
+    version = 7,
     exportSchema = true,
     autoMigrations = [
         AutoMigration(from = 1, to = 2),
@@ -35,6 +36,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         AutoMigration(from = 3, to = 4),
         AutoMigration(from = 4, to = 5, spec = SonicDatabase.ReadFeedsAgain::class),
         AutoMigration(from = 5, to = 6, spec = SonicDatabase.ReadFeedsAgain::class),
+        AutoMigration(from = 6, to = 7),
     ],
 )
 abstract class SonicDatabase : RoomDatabase() {
@@ -61,6 +63,8 @@ abstract class SonicDatabase : RoomDatabase() {
     abstract fun bookmarks(): BookmarkDao
 
     abstract fun transcripts(): TranscriptDao
+
+    abstract fun digests(): DigestDao
 
     /**
      * For a version that keeps something more of a feed. A server that says "not

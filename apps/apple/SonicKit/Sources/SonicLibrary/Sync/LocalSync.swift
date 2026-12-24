@@ -155,7 +155,7 @@ extension LibraryStore {
             // In canonical order: a fetch without a sort comes in any order.
             digest.update(data: Data(Normalise.write(snapshot.kind, snapshot.document).utf8))
         }
-        for kind in Kind.allCases where kind.keyed { add(try syncSnapshot(kind)) }
+        for kind in Kind.merged { add(try syncSnapshot(kind)) }
         for year in try syncHistoryYears().sorted() { add(try syncSnapshot(.history, year: year)) }
         return digest.finalize().map { String(format: "%02x", $0) }.joined()
     }
@@ -188,6 +188,11 @@ extension LibraryStore {
             try modelContext.fetch(FetchDescriptor<Bookmark>())
                 .filter { SyncRecords.isValidID($0.bookmarkID) && SyncRecords.isValidKey($0.showID, $0.episodeGuid) }
                 .map(SyncRecords.record)
+        case .digests:
+            try modelContext.fetch(FetchDescriptor<DigestRecord>())
+                .filter { SyncRecords.isValidKey($0.showID, $0.episodeGuid) }.compactMap(\.record)
+        case .transcripts:
+            preconditionFailure("a transcript's file is no part of a merge")
         case .history:
             preconditionFailure("history is read by year")
         }
@@ -238,6 +243,9 @@ private struct SyncRows {
     var episodes: [RecordKey: Episode] = [:]
     var playlists: [RecordKey: Playlist] = [:]
     var bookmarks: [RecordKey: Bookmark] = [:]
+    var digests: [RecordKey: DigestRecord] = [:]
+    /// The transcripts there are of episodes with a digest.
+    var transcripts: [RecordKey: EpisodeTranscript] = [:]
     var removals: [RecordKey: Removal] = [:]
 }
 
@@ -261,6 +269,11 @@ extension LibraryStore {
             rows.playlists = try byKey { [ExactString($0.playlistID)] }
         case .bookmarks:
             rows.bookmarks = try byKey { [ExactString($0.bookmarkID)] }
+        case .digests:
+            rows.digests = try byKey { [ExactString($0.showID), ExactString($0.episodeGuid)] }
+            rows.transcripts = try byKey { [ExactString($0.showID), ExactString($0.episodeGuid)] }
+        case .transcripts:
+            preconditionFailure("a transcript's file is no part of a merge")
         case .history:
             preconditionFailure("history is add-only")
         }
@@ -324,10 +337,39 @@ extension LibraryStore {
                     createdAt: nil, changedAt: 0)
             SyncRecords.apply(record, to: row)
             if rows.bookmarks[key] == nil { modelContext.insert(row) }
+        case .digests:
+            writeDigest(record, for: key, rows)
+        case .transcripts:
+            preconditionFailure("a transcript's file is no part of a merge")
         case .history:
             preconditionFailure("history is add-only")
         }
         return nil
+    }
+
+    private func writeDigest(_ record: JSONObject?, for key: RecordKey, _ rows: SyncRows) {
+        let transcript = rows.transcripts[key]
+        guard let record else {
+            if let row = rows.digests[key] { modelContext.delete(row) }
+            if let transcript, transcript.isMade { modelContext.delete(transcript) }
+            return
+        }
+        if let row = rows.digests[key] {
+            row.assign(record)
+        } else {
+            modelContext.insert(DigestRecord(record, showID: key[0].value, episodeGuid: key[1].value))
+        }
+        // Another device made this transcript: it is fetched when it is opened.
+        if record["hasTranscript"]?.boolValue == true {
+            if let transcript, transcript.isMade {
+                transcript.url = EpisodeTranscript.madeElsewhere
+                transcript.paragraphs = nil
+            } else if transcript == nil {
+                modelContext.insert(
+                    EpisodeTranscript(
+                        showID: key[0].value, episodeGuid: key[1].value, url: EpisodeTranscript.madeElsewhere))
+            }
+        }
     }
 
     private func writeShow(_ record: JSONObject?, for key: RecordKey, _ rows: SyncRows) throws -> String? {

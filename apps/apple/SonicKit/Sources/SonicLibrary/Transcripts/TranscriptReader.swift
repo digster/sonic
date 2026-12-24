@@ -274,6 +274,11 @@ public enum TranscriptReader {
 
     // MARK: - Paragraphs
 
+    /// What was said, sentence by sentence, put together for reading as captions are.
+    package static func joined(_ sentences: [TranscriptParagraph]) -> [TranscriptParagraph] {
+        paragraphs(sentences.map { Piece(startMs: $0.startMs, speaker: $0.speaker, text: $0.text) })
+    }
+
     private static func paragraphs(_ pieces: [Piece]) -> [TranscriptParagraph] {
         var paragraphs: [TranscriptParagraph] = []
         var open: Piece?

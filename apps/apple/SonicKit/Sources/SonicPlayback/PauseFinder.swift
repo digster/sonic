@@ -1,5 +1,6 @@
 import AVFoundation
 import Accelerate
+import SonicModel
 
 /// Finds the pauses in an episode that trim silence shortens.
 ///

@@ -21,6 +21,7 @@ import androidx.media3.session.MediaSessionService
 import com.google.common.collect.ImmutableList
 import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.SettableFuture
+import io.github.digster.sonic.core.data.DigestRepository
 import io.github.digster.sonic.core.data.ListeningRepository
 import io.github.digster.sonic.core.data.QueueRepository
 import io.github.digster.sonic.core.data.ShowSettings
@@ -35,6 +36,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
@@ -68,6 +70,7 @@ class PlaybackService : MediaSessionService() {
     private lateinit var listening: ListeningRepository
     private lateinit var queue: QueueRepository
     private lateinit var chapters: ChaptersRepository
+    private lateinit var digests: DigestRepository
     private var session: MediaSession? = null
     private var sleepJob: Job? = null
 
@@ -93,6 +96,12 @@ class PlaybackService : MediaSessionService() {
     /** The episode in the player, whose chapters its show may skip. */
     private val playing = MutableStateFlow<EpisodeRef?>(null)
 
+    /**
+     * How long the audio in the player is, once the player has found out. What the feed
+     * claims does not count: whether a digest's times hold hangs on this.
+     */
+    private val audioMs = MutableStateFlow<Long?>(null)
+
     /** Where "end of chapter" stops: the next chapter's start; null in the last chapter (it stops at the end). */
     private var chapterStop: Long? = null
 
@@ -110,6 +119,7 @@ class PlaybackService : MediaSessionService() {
         listening = environment.listening
         queue = environment.queue
         chapters = environment.chapters
+        digests = environment.digests
         recorder = PlaybackRecorder(RepositorySink(listening), System::currentTimeMillis)
         speakers = environment.speakers
         phonePlayer =
@@ -149,7 +159,7 @@ class PlaybackService : MediaSessionService() {
             }
         }
         scope.launch { followShow() }
-        scope.launch { followSkips() }
+        scope.launch { followSkips(environment.skipsAds) }
         scope.launch {
             environment.sound.collect {
                 phonePlayer.skipSilenceEnabled = it.trimSilence
@@ -187,6 +197,13 @@ class PlaybackService : MediaSessionService() {
                 places,
                 outroStartMs = { show.trim.outroStart(player.durationOrNull()?.div(1000))?.times(1000) },
                 stopsAt = { SleepTimer.setting.value == SleepSetting.EndOfChapter && chapterStop == it },
+                onSkip = { range, fromMs ->
+                    // A chapter that the show skips is the listener's own rule; an ad may be no ad.
+                    val isAd =
+                        DigestInPlay.state.value.ads
+                            .any { it.startMs in range }
+                    if (isAd) DigestInPlay.skipped(SkippedAd(fromMs, range.endMs!!))
+                },
                 onFinish = { finishEarly("last chapters") },
             )
         private val listeners =
@@ -262,6 +279,7 @@ class PlaybackService : MediaSessionService() {
         next.chapterSkipper.skips = old.chapterSkipper.skips
         next.chapterSkipper.nextStartsAt = old.chapterSkipper.askedMs
         output = next
+        audioMs.value = null // a speaker fetches audio of its own, maybe with other ads
         next.attach()
         if (episode != null) {
             // One that was over, or never begun, stays so: it starts at its beginning when played.
@@ -335,6 +353,8 @@ class PlaybackService : MediaSessionService() {
 
     private suspend fun tickWhilePlaying() {
         while (scope.isActive) {
+            // A speaker that finds the length to be what it was claimed to be makes no event of it.
+            audioMs.value = measuredMs()
             delay(TICK_MS)
             if (!player.isPlaying) continue
             stayAwake()
@@ -414,7 +434,18 @@ class PlaybackService : MediaSessionService() {
     @OptIn(UnstableApi::class)
     private suspend fun updateChapterStop() {
         val ref = player.currentMediaItem?.mediaId?.let(MediaIds::decode)
-        val known = if (ref == null) emptyList() else chapters.get(ref)
+        val known =
+            if (ref == null) {
+                emptyList()
+            } else {
+                chapters.get(ref).ifEmpty {
+                    digests
+                        .get(ref)
+                        ?.takeIf { it.fits(measuredMs()) }
+                        ?.chapters
+                        .orEmpty()
+                }
+            }
         if (known.isEmpty()) {
             // Offered only with chapters; without them it means nothing, so it turns itself off.
             SleepTimer.set(SleepSetting.Off)
@@ -425,20 +456,39 @@ class PlaybackService : MediaSessionService() {
         fadeTo(1f)
     }
 
+    private fun measuredMs(): Long? =
+        when (val here = player) {
+            is SpeakerPlayer -> here.measuredDurationMs
+            else -> here.durationOrNull()
+        }
+
     private fun Player.durationOrNull(): Long? = duration.takeIf { it != C.TIME_UNSET && it > 0 }
 
     @kotlin.OptIn(ExperimentalCoroutinesApi::class)
     private suspend fun followShow() =
         showId.flatMapLatest { id -> id?.let(listening::observeShowSettings) ?: emptyFlow() }.collect(::take)
 
-    /** The chapters to skip change with the chapters, which can arrive while the episode plays, and with the rules. */
+    /**
+     * What is skipped changes with the chapters, which can arrive while the episode plays,
+     * with the show's rules, and with the episode's digest, whose ads and chapters count
+     * once the audio is known to be as long as what the Mac listened to.
+     */
     @kotlin.OptIn(ExperimentalCoroutinesApi::class)
-    private suspend fun followSkips() =
+    private suspend fun followSkips(skipsAds: Flow<Boolean>) =
         playing
             .flatMapLatest { ref ->
                 if (ref == null) return@flatMapLatest emptyFlow()
-                combine(chapters.observe(ref), listening.observeShowSettings(ref.podcastId)) { known, settings ->
-                    ChapterSkips.of(settings.skipChapters, known)
+                combine(
+                    chapters.observe(ref),
+                    listening.observeShowSettings(ref.podcastId),
+                    digests.observe(ref),
+                    audioMs,
+                    skipsAds,
+                ) { known, settings, digest, length, skipping ->
+                    val here = digest?.takeIf { it.fits(length) }
+                    DigestInPlay.use(ref, here)
+                    val skips = ChapterSkips.of(settings.skipChapters, known.ifEmpty { here?.chapters.orEmpty() })
+                    if (skipping && here != null && length != null) skips.adding(here.ads, length) else skips
                 }
             }.collect { output.chapterSkipper.skips = it }
 
@@ -559,12 +609,24 @@ class PlaybackService : MediaSessionService() {
             voiceBoost.startAnotherEpisode()
             val ref = mediaItem?.mediaId?.let(MediaIds::decode) ?: return
             showId.value = ref.podcastId
-            if (playing.value != ref) output.chapterSkipper.skips = ChapterSkips.NONE // the last episode's
+            if (playing.value != ref) { // what there is belongs to the last episode
+                output.chapterSkipper.skips = ChapterSkips.NONE
+                audioMs.value = null
+                DigestInPlay.use(ref, null)
+            }
             playing.value = ref
             scope.launch { recorder.started(ref) }
             // The chapters file, if the feed names one; the screens show it from the database.
             scope.launch { chapters.ensure(ref) }
             if (SleepTimer.setting.value == SleepSetting.EndOfChapter) scope.launch { updateChapterStop() }
+        }
+
+        /** The player learns the audio's length with its timeline, a speaker's some time after. */
+        override fun onEvents(
+            player: Player,
+            events: Player.Events,
+        ) {
+            audioMs.value = measuredMs()
         }
 
         override fun onTracksChanged(tracks: Tracks) {

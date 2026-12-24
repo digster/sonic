@@ -66,7 +66,9 @@ import io.github.digster.sonic.R
 import io.github.digster.sonic.core.model.BookmarkedEpisodes
 import io.github.digster.sonic.core.model.Chapter
 import io.github.digster.sonic.core.model.Chapters
+import io.github.digster.sonic.core.model.EpisodeDigest
 import io.github.digster.sonic.core.model.EpisodeRef
+import io.github.digster.sonic.core.playback.DigestInPlay
 import io.github.digster.sonic.core.playback.PlaybackProblem
 import io.github.digster.sonic.core.playback.PlayerState
 import io.github.digster.sonic.core.playback.SkipLengths
@@ -145,6 +147,11 @@ fun PlayerScreen(
     /** What is done to the sound, which the speed's dialog changes too; it takes effect at once. */
     sound: SoundSettings = SoundSettings(),
     onSound: (SoundSettings) -> Unit = {},
+    /** Whether ads are skipped, which the speed's dialog changes too. */
+    skipAds: Boolean = false,
+    onSkipAds: (Boolean) -> Unit = {},
+    /** The episode's ads, and the one that was skipped just now. */
+    digest: DigestInPlay.State = DigestInPlay.State(),
     /** Bookmarks the moment of the tap: the episode then in the player, and its place. */
     onBookmark: (ref: EpisodeRef, positionSec: Long) -> Unit = { _, _ -> },
     /** Opens the playing episode's transcript; null when it has none. */
@@ -238,17 +245,23 @@ fun PlayerScreen(
             }
             Column(Modifier.fillMaxWidth()) {
                 // "Chapter 3 of 6, The Tacoma film": a tap lists them all.
-                chapterLabel(chapters, chapterIndex)?.let { label ->
-                    Text(
-                        label,
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.primary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.fillMaxWidth().clickable { showChapters = true }.padding(vertical = 4.dp),
-                    )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.weight(1f)) {
+                        chapterLabel(chapters, chapterIndex)?.let { label ->
+                            Text(
+                                label,
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.primary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier =
+                                    Modifier.fillMaxWidth().clickable { showChapters = true }.padding(vertical = 4.dp),
+                            )
+                        }
+                    }
+                    AdButton(digest, state.positionMs, actions::seekTo)
                 }
-                Scrubber(state, actions, chapters)
+                Scrubber(state, actions, chapters, digest.ads)
             }
             // With chapters, previous and next chapter flank the skips (plan: "skip to next chapter").
             val hasChapters = chapters.isNotEmpty()
@@ -306,7 +319,14 @@ fun PlayerScreen(
     }
     if (showSpeed) {
         val isCasting = output is SoundOutput.On
-        SpeedDialog(state.speed, sound.takeUnless { isCasting }, onSound, onDismiss = { showSpeed = false }) {
+        SpeedDialog(
+            state.speed,
+            sound.takeUnless { isCasting },
+            onSound,
+            skipAds,
+            onSkipAds,
+            onDismiss = { showSpeed = false },
+        ) {
             actions.setSpeed(it)
             showSpeed = false
         }
@@ -321,6 +341,30 @@ fun PlayerScreen(
         ChaptersSheet(chapters, chapterIndex, skipRules, onSkipRules, onDismiss = { showChapters = false }) {
             actions.seekTo(it.startMs)
             showChapters = false
+        }
+    }
+}
+
+/** In an ad, a button past it. After one that Sonic skipped, the way back, for some seconds. */
+@Composable
+private fun AdButton(
+    digest: DigestInPlay.State,
+    positionMs: Long,
+    onSeek: (Long) -> Unit,
+) {
+    val skipped = digest.skipped?.takeIf { it.isRecentAt(positionMs) }
+    val ad = digest.adAt(positionMs)
+    when {
+        skipped != null -> {
+            // Said aloud: the episode jumped, and nobody looks at the screen while listening.
+            TextButton(
+                onClick = { onSeek(skipped.fromMs) },
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            ) { Text(stringResource(R.string.ad_skipped)) }
+        }
+
+        ad != null -> {
+            TextButton(onClick = { onSeek(ad.endMs) }) { Text(stringResource(R.string.skip_ad)) }
         }
     }
 }
@@ -403,6 +447,7 @@ private fun Scrubber(
     state: PlayerState,
     actions: PlayerActions,
     chapters: List<Chapter>,
+    ads: List<EpisodeDigest.Ad>,
 ) {
     val duration = state.durationMs
     // While dragging, the thumb follows the finger and the times preview the drop point;
@@ -427,12 +472,16 @@ private fun Scrubber(
                     dragging = false
                 },
                 modifier = Modifier.semantics { contentDescription = "Position" },
-                track =
-                    if (chapters.size > 1) {
-                        { sliderState -> ChapterTrack(sliderState, chapters.map { it.startMs.toFloat() / duration }) }
-                    } else {
-                        { sliderState -> SliderDefaults.Track(sliderState = sliderState) }
-                    },
+                track = { sliderState ->
+                    Box(contentAlignment = Alignment.Center) {
+                        if (chapters.size > 1) {
+                            ChapterTrack(sliderState, chapters.map { it.startMs.toFloat() / duration })
+                        } else {
+                            SliderDefaults.Track(sliderState = sliderState)
+                        }
+                        if (ads.isNotEmpty()) AdMarks(ads, duration)
+                    }
+                },
             )
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -495,6 +544,8 @@ private fun SpeedDialog(
     /** Null on a speaker, which plays the episode as it is, and at twice the speed at most. */
     sound: SoundSettings?,
     onSound: (SoundSettings) -> Unit,
+    skipAds: Boolean,
+    onSkipAds: (Boolean) -> Unit,
     onDismiss: () -> Unit,
     onSet: (Float) -> Unit,
 ) {
@@ -528,6 +579,13 @@ private fun SpeedDialog(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
+                // A speaker skips them too: that is a matter of places, not of sound.
+                SoundSwitch(
+                    stringResource(R.string.skip_ads),
+                    stringResource(R.string.skip_ads_body),
+                    skipAds,
+                    onSkipAds,
+                )
             }
         },
         confirmButton = { TextButton(onClick = { onSet(speed) }) { Text(stringResource(R.string.done)) } },

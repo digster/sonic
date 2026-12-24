@@ -137,7 +137,7 @@ struct DriveSyncTests {
         #expect(
             Set(report.uploaded) == [
                 "subscriptions.json", "saved.json", "progress.json", "playlists.json", "bookmarks.json",
-                "history-2026.json",
+                "digests.json", "history-2026.json",
             ])
         #expect(report.deviceHadData)
         #expect(!report.driveHadData)

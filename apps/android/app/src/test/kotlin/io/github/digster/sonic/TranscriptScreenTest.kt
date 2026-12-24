@@ -58,6 +58,13 @@ class TranscriptScreenTest {
     }
 
     @Test
+    fun `one that the Mac wrote down says so`() {
+        show(TranscriptResult.Found(listOf(TranscriptParagraph(0, null, "Welcome back.")), isMade = true))
+        compose.onNodeWithText("Welcome back.").assertIsDisplayed()
+        compose.onNodeWithText("Written down by your Mac", substring = true).assertIsDisplayed()
+    }
+
+    @Test
     fun `a paragraph plays from its start, and says who speaks when that changes`() {
         show(long)
         compose.onNodeWithText("0:00 · Ada").assertIsDisplayed()

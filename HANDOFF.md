@@ -30,9 +30,9 @@ neither. This file is for you and for any session that continues the work.
   - Drive is connected on the Mac and on the phone, and the two sync with each
     other (the owner's word, 22 December 2026). Left of step 5: whether sign-in
     still holds after 7 days, about 29 December, which is the phase 0 check.
-  - Install 0.1.8 on the phone (`scripts/android.sh install`) and the new Mac app
+  - Install 0.1.9 on the phone (`scripts/android.sh install`) and the new Mac app
     (`scripts/mac.sh sign` once, then `scripts/mac.sh install`): the checklist is in step 4,
-    "Since 0.1.8", with "Since 0.1.7" and "Since 0.1.6"
+    "Since 0.1.9", with "Since 0.1.8", "Since 0.1.7" and "Since 0.1.6"
     if that was not installed yet. If 0.1.5 was
     not installed yet, its list applies too: what 0.1.4 brought (the compact Library, searching
     by pulling down, a show's own speed and skips), and folders, listening history,
@@ -191,6 +191,21 @@ neither. This file is for you and for any session that continues the work.
     emulator), quitting, sleep, and the end of an episode. It found five faults, all fixed.
     The installed app finds the speakers and plays on them (the owner's word).
   - **Not tried:** a closed lid, a speaker group, the owner's phone. `docs/casting-from-the-mac.md` has the list.
+
+- **Transcripts, summaries, chapters and ads, made on the Mac** (23 December 2026, branch
+  `on-device-listening`, Android 0.1.9).
+  - The Mac listens to an episode with macOS's own speech recognition and language model, and the
+    phone gets what comes of it through Drive (two new kinds of file). The owner's choices: the Mac
+    makes them and the phone uses them; video is not built for now.
+  - Checked on four real episodes, fetched for this and not kept: *Up First*, *Americast*, *99%
+    Invisible* and *The Talk Show*, 3 h 7 min in all. Two had ads, 707 s; 701 s of them were found,
+    and nothing of any episode was taken for one, *99% Invisible*'s on infomercials included. Four
+    episodes are few: expect an ad missed now and then, and look for one that is none.
+  - Checked by tests too: the rules with a scripted model, 24 of them broken on purpose; two devices
+    over one Drive in memory; the phone's real playback service, on a speaker as well; and in the
+    Mac app's sandbox with the real models, from an episode to a skipped ad. Screens rendered.
+  - **Not tried:** the real Drive, the owner's phone and shows, another language than English, and
+    how a long day of Summarize downloads feels on the Mac.
 
 ## Results of the device runs
 
@@ -526,6 +541,17 @@ Since 0.1.8, on the phone and on the Mac:
 - [ ] Quit Sonic while a speaker plays, wait a minute, open it again: it shows where the speaker is.
 - [ ] Close the lid for a few minutes and open it: the same.
 - [ ] Export your shows on both, and compare the two files: only the date differs.
+
+Since 0.1.9, on the phone and on the Mac:
+
+- [ ] On the Mac, Summarize on the page of an episode you know. Is the summary right? Do the
+      chapters begin where the subject changes? Is there a transcript, if the show has none?
+- [ ] One with ads: they are marked in orange under the scrubber, where the ads are. Skip Ad goes
+      past one. Turn on Skip Ads and play up to one: it is skipped, and Go back plays it.
+- [ ] Is anything skipped that is no ad? Note the show and the time.
+- [ ] After a sync the phone's page of that episode has the summary, and the transcript opens.
+      Play it there: the ads are marked, unless the show put others into the phone's copy.
+- [ ] Turn on Settings, Summarize downloads, and download a few episodes on the Mac.
 
 ## 5. Connect Google Drive
 

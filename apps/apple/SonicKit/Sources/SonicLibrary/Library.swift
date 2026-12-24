@@ -2,6 +2,7 @@ import Foundation
 import SonicFeed
 import SonicModel
 import SwiftData
+import Synchronization
 
 /// The time source for change times, so tests control them. The app's is
 /// `CorrectedClock`, which follows Google's time when this Mac's runs behind.
@@ -83,6 +84,8 @@ public final class Library: Sendable {
     let audioRoute: AudioRoute
     /// Finds things in the library by words.
     public let search: LibrarySearch
+    /// Fetches a transcript that another device made (`SyncCoordinator.madeTranscript`).
+    let madeTranscripts = Mutex<(@Sendable (EpisodeRef) async throws -> [TranscriptParagraph]?)?>(nil)
 
     public init(
         container: ModelContainer, transport: any FeedTransport = URLSessionFeedFetcher(),

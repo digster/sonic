@@ -3,10 +3,10 @@
 // SonicKit: everything in the Apple apps that is not UI. It holds the two
 // contracts the apps share with Android (the Drive files in schema/, the feed
 // corpus in fixtures/feeds/ and search's cases in fixtures/directory/), the
-// library (SwiftData), search, playback and Drive sync.
+// library (SwiftData), search, playback, listening to episodes and Drive sync.
 //
-// The tools version stays at 6.0 so the package builds on any Xcode 16 or
-// later, including CI's. Warnings are errors through the command line
+// The tools version stays at 6.0, but SonicDigest wants Xcode 27 (macOS's language
+// model), which is CI's too. Warnings are errors through the command line
 // (`swift build -Xswiftc -warnings-as-errors`), not unsafeFlags, so Xcode
 // can still depend on the package locally.
 
@@ -27,6 +27,7 @@ let package = Package(
         .library(name: "SonicDrive", targets: ["SonicDrive"]),
         .library(name: "SonicSpotify", targets: ["SonicSpotify"]),
         .library(name: "SonicCast", targets: ["SonicCast"]),
+        .library(name: "SonicDigest", targets: ["SonicDigest"]),
     ],
     targets: [
         // Shared value types: show ids, instants, exact strings, feed addresses, logging.
@@ -58,6 +59,11 @@ let package = Package(
         // has no kit for Mac apps, so it is written out here; what playback makes of a
         // speaker is SonicPlayback's (`Speaker`, `SpeakerEngine`).
         .target(name: "SonicCast", dependencies: ["SonicModel", "SonicPlayback"]),
+
+        // Listening to episodes on this Mac: a transcript (macOS's speech recognition), a
+        // summary, chapters and the ads (its language model). Nothing leaves the Mac for it;
+        // what comes of it is SonicLibrary's to keep and sync (`EpisodeDigest`).
+        .target(name: "SonicDigest", dependencies: ["SonicModel", "SonicLibrary"]),
 
         // The Spotify import: signing in, reading the owner's Spotify library, finding
         // its shows and saved episodes in feeds (fixtures/spotify-import/README.md),
@@ -103,6 +109,9 @@ let package = Package(
         .testTarget(
             name: "SonicPlaybackTests",
             dependencies: ["SonicPlayback", "SonicLibrary", "SonicModel", "SonicTestSupport", "SonicWebTestSupport"]),
+        .testTarget(
+            name: "SonicDigestTests",
+            dependencies: ["SonicDigest", "SonicLibrary", "SonicModel", "SonicWebTestSupport"]),
         .testTarget(
             name: "SonicCastTests", dependencies: ["SonicCast", "SonicPlayback", "SonicLibrary", "SonicModel"]),
     ],

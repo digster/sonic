@@ -53,12 +53,22 @@ public actor SyncCache {
         }
     }
 
+    /// Which version of a transcript this Mac sent last (`DigestRecord.changedAt`).
+    func sentVersion(of name: String) -> String? {
+        read(sentFile(name)).map { String(decoding: $0, as: UTF8.self) }
+    }
+
+    func setSentVersion(_ version: String, of name: String) throws {
+        try write(Array(version.utf8), to: sentFile(name))
+    }
+
     /// Forgets everything: on disconnecting, or connecting to another folder.
     func clear() {
         try? FileManager.default.removeItem(at: directory)
     }
 
     private func topLevelFile(_ name: String) -> URL { directory.appending(component: "top-\(name)") }
+    private func sentFile(_ name: String) -> URL { directory.appending(components: "sent", name) }
     private func contentFile(_ id: String) -> URL { files.appending(component: "\(Self.safeName(id)).json") }
     private func md5File(_ id: String) -> URL { files.appending(component: "\(Self.safeName(id)).md5") }
 

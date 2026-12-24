@@ -78,6 +78,7 @@ import io.github.digster.sonic.core.model.Clip
 import io.github.digster.sonic.core.model.EpisodeFilter
 import io.github.digster.sonic.core.model.EpisodeRef
 import io.github.digster.sonic.core.model.SharedEpisode
+import io.github.digster.sonic.core.playback.DigestInPlay
 import io.github.digster.sonic.core.playback.ExoClipPreview
 import io.github.digster.sonic.core.playback.SkipLengths
 import io.github.digster.sonic.core.playback.SleepSetting
@@ -363,9 +364,12 @@ private fun SonicShell(
     // What Search is at, kept here for the same reason: switching tabs keeps the search.
     val search = rememberSaveable(saver = SearchPlace.Saver) { SearchPlace() }
     // The playing episode's chapters and the skip lengths, for the player screen.
-    val playingChapters by remember(container, playerState.episode) {
+    val digestInPlay by DigestInPlay.state.collectAsStateWithLifecycle()
+    val digest = digestInPlay.takeIf { it.episode == playerState.episode } ?: DigestInPlay.State()
+    val publishersChapters by remember(container, playerState.episode) {
         playerState.episode?.let(container.chapters::observe) ?: flowOf(emptyList())
     }.collectAsStateWithLifecycle(initialValue = emptyList())
+    val playingChapters = publishersChapters.ifEmpty { digest.chapters }
     // The words by which the playing show skips chapters; null while it is not followed.
     val playingSkipRules by remember(container, playerState.episode) {
         playerState.episode?.let { ref ->
@@ -380,6 +384,8 @@ private fun SonicShell(
     }.collectAsStateWithLifecycle(initialValue = SkipLengths())
     val sound by remember(container) { container.settings.settings.map { it.sound } }
         .collectAsStateWithLifecycle(initialValue = SoundSettings())
+    val skipAds by remember(container) { container.settings.settings.map { it.skipAds } }
+        .collectAsStateWithLifecycle(initialValue = false)
     // Any episode row, the player's title, a saved or downloaded episode: all open its page.
     val openEpisode: (EpisodeRef) -> Unit = { backStack.add(EpisodeKey(it.podcastId, it.guid)) }
     // The activity: the system's share sheet opens over it.
@@ -540,6 +546,9 @@ private fun SonicShell(
                             skipLengths = skipLengths,
                             sound = sound,
                             onSound = { container.scope.launch { container.settings.setSound(it) } },
+                            skipAds = skipAds,
+                            onSkipAds = { container.scope.launch { container.settings.setSkipAds(it) } },
+                            digest = digest,
                             onOpenTranscript =
                                 playerState.episode?.takeIf { hasTranscript }?.let { ref ->
                                     {
@@ -1109,6 +1118,10 @@ private fun SettingsRoute(
 
             override fun setSound(sound: SoundSettings) {
                 container.scope.launch { container.settings.setSound(sound) }
+            }
+
+            override fun setSkipAds(value: Boolean) {
+                container.scope.launch { container.settings.setSkipAds(value) }
             }
 
             override fun openSamsungSleepingApps() {
@@ -1811,6 +1824,7 @@ private fun EpisodeRoute(
                 container.downloadRepository,
                 container.chapters,
                 container.bookmarks,
+                container.digests,
             )
         }
     val state by viewModel.state.collectAsStateWithLifecycle()

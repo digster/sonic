@@ -492,7 +492,8 @@ public enum LibrarySchemaV5: VersionedSchema {
 
         public var showID: String
         public var episodeGuid: String
-        /// The file to read, of those the feed names (`TranscriptReader.choose`).
+        /// The file to read, of those the feed names (`TranscriptReader.choose`), or
+        /// `madeHere` for one that Sonic made itself.
         public var url: String
         /// Sonic's own compact JSON of the paragraphs (`TranscriptCodec`); nil until read.
         @Attribute(.externalStorage) public var paragraphs: Data?
@@ -533,6 +534,34 @@ public enum LibrarySchemaV6: VersionedSchema {
     }
 }
 
+/// Version 7: digests. Earlier versions' models are unchanged.
+public enum LibrarySchemaV7: VersionedSchema {
+    public static var versionIdentifier: Schema.Version { Schema.Version(7, 0, 0) }
+
+    public static var models: [any PersistentModel.Type] { LibrarySchemaV6.models + [DigestRecord.self] }
+
+    /// What Sonic made of an episode by listening to it (digests.json): synced, and used on
+    /// every device. It is made and replaced as a whole, so the record is kept as Drive has
+    /// it, with whatever a later version put in it.
+    @Model
+    public final class DigestRecord {
+        #Unique<DigestRecord>([\.showID, \.episodeGuid])
+
+        public var showID: String
+        public var episodeGuid: String
+        public var changedAt: Int64
+        /// The whole record, as canonical JSON (`digest` reads it).
+        public var recordJSON: String
+
+        public init(showID: String, episodeGuid: String, changedAt: Int64, recordJSON: String) {
+            self.showID = showID
+            self.episodeGuid = episodeGuid
+            self.changedAt = changedAt
+            self.recordJSON = recordJSON
+        }
+    }
+}
+
 /// The current schema's models, by their plain names.
 public typealias Show = LibrarySchemaV1.Show
 public typealias Episode = LibrarySchemaV1.Episode
@@ -548,6 +577,7 @@ public typealias PlaylistItem = LibrarySchemaV3.PlaylistItem
 public typealias Bookmark = LibrarySchemaV4.Bookmark
 public typealias EpisodeTranscript = LibrarySchemaV5.EpisodeTranscript
 public typealias FeedCredits = LibrarySchemaV6.FeedCredits
+public typealias DigestRecord = LibrarySchemaV7.DigestRecord
 
 /// How the library's store moves between schema versions. Each new version adds
 /// itself to `schemas` and a stage to `stages`.
@@ -555,11 +585,11 @@ public enum LibraryMigrationPlan: SchemaMigrationPlan {
     public static var schemas: [any VersionedSchema.Type] {
         [
             LibrarySchemaV1.self, LibrarySchemaV2.self, LibrarySchemaV3.self, LibrarySchemaV4.self,
-            LibrarySchemaV5.self, LibrarySchemaV6.self,
+            LibrarySchemaV5.self, LibrarySchemaV6.self, LibrarySchemaV7.self,
         ]
     }
 
-    public static var stages: [MigrationStage] { [v1ToV2, v2ToV3, v3ToV4, v4ToV5, v5ToV6] }
+    public static var stages: [MigrationStage] { [v1ToV2, v2ToV3, v3ToV4, v4ToV5, v5ToV6, v6ToV7] }
 
     /// Version 2 only adds models, so SwiftData moves the store on its own.
     static let v1ToV2 = MigrationStage.lightweight(fromVersion: LibrarySchemaV1.self, toVersion: LibrarySchemaV2.self)
@@ -571,6 +601,8 @@ public enum LibraryMigrationPlan: SchemaMigrationPlan {
     static let v4ToV5 = MigrationStage.lightweight(fromVersion: LibrarySchemaV4.self, toVersion: LibrarySchemaV5.self)
     /// And version 6.
     static let v5ToV6 = MigrationStage.lightweight(fromVersion: LibrarySchemaV5.self, toVersion: LibrarySchemaV6.self)
+    /// And version 7.
+    static let v6ToV7 = MigrationStage.lightweight(fromVersion: LibrarySchemaV6.self, toVersion: LibrarySchemaV7.self)
 }
 
 /// Where the library lives.
@@ -587,7 +619,7 @@ extension ModelContainer {
     /// The library's container: the current schema, its migration plan, and a
     /// store named `Sonic` (Sonic.store), not SwiftData's generic default.store.
     public static func library(_ location: LibraryStoreLocation = .onDisk) throws -> ModelContainer {
-        try library(location, schema: LibrarySchemaV6.self, migrationPlan: LibraryMigrationPlan.self)
+        try library(location, schema: LibrarySchemaV7.self, migrationPlan: LibraryMigrationPlan.self)
     }
 
     /// A container for `schema`, so a test can make a store of an older version.
