@@ -279,3 +279,5 @@
 
   * Long descriptions get cut off on the Mac.
   * Instead of the i icon, clicking on the title should take to the episode description page and clicking on the show name should take to the show page. On hover make it look like a hyperlink, like Spotify.
+
+- Create a pull request for the changes in this session, ready for review. (The app's Create PR button, for `long-notes-and-links` against `main`.)
