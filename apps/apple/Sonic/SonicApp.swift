@@ -205,14 +205,17 @@ struct PlaybackCommands: Commands {
             Divider()
             Button("Faster") { player.setSpeed(player.speed + Speed.step) }
                 .keyboardShortcut(.upArrow, modifiers: [.command, .option])
-                .disabled(player.speed >= Speed.range.upperBound)
+                .disabled(player.speed >= player.rates.upperBound)
             Button("Slower") { player.setSpeed(player.speed - Speed.step) }
                 .keyboardShortcut(.downArrow, modifiers: [.command, .option])
-                .disabled(player.speed <= Speed.range.lowerBound)
+                .disabled(player.speed <= player.rates.lowerBound)
             Button("Normal Speed") { player.setSpeed(1) }
                 .disabled(player.speed == 1)
             SoundToggles(player: player)
+                .disabled(model.outputs.speaker != nil)  // a speaker has neither
             Divider()
+            Button("Speakers…") { model.isSpeakersListShown = true }
+                .keyboardShortcut("k")
             Menu("Sleep Timer") {
                 ForEach(SleepSetting.minuteChoices, id: \.self) { minutes in
                     Button("\(minutes) Minutes") { player.setSleep(.minutes(minutes)) }

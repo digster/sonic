@@ -89,6 +89,9 @@ struct RootView: View {
                 Button("Follow a Show", systemImage: "plus") { model.isFollowSheetShown = true }
                     .help("Follow a show by its feed address (⌘N)")
                 RefreshButton()
+                // With nothing in the player its bar is hidden, and an episode on a
+                // speaker could not be taken over.
+                if model.player.episode == nil { SpeakersButton() }
             }
         }
         .sheet(isPresented: $model.isFollowSheetShown) {

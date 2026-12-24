@@ -26,6 +26,7 @@ struct MiniPlayer: View {
                             .font(.caption)
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
+                        SpeakerName(outputs: model.outputs)
                     }
                 }
                 if let problem = model.player.problem {

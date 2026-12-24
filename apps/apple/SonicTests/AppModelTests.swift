@@ -253,3 +253,18 @@ struct AppModelTests {
         #expect(SecondsField.seconds(typed: "99999999999999999999") == 600)
     }
 }
+
+/// The speakers in the app; what they do is SonicKit's (`SoundOutputsTests`).
+@MainActor
+@Suite("Speakers in the app")
+struct SpeakersModelTests {
+    @Test("the test host has none, and macOS is told what Sonic looks for and why")
+    func permission() throws {
+        let model = AppModel.preview()
+        model.outputs.startLooking()
+        #expect(model.outputs.search == .off && model.outputs.found.isEmpty)
+        let info = Bundle.main
+        #expect(info.object(forInfoDictionaryKey: "NSBonjourServices") as? [String] == ["_googlecast._tcp"])
+        #expect((info.object(forInfoDictionaryKey: "NSLocalNetworkUsageDescription") as? String)?.isEmpty == false)
+    }
+}

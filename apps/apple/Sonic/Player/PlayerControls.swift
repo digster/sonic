@@ -105,11 +105,12 @@ struct SpeedMenu: View {
             }
             Divider()
             Button("Faster") { player.setSpeed(player.speed + Speed.step) }
-                .disabled(player.speed >= Speed.range.upperBound)
+                .disabled(player.speed >= player.rates.upperBound)
             Button("Slower") { player.setSpeed(player.speed - Speed.step) }
-                .disabled(player.speed <= Speed.range.lowerBound)
+                .disabled(player.speed <= player.rates.lowerBound)
             Divider()
             SoundToggles(player: player)
+                .disabled(model.outputs.speaker != nil)  // a speaker has neither
         } label: {
             Text(Speed.label(player.speed))
                 .monospacedDigit()
