@@ -1283,8 +1283,10 @@ same names, so the two read side by side: `DriveSync` owns one run,
 - **Playback on screen**: `AppModel` owns the `Player` and `NowPlaying` and
   forwards the actions lists offer (play or pause, Play Next, Play Last,
   mark played; each library change runs in a task and an error becomes an
-  alert). `PlayerBar` sits in the split view's bottom safe-area inset, so it
-  spans the sidebar too, as the plan's window does; `MiniPlayer` (the
+  alert). `PlayerBar` sits below the split view, in a `VStack` with it, so it
+  spans the sidebar too, as the plan's window does, and pages end where it begins
+  (a safe-area inset around the split view hid their last lines, `PlayerBarTests`);
+  `MiniPlayer` (the
   `MenuBarExtra`, `.window` style) shares its controls (`PlayerControls`).
   The `Scrubber` keeps a dragged value and seeks once on release. Episode
   rows get a `PlayButton` and the `EpisodeMenu` context menu

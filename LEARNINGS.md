@@ -630,6 +630,12 @@ Things that cost time once. Read before working in the area.
   first, and the list a function of its own.
 - **A page that does not fill its pane takes its `safeAreaInset` bar with it** to the middle:
   give `ContentUnavailableView` an infinite frame before adding the inset.
+- **A `safeAreaInset` around a `NavigationSplitView` does not reach the pages inside it.** The bar
+  is drawn over them, and their scroll views end behind it (`contentInsets.bottom` is 0): the last
+  lines of every page were out of reach while the player bar was up. Put the bar below the split
+  view in a `VStack`. An inset inside one page is fine.
+- **A page in a test's own window opens scrolled to its text**: the window gives the focus to the
+  first view that takes it, the show notes. The app's own window opens it at the top.
 
 ## Mac app and Xcode
 
