@@ -110,8 +110,15 @@ object SonicIcons {
         icon("Transcript", "M14,17H4v2h10v-2zM20,9H4v2h16V9zM4,15h16v-2H4v2zM4,5v2h16V5H4z")
     }
 
-    /** A flag: a moment that was marked (a bookmark; the bookmark's own shape says Saved). */
-    val Flag: ImageVector by lazy { icon("Flag", "M14.4,6L14,4H5v17h2v-7h5.6l0.4,2h7V6z") }
+    /** A pushpin: a moment that was marked (a bookmark; the bookmark's own shape says Saved). */
+    val Pin: ImageVector by lazy {
+        icon(
+            "Pin",
+            "M14,4v5c0,1.12 0.37,2.16 1,3H9c0.65,-0.86 1,-1.9 1,-3V4H14M17,2H7C6.45,2 6,2.45 6,3" +
+                "c0,0.55 0.45,1 1,1h1v5c0,1.66 -1.34,3 -3,3v2h5.97v7l1,1 1,-1v-7H19v-2" +
+                "c-1.66,0 -3,-1.34 -3,-3V4h1c0.55,0 1,-0.45 1,-1C18,2.45 17.55,2 17,2z",
+        )
+    }
 
     /** A screen with waves in its corner: play somewhere else (Google Cast's own mark). */
     val Cast: ImageVector by lazy {

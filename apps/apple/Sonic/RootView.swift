@@ -32,7 +32,8 @@ enum SidebarItem: String, CaseIterable, Identifiable {
         case .home: "house"
         case .upNext: "text.line.first.and.arrowtriangle.forward"
         case .saved: "bookmark"
-        case .bookmarks: "flag"
+        // Not a bookmark: that shape says Saved.
+        case .bookmarks: "pin"
         case .downloads: "arrow.down.circle"
         case .history: "clock.arrow.circlepath"
         }

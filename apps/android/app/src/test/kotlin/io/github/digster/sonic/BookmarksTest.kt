@@ -101,11 +101,11 @@ class BookmarksTest {
                 )
             }
         }
-        val flag = compose.onNodeWithContentDescription("Bookmark this moment")
-        flag.assertIsNotEnabled()
+        val pin = compose.onNodeWithContentDescription("Bookmark this moment")
+        pin.assertIsNotEnabled()
         state =
             PlayerState(EpisodeRef(podcast.id, "a"), "Fog", "Harbour Lights", isPlaying = true, positionMs = 754_900)
-        flag.performClick()
+        pin.performClick()
         assertEquals(listOf("add a 754"), calls)
     }
 
@@ -146,7 +146,7 @@ class BookmarksTest {
     @Test
     fun `with no bookmarks the page says how to make one, and has nothing to export`() {
         page(emptyList())
-        compose.onNodeWithText("Bookmark a moment with the flag", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Bookmark a moment with the pin", substring = true).assertIsDisplayed()
         compose.onNodeWithText("Export").assertDoesNotExist()
     }
 

@@ -295,7 +295,7 @@ fun BookmarksRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
-            Icon(SonicIcons.Flag, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+            Icon(SonicIcons.Pin, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
         }
         Column {
             Text(stringResource(R.string.bookmarks), style = MaterialTheme.typography.titleSmall)

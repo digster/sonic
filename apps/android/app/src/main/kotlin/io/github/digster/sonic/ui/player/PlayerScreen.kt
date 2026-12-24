@@ -192,7 +192,7 @@ fun PlayerScreen(
                         onClick = { episode?.let { onBookmark(it, state.positionMs / 1000) } },
                         enabled = episode != null,
                     ) {
-                        Icon(SonicIcons.Flag, contentDescription = stringResource(R.string.bookmark_add))
+                        Icon(SonicIcons.Pin, contentDescription = stringResource(R.string.bookmark_add))
                     }
                     if (episode != null) ShareButton(state.positionMs / 1000, onClip) { onShare(episode, it) }
                     IconButton(onClick = onOpenUpNext) {

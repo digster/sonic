@@ -33,7 +33,7 @@ Phase 3 (power listening) has started, on both apps:
 | Chapters a show always skips ("Sponsors"), synced | Done: on every chapter, and in the show's settings | Done: the same |
 | Folders for shows, synced | Done: tiles in Library | Done: groups in the sidebar |
 | Listening history, by day | Done: the clock on Home | Done: History in the sidebar |
-| Bookmarks with notes, synced, and exported as Markdown | Done: the flag in the player | Done: the flag in the player bar, ⌘B |
+| Bookmarks with notes, synced, and exported as Markdown | Done: the pin in the player | Done: the pin in the player bar, ⌘B |
 | Transcripts from the feed, which follow the episode, with search and tap-to-seek | Done: in the player and on the episode's page | Done: in the player bar and on the episode's page |
 | Trim silence and voice boost | Done: with the speed in the player, and in Settings | Done: in the speed menu and in Settings; trim silence for downloaded episodes |
 | Searching what is in the library | Done: Library, a show's episodes, a playlist | Done: the sidebar's shows and playlists, a show's episodes, a playlist |
@@ -379,7 +379,7 @@ is needed, and uninstalling the app removes them. Settings has Wi-Fi only
 (on by default), automatic downloads of new episodes (off by default) and
 removal after playing (on by default).
 
-The flag in the player bookmarks the moment you tapped it, with a note if you
+The pin in the player bookmarks the moment you tapped it, with a note if you
 write one. An episode's page lists its bookmarks, and Library's Saved tab has a row
 that opens them all: tap one to play from there, the pencil to change its note or
 remove it. Export writes every bookmark to a Markdown file where you choose. Notes
@@ -766,7 +766,7 @@ to keep it, or use `scripts/mac.sh install`.
   downloaded (a stream plays as it is); on a playing episode it starts at the next
   pause. Voice boost brings quiet and loud voices to one level and takes out rumble, in
   streams too. Both count for every show, on this Mac only.
-- **Bookmarks:** the flag in the player bar, or ⌘B, marks the moment that is playing;
+- **Bookmarks:** the pin in the player bar, or ⌘B, marks the moment that is playing;
   write a note, or just press Return (⌥Return starts another line). The Bookmarks
   place (⌘6) lists them by episode, and an episode's page lists its own: click a time
   to play from there, the pencil to change the note or remove it. Its Export menu
