@@ -135,6 +135,8 @@ final class AppModel {
     /// The file picker, and what it is open for: one picker serves every kind of file.
     var isFilePickerShown = false
     private(set) var fileImport = FileImport.opml
+    /// The subscription list the save panel is open for, if it is.
+    var subscriptionExport: TextFile?
     /// The playlist name sheet, when it is open.
     var playlistNameRequest: PlaylistNameRequest?
     /// The show settings sheet, when it is open.

@@ -153,6 +153,7 @@ struct RootView: View {
             Text("You still follow its shows; they go back to the main list.")
         }
         .modifier(SkipChapterAlert())
+        .modifier(SubscriptionExporter())
         .task { await model.start() }
     }
 
@@ -186,9 +187,8 @@ struct RootView: View {
         }
     }
 
-    /// OPML files: `.opml` (no system type exists for it), or any XML.
-    private static let opmlTypes: [UTType] = [UTType(filenameExtension: "opml", conformingTo: .xml), .xml]
-        .compactMap(\.self)
+    /// OPML files, or any XML.
+    private static let opmlTypes: [UTType] = [TextFile.opml, .xml]
 }
 
 /// The toolbar's Refresh button: checks every show; a spinner while a check runs.

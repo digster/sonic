@@ -48,6 +48,6 @@ struct BookmarkModelTests {
 
     @Test("an export is a Markdown file")
     func exportType() {
-        #expect(MarkdownFile.type.preferredFilenameExtension == "md" || MarkdownFile.type.conforms(to: .plainText))
+        #expect(TextFile.markdown.preferredFilenameExtension == "md" || TextFile.markdown.conforms(to: .plainText))
     }
 }

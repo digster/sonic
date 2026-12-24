@@ -133,6 +133,20 @@ struct AppModelTests {
         #expect(model.notice == nil)
     }
 
+    @Test("exporting opens the save panel with the shows, or says there are none")
+    func exportSubscriptions() async throws {
+        await model.exportSubscriptions()
+        #expect(model.notice?.title == "No shows to export")
+        #expect(model.subscriptionExport == nil)
+
+        _ = await model.follow("https://a.example.com/feed")
+        await model.exportSubscriptions()
+        let opml = try #require(model.subscriptionExport?.text)
+        #expect(try OPML.read(Data(opml.utf8)).map(\.title) == ["Copper Hour"])
+        #expect(TextFile.writableContentTypes.contains(TextFile.opml))
+        #expect(TextFile.opml.preferredFilenameExtension == "opml")
+    }
+
     @Test("initials stand in for missing artwork")
     func initials() {
         #expect(Artwork.initials(of: "Copper Hour") == "CH")

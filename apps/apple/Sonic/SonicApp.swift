@@ -127,6 +127,9 @@ struct SonicCommands: Commands {
                 .keyboardShortcut("o", modifiers: [.command, .shift])
             Button("Import from Spotify…") { openWindow(id: SpotifyImportModel.window) }
                 .keyboardShortcut("o", modifiers: [.command, .option])
+            Divider()
+            Button("Export OPML…") { Task { await model.exportSubscriptions() } }
+                .keyboardShortcut("e", modifiers: [.command, .shift])
         }
         // Edit › Search: the toolbar's field looks through the library and finds new shows.
         // Search Your Library: the sidebar's narrows it to what is there already.
