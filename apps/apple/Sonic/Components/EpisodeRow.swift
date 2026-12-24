@@ -39,8 +39,10 @@ struct EpisodeStateMark: View {
 }
 
 /// One episode in a list: its title, then its state with the date and length
-/// (or the time left, once started). Lists that mix shows add the artwork.
+/// (or the time left, once started). Lists that mix shows add the artwork and the
+/// show's name. The title and the name lead to their pages.
 struct EpisodeRow: View {
+    @Environment(AppModel.self) private var model
     @Environment(\.compactLists) private var isCompact
     let episode: EpisodeSummary
     var showsArtwork = false
@@ -51,23 +53,39 @@ struct EpisodeRow: View {
                 Artwork(address: episode.artworkURL, title: episode.showTitle, size: isCompact ? 28 : 40)
             }
             VStack(alignment: .leading, spacing: isCompact ? 0 : 3) {
-                Text(episode.title ?? "Untitled episode")
-                    .lineLimit(isCompact ? 1 : 2)
-                    .foregroundStyle(episode.state == .played ? .secondary : .primary)
+                EpisodeTitleLink(
+                    ref: episode.ref, title: episode.title, rest: episode.state == .played ? .secondary : .primary
+                )
+                .lineLimit(isCompact ? 1 : 2)
                 HStack(spacing: 6) {
                     EpisodeStateMark(state: episode.state)
-                    Text(details)
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
+                    HStack(spacing: 0) {
+                        let show = showsArtwork ? episode.showTitle : nil
+                        if let show { ShowNameLink(name: show, route: episode.showRoute) }
+                        if !details.isEmpty {
+                            Text(show == nil ? details : " · " + details)
+                                .foregroundStyle(.secondary)
+                                // A long name gives way: the date and the length are the row's own.
+                                .layoutPriority(1)
+                        }
+                    }
+                    .font(.callout)
+                    .lineLimit(1)
                 }
             }
         }
         .padding(.vertical, isCompact ? 0 : 3)
+        // One element to VoiceOver, which finds where the links lead among its actions.
         .accessibilityElement(children: .combine)
+        .accessibilityActions {
+            Button("Open Episode") {
+                model.open(.episode(showID: episode.ref.showID, guid: episode.ref.guid))
+            }
+            if showsArtwork, let route = episode.showRoute { Button("Go to Show") { model.open(route) } }
+        }
     }
 
-    /// "Copper Hour · 18 Dec · 52 min", the show only where shows are mixed.
+    /// "18 Dec · 52 min".
     private var details: String {
         let state = episode.state
         let length: String? =
@@ -76,10 +94,9 @@ struct EpisodeRow: View {
             } else {
                 Formatting.duration(episode.durationSec)
             }
-        let show = showsArtwork ? episode.showTitle : nil
         // Known only by name (a playlist file may give no more): the feed has the audio.
         let hint = episode.hasAudio || episode.isFollowed ? nil : "Follow the show to play this"
-        return [show, Formatting.date(episode.publishedAt), length, hint].compactMap(\.self)
+        return [Formatting.date(episode.publishedAt), length, hint].compactMap(\.self)
             .joined(separator: " · ")
     }
 }

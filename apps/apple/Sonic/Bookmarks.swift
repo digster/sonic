@@ -129,29 +129,30 @@ private struct BookmarkList: View {
 
     private var markdown: String { BookmarkedEpisode.markdown(episodes, calendar: calendar) }
 
-    /// The episode over its bookmarks; a click opens its page.
+    /// The episode over its bookmarks. Its picture and title open its page, the show's name the show's.
     private func header(_ group: BookmarkedEpisode) -> some View {
         let details = group.bookmarks.first
-        return Button {
-            model.openEpisodePage(group.episode)
-        } label: {
-            HStack(spacing: 10) {
-                Artwork(address: index.summary(group.episode)?.artworkURL, title: details?.showTitle, size: 32)
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(details?.title ?? "Untitled episode")
-                        .font(.headline)
-                        .foregroundStyle(.primary)
-                        .lineLimit(1)
-                    Text(details?.showTitle ?? "")
+        let episode = index.summary(group.episode)
+        return HStack(spacing: 10) {
+            Button {
+                model.openEpisodePage(group.episode)
+            } label: {
+                Artwork(address: episode?.artworkURL, title: details?.showTitle, size: 32)
+            }
+            .buttonStyle(.plain)
+            .help("Open the episode’s page")
+            // The title beside it says and does the same.
+            .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 1) {
+                EpisodeTitleLink(ref: group.episode, title: details?.title)
+                    .font(.headline)
+                if let show = details?.showTitle {
+                    ShowNameLink(name: show, route: episode?.showRoute)
                         .font(.callout)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
                 }
             }
-            .contentShape(.rect)
+            .lineLimit(1)
         }
-        .buttonStyle(.plain)
-        .help("Open the episode’s page")
         .padding(.vertical, 4)
     }
 }

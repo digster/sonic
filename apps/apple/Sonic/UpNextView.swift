@@ -18,14 +18,14 @@ struct UpNextView: View {
             List(selection: $selection) {
                 if let playing {
                     Section("Now playing") {
-                        KeyedEpisodeRow(ref: playing, episode: episodes.summary(playing), opensPage: true)
+                        KeyedEpisodeRow(ref: playing, episode: episodes.summary(playing))
                             .listRowBackground(Rectangle().fill(.tint.opacity(0.08)))
                             .selectionDisabled()
                     }
                 }
                 Section("Up Next") {
                     ForEach(entries, id: \.rowID) { entry in
-                        KeyedEpisodeRow(ref: entry.ref, episode: episodes.summary(entry.ref), opensPage: true)
+                        KeyedEpisodeRow(ref: entry.ref, episode: episodes.summary(entry.ref))
                             .contextMenu {
                                 Button("Open Episode", systemImage: "info.circle") {
                                     model.openEpisodePage(entry.ref)
@@ -44,6 +44,7 @@ struct UpNextView: View {
                 }
             }
         }
+        .environment(\.clicksSelectRows, true)
         .onDeleteCommand {
             for entry in entries where selection.contains(entry.rowID) { model.removeFromUpNext(entry.ref) }
             selection = []

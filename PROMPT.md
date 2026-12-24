@@ -274,3 +274,10 @@
 - Push tag. (`v0.1.10`, on `main` after pull request 26.)
 
 - Commit the notes and push. (The notes of the second tag; on the branch `second-tag-notes`.)
+
+- (With two screenshots of episode pages on the Mac, their show notes cut off at the bottom.)
+
+  * Long descriptions get cut off on the Mac.
+  * Instead of the i icon, clicking on the title should take to the episode description page and clicking on the show name should take to the show page. On hover make it look like a hyperlink, like Spotify.
+
+- Create a pull request for the changes in this session, ready for review. (The app's Create PR button, for `long-notes-and-links` against `main`.)

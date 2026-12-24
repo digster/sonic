@@ -784,7 +784,7 @@ the macOS in use). Two parts:
 | Part | Kind | Role |
 | --- | --- | --- |
 | `SonicKit/` | Swift package (tools 6.0, macOS 15 / iOS 18 minimum, so CI and a later iOS target can use it) | Everything that is not UI. `SonicModel`: `PodcastID`, `Instant`, `ExactString`, `FeedAddress`, `UserAgent`, `SonicLog`, and `package` text helpers (`UnicodeText`: trimming and collapsing by Unicode `White_Space`). `SonicSync`: the Drive file rules (strict JSON, canonical writer, `Timestamps`, `Kind`, `Normalise`, `Shapes`/`Schemas`, `Validator`, `Merge`), a port of `:core:sync`. `SonicFeed`: the feed reader (`FeedText` decoding, `FeedXML` on Foundation's `XMLParser`, `FeedValues`, `FeedReader`), a port of `:core:feed`. `SonicLibrary`: the library in SwiftData (`Schema`, `LibraryStore`, `Library`, `Queries`), `URLSessionFeedFetcher`, `OPML`, `FeedPreview` (a show read without following it), `Refresher`, and what lists show (`Presentation/`: `EpisodeState`, `EpisodeSummary` and `EpisodeIndex`, `ShowGroups`, `Formatting`, `ShowNotes`). `SonicDirectory`: search (`DirectoryAnswer`, `SearchInput`, `SpotifyPage`: the readers of `fixtures/directory/`; `ItunesDirectory`, `WebSpotifyPages`, `URLSessionWebClient`, `ShowFinder`). `SonicPlayback`: the player (`Player`, `PlayerEngine` and `AVPlayerEngine`, `ListeningRecorder`, `PlaybackSettings`, `SleepTimer`, `NowPlaying`). `SonicDrive`: Google Drive (`DriveAPI` and `DriveRestClient`, a port of `:core:drive`; `SignIn/`: `GoogleAccess`, `OAuthClient`). `SonicSignIn`: what signing in through the browser takes, whatever the service (`LoopbackReceiver` told by a `SignInService`, `ProofKey`, `FormEncoding`, `KeychainSecretStore`). `SonicSpotify`: the Spotify import (`FoldedTitle`, `Matching`, `LibraryPage`: the readers of `fixtures/spotify-import/`; `SpotifySignIn`, `SpotifyClient`, `SpotifyClientStore`, `SpotifyImport` with its `ImportShow`s and `ImportEpisode`s). `SonicDigest`: listening to episodes (`DigestMaker`, `AppleSpeech`, `AppleModel`, `AdFinder`, `Subjects`, `DigestWriter`). `SonicCast`: Google Cast speakers (`CastSpeakers`, `CastSpeaker`, `CastClient`, `CastMessage`, `NetworkLink`). `SonicLibrary/Sync/`: `DriveSync`, `LocalSync`, `SyncRecords`, `SyncCache`, `CorrectedClock`, `SyncCoordinator`, `SyncState`. `SonicDriveTestSupport` holds `InMemoryDrive`; `SonicWebTestSupport` a web server inside `URLSession` (`HandlerURLProtocol`) and a Keychain in memory. `SonicTestSupport` finds the repository root for the tests |
-| `Sonic.xcodeproj` + `Sonic/` + `SonicTests/` | App target and hosted Swift Testing target | `SonicApp` (scenes: the library `Window`, the Spotify import's `Window`, the `MenuBarExtra`, Settings; `SonicCommands`, `PlaybackCommands`, `AppDelegate`), `AppModel` (the shared state), `RootView` (`NavigationSplitView`: `Sidebar`, a `NavigationStack` in the detail pane, the player bar below both), `HomeView` (`HomeRows`, `ShowGroupHeader`), `ShowView`, `EpisodeView`, `UpNextView`, `SavedView`, `DownloadsView`, `Playlists/` (`PlaylistView`, `PlaylistsSection`, `AddToPlaylistMenu`, `PlaylistNameSheet`), `FollowSheet`, `SettingsView`, `Player/` (`PlayerBar`, `MiniPlayer`, `PlayerControls`: transport, scrubber, chapter, speed and sleep menus, `SpeakersList`), `Search/` (`SearchModel`, `FollowedShows`, `SearchView`, `DirectoryShowRow`, `FollowButton`, `ShowPreviewView`), `Sync/` (`SyncSetup`, `DriveSyncSection` in Settings, `SyncNotice` on Home, `SyncText`), `Spotify/` (`SpotifyImportModel`, `SpotifyImportView` with its start page, `SpotifyReviewPage`, `SpotifyResultPage`, `SpotifySettingsSection`, `SpotifyText`), `Components/` (`Artwork` with `ArtworkLoader`, `EpisodeRow`, `EpisodeListRow`, `EpisodeStateMark`, `EpisodeLookup`, `EpisodeActions`: `PlayButton`, `EpisodeMenu`), `AppInfo` (version and the `generatedBy` header, `sonic-mac/<version>`) |
+| `Sonic.xcodeproj` + `Sonic/` + `SonicTests/` | App target and hosted Swift Testing target | `SonicApp` (scenes: the library `Window`, the Spotify import's `Window`, the `MenuBarExtra`, Settings; `SonicCommands`, `PlaybackCommands`, `AppDelegate`), `AppModel` (the shared state), `RootView` (`NavigationSplitView`: `Sidebar`, a `NavigationStack` in the detail pane, the player bar below both), `HomeView` (`HomeRows`, `ShowGroupHeader`), `ShowView`, `EpisodeView`, `UpNextView`, `SavedView`, `DownloadsView`, `Playlists/` (`PlaylistView`, `PlaylistsSection`, `AddToPlaylistMenu`, `PlaylistNameSheet`), `FollowSheet`, `SettingsView`, `Player/` (`PlayerBar`, `MiniPlayer`, `PlayerControls`: transport, scrubber, chapter, speed and sleep menus, `SpeakersList`), `Search/` (`SearchModel`, `FollowedShows`, `SearchView`, `DirectoryShowRow`, `FollowButton`, `ShowPreviewView`), `Sync/` (`SyncSetup`, `DriveSyncSection` in Settings, `SyncNotice` on Home, `SyncText`), `Spotify/` (`SpotifyImportModel`, `SpotifyImportView` with its start page, `SpotifyReviewPage`, `SpotifyResultPage`, `SpotifySettingsSection`, `SpotifyText`), `Components/` (`Artwork` with `ArtworkLoader`, `EpisodeRow`, `EpisodeListRow`, `EpisodeStateMark`, `EpisodeLookup`, `EpisodeActions`: `PlayButton`, `EpisodeMenu`, `PageLinks`: `EpisodeTitleLink`, `ShowNameLink`), `AppInfo` (version and the `generatedBy` header, `sonic-mac/<version>`) |
 
 Points that differ from common practice:
 
@@ -1259,7 +1259,9 @@ same names, so the two read side by side: `DriveSync` owns one run,
   Follow a Show, so the `WindowGroup` never opens a second library window.
 - **Search** (`Search/`) is a `.searchable` field in the toolbar; while it
   holds anything, `SearchView` replaces the detail pane's root, and picking a
-  sidebar place clears it. Words also look through the library, at once:
+  sidebar place clears it. A search that begins or ends closes the pages pushed before
+  (`SearchModel.onActiveChange`, at once), so `AppModel.open(_:leavingSearch:)` ends the
+  search first and then pushes its page. Words also look through the library, at once:
   `LibrarySearch` (SonicLibrary, an actor, `Library.search`) keeps titles and
   transcripts folded and reads them again only when `LibraryStore`'s
   `catalogueChanges` or `transcriptChanges` has rung since, which playback's saves
@@ -1283,8 +1285,10 @@ same names, so the two read side by side: `DriveSync` owns one run,
 - **Playback on screen**: `AppModel` owns the `Player` and `NowPlaying` and
   forwards the actions lists offer (play or pause, Play Next, Play Last,
   mark played; each library change runs in a task and an error becomes an
-  alert). `PlayerBar` sits in the split view's bottom safe-area inset, so it
-  spans the sidebar too, as the plan's window does; `MiniPlayer` (the
+  alert). `PlayerBar` sits below the split view, in a `VStack` with it, so it
+  spans the sidebar too, as the plan's window does, and pages end where it begins
+  (a safe-area inset around the split view hid their last lines, `PlayerBarTests`);
+  `MiniPlayer` (the
   `MenuBarExtra`, `.window` style) shares its controls (`PlayerControls`).
   The `Scrubber` keeps a dragged value and seeks once on release. Episode
   rows get a `PlayButton` and the `EpisodeMenu` context menu
@@ -1303,14 +1307,20 @@ same names, so the two read side by side: `DriveSync` owns one run,
   menus (`EpisodeMenu`) and the episode page all take an `EpisodeSummary`, so
   an episode of a show not followed looks like any other, minus the show notes
   and with an offer to follow.
+- **Titles and show names are links** (`Components/PageLinks.swift`), in `EpisodeRow` and so in
+  every list, in the player bar and over an episode's bookmarks. `QuietLinkStyle` underlines them
+  under the pointer. It is a button in most places, also in rows that are links themselves, where
+  it has to keep the click to itself; where `clicksSelectRows` is set it is a tap, which the list
+  hears too, so that a row can still be selected and dragged by its title (`PageLinkTests` clicks
+  on them in every list). `EpisodeSummary.showRoute` says where a name leads.
 - **The transcript** (`TranscriptView`) hears the player through a view of its own
   (`CurrentParagraph`), so the page is drawn again when the paragraph changes and not
   twice a second. Scrolling by hand (`onScrollPhaseChange`) stops it from following.
 - **Playlists on screen** (`Playlists/`, `AppModel+Playlists.swift`): the
   sidebar's `PlaylistsSection`, `PlaylistView` (its name, Save All and Play All are
   the section header, so they stay put; the context menu and double click come from
-  `contextMenu(forSelectionType:)`; a click selects, so rows here, in Up Next and in
-  Downloads have an `OpenEpisodeButton`), `PlaylistNameSheet` for both creating and
+  `contextMenu(forSelectionType:)`; a click selects, here and in Up Next, which set
+  `clicksSelectRows`), `PlaylistNameSheet` for both creating and
   renaming (`PlaylistNameRequest`), and `AddToPlaylistMenu`. A playlist that
   was just made empty, or the only one an import added, opens.
 - **One file picker** (`AppModel.chooseFile(for:)`, `FileImport`) serves OPML

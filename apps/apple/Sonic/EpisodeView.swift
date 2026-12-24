@@ -92,13 +92,13 @@ struct EpisodeView: View {
         HStack(alignment: .top, spacing: 20) {
             Artwork(address: summary.artworkURL, title: summary.showTitle, size: 140)
             VStack(alignment: .leading, spacing: 8) {
-                if summary.isFollowed {
-                    NavigationLink(value: Route.show(summary.ref.showID)) {
+                if let route = summary.showRoute {
+                    NavigationLink(value: route) {
                         Text(summary.showTitle ?? summary.feedURL ?? "Show")
                     }
                     .buttonStyle(.themedLink)
                 } else if let show = summary.showTitle {
-                    // No page to open: the show is not in the library.
+                    // No page to open: the show is not in the library, and its feed is not known.
                     Text(show)
                         .foregroundStyle(.secondary)
                 }
