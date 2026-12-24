@@ -297,7 +297,7 @@ enum Moment: Identifiable {
 
 /// Which episode, where in it, and the words around what was searched for. A
 /// bookmark plays from its moment, as in the list of bookmarks; a transcript
-/// opens at the paragraph.
+/// opens at the paragraph; the title leads to the episode's page.
 private struct MomentRow: View {
     @Environment(AppModel.self) private var model
     let moment: Moment
@@ -329,7 +329,7 @@ private struct MomentRow: View {
         HStack(alignment: .top, spacing: 12) {
             Artwork(address: episode?.artworkURL, title: episode?.showTitle, size: 40)
             VStack(alignment: .leading, spacing: 2) {
-                Text(episode?.title ?? "Untitled episode").lineLimit(1)
+                EpisodeTitleLink(ref: moment.ref, title: episode?.title).lineLimit(1)
                 Text(moment.place)
                     .font(.callout)
                     .foregroundStyle(.tint)

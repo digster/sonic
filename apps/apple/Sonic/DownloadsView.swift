@@ -60,7 +60,7 @@ private struct DownloadRow: View {
             if let episode {
                 Artwork(address: episode.artworkURL, title: episode.showTitle, size: 40)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(episode.title ?? "Untitled episode")
+                    EpisodeTitleLink(ref: ref, title: episode.title)
                         .lineLimit(2)
                         // Separators start under the title, whatever the status line holds.
                         .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
@@ -74,7 +74,6 @@ private struct DownloadRow: View {
                 Button("Try Again") { model.download(ref) }
             }
             if episode != nil {
-                OpenEpisodeButton(ref: ref)
                 PlayButton(ref: ref)
             }
         }

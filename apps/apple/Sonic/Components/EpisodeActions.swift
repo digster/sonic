@@ -25,22 +25,6 @@ struct PlayButton: View {
     }
 }
 
-/// Opens an episode's page, from the rows of a list where a click selects and a
-/// double click plays (Up Next, a playlist) rather than opens.
-struct OpenEpisodeButton: View {
-    @Environment(AppModel.self) private var model
-    let ref: EpisodeRef
-
-    var body: some View {
-        Button("Open Episode", systemImage: "info.circle") { model.openEpisodePage(ref) }
-            .labelStyle(.iconOnly)
-            .buttonStyle(.borderless)
-            .font(.title3)
-            .foregroundStyle(.secondary)
-            .help("Open the episode’s page, with its description")
-    }
-}
-
 /// An episode's actions, for its context menu: play, queue, save, add to a
 /// playlist, download, mark. What needs its audio is off when no address is known for it.
 struct EpisodeMenu: View {

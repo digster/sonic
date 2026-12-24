@@ -9,6 +9,11 @@ import Testing
 
 @testable import Sonic
 
+/// The tests that look at a window and click in it, one after another: side by side they keep
+/// each other from drawing, and a click that takes too long is none.
+@Suite("In the window", .serialized)
+enum WindowTests {}
+
 /// The library's window over a library in memory that follows one show, for tests of
 /// what only shows once the pages are laid out in it.
 @MainActor
@@ -16,6 +21,11 @@ final class TestWindow {
     let model: AppModel
     let window: NSWindow
     let showID: String
+
+    /// Takes clicks as the window in front does, whatever else is on the screen.
+    private final class FrontWindow: NSWindow {
+        override var isKeyWindow: Bool { true }
+    }
 
     /// Always answers with the same feed.
     private struct OneFeed: FeedTransport {
@@ -48,7 +58,7 @@ final class TestWindow {
         _ = await model.follow("https://a.example.com/feed")
         showID = try #require(try ModelContext(container).fetch(FetchDescriptor<Show>()).first?.showID)
 
-        window = NSWindow(
+        window = FrontWindow(
             contentViewController: NSHostingController(
                 rootView: RootView().environment(model).modelContainer(container)))
         // Closing would release it once more than ARC does.
@@ -59,14 +69,49 @@ final class TestWindow {
 
     func ref(_ episode: Int) -> EpisodeRef { EpisodeRef(showID: showID, guid: "\(episode)") }
 
-    /// Waits until `condition` holds, 5 seconds at most: pages are laid out when SwiftUI gets to it.
+    /// Waits until `condition` holds, 3 seconds at most: pages are laid out when SwiftUI gets to it.
     func until(_ condition: () -> Bool) async throws -> Bool {
-        for _ in 0..<250 {
+        for _ in 0..<150 {
             if condition() { return true }
             try await Task.sleep(for: .milliseconds(20))
         }
         return condition()
     }
+
+    /// Waits until the window has come to rest, 5 seconds at most. A page comes in over several
+    /// frames, which take as long as the machine is busy, and a click on what still moves is lost.
+    func settle() async throws {
+        var (quiet, last) = (0, [NSRect]())
+        for _ in 0..<250 where quiet < 12 {
+            let start = ContinuousClock.now
+            try await Task.sleep(for: .milliseconds(20))
+            let places = views(NSTableView.self).flatMap { list in
+                (0..<min(list.numberOfRows, 4)).map { list.convert(list.rect(ofRow: $0), to: nil) }
+            }
+            // A sleep that takes much longer than asked: the main thread had something to do.
+            quiet = ContinuousClock.now - start < .milliseconds(45) && places == last ? quiet + 1 : 0
+            last = places
+        }
+    }
+
+    /// The list in the detail pane.
+    var list: NSTableView? { views(NSTableView.self).max { $0.frame.width < $1.frame.width } }
+
+    /// A click at a place in the window, from its bottom left corner.
+    func click(_ point: NSPoint) async throws {
+        clicks += 1
+        for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+            let event = try #require(
+                NSEvent.mouseEvent(
+                    with: type, location: point, modifierFlags: [],
+                    timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil,
+                    eventNumber: clicks, clickCount: 1, pressure: type == .leftMouseDown ? 1 : 0))
+            window.sendEvent(event)
+            // The list tells clicks from drags by gestures, which take their time.
+            try await Task.sleep(for: .milliseconds(30))
+        }
+    }
+    private var clicks = 0
 
     /// Every view of a kind in the window.
     func views<T: NSView>(_ type: T.Type) -> [T] {

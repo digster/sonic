@@ -86,6 +86,8 @@ extension EnvironmentValues {
     @Entry var compactLists = false
     /// Links: the system's blue, or a palette's accent.
     @Entry var linkColor = Color(nsColor: .linkColor)
+    /// Whether a click on a row of the list around selects it, rather than opening something.
+    @Entry var clicksSelectRows = false
 }
 
 extension View {
@@ -139,6 +141,48 @@ struct ThemedLinkStyle: ButtonStyle {
 
 extension ButtonStyle where Self == ThemedLinkStyle {
     static var themedLink: ThemedLinkStyle { ThemedLinkStyle() }
+}
+
+/// A title or a name that leads to its page, as Spotify's do: text like any other
+/// until the pointer is on it, then underlined, with the hand of a link.
+struct QuietLinkStyle: PrimitiveButtonStyle {
+    /// Its colour while the pointer is elsewhere.
+    let rest: HierarchicalShapeStyle
+
+    func makeBody(configuration: Configuration) -> some View {
+        QuietLink(configuration: configuration, rest: rest)
+    }
+
+    /// A view of its own, since a style has no state.
+    private struct QuietLink: View {
+        @Environment(\.clicksSelectRows) private var clicksSelectRows
+        let configuration: Configuration
+        let rest: HierarchicalShapeStyle
+        @State private var isPointedAt = false
+
+        var body: some View {
+            Group {
+                if clicksSelectRows {
+                    // A button keeps the click to itself, and the row could no longer be selected
+                    // or dragged by its title. A tap leaves the list its share.
+                    configuration.label
+                        .contentShape(.rect)
+                        .onTapGesture { configuration.trigger() }
+                } else {
+                    Button(configuration)
+                        .buttonStyle(.plain)
+                }
+            }
+            .underline(isPointedAt)
+            .foregroundStyle(isPointedAt ? .primary : rest)
+            .pointerStyle(.link)
+            .onHover { isPointedAt = $0 }
+        }
+    }
+}
+
+extension PrimitiveButtonStyle where Self == QuietLinkStyle {
+    static func quietLink(_ rest: HierarchicalShapeStyle = .primary) -> QuietLinkStyle { QuietLinkStyle(rest: rest) }
 }
 
 /// Settings' Appearance section.

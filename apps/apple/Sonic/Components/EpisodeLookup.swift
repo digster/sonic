@@ -58,8 +58,6 @@ struct KeyedEpisodeRow: View {
     let episode: EpisodeSummary?
     /// Marks the episode as one of Saved's, where that is worth knowing.
     var isSaved = false
-    /// Adds a button for the episode's page, in a list where clicking the row does not open it.
-    var opensPage = false
     /// Something the list knows about the episode, before the buttons (when it was heard, say).
     var note: String?
     var play: (() -> Void)?
@@ -85,7 +83,6 @@ struct KeyedEpisodeRow: View {
                         .help("Saved")
                         .accessibilityLabel("Saved")
                 }
-                if opensPage { OpenEpisodeButton(ref: ref) }
                 PlayButton(ref: ref, play: play)
                     .disabled(!episode.hasAudio)
             } else {

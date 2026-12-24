@@ -613,9 +613,11 @@ Things that cost time once. Read before working in the area.
 - **`Text` ignores paragraph styles**: no hanging indents, no space between
   paragraphs. An `NSTextView` in an `NSViewRepresentable` has both, and one selection
   across it all; TextKit 1 built by hand gives an exact height in `sizeThatFits`.
-- **A tap gesture or button on a row's title takes the clicks a `List` needs** for
-  selecting and dragging. In a list with a selection, open things from a button at
-  the row's end.
+- **A `Button` on a row's title takes the clicks a `List` needs** for selecting and
+  dragging: it makes the table's gesture recognizers fail. `onTapGesture` does not (macOS 27):
+  the tap acts, the row is selected, and a drag still begins. In a row that is a
+  `NavigationLink` it is the other way round: with a tap both act, and two pages open. A
+  `PrimitiveButtonStyle` can be either (`QuietLinkStyle`).
 - **`.searchable(placement: .sidebar)` on the sidebar's list and another in the
   toolbar** work side by side, each with its own `searchFocused`. Rows the search
   hides stay selected: the `selection` binding is not written.
@@ -639,6 +641,14 @@ Things that cost time once. Read before working in the area.
   on the episode led nowhere. Such a rule belongs in the model, where it runs at the change.
 - **A page in a test's own window opens scrolled to its text**: the window gives the focus to the
   first view that takes it, the show notes. The app's own window opens it at the top.
+
+- **Clicks can be tested** in a hosted window (`TestWindow.click`): `sendEvent` with the button down,
+  30 ms, then up. The table tells clicks from drags by gesture recognizers, so events sent in one go do
+  nothing, and it wants a key window: a subclass that says it is. A drag sent this way
+  becomes a real one and waits for the real mouse for ever; have `canDragRows(with:at:)` say no.
+  Such tests run one after another (`WindowTests`) and wait for the window to be quiet
+  (`TestWindow.settle`): with a fixed wait, one in five runs lost a click while a page was coming in.
+  Hovering cannot be sent: SwiftUI asks where the pointer is.
 
 ## Mac app and Xcode
 
