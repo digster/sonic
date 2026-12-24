@@ -294,6 +294,8 @@ struct CastSpeakerTests {
     }
 
     /// At 1.5× a Nest Mini went on at 1.2×, for as long as it was watched.
+    ///
+    /// Nothing here has to happen within a time: a busy machine takes longer, and that is all.
     @Test("a speaker that is slower than it says is asked, and its place believed")
     func pace() async throws {
         var timings = CastTimings.hurried
@@ -301,21 +303,55 @@ struct CastSpeakerTests {
         let speaker = try await connected("mac", timings)
         await speaker.load(media(), startAt: 100, play: true, rate: 2)
         #expect(await eventually { speaker.status.phase == .playing })
-        receiver.loaded?.pace = 0.5
-        receiver.loaded?.since = .now
-        let start = ContinuousClock.now
-        // It has been asked a few times, and gone on by itself since.
-        try await Task.sleep(for: .milliseconds(550))
-        let went = speaker.status.position - 100
-        let real = start.duration(to: .now).seconds
-        #expect(receiver.asksForStatus >= 4)
-        #expect(abs(went - real) < 0.12, "went \(went) in \(real) s")
+        // Told to everyone, so the asking has begun by now in whatever order the answer to the
+        // load and "playing" came. That order matters, see `askedAfterAnswer`.
+        receiver.change { ($0.pace, $0.since) = (0.5, .now) }
+        #expect(await eventually { receiver.asksForStatus >= 4 })
+        // Going by the clock alone it would be further off with every second.
+        #expect(await eventually { abs(speaker.status.position - (receiver.loaded?.place ?? 0)) < 0.1 })
+
+        // Learnt: nearer to the 1 second a second that it goes than to the 2 that it says. One
+        // answer that was held up makes for a wrong pace, and the next ones put it right.
+        var speed = try await speedUnheard(speaker)
+        for _ in 0..<5 where speed >= 1.5 {
+            try await Task.sleep(for: timings.asking * 2)
+            speed = try await speedUnheard(speaker)
+        }
+        #expect(speed < 1.5)
+
         speaker.pause()
         #expect(await eventually { receiver.loaded?.state == "PAUSED" })
-        try await Task.sleep(for: .milliseconds(50))
         let asked = receiver.asksForStatus
-        try await Task.sleep(for: .milliseconds(300))
-        #expect(receiver.asksForStatus == asked)  // paused, there is nothing to ask
+        try await Task.sleep(for: timings.asking * 5)
+        // Paused, there is nothing to ask; one question may have been on its way.
+        #expect(receiver.asksForStatus <= asked + 1)
+    }
+
+    /// How many seconds the place goes on in one, while the speaker says nothing.
+    private func speedUnheard(_ speaker: CastSpeaker) async throws -> Double {
+        receiver.isSilent = true
+        defer { receiver.isSilent = false }
+        try await Task.sleep(for: .milliseconds(30))  // what was on its way arrives
+        let (from, start) = (speaker.status.position, ContinuousClock.now)
+        try await Task.sleep(for: .milliseconds(100))
+        return (speaker.status.position - from) / start.duration(to: .now).seconds
+    }
+
+    /// A bug that is still there. The asking begins with a status that says "playing", and only
+    /// once `load` has its answer; when the answer itself says so, or "playing" overtakes it,
+    /// nothing begins it, and the place is a guess until the speaker next says something.
+    ///
+    /// Once it is fixed this fails, for want of the issue: then take `withKnownIssue` away.
+    @Test("a speaker that answers a load with the episode playing is asked as well")
+    func askedAfterAnswer() async throws {
+        receiver.answersLoadsEarly = false
+        var timings = CastTimings.hurried
+        timings.asking = .milliseconds(20)
+        let speaker = try await playing("mac", timings)
+        await withKnownIssue("CastSpeaker.load does not begin the asking") {
+            #expect(await eventually(within: .milliseconds(500)) { receiver.asksForStatus > 0 })
+        }
+        #expect(speaker.status.phase == .playing)
     }
 
     @Test("another device's episode in place of ours, the same one even, means ours is over")

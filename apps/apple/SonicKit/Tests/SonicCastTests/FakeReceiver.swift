@@ -19,6 +19,8 @@ final class FakeReceiver {
         /// How fast it really goes, at the speed asked for: real ones fall short of theirs.
         var pace = 1.0
         var since = ContinuousClock.now
+        /// Where it is by now, while it plays.
+        var place: Double { time + since.duration(to: .now).seconds * rate * pace }
     }
 
     private(set) var links: [FakeLink] = []
@@ -156,8 +158,7 @@ final class FakeReceiver {
         if type == "GET_STATUS" {
             asksForStatus += 1
             if var now = loaded, now.state == "PLAYING" {
-                now.time += now.since.duration(to: .now).seconds * now.rate * now.pace
-                now.since = .now
+                (now.time, now.since) = (now.place, .now)
                 loaded = now
             }
             link.deliver(
@@ -351,12 +352,13 @@ extension CastTimings {
         fetching: .milliseconds(300), retry: .milliseconds(20), patience: .milliseconds(300))
 }
 
-/// Waits until `condition` holds, for five seconds at most; true when it does.
+/// Waits until `condition` holds, for five seconds at most; true when it does. A shorter
+/// `limit` is for what is not expected to come.
 @MainActor
-func eventually(_ condition: () -> Bool) async -> Bool {
+func eventually(within limit: Duration = .seconds(5), _ condition: () -> Bool) async -> Bool {
     let start = ContinuousClock.now
     while !condition() {
-        guard start.duration(to: .now) < .seconds(5) else { return false }
+        guard start.duration(to: .now) < limit else { return false }
         try? await Task.sleep(for: .milliseconds(2))
     }
     return true
