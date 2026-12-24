@@ -16,6 +16,8 @@ struct EpisodeView: View {
     private let ref: EpisodeRef
     private var lookup: EpisodeLookup
     @Query private var chapterSets: [ChapterSet]
+    /// What Sonic made of the episode: its chapters stand in for the publisher's.
+    @Query private var digests: [DigestRecord]
     /// The feed's credits of the episode, and of its show.
     @Query private var creditRows: [FeedCredits]
     /// The show notes, once read; nil until then.
@@ -25,6 +27,7 @@ struct EpisodeView: View {
         ref = EpisodeRef(showID: showID, guid: guid)
         lookup = EpisodeLookup([ref])
         _chapterSets = Query(ChapterSet.withKey(showID: showID, guid: guid))
+        _digests = Query(DigestRecord.withKey(ref))
         _creditRows = Query(FeedCredits.ofEpisode(EpisodeRef(showID: showID, guid: guid)))
     }
 
@@ -39,8 +42,10 @@ struct EpisodeView: View {
                     let credits = creditRows.credits(of: ref)
                     if !credits.people.isEmpty { PeopleRow(people: credits.people) }
                     if !credits.funding.isEmpty { SupportButton(funding: credits.funding) }
+                    SummarySection(ref: ref, hasAudio: summary.hasAudio)
                     EpisodeBookmarks(ref: ref)
-                    if let chapters = chapterSets.first?.chapters, !chapters.isEmpty {
+                    let chapters = chapters(playedSec: episode?.progress?.durationSec)
+                    if !chapters.isEmpty {
                         ChapterList(
                             ref: ref, chapters: chapters,
                             skipRules: index.episode(ref)?.show.map { ShowSettings($0).skipChapters })
@@ -73,6 +78,14 @@ struct EpisodeView: View {
                 "Episode not found", systemImage: "questionmark.circle",
                 description: Text("It is no longer in your library."))
         }
+    }
+
+    /// The publisher's, else those Sonic made, unless the audio played here is another.
+    private func chapters(playedSec: Int64?) -> [Chapter] {
+        if let publishers = chapterSets.first?.chapters, !publishers.isEmpty { return publishers }
+        guard let digest = digests.first?.digest, playedSec.map({ digest.fits(durationMs: $0 * 1000) }) ?? true
+        else { return [] }
+        return digest.chapters
     }
 
     private func header(_ summary: EpisodeSummary, _ episode: Episode?) -> some View {

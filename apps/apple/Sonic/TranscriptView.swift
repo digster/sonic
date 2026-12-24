@@ -13,10 +13,17 @@ struct TranscriptView: View {
     let ref: EpisodeRef
     /// The paragraph that search found: the page opens there, with it marked.
     var found: Int?
+    @Query private var transcripts: [EpisodeTranscript]
     /// What asking for it came to; nil while it is on its way.
     @State private var result: TranscriptResult?
     /// Bumped to ask again.
     @State private var attempts = 0
+
+    init(ref: EpisodeRef, found: Int? = nil) {
+        self.ref = ref
+        self.found = found
+        _transcripts = Query(EpisodeTranscript.withKey(ref))
+    }
 
     var body: some View {
         Group {
@@ -25,7 +32,8 @@ struct TranscriptView: View {
                 ProgressView()
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             case .found(let paragraphs):
-                TranscriptText(ref: ref, paragraphs: paragraphs, found: found)
+                TranscriptText(
+                    ref: ref, paragraphs: paragraphs, found: found, isMade: transcripts.first?.isMade ?? false)
             case .missing:
                 ContentUnavailableView(
                     "No transcript", systemImage: "text.quote",
@@ -54,16 +62,19 @@ private struct TranscriptText: View {
     let ref: EpisodeRef
     let paragraphs: [TranscriptParagraph]
     let found: Int?
+    /// Whether Sonic wrote it down, which it does with mistakes.
+    let isMade: Bool
     @State private var search = ""
     /// The paragraph being said, when this episode is the one in the player.
     @State private var current: Int?
     /// Scrolling by hand stops the page from following the episode; so does opening it at a place.
     @State private var follows: Bool
 
-    init(ref: EpisodeRef, paragraphs: [TranscriptParagraph], found: Int?) {
+    init(ref: EpisodeRef, paragraphs: [TranscriptParagraph], found: Int?, isMade: Bool) {
         self.ref = ref
         self.paragraphs = paragraphs
         self.found = found
+        self.isMade = isMade
         _follows = State(initialValue: found == nil)
     }
 
@@ -103,13 +114,20 @@ private struct TranscriptText: View {
             if shown.isEmpty { ContentUnavailableView.search(text: search) }
         }
         .safeAreaInset(edge: .top, spacing: 0) {
-            TextField("Search the transcript", text: $search, prompt: Text("Search the transcript"))
-                .textFieldStyle(.roundedBorder)
-                .frame(maxWidth: 760)
-                .padding(.horizontal, 24)
-                .padding(.vertical, 8)
-                .frame(maxWidth: .infinity)
-                .background(.bar)
+            VStack(alignment: .leading, spacing: 4) {
+                TextField("Search the transcript", text: $search, prompt: Text("Search the transcript"))
+                    .textFieldStyle(.roundedBorder)
+                if isMade {
+                    Text("Written down by your Mac, which mishears names now and then.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .frame(maxWidth: 760)
+            .padding(.horizontal, 24)
+            .padding(.vertical, 8)
+            .frame(maxWidth: .infinity)
+            .background(.bar)
         }
         .toolbar {
             ToolbarItem {

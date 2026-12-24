@@ -2,6 +2,7 @@ import AppKit
 import Foundation
 import Observation
 import SonicCast
+import SonicDigest
 import SonicDirectory
 import SonicDrive
 import SonicLibrary
@@ -102,6 +103,8 @@ final class AppModel {
     let clips = ClipMaker()
     /// Episodes kept on this Mac.
     let downloads: Downloader
+    /// Listens to episodes for their transcript, summary, chapters and ads.
+    let digests: DigestMaker
     /// Drive sync.
     let sync: SyncCoordinator
     /// The Spotify import, in a window of its own.
@@ -218,6 +221,9 @@ final class AppModel {
                 : SoundOutputs(
                     player: player, speakers: CastSpeakers(owner: SoundOutputs.owner(in: defaults)), defaults: defaults),
             downloads: Downloader(library: library, folder: folder, settings: DownloadSettings(defaults: defaults)),
+            digests: testing
+                ? nil
+                : DigestMaker(library: library, speech: AppleSpeech(), model: AppleModel(), defaults: defaults),
             sync: testing ? .offline(library) : .google(library, clock: clock, defaults: defaults),
             spotify: testing
                 ? .offline(library: library) : .live(library: library, directory: directory, defaults: defaults),
@@ -252,7 +258,8 @@ final class AppModel {
 
     init(
         container: ModelContainer, library: Library, refresher: Refresher, search: SearchModel, player: Player,
-        outputs: SoundOutputs? = nil, downloads: Downloader, sync: SyncCoordinator, spotify: SpotifyImportModel? = nil,
+        outputs: SoundOutputs? = nil, downloads: Downloader, digests: DigestMaker? = nil, sync: SyncCoordinator,
+        spotify: SpotifyImportModel? = nil,
         menuBar: MenuBarSetting? = nil, appearance: Appearance? = nil,
         isTestHost: Bool? = nil
     ) {
@@ -263,6 +270,11 @@ final class AppModel {
         self.player = player
         self.outputs = outputs ?? SoundOutputs(player: player, speakers: NoSpeakers())
         self.downloads = downloads
+        self.digests =
+            digests
+            ?? DigestMaker(
+                library: library, speech: NoSpeech(), model: NoModel(),
+                defaults: UserDefaults(suiteName: "sonic-preview") ?? .standard)
         self.sync = sync
         self.spotify = spotify ?? .offline(library: library)
         let previewDefaults = UserDefaults(suiteName: "sonic-preview") ?? .standard
@@ -288,12 +300,16 @@ final class AppModel {
     func start() async {
         guard !isTestHost else { return }
         nowPlaying?.start()
-        let (downloads, player, sync) = (downloads, player, sync)
+        let (downloads, digests, player, sync) = (downloads, digests, player, sync)
         refresher.afterCheck = { await downloads.afterRefresh($0) }
+        downloads.onDownloaded = { ref in Task { await digests.downloaded(ref) } }
+        digests.onMade = { _ in Task { await player.followDigest() } }
+        library.fetchMadeTranscripts { try await sync.madeTranscript(of: $0) }
         player.onFinished = { ref in Task { await downloads.episodeFinished(ref) } }
         sync.onSynced = {
             await player.catchUpWithLibrary()
             await player.followShowSettings()
+            await player.followDigest()
         }
         sync.onSignedIn = { NSApp.activate() }
         await player.restore()
@@ -301,6 +317,7 @@ final class AppModel {
         Task { [outputs] in await outputs.resume() }
         followSleep()
         await downloads.start()
+        await digests.catchUp()
         // Before the check, so that shows followed on another device are in it.
         await sync.sync(.launch)
         await refresher.refreshIfStale()
@@ -565,6 +582,20 @@ final class AppModel {
     /// Stops a download under way, or removes a finished one.
     func removeDownload(_ ref: EpisodeRef) {
         Task { await downloads.remove(ref) }
+    }
+
+    /// Listens to an episode: its transcript, a summary, chapters and the ads.
+    func summarize(_ ref: EpisodeRef) {
+        digests.make(ref)
+    }
+
+    /// Removes what was made of an episode, on every device.
+    func removeDigest(_ ref: EpisodeRef) {
+        let player = player
+        listen("could not remove the summary of \(ref)") {
+            try await $0.removeDigest(of: ref)
+            await player.followDigest()
+        }
     }
 
     /// Saves an episode, or takes it out of Saved.

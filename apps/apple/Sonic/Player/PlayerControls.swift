@@ -68,10 +68,15 @@ struct Scrubber: View {
             .disabled(player.duration == nil)
             .accessibilityLabel("Place in the episode")
             .accessibilityValue(Formatting.clock(shown))
+            .overlay(alignment: .bottom) {
+                if !player.ads.isEmpty, duration > 0 { AdMarks(ads: player.ads, duration: duration) }
+            }
             HStack {
                 Text(Formatting.clock(shown))
                 Spacer()
-                if let chapter = chapterTitle(at: shown) {
+                if player.ad != nil || player.skippedAd != nil {
+                    AdNotice(player: player)
+                } else if let chapter = chapterTitle(at: shown) {
                     Text(chapter)
                         .lineLimit(1)
                         .truncationMode(.tail)
@@ -111,6 +116,7 @@ struct SpeedMenu: View {
             Divider()
             SoundToggles(player: player)
                 .disabled(model.outputs.speaker != nil)  // a speaker has neither
+            SkipAdsToggle(player: player)
         } label: {
             Text(Speed.label(player.speed))
                 .monospacedDigit()
@@ -118,7 +124,7 @@ struct SpeedMenu: View {
         .menuStyle(.borderlessButton)
         .menuIndicator(.hidden)
         .fixedSize()
-        .help("Speed, trim silence and voice boost")
+        .help("Speed, trim silence, voice boost and skipping ads")
         .accessibilityLabel("Speed, \(Speed.label(player.speed))")
     }
 }

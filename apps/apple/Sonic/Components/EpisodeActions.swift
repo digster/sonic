@@ -64,6 +64,8 @@ struct EpisodeMenu: View {
         AddToPlaylistMenu(ref: ref)
         DownloadMenuItems(ref: ref)
             .disabled(!episode.hasAudio)
+        SummarizeMenuItem(ref: ref)
+            .disabled(!episode.hasAudio)
         ShareEpisodeLink(episode: episode)
         Divider()
         if episode.state == .played {
