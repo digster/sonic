@@ -233,3 +233,15 @@
 - yes, test the casting, make a note of your casting research so that we can continue in a later session and then push the PRs. (Answering whether about 20 seconds of a podcast may be played on the Nest Mini.)
 
 - It's okay, you can overtake. (Spotify was playing on that speaker.)
+
+- Let me know if we can start work on the following - (With a screenshot of the plan's phase 5: on-device transcription, generated chapters and summaries, ad detection, video)
+
+  * mac casting
+  * opml export
+  * The ones from the screenshot.
+
+- * mac awake - no, dont stay awake
+  * quitting sonic - no, dont stop, continue playing
+  * busy speaker - it's okay to interrupt. "Taking over the phone's casting waits for later", what does this mean?
+
+- Okay, in that case, if you can include taking over for now.

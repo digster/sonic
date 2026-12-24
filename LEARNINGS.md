@@ -195,6 +195,15 @@ Things that cost time once. Read before working in the area.
   "no", or none, for a while: with Spotify on one speaker, it and the group it leads were gone for
   ten minutes, and back at once after Play services was restarted. `dumpsys media_router` shows
   all of them; `MediaRouter2.getRoutes()` only those that count.
+- **Every device on a speaker hears the same status**, so a phone went on following the Mac's
+  episode as its own. The status names nobody: put a note in the media's `customData`, which
+  comes back to all of them, and change it with `QUEUE_UPDATE` to take over without a break.
+- **Media session numbers start from 1 again with every run of the receiver app.** "Session 1" of
+  a new run is another episode: compare the app's `sessionId` too.
+- **One `Task` for each command loses their order.** A pause could overtake the jump before it.
+  Send at once, and only wait for the answer in a task.
+- **A clock that goes on during sleep adds the night to an episode's place.** Guess on from the last
+  word only for as long as a speaker may be silent.
 - **A fake that is kinder than the real thing hides faults.** The fake speaker told its place with
   every change; a real one is silent while it plays, so its last word can be an hour old.
 - `SimpleBasePlayer` caches its state: a test stub that changes position by
@@ -690,6 +699,16 @@ Things that cost time once. Read before working in the area.
   ones turns into the dimmer of the two. Give such layers a `tinted` fill.
 - **`ictool` writes Display P3 PNGs.** Read as sRGB they look washed out;
   convert before judging colours (`magick in.png -profile "sRGB Profile.icc"`).
+
+- **macOS ties permissions to the signature**: the local network's, the Keychain's. A build signed to
+  run locally has a new one each time. Signing by hand (`CODE_SIGN_STYLE = Manual`) with an Apple
+  Development certificate needs no provisioning profile, as nothing Sonic uses is restricted, and
+  hosted tests still load.
+- **The build settings in a target win over its `.xcconfig`**, so a setting that a private file is
+  to change must not be in the project at all. `#include?` leaves out a file that is not there.
+- **The app's container cannot be read from a shell** (macOS protects other apps' data). Pictures from
+  a throwaway test come out as attachments: `Attachment.record`, then `xcrun xcresulttool export
+  attachments`.
 
 ## Testing playback
 
