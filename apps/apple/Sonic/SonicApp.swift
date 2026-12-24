@@ -101,6 +101,7 @@ struct SonicApp: App {
                 SettingsView()
                     .themedWindow(model.appearance)
                     .environment(model)
+                    .modelContainer(model.container)
             }
         }
     }

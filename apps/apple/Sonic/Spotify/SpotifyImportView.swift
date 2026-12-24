@@ -277,38 +277,3 @@ enum Pasteboard {
         NSPasteboard.general.setString(text, forType: .string)
     }
 }
-
-/// Settings' Spotify tab: the client id, and the way to the import.
-struct SpotifySettingsSection: View {
-    @Environment(AppModel.self) private var model
-    @Environment(\.openWindow) private var openWindow
-    @State private var isChangingClient = false
-
-    var body: some View {
-        Section {
-            LabeledContent("Client ID") {
-                HStack {
-                    Text(model.spotify.hasClientID ? "Saved in your Keychain" : "Not set up")
-                    Button(model.spotify.hasClientID ? "Change…" : "Set Up…") { isChangingClient = true }
-                }
-            }
-        } footer: {
-            HStack {
-                Text("Brings the shows you follow and the episodes you saved on Spotify over to Sonic.")
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.leading)
-                Spacer()
-                Button("Import from Spotify…") { openWindow(id: SpotifyImportModel.window) }
-            }
-        }
-        // A sheet, not more rows: the Settings window is as tall as what it holds.
-        .sheet(isPresented: $isChangingClient) {
-            Form {
-                SpotifyClientSection(onSaved: { isChangingClient = false }, onCancel: { isChangingClient = false })
-            }
-            .formStyle(.grouped)
-            .frame(width: 460)
-            .fixedSize(horizontal: false, vertical: true)
-        }
-    }
-}

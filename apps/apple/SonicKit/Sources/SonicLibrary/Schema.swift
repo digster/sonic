@@ -562,6 +562,34 @@ public enum LibrarySchemaV7: VersionedSchema {
     }
 }
 
+/// Version 8: what Spotify was told of. Earlier versions' models are unchanged.
+public enum LibrarySchemaV8: VersionedSchema {
+    public static var versionIdentifier: Schema.Version { Schema.Version(8, 0, 0) }
+
+    public static var models: [any PersistentModel.Type] { LibrarySchemaV7.models + [SpotifySave.self] }
+
+    /// A saved episode that was looked for on Spotify, to be saved there too. Local only: it
+    /// says what this Mac has done. One that Spotify is still to be told of has no row.
+    @Model
+    public final class SpotifySave {
+        #Unique<SpotifySave>([\.showID, \.episodeGuid])
+
+        public var showID: String
+        public var episodeGuid: String
+        /// Its id on Spotify, where it is saved now; nil when it was not found there.
+        public var spotifyID: String?
+        /// When it was last looked for.
+        public var triedAt: Int64
+
+        public init(showID: String, episodeGuid: String, spotifyID: String?, triedAt: Int64) {
+            self.showID = showID
+            self.episodeGuid = episodeGuid
+            self.spotifyID = spotifyID
+            self.triedAt = triedAt
+        }
+    }
+}
+
 /// The current schema's models, by their plain names.
 public typealias Show = LibrarySchemaV1.Show
 public typealias Episode = LibrarySchemaV1.Episode
@@ -578,6 +606,7 @@ public typealias Bookmark = LibrarySchemaV4.Bookmark
 public typealias EpisodeTranscript = LibrarySchemaV5.EpisodeTranscript
 public typealias FeedCredits = LibrarySchemaV6.FeedCredits
 public typealias DigestRecord = LibrarySchemaV7.DigestRecord
+public typealias SpotifySave = LibrarySchemaV8.SpotifySave
 
 /// How the library's store moves between schema versions. Each new version adds
 /// itself to `schemas` and a stage to `stages`.
@@ -585,11 +614,11 @@ public enum LibraryMigrationPlan: SchemaMigrationPlan {
     public static var schemas: [any VersionedSchema.Type] {
         [
             LibrarySchemaV1.self, LibrarySchemaV2.self, LibrarySchemaV3.self, LibrarySchemaV4.self,
-            LibrarySchemaV5.self, LibrarySchemaV6.self, LibrarySchemaV7.self,
+            LibrarySchemaV5.self, LibrarySchemaV6.self, LibrarySchemaV7.self, LibrarySchemaV8.self,
         ]
     }
 
-    public static var stages: [MigrationStage] { [v1ToV2, v2ToV3, v3ToV4, v4ToV5, v5ToV6, v6ToV7] }
+    public static var stages: [MigrationStage] { [v1ToV2, v2ToV3, v3ToV4, v4ToV5, v5ToV6, v6ToV7, v7ToV8] }
 
     /// Version 2 only adds models, so SwiftData moves the store on its own.
     static let v1ToV2 = MigrationStage.lightweight(fromVersion: LibrarySchemaV1.self, toVersion: LibrarySchemaV2.self)
@@ -603,6 +632,8 @@ public enum LibraryMigrationPlan: SchemaMigrationPlan {
     static let v5ToV6 = MigrationStage.lightweight(fromVersion: LibrarySchemaV5.self, toVersion: LibrarySchemaV6.self)
     /// And version 7.
     static let v6ToV7 = MigrationStage.lightweight(fromVersion: LibrarySchemaV6.self, toVersion: LibrarySchemaV7.self)
+    /// And version 8.
+    static let v7ToV8 = MigrationStage.lightweight(fromVersion: LibrarySchemaV7.self, toVersion: LibrarySchemaV8.self)
 }
 
 /// Where the library lives.
@@ -619,7 +650,7 @@ extension ModelContainer {
     /// The library's container: the current schema, its migration plan, and a
     /// store named `Sonic` (Sonic.store), not SwiftData's generic default.store.
     public static func library(_ location: LibraryStoreLocation = .onDisk) throws -> ModelContainer {
-        try library(location, schema: LibrarySchemaV7.self, migrationPlan: LibraryMigrationPlan.self)
+        try library(location, schema: LibrarySchemaV8.self, migrationPlan: LibraryMigrationPlan.self)
     }
 
     /// A container for `schema`, so a test can make a store of an older version.

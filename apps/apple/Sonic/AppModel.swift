@@ -109,6 +109,8 @@ final class AppModel {
     let sync: SyncCoordinator
     /// The Spotify import, in a window of its own.
     let spotify: SpotifyImportModel
+    /// Saves on Spotify what is saved here, when turned on.
+    let spotifySaves: SpotifySaves
     /// Whether the menu bar shows the player.
     let menuBar: MenuBarSetting
     /// The theme, true black and compact lists.
@@ -229,6 +231,7 @@ final class AppModel {
             sync: testing ? .offline(library) : .google(library, clock: clock, defaults: defaults),
             spotify: testing
                 ? .offline(library: library) : .live(library: library, directory: directory, defaults: defaults),
+            spotifySaves: testing ? .offline(library: library) : .live(library: library, defaults: defaults),
             menuBar: MenuBarSetting(defaults: defaults), appearance: Appearance(defaults: defaults))
         if testing { SonicLog.app.info("hosting tests: the library is in memory and nothing is checked") }
         return model
@@ -261,7 +264,7 @@ final class AppModel {
     init(
         container: ModelContainer, library: Library, refresher: Refresher, search: SearchModel, player: Player,
         outputs: SoundOutputs? = nil, downloads: Downloader, digests: DigestMaker? = nil, sync: SyncCoordinator,
-        spotify: SpotifyImportModel? = nil,
+        spotify: SpotifyImportModel? = nil, spotifySaves: SpotifySaves? = nil,
         menuBar: MenuBarSetting? = nil, appearance: Appearance? = nil,
         isTestHost: Bool? = nil
     ) {
@@ -279,6 +282,7 @@ final class AppModel {
                 defaults: UserDefaults(suiteName: "sonic-preview") ?? .standard)
         self.sync = sync
         self.spotify = spotify ?? .offline(library: library)
+        self.spotifySaves = spotifySaves ?? .offline(library: library)
         let previewDefaults = UserDefaults(suiteName: "sonic-preview") ?? .standard
         self.menuBar = menuBar ?? MenuBarSetting(defaults: previewDefaults)
         self.appearance = appearance ?? Appearance(defaults: previewDefaults)
@@ -305,8 +309,12 @@ final class AppModel {
     func start() async {
         guard !isTestHost else { return }
         nowPlaying?.start()
-        let (downloads, digests, player, sync) = (downloads, digests, player, sync)
-        refresher.afterCheck = { await downloads.afterRefresh($0) }
+        let (downloads, digests, player, sync, spotifySaves) = (downloads, digests, player, sync, spotifySaves)
+        refresher.afterCheck = {
+            // Beside it: neither waits for the other's servers.
+            Task { await spotifySaves.send() }
+            await downloads.afterRefresh($0)
+        }
         downloads.onDownloaded = { ref in Task { await digests.downloaded(ref) } }
         digests.onMade = { _ in Task { await player.followDigest() } }
         library.fetchMadeTranscripts { try await sync.madeTranscript(of: $0) }
@@ -315,8 +323,11 @@ final class AppModel {
             await player.catchUpWithLibrary()
             await player.followShowSettings()
             await player.followDigest()
+            // What was saved on the phone.
+            Task { await spotifySaves.send() }
         }
         sync.onSignedIn = { NSApp.activate() }
+        spotifySaves.onSignedIn = { NSApp.activate() }
         await player.restore()
         // It may take seconds to find the speaker, or not to.
         Task { [outputs] in await outputs.resume() }
@@ -326,6 +337,8 @@ final class AppModel {
         // Before the check, so that shows followed on another device are in it.
         await sync.sync(.launch)
         await refresher.refreshIfStale()
+        // What was left when Sonic quit, if neither a sync nor a check has sent it.
+        Task { await spotifySaves.send() }
         // After the first check, whose new episodes it then finds at once.
         if let spotlight { Task(priority: .utility) { await spotlight.run() } }
         // Later checks sync first by themselves.
@@ -614,7 +627,11 @@ final class AppModel {
 
     /// Saves episodes together, the first of them on top, or takes them out of Saved.
     func setSaved(_ refs: [EpisodeRef], _ saved: Bool) {
-        listen("could not \(saved ? "save" : "unsave") \(refs.count) episodes") { try await $0.setSaved(refs, saved) }
+        let spotifySaves = spotifySaves
+        listen("could not \(saved ? "save" : "unsave") \(refs.count) episodes") {
+            try await $0.setSaved(refs, saved)
+            await spotifySaves.send()
+        }
     }
 
     /// Marks an episode played or unplayed.

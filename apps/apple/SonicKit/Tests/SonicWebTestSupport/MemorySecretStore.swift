@@ -26,4 +26,11 @@ public final class MemorySecretStore: SecretStore {
             state.data = data
         }
     }
+
+    public func delete() async throws {
+        try state.withLock { state in
+            if let failure = state.failure { throw failure }
+            state.data = nil
+        }
+    }
 }

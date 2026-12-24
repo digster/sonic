@@ -109,7 +109,11 @@ extension AppModel {
 
     /// Keeps every episode of a playlist in Saved.
     func savePlaylistEpisodes(_ id: String) {
-        listen("could not save the episodes of playlist \(id)") { try await $0.savePlaylistEpisodes(id) }
+        let spotifySaves = spotifySaves
+        listen("could not save the episodes of playlist \(id)") {
+            try await $0.savePlaylistEpisodes(id)
+            await spotifySaves.send()
+        }
     }
 
     /// Puts a playlist in `order`, its whole list after a drag.

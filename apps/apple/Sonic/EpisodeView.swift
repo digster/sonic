@@ -20,6 +20,8 @@ struct EpisodeView: View {
     @Query private var digests: [DigestRecord]
     /// The feed's credits of the episode, and of its show.
     @Query private var creditRows: [FeedCredits]
+    /// What came of saving it on Spotify too, once that was tried.
+    @Query private var spotifySaves: [SpotifySave]
     /// The show notes, once read; nil until then.
     @State private var notes: [NoteBlock]?
 
@@ -28,6 +30,7 @@ struct EpisodeView: View {
         lookup = EpisodeLookup([ref])
         _chapterSets = Query(ChapterSet.withKey(showID: showID, guid: guid))
         _digests = Query(DigestRecord.withKey(ref))
+        _spotifySaves = Query(SpotifySave.withKey(ref))
         _creditRows = Query(FeedCredits.ofEpisode(EpisodeRef(showID: showID, guid: guid)))
     }
 
@@ -143,7 +146,7 @@ struct EpisodeView: View {
             Button(isSaved ? "Saved" : "Save", systemImage: isSaved ? "bookmark.fill" : "bookmark") {
                 model.setSaved(ref, !isSaved)
             }
-            .help(isSaved ? "Saved. Click to remove it from Saved." : "Keep this episode in Saved")
+            .help(isSaved ? SpotifySavesText.saved(spotifySaves.first) : "Keep this episode in Saved")
             DownloadButton(ref: ref)
                 .disabled(!episode.hasAudio)
             Menu {

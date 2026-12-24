@@ -65,7 +65,9 @@ struct SettingsPage: View {
             case .summaries: SummarySettingsSection()
             case .appearance: AppearanceSection(appearance: model.appearance)
             case .drive: DriveSyncSection()
-            case .spotify: SpotifySettingsSection()
+            case .spotify:
+                SpotifySavesSection()
+                SpotifySettingsSection()
             }
         }
         .formStyle(.grouped)
@@ -171,5 +173,31 @@ private struct DownloadsSection: View {
             Text("New means published in the last week. Downloads stay on this Mac.")
                 .foregroundStyle(.secondary)
         }
+    }
+}
+
+/// Something a service has to say in Settings, with what can be done about it underneath.
+struct SettingsMessage<Actions: View>: View {
+    let text: String
+    let isError: Bool
+    let actions: Actions
+
+    init(text: String, isError: Bool = true, @ViewBuilder actions: () -> Actions = { EmptyView() }) {
+        self.text = text
+        self.isError = isError
+        self.actions = actions()
+    }
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Image(systemName: isError ? "exclamationmark.triangle" : "wifi.slash")
+                .foregroundStyle(isError ? AnyShapeStyle(.orange) : AnyShapeStyle(.secondary))
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 8) {
+                Text(text).textSelection(.enabled)
+                actions
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }

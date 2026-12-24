@@ -21,12 +21,12 @@ struct DriveSyncSection: View {
                 connecting
             }
             if let error = sync.connectError {
-                SyncMessage(text: error)
+                SettingsMessage(text: error)
             }
             if sync.isSigningIn && state.isConnected {
                 waitingForGoogle
             } else if let problem = state.problem {
-                SyncMessage(
+                SettingsMessage(
                     text: SyncText.problem(problem, detail: state.problemDetail), isError: problem != .offline
                 ) {
                     switch problem {
@@ -37,7 +37,7 @@ struct DriveSyncSection: View {
                 }
             }
             ForEach(state.issues, id: \.self) { issue in
-                SyncMessage(text: SyncText.issue(issue)) { answers(to: issue) }
+                SettingsMessage(text: SyncText.issue(issue)) { answers(to: issue) }
             }
         } footer: {
             footer
@@ -149,32 +149,6 @@ struct DriveSyncSection: View {
                 }
             }
         }
-    }
-}
-
-/// Something sync says, with what can be done about it underneath.
-private struct SyncMessage<Actions: View>: View {
-    let text: String
-    let isError: Bool
-    let actions: Actions
-
-    init(text: String, isError: Bool = true, @ViewBuilder actions: () -> Actions = { EmptyView() }) {
-        self.text = text
-        self.isError = isError
-        self.actions = actions()
-    }
-
-    var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Image(systemName: isError ? "exclamationmark.triangle" : "wifi.slash")
-                .foregroundStyle(isError ? AnyShapeStyle(.orange) : AnyShapeStyle(.secondary))
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 8) {
-                Text(text).textSelection(.enabled)
-                actions
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
