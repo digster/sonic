@@ -127,6 +127,8 @@ final class AppModel {
     var openGroups: Set<String> = []
     /// Whether History shows its stats rather than its days.
     var showsStats = false
+    /// The Settings window's tab: what opens the window for one subject sets it first.
+    var settingsTab = SettingsTab.general
 
     /// Bumped to put the cursor in the search field (⌘F).
     private(set) var searchFocusRequests = 0

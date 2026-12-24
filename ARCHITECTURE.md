@@ -1243,6 +1243,10 @@ same names, so the two read side by side: `DriveSync` owns one run,
   every save without reloading. Home's window starts on the hour
   (`HomeView.windowStart`), so the query stays the same while the window is
   redrawn within the hour.
+- **Settings has a tab for each subject** (`SettingsTab`, `SettingsPage`), and the
+  window takes the height of the one that is open. A new setting goes into its
+  subject's section; `SettingsTests` fails when a tab outgrows a small screen. What
+  opens Settings for one subject (Home's sync notice) sets `AppModel.settingsTab` first.
 - **Home's rows carry their own ids** (`HomeRow.id`: `continue|…`,
   `group|…`, `episode|…`, `all|…`). `List` tells rows apart by id across
   sections, and an episode in progress is often new from its show too: with

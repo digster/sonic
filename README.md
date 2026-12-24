@@ -780,7 +780,7 @@ to keep it, or use `scripts/mac.sh install`.
   knowing, chapters if the publisher gives none, and a transcript likewise. It is made on your
   Mac by macOS's own models, and sometimes wrong. A summary needs Apple Intelligence; without it
   there is a transcript only. The menu beside the heading makes it again or removes it. Settings,
-  Summarize downloads, does it for every episode you download. All of it syncs, so the phone has
+  Summaries, Summarize downloads does it for every episode you download. All of it syncs, so the phone has
   it too.
 - **Ads:** a summary also finds the ads. They are marked in orange under the player's scrubber,
   with Skip Ad while one plays. With Skip Ads on (the speed menu, the Controls menu or Settings)
@@ -877,7 +877,7 @@ to keep it, or use `scripts/mac.sh install`.
 - **Downloads:** Download on an episode's page or in its context menu keeps
   it on this Mac; it then plays from the file, offline too. The Downloads
   place (⌘4) shows them with their progress, why one failed (Try Again), and
-  Show in Finder. Settings, Downloads can fetch new episodes after each check
+  Show in Finder. Settings, General can fetch new episodes after each check
   (the newest of each show, or all from the last week) and removes a
   download once its episode has been played (on unless changed). A show's
   own choice, in its settings, wins over these.

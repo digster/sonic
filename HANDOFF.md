@@ -551,7 +551,7 @@ Since 0.1.9, on the phone and on the Mac:
 - [ ] Is anything skipped that is no ad? Note the show and the time.
 - [ ] After a sync the phone's page of that episode has the summary, and the transcript opens.
       Play it there: the ads are marked, unless the show put others into the phone's copy.
-- [ ] Turn on Settings, Summarize downloads, and download a few episodes on the Mac.
+- [ ] Turn on Settings, Summaries, Summarize downloads, and download a few episodes on the Mac.
 - [ ] On the Mac, with an episode in the player bar, scroll a long description to its end: the
       last line is above the bar.
 - [ ] Point at a title and at a show's name, in a playlist and in the player bar: each is

@@ -278,7 +278,7 @@ enum Pasteboard {
     }
 }
 
-/// Settings' Spotify section: the client id, and the way to the import.
+/// Settings' Spotify tab: the client id, and the way to the import.
 struct SpotifySettingsSection: View {
     @Environment(AppModel.self) private var model
     @Environment(\.openWindow) private var openWindow
@@ -292,8 +292,6 @@ struct SpotifySettingsSection: View {
                     Button(model.spotify.hasClientID ? "Change…" : "Set Up…") { isChangingClient = true }
                 }
             }
-        } header: {
-            Text("Spotify")
         } footer: {
             HStack {
                 Text("Brings the shows you follow and the episodes you saved on Spotify over to Sonic.")

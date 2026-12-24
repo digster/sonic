@@ -104,7 +104,10 @@ struct HomeView: View {
                     GridRow {
                         Button("Import OPML…") { model.chooseFile(for: .opml) }
                         if model.sync.state.folderID == nil {
-                            Button("Connect Google Drive…") { openSettings() }
+                            Button("Connect Google Drive…") {
+                                model.settingsTab = .drive
+                                openSettings()
+                            }
                         }
                     }
                 }

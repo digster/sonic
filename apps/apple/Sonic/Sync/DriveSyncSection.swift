@@ -2,7 +2,7 @@ import SonicLibrary
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// Settings' Google Drive section: connecting (with the owner's client file the
+/// Settings' Google Drive tab: connecting (with the owner's client file the
 /// first time, then Google's page in the browser), the account and the last
 /// sync, and anything that needs the owner, each with its own action.
 struct DriveSyncSection: View {
@@ -39,8 +39,6 @@ struct DriveSyncSection: View {
             ForEach(state.issues, id: \.self) { issue in
                 SyncMessage(text: SyncText.issue(issue)) { answers(to: issue) }
             }
-        } header: {
-            Text("Google Drive")
         } footer: {
             footer
         }
@@ -182,6 +180,7 @@ private struct SyncMessage<Actions: View>: View {
 
 /// Home's notice that sync waits for the owner: what it is about, and the way to Settings.
 struct SyncNotice: View {
+    @Environment(AppModel.self) private var model
     @Environment(\.openSettings) private var openSettings
     let message: String
 
@@ -196,7 +195,10 @@ struct SyncNotice: View {
                 Text(message).foregroundStyle(.secondary)
             }
             Spacer(minLength: 12)
-            Button("Open Settings…") { openSettings() }
+            Button("Open Settings…") {
+                model.settingsTab = .drive
+                openSettings()
+            }
         }
         .padding(.vertical, 6)
     }

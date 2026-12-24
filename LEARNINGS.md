@@ -690,6 +690,9 @@ Things that cost time once. Read before working in the area.
   `numberOfRows`. An appearance change needs a second of run loop before the
   capture, and still mixes old and new colours. Delete the test and images
   afterwards.
+- **The real Settings window opens in a hosted test** through its menu item: find "Settings…" in
+  `NSApp.mainMenu?.items.first?.submenu`, then `NSApp.sendAction(item.action!, to: item.target, from: item)`.
+  Only there does a `TabView` become the toolbar's tabs; in a window of the test's own it does not.
 - **`swift format`** ships with the toolchain (`swift format lint --strict`);
   its default indent is 2 spaces, so `apps/apple/.swift-format` sets 4.
 

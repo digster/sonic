@@ -2,102 +2,174 @@ import SonicLibrary
 import SonicPlayback
 import SwiftUI
 
-/// The Settings window (⌘,): how often Sonic checks for new episodes,
-/// playback (skip lengths, the menu-bar player), downloads, summaries and ads, the theme, Drive sync and the
-/// Spotify import.
+/// The Settings window's tabs, in their order.
+enum SettingsTab: CaseIterable, Identifiable {
+    case general
+    case playback
+    case summaries
+    case appearance
+    case drive
+    case spotify
+
+    var id: Self { self }
+
+    var title: LocalizedStringKey {
+        switch self {
+        case .general: "General"
+        case .playback: "Playback"
+        case .summaries: "Summaries"
+        case .appearance: "Appearance"
+        case .drive: "Google Drive"
+        case .spotify: "Spotify"
+        }
+    }
+
+    var systemImage: String {
+        switch self {
+        case .general: "gearshape"
+        case .playback: "play.circle"
+        case .summaries: "text.append"
+        case .appearance: "paintpalette"
+        case .drive: "externaldrive"
+        case .spotify: "music.note"
+        }
+    }
+}
+
+/// The Settings window (⌘,): a tab for each subject, the window as tall as the one that is open.
 struct SettingsView: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        let refresher = model.refresher
-        let playback = model.player.settings
-        let downloads = model.downloads.settings
-        let menuBar = model.menuBar
+        @Bindable var model = model
+        TabView(selection: $model.settingsTab) {
+            ForEach(SettingsTab.allCases) { tab in
+                Tab(tab.title, systemImage: tab.systemImage, value: tab) { SettingsPage(tab: tab) }
+            }
+        }
+    }
+}
+
+/// What one tab holds. Its name is the window's title, so a lone section goes without a heading.
+struct SettingsPage: View {
+    @Environment(AppModel.self) private var model
+    let tab: SettingsTab
+
+    var body: some View {
         Form {
-            Section {
-                Picker(
-                    "Check for new episodes",
-                    selection: Binding(get: { refresher.interval }, set: { refresher.setInterval($0) })
-                ) {
-                    ForEach(RefreshInterval.allCases) { interval in
-                        Text(interval.title).tag(interval)
-                    }
-                }
-                LabeledContent("Last checked") {
-                    if refresher.isRefreshing {
-                        Text("Checking now…")
-                    } else if let last = refresher.lastCheck {
-                        Text(last, format: .relative(presentation: .named))
-                    } else {
-                        Text("Never")
-                    }
-                }
-                if refresher.lastFailures > 0 {
-                    LabeledContent("Problems") {
-                        Text(
-                            refresher.lastFailures == 1
-                                ? "1 show could not be checked" : "\(refresher.lastFailures) shows could not be checked"
-                        )
-                    }
-                }
-            } footer: {
-                HStack {
-                    Text("Sonic also checks each time it opens.")
-                        .foregroundStyle(.secondary)
-                    Spacer()
-                    Button("Check Now") { model.refreshAll() }
-                        .disabled(refresher.isRefreshing)
-                }
+            switch tab {
+            case .general:
+                ChecksSection(refresher: model.refresher)
+                DownloadsSection(settings: model.downloads.settings)
+            case .playback: PlaybackSection()
+            case .summaries: SummarySettingsSection()
+            case .appearance: AppearanceSection(appearance: model.appearance)
+            case .drive: DriveSyncSection()
+            case .spotify: SpotifySettingsSection()
             }
-            Section {
-                Picker(
-                    "Skip back", selection: Binding(get: { playback.skipBackSec }, set: { playback.setSkipBack($0) })
-                ) {
-                    ForEach(PlaybackSettings.skipBackChoices, id: \.self) { Text("\($0) seconds").tag($0) }
-                }
-                Picker(
-                    "Skip forward",
-                    selection: Binding(get: { playback.skipForwardSec }, set: { playback.setSkipForward($0) })
-                ) {
-                    ForEach(PlaybackSettings.skipForwardChoices, id: \.self) { Text("\($0) seconds").tag($0) }
-                }
-                SoundToggles(player: model.player)
-                Toggle(
-                    "Show the player in the menu bar",
-                    isOn: Binding(get: { menuBar.isShown }, set: { menuBar.setShown($0) }))
-            } header: {
-                Text("Playback")
-            } footer: {
-                Text(
-                    "Trim silence shortens the pauses in downloaded episodes. Voice boost evens out quiet and loud voices."
-                )
-                .foregroundStyle(.secondary)
-            }
-            Section {
-                Picker(
-                    "Download new episodes",
-                    selection: Binding(get: { downloads.automatic }, set: { downloads.setAutomatic($0) })
-                ) {
-                    Text("Never").tag(AutoDownload.off)
-                    Text("The newest of each show").tag(AutoDownload.latest)
-                    Text("All new episodes").tag(AutoDownload.all)
-                }
-                Toggle(
-                    "Remove downloads once played",
-                    isOn: Binding(get: { downloads.removePlayed }, set: { downloads.setRemovePlayed($0) }))
-            } header: {
-                Text("Downloads")
-            } footer: {
-                Text("New means published in the last week. Downloads stay on this Mac.")
-                    .foregroundStyle(.secondary)
-            }
-            SummarySettingsSection()
-            AppearanceSection(appearance: model.appearance)
-            DriveSyncSection()
-            SpotifySettingsSection()
         }
         .formStyle(.grouped)
-        .frame(width: 480)
+        .frame(width: 500)
         .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+/// How often Sonic checks for new episodes, and what the last check came to.
+private struct ChecksSection: View {
+    @Environment(AppModel.self) private var model
+    let refresher: Refresher
+
+    var body: some View {
+        Section {
+            Picker(
+                "Check for new episodes",
+                selection: Binding(get: { refresher.interval }, set: { refresher.setInterval($0) })
+            ) {
+                ForEach(RefreshInterval.allCases) { interval in
+                    Text(interval.title).tag(interval)
+                }
+            }
+            LabeledContent("Last checked") {
+                if refresher.isRefreshing {
+                    Text("Checking now…")
+                } else if let last = refresher.lastCheck {
+                    Text(last, format: .relative(presentation: .named))
+                } else {
+                    Text("Never")
+                }
+            }
+            if refresher.lastFailures > 0 {
+                LabeledContent("Problems") {
+                    Text(
+                        refresher.lastFailures == 1
+                            ? "1 show could not be checked" : "\(refresher.lastFailures) shows could not be checked"
+                    )
+                }
+            }
+        } footer: {
+            HStack {
+                Text("Sonic also checks each time it opens.")
+                    .foregroundStyle(.secondary)
+                Spacer()
+                Button("Check Now") { model.refreshAll() }
+                    .disabled(refresher.isRefreshing)
+            }
+        }
+    }
+}
+
+/// Skip lengths, the sound, and the player in the menu bar.
+private struct PlaybackSection: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        let playback = model.player.settings
+        let menuBar = model.menuBar
+        Section {
+            Picker("Skip back", selection: Binding(get: { playback.skipBackSec }, set: { playback.setSkipBack($0) })) {
+                ForEach(PlaybackSettings.skipBackChoices, id: \.self) { Text("\($0) seconds").tag($0) }
+            }
+            Picker(
+                "Skip forward",
+                selection: Binding(get: { playback.skipForwardSec }, set: { playback.setSkipForward($0) })
+            ) {
+                ForEach(PlaybackSettings.skipForwardChoices, id: \.self) { Text("\($0) seconds").tag($0) }
+            }
+            SoundToggles(player: model.player)
+            Toggle(
+                "Show the player in the menu bar",
+                isOn: Binding(get: { menuBar.isShown }, set: { menuBar.setShown($0) }))
+        } footer: {
+            Text(
+                "Trim silence shortens the pauses in downloaded episodes. Voice boost evens out quiet and loud voices."
+            )
+            .foregroundStyle(.secondary)
+        }
+    }
+}
+
+/// What is downloaded by itself, and how long it stays.
+private struct DownloadsSection: View {
+    let settings: DownloadSettings
+
+    var body: some View {
+        Section {
+            Picker(
+                "Download new episodes",
+                selection: Binding(get: { settings.automatic }, set: { settings.setAutomatic($0) })
+            ) {
+                Text("Never").tag(AutoDownload.off)
+                Text("The newest of each show").tag(AutoDownload.latest)
+                Text("All new episodes").tag(AutoDownload.all)
+            }
+            Toggle(
+                "Remove downloads once played",
+                isOn: Binding(get: { settings.removePlayed }, set: { settings.setRemovePlayed($0) }))
+        } header: {
+            Text("Downloads")
+        } footer: {
+            Text("New means published in the last week. Downloads stay on this Mac.")
+                .foregroundStyle(.secondary)
+        }
     }
 }

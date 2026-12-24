@@ -215,8 +215,6 @@ struct SummarySettingsSection: View {
                 "Summarize downloads",
                 isOn: Binding(
                     get: { digests.isAutomatic }, set: { value in Task { await digests.setAutomatic(value) } }))
-        } header: {
-            Text("Summaries and ads")
         } footer: {
             Text(
                 "This Mac can listen to an episode and write a transcript, a summary and chapters, and find the ads. Your phone gets them through Google Drive. Skipping works in episodes that were summarized."

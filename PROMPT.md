@@ -285,3 +285,10 @@
 - Create a pull request for the changes in this session, ready for review. (The app's Create PR button, for `long-notes-and-links` against `main`.)
 
 - Open the pull request. Merge main in, resolve PROMPT.md, push second-tag-notes, open it against main. (The fix of the late progress report.)
+
+- (With three screenshots of the Mac app: the Settings window, taller than the screen; the player bar's transcript, flag and share buttons; an episode page's buttons over its summary.)
+
+  * The settings window has become too long in height. Make it tabbed.
+  * The bookmark icon looks like an icon to flag the content, change it to something else (Don't use the bookmark icon as we are already using it for saved episodes).
+  * No need to list on all the actionable items. Keep the non-frequent ones behind the menu (on the page). The menu currently visible on the page is only for the summary. So for the main menu, bring all the actions under one and remove the summary specific one, so that there is no confusion.
+  * Saving an episode in our app should also save the episode to my 'Your Episodes' playlist in Spotify.
