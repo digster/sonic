@@ -55,7 +55,7 @@ Phase 2 (the Mac app) is built:
 | Spotify import inside the app: sign-in in the browser, every show's feed found and open to review, then follows and a playlist (`SonicSpotify`) | Done; run on the owner's Spotify library (22 December 2026) |
 | Drive sync: sign-in in the browser, first merge, sync on opening, after changes and on quitting, status in Settings (`SonicDrive`, `SonicLibrary/Sync`) | Done; connected to the real Drive |
 | Playback: player bar, Now Playing, media keys and AirPods, chapters, speed, sleep timer, progress and history | Done |
-| Playing on Google Home speakers, speaker groups and TVs, and taking over what the phone plays there (`SonicCast`) | Done; played on a Google Nest Mini, and an episode taken over there from the phone app. The permission for the local network is still to be tried in the installed app |
+| Playing on Google Home speakers, speaker groups and TVs, and taking over what the phone plays there (`SonicCast`) | Done; played on a Google Nest Mini, and an episode taken over there from the phone app; the owner plays on speakers with the installed app |
 | Up Next and the menu-bar mini player | Done |
 | Downloads: by hand and automatic, removed once played | Done |
 | Saved episodes and playlists, with playlist-file import | Done |
@@ -780,11 +780,14 @@ to keep it, or use `scripts/mac.sh install`.
   chapter). Click the episode in the bar to open its page. An episode resumes
   where it stopped; a show's own speed wins over the last one chosen, and
   changing the speed while such a show plays changes the show's.
+- **Volume:** the slider at the end of the player bar, and in the menu-bar player; ⌘↑ and
+  ⌘↓ go a step, ⇧⌘↓ or the icon mutes. It is Sonic's own, on top of the Mac's, and is kept.
+  While a speaker plays it is that speaker's volume, for everyone who plays there.
 - **Speakers:** the button between the speed and the sleep timer (⌘K) lists the Google
   Home speakers, speaker groups and Cast TVs in the house, with what each is busy with.
   Choose one and the episode goes on there from the same place; This Mac brings it back.
-  While an episode is paused, what the speaker plays goes on until you press Play. The
-  list has the speaker's volume. Chapters, skips, Up Next, the sleep timer, the media
+  While an episode is paused, what the speaker plays goes on until you press Play.
+  Chapters, skips, Up Next, the sleep timer, the media
   keys and your place work as always; trim silence and voice boost are the Mac's only, and
   a speaker plays at up to 2×.
   - **Taking over:** when nothing plays on the Mac and you choose a speaker that plays an

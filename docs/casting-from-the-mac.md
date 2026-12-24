@@ -18,8 +18,10 @@ section, and "What the phone's speaker taught").
 - Quitting and opening again, sleeping and waking (`rest` and `wake`, not a closed lid), an episode's
   end and Up Next after it, an end while asleep.
 
-**Not yet:** the permission for the local network and browsing from the sandboxed app, a lid that is
-really closed, a speaker group, a connection held for an hour, the media keys, the owner's own phone.
+The installed app, sandboxed and signed with the certificate, asked for the local network, listed the
+speakers and played on one (the owner's word, the same evening).
+
+**Not yet:** a lid that is really closed, a speaker group, a connection held for an hour, the media keys, the owner's own phone.
 
 ## What works from this Mac (*tried*)
 

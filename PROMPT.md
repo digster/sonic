@@ -247,3 +247,10 @@
 - Okay, in that case, if you can include taking over for now.
 
 - Run it on Nest Mini. (Answering whether the speaker test may run now, on another speaker.)
+
+- Install it. (The new Mac app, over the one in Applications.)
+
+- (With a screenshot of "Dr. Carl Jung's Revolutionary Model of the Psyche (Video)" by Creative Codex) Yes and it's playing fine. Also -
+
+  * Our app should have volume control like most music apps.
+  * You said you wouldn't build the video player now because there are no video feeds but I can see an example and I know for sure it's a video because I've played it on other apps.

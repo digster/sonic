@@ -189,8 +189,8 @@ neither. This file is for you and for any session that continues the work.
     taken over. Checked by tests against a speaker in memory that speaks the real protocol, by
     rendered screens, and on the real Nest Mini: playing, taking over from the phone app (on the
     emulator), quitting, sleep, and the end of an episode. It found five faults, all fixed.
-  - **Not tried:** the installed app with macOS's permission for the local network, a closed lid, a
-    speaker group, the owner's phone. `docs/casting-from-the-mac.md` has the list.
+    The installed app finds the speakers and plays on them (the owner's word).
+  - **Not tried:** a closed lid, a speaker group, the owner's phone. `docs/casting-from-the-mac.md` has the list.
 
 ## Results of the device runs
 

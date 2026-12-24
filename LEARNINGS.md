@@ -74,6 +74,11 @@ Things that cost time once. Read before working in the area.
   show: cut it before the first `<item` and close what is open, and the strict reader takes it.
 - **A new field of the feed stays empty for a feed that does not change**: conditional
   requests get "not modified", and nothing is read. Clear the validators once.
+- **"(Video)" in a title is not a video in the feed.** Creative Codex has such episodes, and the
+  owner has watched them elsewhere, but Spotify hosts the show: it keeps the picture to itself and
+  gives every other app an MP3 (`audio/mpeg`, checked in the file too). None of its 101 episodes has
+  a video enclosure or a `podcast:alternateEnclosure`. The same videos are on the show's own YouTube
+  channel, under other titles. Look at the enclosure before building anything on a title.
 
 ## Porting the contracts to Kotlin
 

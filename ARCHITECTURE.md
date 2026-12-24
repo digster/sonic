@@ -1079,6 +1079,10 @@ Points that are easy to break:
   (`learnPace`), as a real one falls short of the speed it is asked for.
 - **An end that came while nobody could hear it** (`endedUnheard`) marks the episode played and
   starts nothing: opening the lid in the morning must not make a speaker talk.
+- **One volume control for two volumes** (`VolumeControl`, `SoundOutputs.volume`): Sonic's own on
+  this Mac (`Player.setVolume`, kept in `PlaybackSettings`), or the speaker's. The player gives the
+  engine the square of what was chosen, times what the sleep timer leaves of it: nothing else may
+  set the engine's volume, or one would undo the other.
 - **The Mac may sleep** (the owner's choice), so there is no power assertion. `SoundOutputs` holds
   an activity that allows it and only keeps macOS from slowing Sonic down (App Nap).
 - **The certificate of a speaker is not checked**, as nobody a Mac knows signs it. A stranger on
