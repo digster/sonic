@@ -771,7 +771,7 @@ to keep it, or use `scripts/mac.sh install`.
   place (⌘6) lists them by episode, and an episode's page lists its own: click a time
   to play from there, the pencil to change the note or remove it. Its Export menu
   saves or copies them all as Markdown. They sync with the phone.
-- **Transcripts:** an episode whose publisher has one shows Transcript on its page, and
+- **Transcripts:** an episode whose publisher has one has Transcript in its menu, and
   a button for it in the player bar. It follows along while the episode plays; click a
   paragraph to play from there. The field at the top searches it, and the toolbar's
   button copies it. Scroll away and it stays where you are, until you click Back to Now.
@@ -779,7 +779,7 @@ to keep it, or use `scripts/mac.sh install`.
   the episode: an hour takes a minute or two. The page then has a summary with what is worth
   knowing, chapters if the publisher gives none, and a transcript likewise. It is made on your
   Mac by macOS's own models, and sometimes wrong. A summary needs Apple Intelligence; without it
-  there is a transcript only. The menu beside the heading makes it again or removes it. Settings,
+  there is a transcript only. The episode's menu makes it again or removes it. Settings,
   Summaries, Summarize downloads does it for every episode you download. All of it syncs, so the phone has
   it too.
 - **Ads:** a summary also finds the ads. They are marked in orange under the player's scrubber,
@@ -839,6 +839,8 @@ to keep it, or use `scripts/mac.sh install`.
   Control Center's Now Playing work too: next and previous track skip
   forward and back, as in Apple Podcasts. Go, Current Episode (⌘L) opens the
   page of what is playing.
+- **An episode's actions:** its page has Play, Save and Download as buttons, and everything else
+  in the menu (…) after them. A right-click on an episode in any list has them all.
 - **Up Next:** right-click any episode for Play Next or Play Last. The Up Next
   place in the sidebar (⌘2) lists them in order: drag to reorder, Delete or
   the context menu to remove, Clear to empty it. When an episode ends, the
@@ -866,14 +868,14 @@ to keep it, or use `scripts/mac.sh install`.
   the show, by the words you choose ("Sponsor"); the show's settings list them, and they
   sync. A chapter you click yourself still plays. Timestamps in the show notes (12:34, 1:02:03) play from
   that moment.
-- **Share an episode:** the share button on its page, its context menu, or the player
+- **Share an episode:** the menu on its page, its context menu, or the player
   bar, which also offers the moment it is at. What is shared is its name and a link to its
   page, never the audio's address (in a private feed that holds your own key).
 - **Share a clip:** Share a Clip… in the player bar's share button makes an audio file of up
   to two minutes, starting with the half minute you just heard. Drag the ends or step them by
   a second, Listen, then Share or Save. An episode that is not downloaded is fetched first,
   and let go again afterwards.
-- **Mark as played or unplayed:** on the episode's page or its context menu.
+- **Mark as played or unplayed:** in the menu on the episode's page, or its context menu.
 - **Downloads:** Download on an episode's page or in its context menu keeps
   it on this Mac; it then plays from the file, offline too. The Downloads
   place (⌘4) shows them with their progress, why one failed (Try Again), and

@@ -690,6 +690,10 @@ Things that cost time once. Read before working in the area.
   `numberOfRows`. An appearance change needs a second of run loop before the
   capture, and still mixes old and new colours. Delete the test and images
   afterwards.
+- **A menu opened in a test can wait for ever.** Its tracking loop holds the main thread, and
+  `cancelTracking()` from `didBeginTrackingNotification` can come too early to end it.
+  `NSHostingMenu(rootView:)` makes the same items without opening anything: `update()`, then read
+  `items`. SwiftUI's accessibility tree is empty in a test, so it is no way to find a control either.
 - **The real Settings window opens in a hosted test** through its menu item: find "Settings…" in
   `NSApp.mainMenu?.items.first?.submenu`, then `NSApp.sendAction(item.action!, to: item.target, from: item)`.
   Only there does a `TabView` become the toolbar's tabs; in a window of the test's own it does not.

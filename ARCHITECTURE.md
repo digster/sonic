@@ -1243,6 +1243,8 @@ same names, so the two read side by side: `DriveSync` owns one run,
   every save without reloading. Home's window starts on the hour
   (`HomeView.windowStart`), so the query stays the same while the window is
   redrawn within the hour.
+- **An episode has one menu** (`EpisodeMenu`), in every list and on its page, where it leaves
+  out what the page has buttons for (`isOnPage`). A new action goes there, not onto the page.
 - **Settings has a tab for each subject** (`SettingsTab`, `SettingsPage`), and the
   window takes the height of the one that is open. A new setting goes into its
   subject's section; `SettingsTests` fails when a tab outgrows a small screen. What
