@@ -178,6 +178,12 @@ struct AdFinder {
         // It ends within seconds of its last cue: "Thanks to Acme", and the episode goes on.
         if let cue = (first...last).last(where: { AdCues.isIn(lines[$0].text) }) {
             while last > cue, lines[last].endMs - lines[cue].endMs > 5_000 { last -= 1 }
+            // After a silence somebody else speaks: "Hello, and welcome".
+            if last > cue,
+                let silence = (cue + 1...last).first(where: { lines[$0].startMs - lines[$0 - 1].endMs >= 1_500 })
+            {
+                last = silence - 1
+            }
         }
         // It began after the last silence, when there was one just now.
         if let silence = (0...first).last(where: { $0 > 0 && lines[$0].startMs - lines[$0 - 1].endMs >= 2_000 }),

@@ -830,6 +830,21 @@ Things that cost time once. Read before working in the area.
   reserved; ask for `assetInstallationRequest`, which is nil when there is nothing to fetch.
 - **Neither needs a permission or an entitlement** for a file, in the sandbox too.
 
+- **An ad's end is where a silence follows its last cue.** "Within five seconds of the web
+  address" took the next show's "Hello, it's Justin" along; only a real episode showed it.
+
+## Playing by a length (both apps)
+
+- **Two devices' copies of an episode are told apart by their length**, which every player found
+  the same within 0.2 s for four real MP3s. A length that is only claimed proves nothing: a cast
+  player on the phone answers `getDuration` with the feed's until the speaker knows better, and no
+  event comes when the two happen to be equal.
+- **What a device fetched is not what it made.** The device that received a transcript took it for
+  its own and sent the old text back over the new one. Where a file has one author, keep on the
+  row who that is.
+- **A removal marker is only as fresh as the last merge.** Files of removed records are put in the
+  bin after the merge: before it, a marker about to be cleared deleted a file just made.
+
 ## Testing on the phone (adb)
 
 - **No "Allow USB debugging?" prompt on the S22 Ultra** while its USB mode is

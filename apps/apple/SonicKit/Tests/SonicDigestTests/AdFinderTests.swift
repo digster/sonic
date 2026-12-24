@@ -83,6 +83,17 @@ struct AdFinderTests {
         #expect(found.first?.startMs == 117_800)  // a breath before the first word
     }
 
+    @Test("the greeting after an ad is the episode's, when there is a silence before it")
+    func greeting() async throws {
+        var lines = Array(repeating: Self.talk, count: 60)
+        lines[20] = "Our sponsor this week is Claude."
+        lines[21] = "It works with your files."
+        lines[22] = "That is claude.ai slash solve."
+        lines[23] = "Hello, it's Justin."
+        let found = try await ads(said(lines, pauses: [23: 2], each: 4), finds("21-24: Claude"))
+        #expect(found == [.init(startMs: 80_000, endMs: 93_700)])
+    }
+
     @Test("ads at the very start and the very end reach them")
     func ends() async throws {
         var lines = Array(repeating: Self.talk, count: 60)
