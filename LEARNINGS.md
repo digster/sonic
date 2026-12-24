@@ -795,6 +795,10 @@ Things that cost time once. Read before working in the area.
   Transformer does cut a stream, and fetches only the stretch.
 - **`URLSession.download(from:delegate:)` tells its delegate nothing about progress**, only
   that the task was made: keep the task and look at its `progress`.
+- **`cancel()` does not wait.** A `Task` that reports progress beside the work can be inside its callback
+  when it is cancelled, and that report then comes after the last one. `async let` in a function around the
+  work is cancelled and waited for when it returns or throws (`AudioFetcher.download`). To test it, hold the
+  callback until the last word, but not for ever: the right code waits for it.
 - `AVAudioFile` writes a test tone to a CAF file in a few lines, so the real
   engine can be tested on a real file without playing anything aloud.
 - **`URLProtocol` is not `Sendable`, and saying `@unchecked Sendable` on a

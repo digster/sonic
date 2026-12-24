@@ -20,20 +20,13 @@ package struct AudioFetcher: Sendable {
         return URLSession(configuration: configuration)
     }
 
-    /// `onProgress` hears how much has come, from 0 to 1.
+    /// `onProgress` hears how much has come, from 0 to 1: the 1 is the last it hears, and it
+    /// hears nothing once this has returned or thrown.
     package func fetch(
         _ address: URL, into folder: URL, onProgress: @escaping @Sendable (Double) -> Void
     ) async throws -> URL {
         onProgress(0)
-        let watch = ProgressWatch()
-        let reporting = Task {
-            while !Task.isCancelled {
-                try await Task.sleep(for: .milliseconds(200))
-                if let fraction = watch.fraction { onProgress(fraction) }
-            }
-        }
-        defer { reporting.cancel() }
-        let (temporary, response) = try await session.download(from: address, delegate: watch)
+        let (temporary, response) = try await download(address, onProgress: onProgress)
         guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode),
             http.mimeType != "text/html"  // a paywall or an error page
         else {
@@ -52,6 +45,17 @@ package struct AudioFetcher: Sendable {
         onProgress(1)
         return file
     }
+
+    /// The download, with a report every 200 ms beside it. `async let` is cancelled and also
+    /// waited for when this ends, either way. A `Task` is only cancelled: a report that was
+    /// under way came after the 1.
+    private func download(
+        _ address: URL, onProgress: @escaping @Sendable (Double) -> Void
+    ) async throws -> (URL, URLResponse) {
+        let watch = ProgressWatch()
+        async let _: Void = watch.report(to: onProgress)
+        return try await session.download(from: address, delegate: watch)
+    }
 }
 
 /// How far a download is. The async `download` tells its delegate nothing but the task.
@@ -64,6 +68,14 @@ private final class ProgressWatch: NSObject, URLSessionTaskDelegate, @unchecked 
         let progress = lock.withLock { task?.progress }
         guard let progress, !progress.isIndeterminate else { return nil }
         return progress.fractionCompleted
+    }
+
+    /// Tells `onProgress` how far it is, until cancelled.
+    func report(to onProgress: @Sendable (Double) -> Void) async {
+        // The sleep throws once this is cancelled.
+        while (try? await Task.sleep(for: .milliseconds(200))) != nil {
+            if let fraction { onProgress(fraction) }
+        }
     }
 
     func urlSession(_ session: URLSession, didCreateTask task: URLSessionTask) {

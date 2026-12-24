@@ -89,7 +89,7 @@ let package = Package(
             name: "SonicLibraryTests",
             dependencies: [
                 "SonicLibrary", "SonicFeed", "SonicSync", "SonicDrive", "SonicDriveTestSupport", "SonicSignIn",
-                "SonicTestSupport",
+                "SonicTestSupport", "SonicWebTestSupport",
             ]),
         .testTarget(
             name: "SonicDriveTests",
