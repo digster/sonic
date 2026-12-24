@@ -20,6 +20,9 @@ in audio of that length, give or take **2,000 ms** (players round, and an ad is 
 Two copies with different ads of the same length together have their ads in the same places, so
 the times hold there too.
 
+A page that lists an episode's chapters may list a digest's before anything was played, as they
+help to decide whether to listen; once the audio's length is known, rule 3 holds there too.
+
 ## `skips`: ads and the chapters a show skips
 
 With "Skip ads" on, the ads of a digest that fits join the ranges that the show's rules skip

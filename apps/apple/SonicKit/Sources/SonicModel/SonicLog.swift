@@ -23,6 +23,8 @@ public enum SonicLog {
     /// Finding speakers, and what they say.
     public static let cast = Logger(subsystem: subsystem, category: "sonic.cast")
     /// Episode downloads.
+    public static let digest = Logger(subsystem: subsystem, category: "sonic.digest")
+    /// Downloads.
     public static let downloads = Logger(subsystem: subsystem, category: "sonic.downloads")
     /// Manual playlists and playlist files.
     public static let playlists = Logger(subsystem: subsystem, category: "sonic.playlists")

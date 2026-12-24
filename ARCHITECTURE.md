@@ -775,7 +775,7 @@ the macOS in use). Two parts:
 
 | Part | Kind | Role |
 | --- | --- | --- |
-| `SonicKit/` | Swift package (tools 6.0, macOS 15 / iOS 18 minimum, so CI and a later iOS target can use it) | Everything that is not UI. `SonicModel`: `PodcastID`, `Instant`, `ExactString`, `FeedAddress`, `UserAgent`, `SonicLog`, and `package` text helpers (`UnicodeText`: trimming and collapsing by Unicode `White_Space`). `SonicSync`: the Drive file rules (strict JSON, canonical writer, `Timestamps`, `Kind`, `Normalise`, `Shapes`/`Schemas`, `Validator`, `Merge`), a port of `:core:sync`. `SonicFeed`: the feed reader (`FeedText` decoding, `FeedXML` on Foundation's `XMLParser`, `FeedValues`, `FeedReader`), a port of `:core:feed`. `SonicLibrary`: the library in SwiftData (`Schema`, `LibraryStore`, `Library`, `Queries`), `URLSessionFeedFetcher`, `OPML`, `FeedPreview` (a show read without following it), `Refresher`, and what lists show (`Presentation/`: `EpisodeState`, `EpisodeSummary` and `EpisodeIndex`, `ShowGroups`, `Formatting`, `ShowNotes`). `SonicDirectory`: search (`DirectoryAnswer`, `SearchInput`, `SpotifyPage`: the readers of `fixtures/directory/`; `ItunesDirectory`, `WebSpotifyPages`, `URLSessionWebClient`, `ShowFinder`). `SonicPlayback`: the player (`Player`, `PlayerEngine` and `AVPlayerEngine`, `ListeningRecorder`, `PlaybackSettings`, `SleepTimer`, `NowPlaying`). `SonicDrive`: Google Drive (`DriveAPI` and `DriveRestClient`, a port of `:core:drive`; `SignIn/`: `GoogleAccess`, `OAuthClient`). `SonicSignIn`: what signing in through the browser takes, whatever the service (`LoopbackReceiver` told by a `SignInService`, `ProofKey`, `FormEncoding`, `KeychainSecretStore`). `SonicSpotify`: the Spotify import (`FoldedTitle`, `Matching`, `LibraryPage`: the readers of `fixtures/spotify-import/`; `SpotifySignIn`, `SpotifyClient`, `SpotifyClientStore`, `SpotifyImport` with its `ImportShow`s and `ImportEpisode`s). `SonicCast`: Google Cast speakers (`CastSpeakers`, `CastSpeaker`, `CastClient`, `CastMessage`, `NetworkLink`). `SonicLibrary/Sync/`: `DriveSync`, `LocalSync`, `SyncRecords`, `SyncCache`, `CorrectedClock`, `SyncCoordinator`, `SyncState`. `SonicDriveTestSupport` holds `InMemoryDrive`; `SonicWebTestSupport` a web server inside `URLSession` (`HandlerURLProtocol`) and a Keychain in memory. `SonicTestSupport` finds the repository root for the tests |
+| `SonicKit/` | Swift package (tools 6.0, macOS 15 / iOS 18 minimum, so CI and a later iOS target can use it) | Everything that is not UI. `SonicModel`: `PodcastID`, `Instant`, `ExactString`, `FeedAddress`, `UserAgent`, `SonicLog`, and `package` text helpers (`UnicodeText`: trimming and collapsing by Unicode `White_Space`). `SonicSync`: the Drive file rules (strict JSON, canonical writer, `Timestamps`, `Kind`, `Normalise`, `Shapes`/`Schemas`, `Validator`, `Merge`), a port of `:core:sync`. `SonicFeed`: the feed reader (`FeedText` decoding, `FeedXML` on Foundation's `XMLParser`, `FeedValues`, `FeedReader`), a port of `:core:feed`. `SonicLibrary`: the library in SwiftData (`Schema`, `LibraryStore`, `Library`, `Queries`), `URLSessionFeedFetcher`, `OPML`, `FeedPreview` (a show read without following it), `Refresher`, and what lists show (`Presentation/`: `EpisodeState`, `EpisodeSummary` and `EpisodeIndex`, `ShowGroups`, `Formatting`, `ShowNotes`). `SonicDirectory`: search (`DirectoryAnswer`, `SearchInput`, `SpotifyPage`: the readers of `fixtures/directory/`; `ItunesDirectory`, `WebSpotifyPages`, `URLSessionWebClient`, `ShowFinder`). `SonicPlayback`: the player (`Player`, `PlayerEngine` and `AVPlayerEngine`, `ListeningRecorder`, `PlaybackSettings`, `SleepTimer`, `NowPlaying`). `SonicDrive`: Google Drive (`DriveAPI` and `DriveRestClient`, a port of `:core:drive`; `SignIn/`: `GoogleAccess`, `OAuthClient`). `SonicSignIn`: what signing in through the browser takes, whatever the service (`LoopbackReceiver` told by a `SignInService`, `ProofKey`, `FormEncoding`, `KeychainSecretStore`). `SonicSpotify`: the Spotify import (`FoldedTitle`, `Matching`, `LibraryPage`: the readers of `fixtures/spotify-import/`; `SpotifySignIn`, `SpotifyClient`, `SpotifyClientStore`, `SpotifyImport` with its `ImportShow`s and `ImportEpisode`s). `SonicDigest`: listening to episodes (`DigestMaker`, `AppleSpeech`, `AppleModel`, `AdFinder`, `Subjects`, `DigestWriter`). `SonicCast`: Google Cast speakers (`CastSpeakers`, `CastSpeaker`, `CastClient`, `CastMessage`, `NetworkLink`). `SonicLibrary/Sync/`: `DriveSync`, `LocalSync`, `SyncRecords`, `SyncCache`, `CorrectedClock`, `SyncCoordinator`, `SyncState`. `SonicDriveTestSupport` holds `InMemoryDrive`; `SonicWebTestSupport` a web server inside `URLSession` (`HandlerURLProtocol`) and a Keychain in memory. `SonicTestSupport` finds the repository root for the tests |
 | `Sonic.xcodeproj` + `Sonic/` + `SonicTests/` | App target and hosted Swift Testing target | `SonicApp` (scenes: the library `Window`, the Spotify import's `Window`, the `MenuBarExtra`, Settings; `SonicCommands`, `PlaybackCommands`, `AppDelegate`), `AppModel` (the shared state), `RootView` (`NavigationSplitView`: `Sidebar`, a `NavigationStack` in the detail pane, the player bar below both), `HomeView` (`HomeRows`, `ShowGroupHeader`), `ShowView`, `EpisodeView`, `UpNextView`, `SavedView`, `DownloadsView`, `Playlists/` (`PlaylistView`, `PlaylistsSection`, `AddToPlaylistMenu`, `PlaylistNameSheet`), `FollowSheet`, `SettingsView`, `Player/` (`PlayerBar`, `MiniPlayer`, `PlayerControls`: transport, scrubber, chapter, speed and sleep menus, `SpeakersList`), `Search/` (`SearchModel`, `FollowedShows`, `SearchView`, `DirectoryShowRow`, `FollowButton`, `ShowPreviewView`), `Sync/` (`SyncSetup`, `DriveSyncSection` in Settings, `SyncNotice` on Home, `SyncText`), `Spotify/` (`SpotifyImportModel`, `SpotifyImportView` with its start page, `SpotifyReviewPage`, `SpotifyResultPage`, `SpotifySettingsSection`, `SpotifyText`), `Components/` (`Artwork` with `ArtworkLoader`, `EpisodeRow`, `EpisodeListRow`, `EpisodeStateMark`, `EpisodeLookup`, `EpisodeActions`: `PlayButton`, `EpisodeMenu`), `AppInfo` (version and the `generatedBy` header, `sonic-mac/<version>`) |
 
 Points that differ from common practice:
@@ -1104,6 +1104,43 @@ Points that are easy to break:
   `Signing.xcconfig` signs to run locally unless `Signing.local.xcconfig` (git-ignored, from
   `scripts/mac.sh sign`) names a certificate. `Sonic-Info.plist` has the two keys for it. The
   test host gets `NoSpeakers`, so tests never ask.
+
+### Listening to episodes (`SonicDigest`)
+
+What the Mac makes of an episode: a transcript, a summary, chapters, and where the ads are. All
+of it is made on this Mac, by macOS's speech recognition (`SpeechTranscriber`, an hour in about
+half a minute) and its language model (`FoundationModels`). `DigestMaker` runs one episode at a
+time: the audio (the download, or a copy fetched into the caches by `AudioFetcher` and removed
+again), `AppleSpeech`, then `AdFinder`, `Subjects` and `DigestWriter`, then
+`Library.saveDigest`. Both models are behind protocols (`SpeechRecognition`, `TextModel`), so
+tests say what is heard and answered.
+
+**The model is asked little, and rules decide.** Tried on real episodes, it was good at some
+things and useless at others, and the design follows that:
+
+- **Ads.** Asked for the ads of a whole episode, it took 21 minutes of one *about* infomercials
+  for ads. So `AdCues` (a web address, an offer, "sponsor") say where to look, the model says
+  which lines around such a place are ads, rules put the edges right, and the model is asked once
+  more of each whether a sponsor paid for it. Without a cue nothing is ever an ad. Every doubt
+  keeps the episode.
+- **Chapters.** Asked where chapters begin, it named five in a minute and none for the next ten.
+  `Subjects` divides the episode by its words alone (TextTiling: where the minutes before and
+  after a line share the fewest words), and at ads; the model only takes notes on each part, and
+  then names all parts in one question, since asked one by one it repeats itself.
+- **Plain text, not structures.** The guardrails that let a transcript through whatever it is
+  about hold for plain-text answers only; asked for a `@Generable` it refuses the news. So
+  answers have a small format, read tolerantly (`AdFinder.ranges`, `DigestWriter.titles`).
+- **Without the model** (Apple Intelligence off, or a language it does not know) there is still a
+  transcript.
+
+To judge a change of a rule or a question, listen to a real file and read what comes of it:
+`SONIC_LISTEN=/path/episode.mp3 swift test --filter LiveListening` (and `SONIC_LISTEN_ABOUT` for a
+text file with the title and notes).
+
+**In the player**, `Player.useDigest` takes up a digest once the engine has said how long the
+audio is, and only if that fits (`fixtures/digests`): its ads are marked and, with Skip Ads on,
+join `ChapterSkips`; its chapters stand in when the publisher gives none. `skippedAd` is the way
+back after a skip, for ten seconds of listening.
 
 ### Drive sync (`SonicDrive`, `SonicLibrary/Sync/`)
 

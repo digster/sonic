@@ -659,6 +659,9 @@ Things that cost time once. Read before working in the area.
   own `AppModel` over an in-memory library and follow real feeds with the
   real fetcher (the sandbox allows outgoing connections), then host
   `RootView` in its own window. The owner's library is never touched.
+- **A test's pictures come out as attachments.** `Attachment.record(bytes, named:)` in the
+  test, `-resultBundlePath` for `xcodebuild`, then `xcrun xcresulttool export attachments`. The
+  app's container, where files used to be picked up, can be closed to a terminal by macOS.
 - **To look at a screen without screen access**, add a throwaway hosted test:
   wait for the app's own window in `NSApp.windows` (it is really on screen),
   then `cacheDisplay` the window's frame view to a PNG. `ImageRenderer` draws
@@ -807,6 +810,26 @@ Things that cost time once. Read before working in the area.
   before the gate shuts. It falls at a known rate then (4.34 dB per time constant), which
   tells a pause from a quiet voice.
 
+## macOS's speech recognition and language model
+
+- **`AVAudioFile` gives up on some MP3s of varying bit rate** ("eofErr", after reading all of
+  it), and with it `SpeechAnalyzer`'s own way of reading a file. `AVAssetReader` reads them. Give
+  each piece its time (`AnalyzerInput(buffer:bufferStartTime:)`).
+- **`permissiveContentTransformations` is for plain-text answers only.** With `@Generable` the
+  default guardrails apply, and an episode about politics fails with "May contain sensitive
+  content".
+- **What the model says changes with where a window begins.** The same ad was found with 700 words
+  to a window and cut in half with 800. Put what is looked for in the middle of the window.
+- **Shown its earlier answers, it copies them**: six chapters in a row had one title. Ask for
+  things that must differ in one question.
+- **Told what an episode is about, it says that of every part.** Give it the description to judge
+  ads and to spell names, not to take notes.
+- **An episode about advertising is the test for finding ads.** Three shows with real ads said
+  nothing of the rules that one of quoted commercials needed.
+- **`AssetInventory.status` says `supported` for a language that is installed** until it is
+  reserved; ask for `assetInstallationRequest`, which is nil when there is nothing to fetch.
+- **Neither needs a permission or an entitlement** for a file, in the sandbox too.
+
 ## Testing on the phone (adb)
 
 - **No "Allow USB debugging?" prompt on the S22 Ultra** while its USB mode is
@@ -902,6 +925,10 @@ Things that cost time once. Read before working in the area.
 - **Read the state before the step that is under test.** A check of "the speed
   survives a restart" had never set the speed: the script missed the dialog's Done.
   Printing the value before the restart, too, is what showed it.
+- **A filter that hides an error reads as success.** `gradlew … | grep "^e:"` printed nothing
+  because Gradle had refused to start (the default Java is 8; `scripts/android.sh` finds 21),
+  and a failed `swiftc` left the program from before to be run again. Print the exit code, and
+  delete what a build is to replace.
 - **`check > log; tail log` exits with `tail`'s code.** A failed `scripts/android.sh check`
   was reported as "exit code 0" that way. Keep the check's own code
   (`check > log; r=$?; tail log; exit $r`), and read the last lines.

@@ -1,5 +1,6 @@
 import AVFoundation
 import Foundation
+import SonicModel
 import Testing
 
 @testable import SonicPlayback

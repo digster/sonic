@@ -178,6 +178,32 @@ extension LibraryStore {
         }
     }
 
+    func digestSubject(
+        of ref: EpisodeRef
+    ) throws -> (title: String?, show: String?, notes: String?, language: String?) {
+        let episode = try episode(ref.showID, ref.guid)
+        let show = try show(ref.showID)
+        let cached = episode == nil ? try cachedDetails(of: ref) : nil
+        return (episode?.title ?? cached?.title, show?.title ?? cached?.showTitle, episode?.showNotes, show?.language)
+    }
+
+    /// The length of the audio that was played here last, in seconds.
+    func playedLength(of ref: EpisodeRef) throws -> Int64? { try progress(ref.showID, ref.guid)?.durationSec }
+
+    func downloadsWithoutDigest() throws -> [EpisodeRef] {
+        let done = DownloadState.done.rawValue
+        let digested = Set(try modelContext.fetch(FetchDescriptor<DigestRecord>()).map(\.ref))
+        return try modelContext.fetch(
+            FetchDescriptor<Download>(
+                predicate: #Predicate { $0.state == done }, sortBy: [SortDescriptor(\.requestedAt, order: .reverse)])
+        )
+        .map { EpisodeRef(showID: $0.showID, guid: $0.episodeGuid) }
+        .filter { ref in
+            guard !digested.contains(ref) else { return false }
+            return try progress(ref.showID, ref.guid)?.played != true
+        }
+    }
+
     /// The digests whose transcript was made on this Mac.
     func madeTranscripts() throws -> [(ref: EpisodeRef, changedAt: Int64, audioMs: Int64)] {
         let made = EpisodeTranscript.madeHere
@@ -223,6 +249,18 @@ extension Library {
             digest, transcript: transcript, of: ref, now: clock.now().millisecondsSinceEpoch)
     }
 
+    /// What the feed says of an episode, for whoever listens to it. `notes` is HTML.
+    package func digestSubject(
+        of ref: EpisodeRef
+    ) async -> (title: String?, show: String?, notes: String?, language: String?) {
+        (try? await store.digestSubject(of: ref)) ?? (nil, nil, nil, nil)
+    }
+
+    /// The finished downloads that have no digest, the newest first; played ones are left out.
+    package func downloadsWithoutDigest() async -> [EpisodeRef] {
+        (try? await store.downloadsWithoutDigest()) ?? []
+    }
+
     /// Removes an episode's digest and the transcript made with it, on every device.
     public func removeDigest(of ref: EpisodeRef) async throws {
         try await store.removeDigest(of: ref, now: clock.now().millisecondsSinceEpoch)
@@ -235,6 +273,15 @@ extension Library {
         madeTranscripts.withLock { $0 = fetch }
     }
 
+    /// A made transcript without its times, when the audio played here is known to be another
+    /// than the one that was listened to.
+    func inTime(_ paragraphs: [TranscriptParagraph], of ref: EpisodeRef) async -> [TranscriptParagraph] {
+        guard let digest = await digest(of: ref), let length = try? await store.playedLength(of: ref),
+            !digest.fits(durationMs: length * 1000)
+        else { return paragraphs }
+        return paragraphs.map { TranscriptParagraph(startMs: nil, speaker: $0.speaker, text: $0.text) }
+    }
+
     /// One that another device made: fetched when it is first opened, and kept.
     func madeTranscript(of ref: EpisodeRef) async -> TranscriptResult {
         guard let fetch = madeTranscripts.withLock({ $0 }) else { return .missing }
@@ -243,7 +290,7 @@ extension Library {
             if let data = try? TranscriptCodec.encode(paragraphs) {
                 try? await store.saveTranscript(data, from: EpisodeTranscript.madeElsewhere, of: ref)
             }
-            return .found(paragraphs)
+            return .found(await inTime(paragraphs, of: ref))
         } catch {
             SonicLog.sync.warning(
                 "transcript of \(ref.description, privacy: .public) not fetched: \(String(describing: error), privacy: .public)"

@@ -48,7 +48,10 @@ extension EpisodeTranscript: AssignsChanges {
     /// old copy would take the place of a new one there.
     static let madeElsewhere = "sonic:made-elsewhere"
 
-    var isMade: Bool { url == Self.madeHere || url == Self.madeElsewhere }
+    /// Whether Sonic made it, rather than the publisher.
+    public var isMade: Bool { Self.isMade(url) }
+
+    static func isMade(_ url: String) -> Bool { url == madeHere || url == madeElsewhere }
 
     /// One episode's row, if its feed names a transcript.
     public static func withKey(_ ref: EpisodeRef) -> FetchDescriptor<EpisodeTranscript> {
@@ -111,7 +114,9 @@ extension Library {
     /// is first opened, and kept, so it is there offline and in an instant after that.
     public func transcript(of ref: EpisodeRef) async -> TranscriptResult {
         guard let known = try? await store.transcript(ref) else { return .missing }
-        if let paragraphs = known.paragraphs.flatMap(TranscriptCodec.decode) { return .found(paragraphs) }
+        if let paragraphs = known.paragraphs.flatMap(TranscriptCodec.decode) {
+            return .found(EpisodeTranscript.isMade(known.url) ? await inTime(paragraphs, of: ref) : paragraphs)
+        }
         if known.url == EpisodeTranscript.madeElsewhere { return await madeTranscript(of: ref) }
         let bytes: [UInt8]
         do {
