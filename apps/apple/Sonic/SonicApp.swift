@@ -214,6 +214,14 @@ struct PlaybackCommands: Commands {
             SoundToggles(player: player)
                 .disabled(model.outputs.speaker != nil)  // a speaker has neither
             Divider()
+            Button("Volume Up") { model.outputs.changeVolume(bySteps: 1) }
+                .keyboardShortcut(.upArrow)
+                .disabled(!model.outputs.isMuted && model.outputs.volume >= 1)
+            Button("Volume Down") { model.outputs.changeVolume(bySteps: -1) }
+                .keyboardShortcut(.downArrow)
+                .disabled(model.outputs.isSilent)
+            Button(model.outputs.isSilent ? "Unmute" : "Mute") { model.outputs.toggleMute() }
+                .keyboardShortcut(.downArrow, modifiers: [.command, .shift])
             Button("Speakers…") { model.isSpeakersListShown = true }
                 .keyboardShortcut("k")
             Menu("Sleep Timer") {

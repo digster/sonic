@@ -27,8 +27,8 @@ struct SpeakersButton: View {
     }
 }
 
-/// This Mac and the speakers in reach, with what each is busy with, and the volume of
-/// the one that plays. Speakers are looked for only while it is open.
+/// This Mac and the speakers in reach, with what each is busy with. Speakers are looked
+/// for only while it is open.
 struct SpeakersList: View {
     @Environment(AppModel.self) private var model
 
@@ -62,11 +62,6 @@ struct SpeakersList: View {
                     .foregroundStyle(.orange)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(8)
-            }
-            if outputs.speaker != nil {
-                Divider().padding(.vertical, 6)
-                SpeakerVolume(outputs: outputs)
-                    .padding(.horizontal, 8)
             }
             footer(outputs)
         }
@@ -179,31 +174,6 @@ private struct SpeakerRow: View {
         .onHover { isHovered = $0 }
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(isChosen ? .isSelected : [])
-    }
-}
-
-/// The speaker's own volume: the Mac's keys turn only the Mac's.
-private struct SpeakerVolume: View {
-    let outputs: SoundOutputs
-
-    var body: some View {
-        HStack(spacing: 8) {
-            Button(
-                outputs.isMuted ? "Unmute the Speaker" : "Mute the Speaker",
-                systemImage: outputs.isMuted ? "speaker.slash.fill" : "speaker.fill"
-            ) {
-                outputs.setMuted(!outputs.isMuted)
-            }
-            .labelStyle(.iconOnly)
-            .buttonStyle(.borderless)
-            .frame(width: 20)
-            Slider(value: Binding(get: { outputs.volume }, set: { outputs.setVolume($0) }), in: 0...1)
-                .controlSize(.small)
-                .accessibilityLabel("Volume of the speaker")
-            Image(systemName: "speaker.wave.3.fill")
-                .foregroundStyle(.secondary)
-                .accessibilityHidden(true)
-        }
     }
 }
 

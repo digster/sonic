@@ -580,6 +580,48 @@ struct SoundOutputsTests {
         #expect(kitchen.calls == [.rest, .wake])
     }
 
+    @Test("one volume control: Sonic's own on this Mac, the speaker's on a speaker, each kept apart")
+    func oneVolume() async {
+        outputs.setVolume(0.5)
+        #expect(outputs.volume == 0.5 && rig.engine.volume == 0.25 && kitchen.volume == 0.4)
+        await outputs.choose(device)
+        #expect(outputs.volume == 0.4)
+        outputs.setVolume(0.2)
+        #expect(kitchen.volume == 0.2 && rig.player.settings.volume == 0.5)
+        await outputs.chooseMac()
+        #expect(outputs.volume == 0.5 && rig.engine.volume == 0.25 && kitchen.volume == 0.2)
+    }
+
+    @Test("the keys go in whole steps, and from silence up from the bottom")
+    func volumeSteps() {
+        outputs.setVolume(0.52)
+        outputs.changeVolume(bySteps: 1)
+        #expect(abs(outputs.volume - 0.55) < 0.0001)
+        outputs.changeVolume(bySteps: -20)
+        #expect(outputs.volume == 0 && outputs.isSilent)
+        outputs.setVolume(0.8)
+        outputs.setMuted(true)
+        #expect(outputs.isSilent && outputs.volume == 0.8)
+        outputs.changeVolume(bySteps: 1)
+        #expect(!outputs.isMuted && abs(outputs.volume - 0.05) < 0.0001)
+    }
+
+    @Test("the icon mutes and goes back, and from the slider's end to somewhere safe")
+    func mute() async {
+        outputs.setVolume(0.7)
+        outputs.toggleMute()
+        #expect(outputs.isMuted && rig.engine.volume == 0)
+        outputs.toggleMute()
+        #expect(!outputs.isMuted && outputs.volume == 0.7)
+        outputs.setVolume(0)
+        outputs.toggleMute()
+        #expect(outputs.volume == 0.5)
+        await outputs.choose(device)
+        outputs.setVolume(0)
+        outputs.toggleMute()
+        #expect(kitchen.volume == 0.1)
+    }
+
     @Test("this Mac's name on a speaker stays the same")
     func owner() {
         let name = SoundOutputs.owner(in: rig.defaults)

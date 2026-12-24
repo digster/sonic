@@ -61,6 +61,9 @@ public final class Player {
         Chapters.index(in: chapters, at: Self.milliseconds(position))
     }
 
+    /// Sonic is silent on this Mac. Not kept: opened again, it is heard.
+    public private(set) var isMuted = false
+
     public let settings: PlaybackSettings
     /// Runs when an episode plays to its end (played downloads are removed).
     @ObservationIgnored public var onFinished: (@MainActor (EpisodeRef) -> Void)?
@@ -69,6 +72,8 @@ public final class Player {
     public static let saveInterval: Double = 15
 
     @ObservationIgnored private let library: Library
+    /// What the sleep timer leaves of the volume.
+    @ObservationIgnored private var fade: Float = 1
     /// Where it plays now.
     @ObservationIgnored private(set) var engine: any PlayerEngine
     @ObservationIgnored private let clock: any ChangeClock
@@ -115,7 +120,7 @@ public final class Player {
 
     private func listen(to engine: any PlayerEngine) {
         engine.setSound(settings.sound)
-        engine.setVolume(1)
+        fadeVolume(to: 1)
         engine.onEvent = { [weak self] event in self?.handle(event) }
     }
 
@@ -341,7 +346,7 @@ public final class Player {
         }
         if hasEnded { move(to: Double(episode.map(introEnd) ?? 0)) }
         leaveSkippedChapter()
-        engine.setVolume(1)
+        fadeVolume(to: 1)
         engine.play(rate: speed)
         isPlaying = true
     }
@@ -413,11 +418,36 @@ public final class Player {
         engine.setSound(sound)
     }
 
+    /// Sets the volume on this Mac, from 0 to 1, for every episode. It is heard again if it was muted.
+    public func setVolume(_ value: Double) {
+        guard value.isFinite else { return }
+        isMuted = false
+        settings.setVolume(min(1, max(0, value)))
+        applyVolume()
+    }
+
+    public func setMuted(_ muted: Bool) {
+        isMuted = muted
+        applyVolume()
+    }
+
+    private func fadeVolume(to part: Float) {
+        fade = part
+        applyVolume()
+    }
+
+    /// The sleep timer's fade takes its part of what was chosen. The square makes the
+    /// middle of the slider sound about half as loud: ears hear ratios, not amplitudes.
+    private func applyVolume() {
+        let chosen = isMuted ? 0 : settings.volume
+        engine.setVolume(Float(chosen * chosen) * fade)
+    }
+
     /// Sets the sleep timer, or turns it off with nil.
     public func setSleep(_ setting: SleepSetting?) {
         sleepTimer = setting.map { SleepTimer($0, now: clock.now()) }
         sleepChapterEnd = setting == .endOfChapter ? currentChapterEnd() : nil
-        engine.setVolume(1)
+        fadeVolume(to: 1)
     }
 
     /// Goes quiet, saves where the episode is and waits for every write: before
@@ -459,7 +489,7 @@ public final class Player {
         let startAt = max(0, startAt ?? Double(playable.startAtSec))
         show(playable, at: startAt)
         askedMs = asked.map(Self.milliseconds)
-        engine.setVolume(1)
+        fadeVolume(to: 1)
         engine.load(playable, startAt: startAt)
         SonicLog.player.info(
             "loaded \(playable.ref.description, privacy: .public) at \(Int(startAt)) s\(playable.isDownloaded ? " (downloaded)" : "", privacy: .public)"
@@ -672,7 +702,7 @@ public final class Player {
             pause()
             setSleep(nil)
         } else {
-            engine.setVolume(SleepTimer.volume(secondsLeft: left))
+            fadeVolume(to: SleepTimer.volume(secondsLeft: left))
         }
     }
 

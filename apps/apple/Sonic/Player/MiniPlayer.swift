@@ -43,6 +43,7 @@ struct MiniPlayer: View {
                     SpeedMenu()
                     SleepMenu()
                 }
+                VolumeControl()
             } else {
                 Label("Nothing playing", systemImage: "headphones")
                     .foregroundStyle(.secondary)

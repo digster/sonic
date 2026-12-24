@@ -27,9 +27,15 @@ public final class SoundOutputs {
     /// Why the sound is not where it was wanted, written to be shown; cleared by the next
     /// choice, or `dismissProblem`.
     public private(set) var problem: String?
-    /// The chosen speaker's volume, from 0 to 1.
-    public private(set) var volume: Double = 0
-    public private(set) var isMuted = false
+    /// The volume where the sound comes out, from 0 to 1: Sonic's own on this Mac, or the
+    /// speaker's, which is everyone's who plays there.
+    public var volume: Double { speaker == nil ? player.settings.volume : speakerVolume }
+    public var isMuted: Bool { speaker == nil ? player.isMuted : isSpeakerMuted }
+    private var speakerVolume = 0.0
+    private var isSpeakerMuted = false
+
+    /// One press of a key, as on the phone while it casts.
+    public static let volumeStep = 0.05
 
     @ObservationIgnored private let player: Player
     @ObservationIgnored private let mac: any PlayerEngine
@@ -207,22 +213,46 @@ public final class SoundOutputs {
 
     public func dismissProblem() { problem = nil }
 
-    // MARK: - The chosen speaker
+    // MARK: - Volume
 
+    /// Sets the volume where the sound comes out; it is heard again if it was muted.
     public func setVolume(_ volume: Double) {
-        self.volume = volume
-        engine?.speaker.setVolume(volume)
+        let volume = min(1, max(0, volume))
+        guard let engine else { return player.setVolume(volume) }
+        (speakerVolume, isSpeakerMuted) = (volume, false)
+        engine.speaker.setVolume(volume)
+    }
+
+    /// A step louder, or quieter when negative, on a whole step.
+    public func changeVolume(bySteps steps: Int) {
+        let step = Self.volumeStep
+        // From silence, up starts at the bottom rather than where it was before.
+        let now = isMuted ? 0 : volume
+        setVolume(((now / step).rounded() + Double(steps)) * step)
     }
 
     public func setMuted(_ muted: Bool) {
-        isMuted = muted
-        engine?.speaker.setMuted(muted)
+        guard let engine else { return player.setMuted(muted) }
+        isSpeakerMuted = muted
+        engine.speaker.setMuted(muted)
+    }
+
+    /// Nothing is to be heard, by mute or by the slider at its end.
+    public var isSilent: Bool { isMuted || volume <= 0 }
+
+    /// What the volume's icon does. With the slider at its end there is nothing to go
+    /// back to, so it starts in the middle here, and low on a speaker, which can be loud.
+    public func toggleMute() {
+        guard isSilent else { return setMuted(true) }
+        if volume > 0 { setMuted(false) } else { setVolume(speaker == nil ? 0.5 : 0.1) }
     }
 
     private func readVolume(of speaker: any Speaker) {
-        if volume != speaker.volume { volume = speaker.volume }
-        if isMuted != speaker.isMuted { isMuted = speaker.isMuted }
+        if speakerVolume != speaker.volume { speakerVolume = speaker.volume }
+        if isSpeakerMuted != speaker.isMuted { isSpeakerMuted = speaker.isMuted }
     }
+
+    // MARK: - The chosen speaker
 
     /// The Mac goes to sleep; the speaker plays on.
     public func rest() { engine?.speaker.rest() }

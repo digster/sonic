@@ -207,3 +207,36 @@ struct ChaptersMenu: View {
         }
     }
 }
+
+/// The volume where the sound comes out: Sonic's own on this Mac, or the chosen speaker's.
+/// The icon mutes; muted, the slider is at its end, and moving it is heard again.
+struct VolumeControl: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        let outputs = model.outputs
+        let shown = outputs.isMuted ? 0 : outputs.volume
+        HStack(spacing: 6) {
+            Button(outputs.isSilent ? "Unmute" : "Mute", systemImage: icon(shown)) { outputs.toggleMute() }
+                .labelStyle(.iconOnly)
+                .buttonStyle(.borderless)
+                // The waves come and go; the slider stays where it is.
+                .frame(width: 20, alignment: .leading)
+                .help(outputs.isSilent ? "Unmute (⇧⌘↓)" : "Mute (⇧⌘↓)")
+            Slider(value: Binding(get: { shown }, set: { outputs.setVolume($0) }), in: 0...1)
+                .controlSize(.mini)
+                .help(outputs.speaker.map { "Volume of \($0.name) (⌘↑, ⌘↓)" } ?? "Volume (⌘↑, ⌘↓)")
+                .accessibilityLabel(outputs.speaker.map { "Volume of \($0.name)" } ?? "Volume")
+                .accessibilityValue(shown.formatted(.percent.precision(.fractionLength(0))))
+        }
+    }
+
+    private func icon(_ volume: Double) -> String {
+        switch volume {
+        case ...0: "speaker.slash.fill"
+        case ..<0.34: "speaker.wave.1.fill"
+        case ..<0.67: "speaker.wave.2.fill"
+        default: "speaker.wave.3.fill"
+        }
+    }
+}

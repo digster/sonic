@@ -62,7 +62,7 @@ public protocol PlayerEngine: AnyObject {
     /// Changes what is done to the sound; takes effect at once, or within seconds.
     /// Times stay places in the episode, whatever is left out of it.
     func setSound(_ sound: SoundSettings)
-    /// From 0 to 1: the sleep timer's fade.
+    /// From 0 to 1, as an amplitude: the volume chosen, less the sleep timer's fade.
     func setVolume(_ volume: Float)
     /// Drops the item.
     func unload()

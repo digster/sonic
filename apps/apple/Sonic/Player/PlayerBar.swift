@@ -5,7 +5,7 @@ import SwiftUI
 
 /// The player along the bottom of the window, on every screen (plan, "The
 /// player bar stays in view on every screen"): the episode, the transport,
-/// the scrubber, and its chapters, speed and sleep timer. A click on the
+/// the scrubber, its chapters, speed and sleep timer, and the volume. A click on the
 /// episode opens its page. Hidden while the player is empty.
 struct PlayerBar: View {
     @Environment(AppModel.self) private var model
@@ -60,6 +60,8 @@ struct PlayerBar: View {
                     SpeakersButton()
                         .buttonStyle(.borderless)
                     SleepMenu()
+                    VolumeControl()
+                        .frame(width: 96)
                 }
             }
             .padding(.horizontal, 16)
