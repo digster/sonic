@@ -13,11 +13,13 @@ import io.github.digster.sonic.core.data.LibraryRepository
 import io.github.digster.sonic.core.data.QueueRepository
 import io.github.digster.sonic.core.data.db.ChapterSetEntity
 import io.github.digster.sonic.core.data.db.ChapterSource
+import io.github.digster.sonic.core.data.db.DigestEntity
 import io.github.digster.sonic.core.data.db.EpisodeEntity
 import io.github.digster.sonic.core.data.db.PodcastEntity
 import io.github.digster.sonic.core.data.db.ProgressEntity
 import io.github.digster.sonic.core.data.network.FeedFetcher
 import io.github.digster.sonic.core.model.EpisodeRef
+import io.github.digster.sonic.core.playback.DigestInPlay
 import io.github.digster.sonic.core.playback.PlaybackService
 import io.github.digster.sonic.core.playback.SleepSetting
 import io.github.digster.sonic.core.playback.SleepTimer
@@ -321,6 +323,107 @@ class PlaybackServiceShowTest {
         assertTrue("${player.currentPosition}", player.currentPosition in 1_900..2_900)
         player.play()
         until("the story") { player.currentPosition >= 5_000 }
+    }
+
+    /** What the Mac heard in [guid]: an ad for each pair of places, in audio of [audioMs]. */
+    private fun digest(
+        show: String,
+        guid: String,
+        vararg ads: Pair<Long, Long>,
+        audioMs: Long = 10_000,
+        chapters: String = "",
+    ) = runBlocking {
+        val list = ads.joinToString(",") { (start, end) -> """{"startMs": $start, "endMs": $end}""" }
+        val record =
+            """{"podcastId": "$show", "episodeGuid": "$guid", "audioMs": $audioMs, "ads": [$list], "chapters": [$chapters]}"""
+        db.digests().upsert(DigestEntity(show, guid, changedAt = audioMs, hasTranscript = false, recordJson = record))
+    }
+
+    private val inPlay get() = DigestInPlay.state.value
+
+    @Test
+    fun `an ad is left out when playing reaches it, and the screens hear of it`() {
+        digest(plain, "c", 2_000L to 5_000L)
+        app.skipsAds.value = true
+        load(plain, "c")
+        player.seekTo(1_000)
+        player.play()
+        val places = placesUntil("what follows") { player.currentPosition > 5_200 }
+        assertTrue("$places", places.none { it in 2_500 until 5_000 })
+        assertEquals(EpisodeRef(plain, "c"), inPlay.episode)
+        assertEquals(5_000L, inPlay.skipped?.toMs)
+        assertTrue(inPlay.skipped!!.isRecentAt(player.currentPosition))
+
+        // The way back, which plays it.
+        player.seekTo(inPlay.skipped!!.fromMs)
+        val again = placesUntil("what follows, again") { player.currentPosition > 5_200 }
+        assertTrue("$again", again.count { it in 2_500 until 5_000 } > 10)
+    }
+
+    @Test
+    fun `without skipping an ad is only marked`() {
+        digest(plain, "c", 2_000L to 5_000L)
+        load(plain, "c")
+        until("the marks") { inPlay.ads.size == 1 }
+        player.seekTo(1_500)
+        player.play()
+        val places = placesUntil("what follows") { player.currentPosition > 5_200 }
+        assertTrue("$places", places.count { it in 2_500 until 5_000 } > 10)
+        assertNull(inPlay.skipped)
+    }
+
+    @Test
+    fun `audio of another length has its ads elsewhere`() {
+        digest(plain, "c", 2_000L to 5_000L, audioMs = 13_000, chapters = """{"startMs": 0, "title": "Hello"}""")
+        app.skipsAds.value = true
+        load(plain, "c")
+        player.seekTo(1_500)
+        player.play()
+        val places = placesUntil("what follows") { player.currentPosition > 5_200 }
+        assertTrue("$places", places.count { it in 2_500 until 5_000 } > 10)
+        assertTrue(inPlay.ads.isEmpty() && inPlay.chapters.isEmpty())
+    }
+
+    @Test
+    fun `ads at the end finish the episode`() {
+        digest(plain, "c", 6_000L to 10_000L)
+        app.skipsAds.value = true
+        load(plain, "c")
+        player.seekTo(5_000)
+        player.play()
+        until("the played mark") { played(plain, "c") == true }
+        assertTrue("${player.currentPosition}", player.currentPosition < 7_000)
+    }
+
+    @Test
+    fun `a digest that arrives while the episode plays counts, and the next episode does not inherit it`() {
+        app.skipsAds.value = true
+        load(plain, "c")
+        player.play()
+        until("sound") { player.isPlaying }
+        digest(plain, "c", 3_000L to 6_000L)
+        val places = placesUntil("what follows") { player.currentPosition > 6_200 }
+        assertTrue("$places", places.none { it in 3_500 until 6_000 })
+        load(quick, "a")
+        until("the other episode") { inPlay.episode == EpisodeRef(quick, "a") }
+        assertTrue(inPlay.ads.isEmpty())
+        assertNull(inPlay.skipped)
+    }
+
+    @Test
+    fun `chapters that the Mac made stand in for the publisher's, for the show's rules too`() {
+        val made =
+            listOf(0 to "Hello", 2_000 to "Letters", 5_000 to "Bees")
+                .joinToString { (start, title) -> """{"startMs": $start, "title": "$title"}""" }
+        digest(plain, "c", chapters = made)
+        runBlocking { LibraryRepository(db, FeedFetcher()).setSkipChapters(plain, listOf("Letters")) }
+        load(plain, "c")
+        until("the chapters") { inPlay.chapters.size == 3 }
+        player.seekTo(1_000)
+        player.play()
+        val places = placesUntil("the bees") { player.currentPosition > 5_200 }
+        assertTrue("$places", places.none { it in 2_500 until 5_000 })
+        assertNull(inPlay.skipped) // the show's own rule, not an ad
     }
 
     /** How long the first seven seconds of a silent episode take, on the player's clock. */

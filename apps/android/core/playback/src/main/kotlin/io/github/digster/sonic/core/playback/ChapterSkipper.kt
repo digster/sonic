@@ -5,7 +5,8 @@ import androidx.media3.common.Player
 import io.github.digster.sonic.core.model.ChapterSkips
 
 /**
- * Leaves out the chapters that the show's rules skip (fixtures/chapter-skips): when
+ * Leaves out the chapters that the show's rules skip (fixtures/chapter-skips), and an
+ * episode's ads when those are to be (fixtures/digests): when
  * playing reaches one, or an episode starts by itself inside one. A place the
  * listener asked for is kept, inside such a chapter too, which then plays to its end.
  * Used on the player's thread.
@@ -17,6 +18,8 @@ internal class ChapterSkipper(
     private val outroStartMs: () -> Long?,
     /** Whether playing stops at this place anyway: the sleep timer, at the end of a chapter. */
     private val stopsAt: (positionMs: Long) -> Boolean,
+    /** A range was left out: playing went from [fromMs] to its end. */
+    private val onSkip: (range: ChapterSkips.Range, fromMs: Long) -> Unit = { _, _ -> },
     /** There is nothing left to play of the episode. */
     private val onFinish: () -> Unit,
 ) : Player.Listener {
@@ -96,12 +99,19 @@ internal class ChapterSkipper(
         // An end inside the outro is the episode's, which begins there.
         val isLast = end == null || outroStartMs()?.let { end >= it } == true
         when {
-            end != null && !isLast -> moveTo(end)
+            end != null && !isLast -> {
+                moveTo(end)
+                onSkip(range, position)
+            }
 
-            reached -> onFinish()
+            reached -> {
+                onFinish()
+            }
 
             // Left in here and opened again: it plays on, as nothing comes after it.
-            else -> askedMs = position
+            else -> {
+                askedMs = position
+            }
         }
     }
 }

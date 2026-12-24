@@ -50,6 +50,8 @@ data class Settings(
     val playbackSpeed: Double = 1.0,
     /** Shortens pauses, and evens out quiet and loud voices: for every show. */
     val sound: SoundSettings = SoundSettings(),
+    /** Skips the ads that the Mac found, in every show. */
+    val skipAds: Boolean = false,
     /** The theme, true black and compact lists. */
     val look: Look = Look(),
 ) {
@@ -92,6 +94,7 @@ class SettingsRepository(
                         trimSilence = prefs[TRIM_SILENCE] ?: false,
                         voiceBoost = prefs[VOICE_BOOST] ?: false,
                     ),
+                skipAds = prefs[SKIP_ADS] ?: Settings().skipAds,
                 look =
                     Look(
                         // One a newer version wrote is not known here: the default stands in.
@@ -171,6 +174,10 @@ class SettingsRepository(
         }
     }
 
+    suspend fun setSkipAds(value: Boolean) {
+        store.edit { it[SKIP_ADS] = value }
+    }
+
     suspend fun setLook(look: Look) {
         store.edit {
             it[THEME] = look.theme.name
@@ -220,6 +227,7 @@ class SettingsRepository(
         private val SPEED = doublePreferencesKey("playback.speed")
         private val TRIM_SILENCE = booleanPreferencesKey("playback.trimSilence")
         private val VOICE_BOOST = booleanPreferencesKey("playback.voiceBoost")
+        private val SKIP_ADS = booleanPreferencesKey("playback.skipAds")
         private val CARD_DISMISSED = booleanPreferencesKey("battery.cardDismissed")
         private val ONBOARDING_DONE = booleanPreferencesKey("onboarding.done")
         private val SAMSUNG_STEP_DONE = booleanPreferencesKey("battery.samsungStepDone")

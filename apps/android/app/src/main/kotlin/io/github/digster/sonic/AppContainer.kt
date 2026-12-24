@@ -200,6 +200,7 @@ class AppContainer(
             listening,
             queue,
             chapters,
+            digests,
             skipLengths =
                 settings.settings
                     .map {
@@ -212,6 +213,7 @@ class AppContainer(
             synced = flow { emitAll(sync.synced) },
             speed = settings.settings.map { it.playbackSpeed }.distinctUntilChanged(),
             sound = settings.settings.map { it.sound }.distinctUntilChanged(),
+            skipsAds = settings.settings.map { it.skipAds }.distinctUntilChanged(),
             speakers = speakers,
         )
     }

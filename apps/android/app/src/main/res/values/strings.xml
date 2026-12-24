@@ -39,6 +39,19 @@
     <string name="trim_silence_body">Shortens the pauses between words</string>
     <string name="voice_boost">Voice boost</string>
     <string name="voice_boost_body">Evens out quiet and loud voices</string>
+    <string name="skip_ads">Skip ads</string>
+    <string name="skip_ads_body">In episodes that your Mac summarized, when this phone has the same audio</string>
+    <string name="skip_ad">Skip ad</string>
+    <string name="ad_skipped">Ad skipped. Go back</string>
+    <string name="summary">Summary</string>
+    <string name="summary_more">Show more</string>
+    <string name="summary_less">Show less</string>
+    <string name="summary_source">Made on your Mac, and sometimes wrong.</string>
+    <plurals name="summary_ads">
+        <item quantity="one">%1$d ad break found.</item>
+        <item quantity="other">%1$d ad breaks found.</item>
+    </plurals>
+    <string name="transcript_made">Written down by your Mac, which mishears names now and then.</string>
     <string name="history_title">Listening history</string>
     <string name="history_empty">What you listen to appears here, by day.</string>
     <string name="history_today">Today</string>

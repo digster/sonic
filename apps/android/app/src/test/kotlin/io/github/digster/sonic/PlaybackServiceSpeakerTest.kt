@@ -10,10 +10,12 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaSession
 import io.github.digster.sonic.core.data.QueueRepository
+import io.github.digster.sonic.core.data.db.DigestEntity
 import io.github.digster.sonic.core.data.db.EpisodeEntity
 import io.github.digster.sonic.core.data.db.PodcastEntity
 import io.github.digster.sonic.core.data.db.ProgressEntity
 import io.github.digster.sonic.core.model.EpisodeRef
+import io.github.digster.sonic.core.playback.DigestInPlay
 import io.github.digster.sonic.core.playback.FakeSpeaker
 import io.github.digster.sonic.core.playback.PlaybackService
 import io.github.digster.sonic.core.playback.SleepSetting
@@ -236,6 +238,38 @@ class PlaybackServiceSpeakerTest {
         settle()
         assertEquals(true, progress("a")?.played)
         assertEquals("b", guid)
+    }
+
+    @Test
+    fun `ads are skipped there once the speaker says how long its audio is, whatever the feed claims`() {
+        runBlocking {
+            val record =
+                """{"podcastId": "$show", "episodeGuid": "a", "audioMs": 1800000, "chapters": [],
+                    "ads": [{"startMs": 610000, "endMs": 640000}]}"""
+            db.digests().upsert(DigestEntity(show, "a", changedAt = 1, hasTranscript = false, recordJson = record))
+        }
+        app.skipsAds.value = true
+        cast()
+        assertEquals(1_800_000, player.duration) // as long as the last play, or the feed, had it
+        speaker.positionMs = 612_000
+        pass(1_000)
+        settle()
+        assertTrue(
+            DigestInPlay.state.value.ads
+                .isEmpty(),
+        )
+        assertFalse(speaker.asked.any { it.startsWith("seek") })
+
+        speaker.positionMs = 605_000
+        speaker.durationMs = 1_800_200
+        speaker.say(SpeakerStatus.Phase.PLAYING)
+        pass(1_000)
+        settle()
+        assertEquals(1, DigestInPlay.state.value.ads.size)
+        speaker.positionMs = 610_100
+        pass(1_000)
+        settle()
+        assertEquals("seek 640000", speaker.asked.last())
     }
 
     @Test

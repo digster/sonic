@@ -1,6 +1,7 @@
 package io.github.digster.sonic.core.data
 
 import io.github.digster.sonic.core.data.db.EpisodeEntity
+import io.github.digster.sonic.core.data.db.ProgressEntity
 import io.github.digster.sonic.core.data.db.SonicDatabase
 import io.github.digster.sonic.core.data.sync.DigestFiles
 import io.github.digster.sonic.core.data.sync.DriveSync
@@ -123,12 +124,27 @@ class DigestRepositoryTest {
             assertEquals(expected, digests.observe(ref).first())
             assertTrue(transcripts.isAvailable(ref).first())
             assertNull(db.transcripts().get(show, "ep-1"))
-            val found = TranscriptResult.Found(listOf(TranscriptParagraph(61_200, null, "Let us start.")))
+            val found =
+                TranscriptResult.Found(
+                    listOf(TranscriptParagraph(61_200, null, "Let us start.")),
+                    isMade = true,
+                )
             assertEquals(found, transcripts.get(ref))
 
             // Kept: the next time needs no network.
             drive.failNext = DriveException.Unavailable("no network")
             assertEquals(found, transcripts.get(ref))
+        }
+
+    @Test
+    fun `where other audio was played, the transcript has no times`() =
+        runTest {
+            macWrote("Let us start.")
+            sync.sync(folder, MergeMode.SYNC)
+            db.progress().upsert(ProgressEntity(show, "ep-1", 5, 317, played = false, changedAt = 0))
+            assertEquals(61_200L, (transcripts.get(ref) as TranscriptResult.Found).paragraphs.single().startMs)
+            db.progress().upsert(ProgressEntity(show, "ep-1", 5, 290, played = false, changedAt = 0))
+            assertNull((transcripts.get(ref) as TranscriptResult.Found).paragraphs.single().startMs)
         }
 
     @Test

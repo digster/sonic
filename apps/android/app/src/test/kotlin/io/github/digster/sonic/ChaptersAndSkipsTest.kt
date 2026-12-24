@@ -272,6 +272,8 @@ class ChaptersAndSkipsTest {
 
                 override fun setSound(sound: SoundSettings) = Unit
 
+                override fun setSkipAds(value: Boolean) = Unit
+
                 override fun setLook(look: Look) = Unit
 
                 override fun setNotifyNewEpisodes(value: Boolean) = Unit

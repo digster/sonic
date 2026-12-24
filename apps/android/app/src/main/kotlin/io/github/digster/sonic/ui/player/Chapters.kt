@@ -39,6 +39,7 @@ import io.github.digster.sonic.R
 import io.github.digster.sonic.core.data.ShowSettings
 import io.github.digster.sonic.core.model.Chapter
 import io.github.digster.sonic.core.model.ChapterSkips
+import io.github.digster.sonic.core.model.EpisodeDigest
 import io.github.digster.sonic.ui.components.SonicIcons
 
 /** "Chapter 3 of 6, The Tacoma film", as the plan's player mockup reads; null with no chapters. */
@@ -231,3 +232,20 @@ fun ChapterTrack(
 }
 
 private val TRACK_HEIGHT = 12.dp
+
+/** Where the ads are: a thin line along the scrubber's track, under its thumb. */
+@Composable
+internal fun AdMarks(
+    ads: List<EpisodeDigest.Ad>,
+    durationMs: Long,
+) {
+    val color = MaterialTheme.colorScheme.tertiary
+    Canvas(Modifier.fillMaxWidth().height(4.dp)) {
+        for (ad in ads) {
+            val left = (ad.startMs.toFloat() / durationMs).coerceIn(0f, 1f) * size.width
+            val right = (ad.endMs.toFloat() / durationMs).coerceIn(0f, 1f) * size.width
+            val width = maxOf(right - left, 3.dp.toPx())
+            drawRoundRect(color, Offset(left, 0f), Size(width, size.height), CornerRadius(size.height / 2))
+        }
+    }
+}

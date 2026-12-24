@@ -18,10 +18,13 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import io.github.digster.sonic.core.model.EpisodeDigest
 import io.github.digster.sonic.core.model.EpisodeRef
+import io.github.digster.sonic.core.playback.DigestInPlay
 import io.github.digster.sonic.core.playback.FakeSpeaker
 import io.github.digster.sonic.core.playback.PlaybackProblem
 import io.github.digster.sonic.core.playback.PlayerState
+import io.github.digster.sonic.core.playback.SkippedAd
 import io.github.digster.sonic.core.playback.SleepSetting
 import io.github.digster.sonic.core.playback.SoundOutput
 import io.github.digster.sonic.core.playback.SoundSettings
@@ -126,6 +129,49 @@ class PlayerScreenTest {
         compose.onAllNodesWithText("Can't reach the episode. Check your connection.").assertCountEquals(2)
         compose.onNodeWithText("Try again").performClick()
         assertEquals(listOf("toggle"), actions.calls)
+    }
+
+    private val withAds =
+        DigestInPlay.State(playing.episode, ads = listOf(EpisodeDigest.Ad(750_000, 800_000)))
+
+    @Test
+    fun `an ad has a button past it, and after one that was skipped there is the way back`() {
+        val actions = RecordingActions()
+        var state by mutableStateOf(playing)
+        var digest by mutableStateOf(withAds)
+        compose.setContent {
+            SonicTheme(dynamicColor = false) {
+                PlayerScreen(state, SleepSetting.Off, actions, onClose = {}, digest = digest)
+            }
+        }
+        compose.onNodeWithText("Skip ad").performClick()
+        state = playing.copy(positionMs = 801_000)
+        compose.onNodeWithText("Skip ad").assertDoesNotExist()
+        digest = withAds.copy(skipped = SkippedAd(750_100, 800_000))
+        compose.onNodeWithText("Ad skipped. Go back").performClick()
+        state = playing.copy(positionMs = 811_000)
+        compose.onNodeWithText("Ad skipped. Go back").assertDoesNotExist()
+        assertEquals(listOf("seek 800000", "seek 750100"), actions.calls)
+    }
+
+    @Test
+    fun `skipping ads is switched with the speed, on a speaker too`() {
+        val switched = mutableListOf<Boolean>()
+        compose.setContent {
+            SonicTheme(dynamicColor = false) {
+                PlayerScreen(
+                    playing,
+                    SleepSetting.Off,
+                    RecordingActions(),
+                    onClose = {},
+                    output = SoundOutput.On(FakeSpeaker()),
+                    onSkipAds = { switched += it },
+                )
+            }
+        }
+        compose.onNodeWithText("Speed 1.2×").performClick()
+        compose.onNodeWithText("Skip ads").performScrollTo().performClick()
+        assertEquals(listOf(true), switched)
     }
 
     @Test

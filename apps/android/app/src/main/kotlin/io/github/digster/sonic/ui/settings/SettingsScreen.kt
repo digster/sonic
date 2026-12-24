@@ -70,6 +70,9 @@ interface SettingsActions {
     /** Trim silence and voice boost. */
     fun setSound(sound: SoundSettings)
 
+    /** Skipping the ads that the Mac found. */
+    fun setSkipAds(value: Boolean)
+
     /** The theme, true black and compact lists. */
     fun setLook(look: Look)
 
@@ -258,6 +261,12 @@ fun SettingsScreen(
                 body = stringResource(R.string.voice_boost_body),
                 checked = settings.sound.voiceBoost,
                 onChange = { actions.setSound(settings.sound.copy(voiceBoost = it)) },
+            )
+            SwitchRow(
+                title = stringResource(R.string.skip_ads),
+                body = stringResource(R.string.skip_ads_body),
+                checked = settings.skipAds,
+                onChange = actions::setSkipAds,
             )
             HorizontalDivider(Modifier.padding(vertical = 8.dp))
             SectionTitle(stringResource(R.string.settings_downloads))

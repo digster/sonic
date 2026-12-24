@@ -121,6 +121,8 @@ class DownloadScreensTest {
 
                 override fun setSound(sound: SoundSettings) = Unit
 
+                override fun setSkipAds(value: Boolean) = Unit
+
                 override fun setLook(look: Look) {
                     calls += "look=$look"
                 }

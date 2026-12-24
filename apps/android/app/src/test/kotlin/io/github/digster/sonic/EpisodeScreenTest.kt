@@ -11,6 +11,7 @@ import androidx.compose.ui.text.TextLinkStyles
 import androidx.lifecycle.viewModelScope
 import io.github.digster.sonic.core.data.BookmarkRepository
 import io.github.digster.sonic.core.data.Clock
+import io.github.digster.sonic.core.data.DigestRepository
 import io.github.digster.sonic.core.data.LibraryRepository
 import io.github.digster.sonic.core.data.ListeningRepository
 import io.github.digster.sonic.core.data.SavedRepository
@@ -21,6 +22,7 @@ import io.github.digster.sonic.core.data.db.PlaylistItemEntity
 import io.github.digster.sonic.core.data.db.SonicDatabase
 import io.github.digster.sonic.core.data.download.DownloadRepository
 import io.github.digster.sonic.core.data.network.FeedFetcher
+import io.github.digster.sonic.core.model.EpisodeDigest
 import io.github.digster.sonic.core.model.EpisodeRef
 import io.github.digster.sonic.ui.bookmarks.BookmarkDraft
 import io.github.digster.sonic.ui.components.EpisodeState
@@ -152,6 +154,27 @@ class EpisodeScreenTest {
         val actions = Recorder()
         compose.setContent { SonicTheme(dynamicColor = false) { EpisodeScreen(state, playing, actions, onBack = {}) } }
         return actions
+    }
+
+    @Test
+    fun `a summary says what is in the episode, more of it on a tap, and that the Mac made it`() {
+        val digest =
+            EpisodeDigest(
+                2_640_000,
+                "How a bent wire became the paper clip.",
+                listOf("The shape was never patented."),
+                ads = listOf(EpisodeDigest.Ad(0, 30_000), EpisodeDigest.Ad(60_000, 90_000)),
+            )
+        compose.setContent {
+            SonicTheme(dynamicColor = false) {
+                EpisodeScreen(state().copy(digest = digest), playing = false, Recorder(), onBack = {})
+            }
+        }
+        compose.onNodeWithText("How a bent wire became the paper clip.").assertIsDisplayed()
+        compose.onNodeWithText("Made on your Mac, and sometimes wrong. 2 ad breaks found.").assertIsDisplayed()
+        compose.onNodeWithText("The shape was never patented.").assertDoesNotExist()
+        compose.onNodeWithText("Show more").performClick()
+        compose.onNodeWithText("The shape was never patented.").assertIsDisplayed()
     }
 
     @Test
@@ -308,6 +331,7 @@ class EpisodeScreenTest {
                     DownloadRepository(db, folder.newFolder()),
                     ChaptersRepository(db),
                     BookmarkRepository(db),
+                    DigestRepository(db),
                 )
             val state = viewModel.state.filterNotNull().first()
             assertEquals("Monday's news", state.title)
@@ -351,6 +375,7 @@ class EpisodeScreenTest {
                     DownloadRepository(db, folder.newFolder()),
                     ChaptersRepository(db),
                     BookmarkRepository(db),
+                    DigestRepository(db),
                 )
             val state = viewModel.state.filterNotNull().first()
             assertEquals("Monday's news", state.title)

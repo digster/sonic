@@ -543,6 +543,14 @@ Transcripts (`core/data/transcripts`, `ui/transcript`): `TranscriptRepository.ge
 fetches the file when the page is first opened. The page is told the paragraph being
 said, not the position, so it is drawn again only when that changes.
 
+Digests (`DigestRepository`, `DigestFiles`, `DigestInPlay`) are what the Mac made of episodes;
+the phone only reads them. `PlaybackService.followSkips` joins a digest's ads to the ranges that
+`ChapterSkipper` leaves out, and says in `DigestInPlay` (process-wide, as `SleepTimer`) which ads
+and chapters hold for the audio in the player; the screens show that and decide nothing. The
+length it goes by is the measured one (`measuredMs`): a `SpeakerPlayer` answers `getDuration` with
+the feed's claim until the speaker has found out. A transcript that the Mac made is fetched from
+Drive by `SyncCoordinator.madeTranscript` when it is opened, and kept as the publisher's are.
+
 Download flow: `Downloads.download` (in `:app`) records the request
 (`DownloadRepository.request`) and enqueues one unique WorkManager job per
 episode, constrained to an unmetered network when Wi-Fi only is on.

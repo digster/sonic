@@ -22,6 +22,8 @@ import java.io.IOException
 sealed interface TranscriptResult {
     data class Found(
         val paragraphs: List<TranscriptParagraph>,
+        /** Sonic on the Mac wrote it down, which it does with mistakes. */
+        val isMade: Boolean = false,
     ) : TranscriptResult
 
     /** The feed names none, or nothing in it could be read. */
@@ -79,7 +81,7 @@ class TranscriptRepository(
     private suspend fun made(ref: EpisodeRef): TranscriptResult {
         if (db.digests().get(ref.podcastId, ref.guid)?.hasTranscript != true) return TranscriptResult.None
         val kept = db.transcripts().get(ref.podcastId, ref.guid)?.takeIf { it.url == DigestFiles.MADE }
-        kept?.let { TranscriptCodec.decode(it.paragraphsJson) }?.let { return TranscriptResult.Found(it) }
+        kept?.let { TranscriptCodec.decode(it.paragraphsJson) }?.let { return inTime(ref, it) }
         val paragraphs =
             try {
                 fetchMade(ref)
@@ -89,7 +91,26 @@ class TranscriptRepository(
             }
         if (paragraphs.isNullOrEmpty()) return TranscriptResult.None
         keep(ref, DigestFiles.MADE, paragraphs)
-        return TranscriptResult.Found(paragraphs)
+        return inTime(ref, paragraphs)
+    }
+
+    /** Without its times, when the audio played here is known to be another than the Mac's (fixtures/digests). */
+    private suspend fun inTime(
+        ref: EpisodeRef,
+        paragraphs: List<TranscriptParagraph>,
+    ): TranscriptResult {
+        val digest =
+            db
+                .digests()
+                .get(ref.podcastId, ref.guid)
+                ?.let(DigestFiles::record)
+                ?.let(DigestFiles::digest)
+        val played = db.progress().get(ref.podcastId, ref.guid)?.durationSec
+        val holds = played == null || digest == null || digest.fits(played * 1000)
+        return TranscriptResult.Found(
+            if (holds) paragraphs else paragraphs.map { it.copy(startMs = null) },
+            isMade = true,
+        )
     }
 
     private suspend fun keep(

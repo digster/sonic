@@ -44,6 +44,15 @@ Phase 3 (power listening) has started, on both apps:
 | Sharing an episode, or a moment in it | Done: the player and every episode's menu | Done: the same |
 | Searching the episodes of every show, with filters, bookmarks' notes, transcripts and recent searches | Done: the Search tab | Done: the toolbar's search |
 
+Phase 5 (stretch) has started. The Mac listens to an episode, and both apps use what it makes:
+
+| Phase 5 piece | Android | Mac |
+| --- | --- | --- |
+| Transcripts of episodes whose publisher gives none | Reads the Mac's, through Drive | Done: made on the Mac |
+| Summaries, and chapters where the publisher gives none | Shows the Mac's | Done: made on the Mac |
+| Ads marked in the player, and skipped if you like | Done: in audio as long as the Mac's copy | Done |
+| Video podcasts | Not planned for now | Not planned for now |
+
 Phase 2 (the Mac app) is built:
 
 | Phase 2 piece | State |
@@ -411,6 +420,14 @@ and it stays where you are, until you tap Back to now. A transcript you have ope
 kept, so it works offline. After updating to a version that has transcripts, they
 appear for the episodes you already have with the next check for new episodes.
 
+If you use Sonic on a Mac too, the Mac can listen to an episode for you (see Summaries,
+under the Mac app). Its page on the phone then has a summary, with more on a tap, chapters
+and a transcript where the publisher gives none, and the player marks the ads on its
+scrubber. Skip ad, in the player, goes past the one playing. With Skip ads on, under the speed
+button or in Settings, Sonic skips them by itself, and Go back returns to the one it skipped.
+Many shows put other ads into every download. When the phone's audio is not as long as the
+Mac's was, its ads are elsewhere, and nothing is marked or skipped.
+
 The clock on Home opens your listening history: what you listened to, by day, on
 every device that syncs, with how long you spent on each episode. Scroll down for
 earlier days. The bars at the top of
@@ -758,6 +775,18 @@ to keep it, or use `scripts/mac.sh install`.
   a button for it in the player bar. It follows along while the episode plays; click a
   paragraph to play from there. The field at the top searches it, and the toolbar's
   button copies it. Scroll away and it stays where you are, until you click Back to Now.
+- **Summaries:** Summarize, on an episode's page or in its context menu, has the Mac listen to
+  the episode: an hour takes a minute or two. The page then has a summary with what is worth
+  knowing, chapters if the publisher gives none, and a transcript likewise. It is made on your
+  Mac by macOS's own models, and sometimes wrong. A summary needs Apple Intelligence; without it
+  there is a transcript only. The menu beside the heading makes it again or removes it. Settings,
+  Summarize downloads, does it for every episode you download. All of it syncs, so the phone has
+  it too.
+- **Ads:** a summary also finds the ads. They are marked in orange under the player's scrubber,
+  with Skip Ad while one plays. With Skip Ads on (the speed menu, the Controls menu or Settings)
+  Sonic skips them by itself, and offers the way back for some seconds. A place you go to
+  yourself plays, inside an ad too. Many shows put other ads into every download: when the audio
+  playing is not as long as the one the Mac listened to, nothing is marked or skipped.
 - **History:** the History place (⌘5) lists what you listened to, by day, on this
   Mac and on the phone, with how long you spent on each episode. Show Earlier, at
   the end of the list, goes further back. **Stats**, at the top, adds it all up: how
