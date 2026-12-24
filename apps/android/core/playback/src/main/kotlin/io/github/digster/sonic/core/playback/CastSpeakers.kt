@@ -242,7 +242,10 @@ class CastSpeakers(
 
         override fun onSessionEnding(session: CastSession) {
             // Its place is still known now, and no longer once the session has ended.
-            (current.value as? SoundOutput.On)?.let { (it.speaker as CastSpeaker).close() }
+            val speaker = (current.value as? SoundOutput.On)?.speaker as? CastSpeaker ?: return
+            speaker.close()
+            // However it came to an end (the system's own list can do it too): what is ours falls silent.
+            if (!speaker.isTaken) session.remoteMediaClient?.stop()
         }
 
         override fun onSessionEnded(
@@ -294,7 +297,10 @@ class CastSpeakers(
             CastOptions
                 .Builder()
                 .setReceiverApplicationId(RECEIVER)
-                .setStopReceiverApplicationWhenEndingSession(true)
+                // Said each time instead ([disconnect], [Sessions.onSessionEnding]): with it on, a phone
+                // that leaves a speaker to another device stops what that one plays, whatever
+                // `endCurrentSession` is told.
+                .setStopReceiverApplicationWhenEndingSession(false)
                 .setRemoteToLocalEnabled(true)
                 // The playback service holds the connection; a new process starts on the phone.
                 .setResumeSavedSession(false)
@@ -351,7 +357,18 @@ internal class CastSpeaker(
                 log.w("the speaker reports %s, %s, code %s", error.type, error.reason, error.detailedErrorCode)
             }
         }
-    private val progress = RemoteMediaClient.ProgressListener { _, _ -> status() }
+    private var ticks = 0
+
+    /**
+     * Comes once a second while it plays. The place in between is guessed from the clock and the
+     * speed, and a speaker can be slower than it says: a Nest Mini that was asked for 1.5x went
+     * at 1.2x. So it is asked now and then, or an hour's guess would be minutes ahead.
+     */
+    private val progress =
+        RemoteMediaClient.ProgressListener { _, _ ->
+            status()
+            if (++ticks % ASK_EVERY == 0) client.requestStatus()
+        }
     private val volumeEvents =
         object : Cast.Listener() {
             override fun onVolumeChanged() {
@@ -367,6 +384,8 @@ internal class CastSpeaker(
     }
 
     fun isOf(other: CastSession) = session === other
+
+    val isTaken get() = episode.isTaken
 
     /** Keeps what is known now; the speaker is not asked again. */
     fun close() {
@@ -440,11 +459,17 @@ internal class CastSpeaker(
         return if (waits) now.copy(phase = SpeakerStatus.Phase.BUFFERING) else now
     }
 
-    /** Who looks after the episode. Taking over changes the note on the queue's entry, so that is the newer one. */
+    /**
+     * Who looks after the episode: the last device that put its name into the queue ahead of it, which is
+     * how the Mac takes over (`CastSpeaker.takeOver` there), else the one that loaded it. This phone
+     * loads one episode at a time, so nothing else is ever ahead of it.
+     */
     private val MediaStatus.note: String?
-        get() =
-            listOfNotNull(getQueueItemById(currentItemId)?.customData, mediaInfo?.customData)
+        get() {
+            val ahead = queueItems.getOrNull(queueItems.indexOfFirst { it.itemId == currentItemId } - 1)
+            return listOfNotNull(ahead?.media?.customData, mediaInfo?.customData)
                 .firstNotNullOfOrNull { about -> about.optString(EpisodeOnSpeaker.NOTE).ifEmpty { null } }
+        }
 
     override fun load(
         media: SpeakerMedia,
@@ -555,6 +580,7 @@ internal class CastSpeaker(
 
     private companion object {
         const val PROGRESS_MS = 1_000L
+        const val ASK_EVERY = 5
         const val ANSWER_SEC = 15L
     }
 }

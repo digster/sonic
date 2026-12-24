@@ -7,8 +7,8 @@ package io.github.digster.sonic.core.playback
  * doing. When the Mac takes an episode over, or plays another, the phone would go on
  * to follow it as its own: save the Mac's place for its episode, count the listening
  * twice, and start its own Up Next at the end. So an episode carries a note with the
- * device that looks after it ([NOTE]; the Mac's `OwnerNote`), and whoever reads another
- * name there lets go.
+ * device that looks after it ([NOTE]; the Mac's `OwnerNote`), whoever takes it over adds
+ * another ahead of it in the queue, and the one that reads another's name lets go.
  */
 internal class EpisodeOnSpeaker(
     /** This phone's name in the note. */
