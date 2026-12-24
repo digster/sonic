@@ -270,3 +270,7 @@
 - Fix both. The line in load plus the test's wait, committed here; not pushed. (The Mac not asking a speaker for its place when "playing" comes before `load` has its answer, and `anotherRun`.)
 
 - Push the branch and open a pull request. (`steady-speaker-test` against `main`.)
+
+- Push tag. (`v0.1.10`, on `main` after pull request 26.)
+
+- Commit the notes and push. (The notes of the second tag; on the branch `second-tag-notes`.)
