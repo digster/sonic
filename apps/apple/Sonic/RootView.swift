@@ -81,8 +81,6 @@ struct RootView: View {
         .searchSuggestions { RecentSearchSuggestions() }
         .searchFocused($isSearchFocused)
         .onSubmit(of: .search) { model.search.submit() }
-        // Starting or ending a search shows its own root, not a page pushed before.
-        .onChange(of: model.search.isActive) { model.path = [] }
         // A search counts as made once one of its results is opened.
         .onChange(of: model.path) { if !model.path.isEmpty { model.search.remember() } }
         // Picking a place in the sidebar leaves search.

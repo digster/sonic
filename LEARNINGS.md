@@ -634,6 +634,9 @@ Things that cost time once. Read before working in the area.
   is drawn over them, and their scroll views end behind it (`contentInsets.bottom` is 0): the last
   lines of every page were out of reach while the player bar was up. Put the bar below the split
   view in a `VStack`. An inset inside one page is fine.
+- **`onChange` runs after what else happened in the same turn.** The window emptied its path when a
+  search ended, and so also dropped the page for which the player bar had just ended it: a click
+  on the episode led nowhere. Such a rule belongs in the model, where it runs at the change.
 - **A page in a test's own window opens scrolled to its text**: the window gives the focus to the
   first view that takes it, the show notes. The app's own window opens it at the top.
 

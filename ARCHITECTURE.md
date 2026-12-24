@@ -1259,7 +1259,9 @@ same names, so the two read side by side: `DriveSync` owns one run,
   Follow a Show, so the `WindowGroup` never opens a second library window.
 - **Search** (`Search/`) is a `.searchable` field in the toolbar; while it
   holds anything, `SearchView` replaces the detail pane's root, and picking a
-  sidebar place clears it. Words also look through the library, at once:
+  sidebar place clears it. A search that begins or ends closes the pages pushed before
+  (`SearchModel.onActiveChange`, at once), so `AppModel.open(_:leavingSearch:)` ends the
+  search first and then pushes its page. Words also look through the library, at once:
   `LibrarySearch` (SonicLibrary, an actor, `Library.search`) keeps titles and
   transcripts folded and reads them again only when `LibraryStore`'s
   `catalogueChanges` or `transcriptChanges` has rung since, which playback's saves
