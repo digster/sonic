@@ -15,6 +15,7 @@
 		5E0000000000000000000075 /* SonicPlayback in Frameworks */ = {isa = PBXBuildFile; productRef = 5E0000000000000000000066 /* SonicPlayback */; };
 		5E0000000000000000000076 /* SonicDrive in Frameworks */ = {isa = PBXBuildFile; productRef = 5E0000000000000000000067 /* SonicDrive */; };
 		5E0000000000000000000077 /* SonicSpotify in Frameworks */ = {isa = PBXBuildFile; productRef = 5E0000000000000000000068 /* SonicSpotify */; };
+		5E0000000000000000000078 /* SonicCast in Frameworks */ = {isa = PBXBuildFile; productRef = 5E0000000000000000000069 /* SonicCast */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -30,6 +31,8 @@
 /* Begin PBXFileReference section */
 		5E0000000000000000000010 /* Sonic.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Sonic.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		5E0000000000000000000011 /* SonicTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = SonicTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		5E0000000000000000000014 /* Signing.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Signing.xcconfig; sourceTree = "<group>"; };
+		5E0000000000000000000015 /* Sonic-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "Sonic-Info.plist"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -58,6 +61,7 @@
 				5E0000000000000000000075 /* SonicPlayback in Frameworks */,
 				5E0000000000000000000076 /* SonicDrive in Frameworks */,
 				5E0000000000000000000077 /* SonicSpotify in Frameworks */,
+				5E0000000000000000000078 /* SonicCast in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -76,6 +80,8 @@
 			children = (
 				5E0000000000000000000020 /* Sonic */,
 				5E0000000000000000000021 /* SonicTests */,
+				5E0000000000000000000014 /* Signing.xcconfig */,
+				5E0000000000000000000015 /* Sonic-Info.plist */,
 				5E0000000000000000000003 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -117,6 +123,7 @@
 				5E0000000000000000000066 /* SonicPlayback */,
 				5E0000000000000000000067 /* SonicDrive */,
 				5E0000000000000000000068 /* SonicSpotify */,
+				5E0000000000000000000069 /* SonicCast */,
 			);
 			productName = Sonic;
 			productReference = 5E0000000000000000000010 /* Sonic.app */;
@@ -298,11 +305,10 @@
 		};
 		5E0000000000000000000082 /* Debug */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = 5E0000000000000000000014 /* Signing.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
-				CODE_SIGN_IDENTITY = "-";
-				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_APP_SANDBOX = YES;
@@ -312,6 +318,7 @@
 				ENABLE_PREVIEWS = YES;
 				ENABLE_USER_SELECTED_FILES = readwrite;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Sonic-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = Sonic;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.music";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "Copyright © 2026 digster. MIT License.";
@@ -330,11 +337,10 @@
 		};
 		5E0000000000000000000083 /* Release */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = 5E0000000000000000000014 /* Signing.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
-				CODE_SIGN_IDENTITY = "-";
-				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_APP_SANDBOX = YES;
@@ -344,6 +350,7 @@
 				ENABLE_PREVIEWS = YES;
 				ENABLE_USER_SELECTED_FILES = readwrite;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Sonic-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = Sonic;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.music";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "Copyright © 2026 digster. MIT License.";
@@ -362,10 +369,9 @@
 		};
 		5E0000000000000000000084 /* Debug */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = 5E0000000000000000000014 /* Signing.xcconfig */;
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
-				CODE_SIGN_IDENTITY = "-";
-				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
 				MARKETING_VERSION = 0.1.0;
@@ -380,10 +386,9 @@
 		};
 		5E0000000000000000000085 /* Release */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = 5E0000000000000000000014 /* Signing.xcconfig */;
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
-				CODE_SIGN_IDENTITY = "-";
-				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
 				MARKETING_VERSION = 0.1.0;
@@ -467,6 +472,10 @@
 		5E0000000000000000000068 /* SonicSpotify */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = SonicSpotify;
+		};
+		5E0000000000000000000069 /* SonicCast */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = SonicCast;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

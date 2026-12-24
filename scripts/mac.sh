@@ -6,12 +6,15 @@
 #   scripts/mac.sh build [--debug]  build the app (Release by default) and print where it is
 #   scripts/mac.sh run              build the Debug app and open it
 #   scripts/mac.sh install          build Release and copy it to /Applications (or --to <folder>)
+#   scripts/mac.sh sign             sign with the Apple Development certificate in the Keychain (once)
 #   scripts/mac.sh log              stream Sonic's log
 #   scripts/mac.sh xcode            open the project in Xcode
 #
 # Options: --dry-run prints the commands instead of running them.
 #
 # No Apple developer account is needed: the app is signed to run on this Mac only.
+# With a certificate (free with an Apple account, Xcode makes it) macOS knows one build
+# from the next as the same app, so what it was allowed stays allowed.
 
 set -euo pipefail
 
@@ -26,6 +29,8 @@ readonly APP_NAME="Sonic.app"
 readonly DERIVED_DATA="$APPLE_DIR/build/DerivedData.noindex"
 # Tells macOS about an app; it has no command of its own on the path.
 readonly LSREGISTER="/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister"
+# Names the certificate that signs the app; git ignores it (apps/apple/Signing.xcconfig).
+readonly SIGNING="$APPLE_DIR/Signing.local.xcconfig"
 # The app targets the macOS it is built on (plan, decision D7), so Xcode 27.
 readonly XCODE_MAJOR=27
 # The checks CI runs, on the same paths (.github/workflows/apple.yml).
@@ -116,6 +121,11 @@ cmd_doctor() {
     else
         warn "swift format is missing (it comes with Xcode's toolchain); check cannot lint"
     fi
+    if [[ -f $SIGNING ]]; then
+        ok "signed with your Apple Development certificate"
+    else
+        ok "signed to run on this Mac only (scripts/mac.sh sign makes what macOS allowed last)"
+    fi
     local installed="$DESTINATION/$APP_NAME"
     if [[ -d $installed && $(bundle_id_of "$installed") == "$BUNDLE_ID" ]]; then
         ok "installed: $installed ($(defaults read "$installed/Contents/Info" CFBundleShortVersionString 2>/dev/null || echo '?'))"
@@ -190,6 +200,23 @@ cmd_install() {
     ok "Sonic installed: $target (open it from Applications or Spotlight)"
 }
 
+cmd_sign() {
+    local certificate team
+    certificate="$(security find-certificate -c "Apple Development" -p 2>/dev/null | openssl x509 -noout -subject 2>/dev/null || true)"
+    # The team's id is the subject's organisational unit.
+    team="$(sed -n 's/.*OU *= *\([A-Z0-9]\{10\}\).*/\1/p' <<<"$certificate")"
+    [[ -n $team ]] || die "no Apple Development certificate in the Keychain." \
+        "Xcode makes one: Settings, Apple Accounts, your account, Manage Certificates, +, Apple Development."
+    if ((DRY_RUN)); then
+        ok "would write $SIGNING"
+        return
+    fi
+    printf '// Written by scripts/mac.sh sign; not for git.\nDEVELOPMENT_TEAM = %s\nCODE_SIGN_IDENTITY = Apple Development\n' \
+        "$team" >"$SIGNING"
+    ok "from the next build on, Sonic is signed with your certificate"
+    warn "macOS asks once more for what Sonic keeps in the Keychain: choose Always Allow"
+}
+
 cmd_log() {
     info "Sonic's log (Ctrl-C to stop)"
     run log stream --level debug --predicate "subsystem == \"$BUNDLE_ID\""
@@ -230,6 +257,7 @@ main() {
         build) cmd_build ;;
         run) cmd_run ;;
         install) cmd_install ;;
+        sign) cmd_sign ;;
         log) cmd_log ;;
         xcode) cmd_xcode ;;
         "")
