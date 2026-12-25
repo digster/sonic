@@ -63,9 +63,12 @@ extension Show {
         return descriptor
     }
 
+    /// What a list calls it: its address, until its feed has given a title.
+    var listedName: String { title ?? feedURL }
+
     /// Shows by title as people read them ("the Slow Lathe" between R and T).
     public static func byTitle(_ shows: [Show]) -> [Show] {
-        shows.sorted { ($0.title ?? $0.feedURL).localizedStandardCompare($1.title ?? $1.feedURL) == .orderedAscending }
+        shows.sorted { $0.listedName.localizedStandardCompare($1.listedName) == .orderedAscending }
     }
 }
 

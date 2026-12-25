@@ -115,6 +115,8 @@ final class AppModel {
     let menuBar: MenuBarSetting
     /// The theme, true black and compact lists.
     let appearance: Appearance
+    /// How the sidebar sorts playlists and shows.
+    let sidebarOrder: SidebarOrder
     /// The system's media controls; nil while hosting tests.
     private let nowPlaying: NowPlaying?
     /// Keeps Spotlight's index; its results open here. Nil while hosting tests, whose
@@ -232,7 +234,8 @@ final class AppModel {
             spotify: testing
                 ? .offline(library: library) : .live(library: library, directory: directory, defaults: defaults),
             spotifySaves: testing ? .offline(library: library) : .live(library: library, defaults: defaults),
-            menuBar: MenuBarSetting(defaults: defaults), appearance: Appearance(defaults: defaults))
+            menuBar: MenuBarSetting(defaults: defaults), appearance: Appearance(defaults: defaults),
+            sidebarOrder: SidebarOrder(library: library, defaults: defaults))
         if testing { SonicLog.app.info("hosting tests: the library is in memory and nothing is checked") }
         return model
     }
@@ -265,7 +268,7 @@ final class AppModel {
         container: ModelContainer, library: Library, refresher: Refresher, search: SearchModel, player: Player,
         outputs: SoundOutputs? = nil, downloads: Downloader, digests: DigestMaker? = nil, sync: SyncCoordinator,
         spotify: SpotifyImportModel? = nil, spotifySaves: SpotifySaves? = nil,
-        menuBar: MenuBarSetting? = nil, appearance: Appearance? = nil,
+        menuBar: MenuBarSetting? = nil, appearance: Appearance? = nil, sidebarOrder: SidebarOrder? = nil,
         isTestHost: Bool? = nil
     ) {
         self.container = container
@@ -286,6 +289,7 @@ final class AppModel {
         let previewDefaults = UserDefaults(suiteName: "sonic-preview") ?? .standard
         self.menuBar = menuBar ?? MenuBarSetting(defaults: previewDefaults)
         self.appearance = appearance ?? Appearance(defaults: previewDefaults)
+        self.sidebarOrder = sidebarOrder ?? SidebarOrder(library: library, defaults: previewDefaults)
         let isTestHost =
             isTestHost ?? (ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil)
         self.isTestHost = isTestHost

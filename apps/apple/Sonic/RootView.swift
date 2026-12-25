@@ -225,8 +225,9 @@ struct RefreshButton: View {
 }
 
 /// The sidebar: Home and the other places, the playlists, then every followed
-/// show. Its search field (⌥⌘F) narrows it to the playlists and shows that
-/// match, as Spotify's library does; Return opens the first of them.
+/// show, sorted as chosen above them (`SidebarOrder`). Its search field (⌥⌘F)
+/// narrows it to the playlists and shows that match, as Spotify's library does;
+/// Return opens the first of them.
 struct Sidebar: View {
     @Environment(AppModel.self) private var model
     @FocusState private var isSearchFocused: Bool
@@ -243,9 +244,16 @@ struct Sidebar: View {
     var body: some View {
         @Bindable var model = model
         let terms = SearchTerms(model.librarySearch)
-        let foundPlaylists = Playlist.byName(playlists).filter { terms.matches($0.name) }
+        @Bindable var order = model.sidebarOrder
+        let sort = order.sort
+        let lastHeard = order.lastHeard ?? LastHeard()
+        let foundPlaylists = sort.playlists(playlists.filter { terms.matches($0.name) }, lastHeard)
         // A folder's name finds its shows; while searching they are listed without their folders.
-        let foundShows = Show.byTitle(shows).filter { terms.matches($0.title ?? $0.feedURL, $0.author, $0.folder) }
+        let foundShows = shows.filter { terms.matches($0.title ?? $0.feedURL, $0.author, $0.folder) }
+        let listedShows =
+            terms.isEmpty
+            ? sort.shelved(foundShows, lastHeard)
+            : ShelvedShows(folders: [], loose: sort.shows(foundShows, lastHeard))
         List(selection: $model.selection) {
             if terms.isEmpty {
                 Section {
@@ -256,11 +264,21 @@ struct Sidebar: View {
                     }
                 }
             }
-            if terms.isEmpty || !foundPlaylists.isEmpty {
-                PlaylistsSection(playlists: foundPlaylists)
-            }
-            if terms.isEmpty || !foundShows.isEmpty {
-                showsSection(terms.isEmpty ? ShelvedShows(foundShows) : ShelvedShows(folders: [], loose: foundShows))
+            // Not until it is known in which order: rows would trade places as soon as they are there.
+            if order.lastHeard != nil {
+                if terms.isEmpty, !(playlists.isEmpty && shows.isEmpty) {
+                    HStack {
+                        Spacer()
+                        LibrarySortMenu(sort: $order.sort)
+                    }
+                    .selectionDisabled()
+                }
+                if terms.isEmpty || !foundPlaylists.isEmpty {
+                    PlaylistsSection(playlists: foundPlaylists)
+                }
+                if terms.isEmpty || !foundShows.isEmpty {
+                    showsSection(listedShows)
+                }
             }
             if !terms.isEmpty {
                 NewShowsSection(foundNothing: foundPlaylists.isEmpty && foundShows.isEmpty)
@@ -272,13 +290,16 @@ struct Sidebar: View {
             guard !terms.isEmpty else { return }
             if let playlist = foundPlaylists.first {
                 model.selection = .playlist(playlist.playlistID)
-            } else if let show = foundShows.first {
+            } else if let show = listedShows.loose.first {
                 model.selection = .show(show.showID)
             } else {
                 model.findNewShows()
             }
         }
         .onChange(of: model.librarySearchFocusRequests) { isSearchFocused = true }
+        .onChange(of: model.player.isPlaying ? model.player.episode?.ref : nil, initial: true) { _, episode in
+            order.playing(episode)
+        }
     }
 
     /// The folders, each opening to its shows, then the shows that are in none.

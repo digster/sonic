@@ -765,6 +765,11 @@ to keep it, or use `scripts/mac.sh install`.
   words in the podcast directory. Accents, capitals, apostrophes and hyphens do
   not matter. A show's page and a playlist's have a field of their own beside their
   heading, and a show's has the Filter menu too.
+- **Sort your library:** the control above the playlists in the sidebar sorts them and the
+  shows: Recents (what you listened to last, or have just followed or changed, first), Recently
+  Added or Alphabetical, each either way round. Folders stay above the other shows and are
+  sorted too. What you hear on the phone counts as well, once it has synced; the order itself is
+  this Mac's own.
 - **Trim silence and voice boost:** in the player's speed menu, the Controls menu and
   Settings. Trim silence shortens the pauses between words in episodes you have
   downloaded (a stream plays as it is); on a playing episode it starts at the next

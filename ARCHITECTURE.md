@@ -1313,6 +1313,11 @@ same names, so the two read side by side: `DriveSync` owns one run,
   loads. The sidebar has a field of its own (`AppModel.librarySearch`, `Sidebar`),
   which narrows its playlists and shows by `SearchTerms` and leaves the page and the
   selection alone; `findNewShows` hands its words to the toolbar's search.
+  What it lists is sorted by `SidebarOrder` (in `AppModel`): the order chosen, kept on this
+  Mac, and when everything was last heard (`Library.lastHeard`, off the main thread). It asks
+  again when `LibraryStore.heardChanges` rings, which is after a stretch of listening or a
+  change to a playlist's episodes, and never for a saved place; a `@Query` over the history
+  would run after every save. Until the first answer the sidebar lists no playlists and shows.
   Following from search (`AppModel.followFound`) stays on the results:
   the button turns to Following. Whether a result is followed is decided by
   `FollowedShows`: the library's feed addresses, plus the ids of shows

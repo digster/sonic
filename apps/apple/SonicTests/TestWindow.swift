@@ -54,7 +54,8 @@ final class TestWindow {
             downloads: Downloader(
                 library: library, folder: try AppModel.temporaryDownloads(),
                 settings: DownloadSettings(defaults: defaults)),
-            sync: .offline(library), isTestHost: true)
+            sync: .offline(library), sidebarOrder: SidebarOrder(library: library, defaults: defaults),
+            isTestHost: true)
         _ = await model.follow("https://a.example.com/feed")
         showID = try #require(try ModelContext(container).fetch(FetchDescriptor<Show>()).first?.showID)
 

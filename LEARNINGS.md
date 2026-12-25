@@ -711,6 +711,9 @@ Things that cost time once. Read before working in the area.
   `cancelTracking()` from `didBeginTrackingNotification` can come too early to end it.
   `NSHostingMenu(rootView:)` makes the same items without opening anything: `update()`, then read
   `items`. SwiftUI's accessibility tree is empty in a test, so it is no way to find a control either.
+  The items do not keep their menu: hold on to it, then `performActionForItem(at:)` chooses one.
+- **`.buttonStyle(.borderless)` on a `Menu` makes an `NSPopUpButton`**, so a test that looks for one
+  in the whole window finds the sidebar's too. Look inside the pane that is meant.
 - **The real Settings window opens in a hosted test** through its menu item: find "Settings…" in
   `NSApp.mainMenu?.items.first?.submenu`, then `NSApp.sendAction(item.action!, to: item.target, from: item)`.
   Only there does a `TabView` become the toolbar's tabs; in a window of the test's own it does not.
