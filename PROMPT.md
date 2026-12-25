@@ -303,3 +303,5 @@
   * the images everywhere in the app are very small, make them a little prominent.
 
 - increase the images in the sidebar a bit more.
+
+- (With a screenshot of the sidebar over the player bar.) You mentioned the sidebar and the player bar images are both of the same size, 36. They don't look so. Also, we should be able to adjust the sidebar column a bit more.

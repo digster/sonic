@@ -56,7 +56,8 @@ struct RootView: View {
         VStack(spacing: 0) {
             NavigationSplitView {
                 Sidebar()
-                    .navigationSplitViewColumnWidth(min: 200, ideal: 230, max: 320)
+                    // Wide enough for the longest names, for those who drag it there.
+                    .navigationSplitViewColumnWidth(min: 200, ideal: 230, max: 480)
             } detail: {
                 NavigationStack(path: $model.path) {
                     detailRoot
@@ -75,6 +76,8 @@ struct RootView: View {
                             .themedPage(model.appearance)
                         }
                 }
+                // The sidebar stops here: a page's title needs room beside its picture.
+                .navigationSplitViewColumnWidth(min: Self.narrowestPage, ideal: 800)
             }
             PlayerBar()
         }
@@ -192,6 +195,8 @@ struct RootView: View {
             ShowView(showID: id)
         }
     }
+
+    static let narrowestPage: CGFloat = 460
 
     /// OPML files, or any XML.
     private static let opmlTypes: [UTType] = [TextFile.opml, .xml]

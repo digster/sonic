@@ -43,7 +43,8 @@ struct PlayerBar: View {
                         }
                     }
                 }
-                .frame(width: 250, alignment: .leading)
+                // In a small window the title gives way before the scrubber does.
+                .frame(minWidth: 150, maxWidth: 250, alignment: .leading)
 
                 TransportButtons()
 
@@ -54,7 +55,7 @@ struct PlayerBar: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                 } else {
                     Scrubber()
-                        .frame(maxWidth: .infinity)
+                        .frame(minWidth: 130, maxWidth: .infinity)
                 }
 
                 HStack(spacing: 12) {
