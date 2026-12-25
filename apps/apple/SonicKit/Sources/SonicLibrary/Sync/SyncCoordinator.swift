@@ -86,6 +86,8 @@ public final class SyncCoordinator {
 
     /// Runs after every sync that finished (the player moves to synced places).
     @ObservationIgnored public var onSynced: (@MainActor () async -> Void)?
+    /// Runs once the feeds of shows that a sync brought have been read.
+    @ObservationIgnored public var onShowsRead: (@MainActor () async -> Void)?
     /// Runs when the owner is done at Google's page (Sonic comes back to the front).
     @ObservationIgnored public var onSignedIn: (@MainActor () -> Void)?
 
@@ -248,7 +250,10 @@ public final class SyncCoordinator {
             // A check for new episodes that follows reads every show anyway.
             if trigger != .refresh, !report.toRefresh.isEmpty {
                 let library = library
-                Task { _ = await library.refresh(report.toRefresh) }
+                Task {
+                    _ = await library.refresh(report.toRefresh)
+                    await onShowsRead?()
+                }
             }
             await onSynced?()
             return .synced

@@ -348,6 +348,10 @@ struct SpotifyImportTests {
         // The playlist's episode and the followed show's are one episode.
         let shows = try ModelContext(world.container).fetch(FetchDescriptor<Show>())
         #expect(items.first?.showID == shows.first?.showID)
+        // Saving on Spotify too: the owner follows it there, so it is not looked for.
+        let known = try ModelContext(world.container).fetch(FetchDescriptor<SpotifySave>())
+        #expect(known.map(\.spotifyID) == [World.curious.id])
+        #expect(try await Library(container: world.container).unsentFollows(since: 0).isEmpty)
     }
 
     @Test("what the owner leaves out stays out; nothing left is nothing to import")

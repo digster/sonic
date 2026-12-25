@@ -1229,17 +1229,22 @@ same names, so the two read side by side: `DriveSync` owns one run,
   (`SpotifyImportModel`) lives in `AppModel`, so closing it in the middle of a
   review loses nothing.
 
-### Saving on Spotify too (`SpotifySaves`)
+### Saving and following on Spotify too (`SpotifySaves`)
 
-- **What is to be sent is worked out, not queued** (`Library.unsentSaves(since:)`): the
-  episodes in Saved since the owner turned it on, without those that have a `SpotifySave`.
-  So one saved offline, or on the phone and brought by Drive sync, is found the next time
-  `send()` is called: after a save, a sync, a check for new episodes, and at launch.
+- **What is to be sent is worked out, not queued** (`Library.unsentSaves(since:)`,
+  `unsentFollows(since:)`): the episodes saved and the shows followed since the owner turned it
+  on, without those that have a `SpotifySave` (a show's has an empty episode key). So one
+  saved offline, or on the phone and brought by Drive sync, is found the next time `send()` is
+  called: after a save, a follow, a sync, a check for new episodes, and at launch.
   `SpotifySave` is local; the phone has no Spotify of its own.
 - **Finding an episode** (`SpotifyClient.find`) goes by the import's rules the other way round
   (`Matching.ranked`): one search for the episode, confirmed by the episode's own page, since a
   search does not say of which show each result is; then the newest 50 of the show's list,
   for one too new to be searched. Never the whole list: requests count towards a quota.
+- **A show needs more than its name**, which others have too: one of the feed's 10 newest
+  episodes has to be among the newest 50 there. A show that sync brought has none before its
+  feed is read, so it waits for that (`SyncCoordinator.onShowsRead`). The Spotify import notes
+  the shows it follows as known, since the owner follows them there.
 - **Failures** wait 5 minutes, then twice as long up to an hour, and never less than Spotify
   says. Being offline is not shown. An ended sign-in stops everything until the owner signs in,
   and what was saved meanwhile then goes.

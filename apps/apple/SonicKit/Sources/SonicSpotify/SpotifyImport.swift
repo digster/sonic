@@ -412,6 +412,22 @@ public final class SpotifyImport {
         await run(failed, makingPlaylist: needsPlaylist, onto: summary)
     }
 
+    /// Notes that the owner follows these shows on Spotify already: `SpotifySaves` need not
+    /// look for them there. One that only a saved episode is from is not followed there yet.
+    private func rememberFollowed(_ results: [(show: SpotifyShow, result: FollowResult)]) async {
+        let followed = Set(shows.filter(\.isFollowed).map(\.show.id))
+        let known = results.compactMap { show, result -> SpotifySaveResult? in
+            guard case .followed(let showID, _) = result, followed.contains(show.id) else { return nil }
+            return SpotifySaveResult(showID: showID, spotifyID: show.id)
+        }
+        do {
+            try await library.record(known)
+        } catch {
+            // They are looked for on Spotify then, and followed there a second time, which changes nothing.
+            SonicLog.spotify.error("could not note what Spotify has: \(String(describing: error), privacy: .public)")
+        }
+    }
+
     private func run(
         _ feeds: [(show: SpotifyShow, url: String)], makingPlaylist: Bool, onto earlier: ImportSummary
     ) async {
@@ -426,6 +442,7 @@ public final class SpotifyImport {
             await self.advance()
             return result
         }
+        await rememberFollowed(zip(feeds, results).map { ($0.show, $1) })
         for (feed, result) in zip(feeds, results) {
             switch result {
             case .followed: summary.followed += 1

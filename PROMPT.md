@@ -292,3 +292,5 @@
   * The bookmark icon looks like an icon to flag the content, change it to something else (Don't use the bookmark icon as we are already using it for saved episodes).
   * No need to list on all the actionable items. Keep the non-frequent ones behind the menu (on the page). The menu currently visible on the page is only for the summary. So for the main menu, bring all the actions under one and remove the summary specific one, so that there is no confusion.
   * Saving an episode in our app should also save the episode to my 'Your Episodes' playlist in Spotify.
+
+- Also subscribe to a show in Spotify when we do it in our app.

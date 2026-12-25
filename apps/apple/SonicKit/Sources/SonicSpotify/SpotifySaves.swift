@@ -4,22 +4,29 @@ import SonicLibrary
 import SonicModel
 import SonicSignIn
 
-/// Saves on Spotify what is saved in Sonic: the setting, its sign-in, and the sending.
+/// Saves on Spotify what is saved in Sonic, and follows there what is followed here: the
+/// setting, its sign-in, and the sending.
 ///
-/// Turning it on asks the owner in their browser, once. From then on `send` looks up every
-/// episode saved since on Spotify and saves it to "Your Episodes". What was saved before
-/// stays as it is, and nothing is ever removed there: an episode taken out of Saved is still
-/// the owner's on Spotify.
+/// Turning it on asks the owner in their browser, once. From then on `send` looks up on
+/// Spotify every episode saved since, and every show followed, and puts it in the library
+/// there. What was there before stays as it is, and nothing is ever removed: an episode taken
+/// out of Saved, or a show no longer followed, is still the owner's on Spotify.
 ///
 /// A failure that may pass is tried again with growing waits, and never before Spotify's own.
 @MainActor
 @Observable
 public final class SpotifySaves {
     private struct State: Codable, Equatable {
-        /// Episodes saved from this moment on are sent, in the library's time; nil while turned off.
+        /// What is saved or followed from this moment on is sent, in the library's time; nil while turned off.
         var since: Int64?
         /// The sign-in has ended, and only the owner can put that right.
         var needsSignIn = false
+    }
+
+    /// Something Spotify is to be told of.
+    private enum Unsent {
+        case episode(UnsentSave)
+        case show(UnsentFollow)
     }
 
     /// The waits after failures.
@@ -138,8 +145,8 @@ public final class SpotifySaves {
 
     // MARK: - Sending
 
-    /// Sends what was saved and not yet sent. Costs Spotify nothing when there is none, so
-    /// it is called after every save, sync and check for new episodes.
+    /// Sends what was saved or followed and not yet sent. Costs Spotify nothing when there is
+    /// none, so it is called after every save, follow, sync and check for new episodes.
     public func send() async {
         guard isOn, !needsSignIn, retry == nil else { return }
         guard sending == nil else {
@@ -161,10 +168,12 @@ public final class SpotifySaves {
     private func sendOnce() async {
         guard let since = state.since else { return }
         do {
-            var waiting = try await library.unsentSaves(since: since)[...]
+            // Episodes first: an imported list can hold hundreds of shows.
+            let episodes = try await library.unsentSaves(since: since).map(Unsent.episode)
+            var waiting = try await episodes + library.unsentFollows(since: since).map(Unsent.show)
             while !waiting.isEmpty {
                 try await send(Array(waiting.prefix(SpotifyClient.savedAtOnce)))
-                waiting = waiting.dropFirst(SpotifyClient.savedAtOnce)
+                waiting.removeFirst(min(waiting.count, SpotifyClient.savedAtOnce))
             }
             problem = nil
             retryDelay = nil
@@ -174,34 +183,43 @@ public final class SpotifySaves {
         }
     }
 
-    /// Looks each episode up, then saves in one request those that were found, also when
+    /// Looks each one up, then saves in one request those that were found, also when
     /// Spotify stopped answering halfway: they are not looked up again.
-    private func send(_ batch: [UnsentSave]) async throws {
+    private func send(_ batch: [Unsent]) async throws {
         var results: [SpotifySaveResult] = []
+        var found: [String] = []
         var failure: (any Error)?
-        for save in batch {
+        for unsent in batch {
             do {
-                results.append(SpotifySaveResult(ref: save.ref, spotifyID: try await find(save)))
+                switch unsent {
+                case .episode(let save):
+                    let id = try await lookUp("\(save.ref)") { try await spotify.find(save) }
+                    results.append(SpotifySaveResult(ref: save.ref, spotifyID: id))
+                    if let id { found.append("spotify:episode:\(id)") }
+                case .show(let follow):
+                    let id = try await lookUp("show \(follow.showID)") { try await spotify.find(follow) }
+                    results.append(SpotifySaveResult(showID: follow.showID, spotifyID: id))
+                    if let id { found.append("spotify:show:\(id)") }
+                }
             } catch {
                 failure = error
                 break
             }
         }
         try Task.checkCancellation()
-        let ids = results.compactMap(\.spotifyID)
-        if !ids.isEmpty { try await spotify.save(ids) }
+        if !found.isEmpty { try await spotify.save(found) }
         try await library.record(results)
         if let failure { throw failure }
     }
 
-    private func find(_ save: UnsentSave) async throws -> String? {
+    private func lookUp(_ name: String, _ find: () async throws -> String?) async throws -> String? {
         do {
-            let id = try await spotify.find(save)
-            if id == nil { SonicLog.spotify.notice("\(save.ref) was not found on Spotify") }
+            let id = try await find()
+            if id == nil { SonicLog.spotify.notice("\(name) was not found on Spotify") }
             return id
         } catch let error as SpotifyError where error.kind == .unreadable {
-            // One answer Sonic cannot read must not hold up every episode after it.
-            SonicLog.spotify.error("an answer about \(save.ref) could not be read")
+            // One answer Sonic cannot read must not hold up everything after it.
+            SonicLog.spotify.error("an answer about \(name) could not be read")
             return nil
         }
     }

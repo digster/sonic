@@ -12,12 +12,12 @@ struct ListedEpisode: Sendable, Equatable {
     let releaseDate: Instant?
 }
 
-/// Finding the library's episodes on Spotify and saving them to the owner's library there
-/// ("Your Episodes"). A wrong match is worse than none, so it goes by the import's rules
-/// (`Matching`), the other way round.
+/// Finding the library's episodes and shows on Spotify and putting them in the owner's
+/// library there ("Your Episodes", and the shows they follow). A wrong match is worse than
+/// none, so it goes by the import's rules (`Matching`), the other way round.
 ///
 /// Every request counts towards a quota that Spotify does not publish: one episode takes
-/// two when its search finds it, five at most.
+/// two when its search finds it, five at most; a show takes two, four at most.
 extension SpotifyClient {
     /// The most Spotify saves at once.
     static let savedAtOnce = 40
@@ -40,8 +40,7 @@ extension SpotifyClient {
         }
         // One that has just come out may not be in the search yet. It is in its show's list,
         // which starts with the newest.
-        let shows = try await search(showTitle, for: "show").compactMap(SpotifyShow.init)
-        for show in shows.filter({ Matching.isShow($0, named: showTitle) }).prefix(2) {
+        for show in try await shows(named: showTitle).prefix(2) {
             let newest = try await newestEpisodes(ofShow: show.id)
             if let episode = Matching.ranked(newest, title: title, publishedAt: save.publishedAt).first {
                 return episode.id
@@ -50,17 +49,35 @@ extension SpotifyClient {
         return nil
     }
 
-    /// Saves episodes, `savedAtOnce` at most, to the owner's library. One that is there stays.
-    func save(_ ids: [String]) async throws {
+    /// The id of a followed show on Spotify, or nil when it is not there. Its name does not
+    /// settle it, since others have the same or nearly the same: it has to have one of the
+    /// feed's newest episodes too.
+    func find(_ follow: UnsentFollow) async throws -> String? {
+        for show in try await shows(named: follow.title).prefix(3) {
+            let listed = try await newestEpisodes(ofShow: show.id)
+            let isIt = follow.newest.contains {
+                !Matching.ranked(listed, title: $0.title, publishedAt: $0.publishedAt).isEmpty
+            }
+            if isIt { return show.id }
+        }
+        return nil
+    }
+
+    /// Puts episodes and shows, `savedAtOnce` at most, in the owner's library: an episode is
+    /// saved, a show followed. What is there stays.
+    func save(_ uris: [String]) async throws {
         let answer = try await send(
-            "PUT",
-            "\(SpotifyAPI.base)me/library?"
-                + query(("uris", ids.map { "spotify:episode:\($0)" }.joined(separator: ","))))
+            "PUT", "\(SpotifyAPI.base)me/library?" + query(("uris", uris.joined(separator: ","))))
         guard answer.status != 404 else { throw SpotifyError(.failed, "Spotify answered 404.") }
-        SonicLog.spotify.info("saved \(ids.count) episodes on Spotify")
+        SonicLog.spotify.info("saved \(uris.count) episodes and shows on Spotify")
     }
 
     // MARK: - Asking
+
+    /// The shows whose name is `title`, or nearly.
+    private func shows(named title: String) async throws -> [SpotifyShow] {
+        try await search(title, for: "show").compactMap(SpotifyShow.init).filter { Matching.isShow($0, named: title) }
+    }
 
     private func search(_ words: String, for type: String) async throws -> [JSONObject] {
         // A colon would make a filter of the word before it ("Year: …"), and quotes ask for an exact phrase.

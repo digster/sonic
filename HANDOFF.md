@@ -622,13 +622,14 @@ goes; the window shows how to make the Spotify app it needs.
       feed after all?
 - [ ] A minute later the phone has the shows and the playlist, through Drive.
 
-Then Settings, Spotify, **Save episodes on Spotify too**:
+Then Settings, Spotify, **Save and follow on Spotify too**:
 
 - [ ] Spotify's page asks to change your library, and agreeing comes back to Sonic.
 - [ ] Save an episode in Sonic: it is in Your Episodes on Spotify within seconds. Settings counts it.
 - [ ] Save an older one, and one of today. Were both found, and are they the right ones?
-- [ ] Save one on the phone. After a sync it is on Spotify too.
-- [ ] Take one out of Saved: it stays on Spotify.
+- [ ] Follow a show in Sonic, one you do not follow on Spotify: it is followed there, and is the right one.
+- [ ] Save an episode on the phone, and follow a show. After a sync both are on Spotify too.
+- [ ] Take an episode out of Saved and unfollow a show: both stay on Spotify.
 
 ## Troubleshooting
 

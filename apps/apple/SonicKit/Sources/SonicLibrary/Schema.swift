@@ -568,13 +568,15 @@ public enum LibrarySchemaV8: VersionedSchema {
 
     public static var models: [any PersistentModel.Type] { LibrarySchemaV7.models + [SpotifySave.self] }
 
-    /// A saved episode that was looked for on Spotify, to be saved there too. Local only: it
-    /// says what this Mac has done. One that Spotify is still to be told of has no row.
+    /// A saved episode, or a followed show, that was looked for on Spotify to be put in the
+    /// library there too. Local only: it says what this Mac has done. What Spotify is still to
+    /// be told of has no row.
     @Model
     public final class SpotifySave {
         #Unique<SpotifySave>([\.showID, \.episodeGuid])
 
         public var showID: String
+        /// Empty for the show itself.
         public var episodeGuid: String
         /// Its id on Spotify, where it is saved now; nil when it was not found there.
         public var spotifyID: String?

@@ -10,7 +10,7 @@ import Testing
 
 @testable import SonicSpotify
 
-/// Saving in Sonic saves on Spotify: the real sign-in, client and library, with a Spotify
+/// Saving and following in Sonic does so on Spotify: the real sign-in, client and library, with a Spotify
 /// of the test's own.
 @MainActor
 @Suite("Saving episodes on Spotify")
@@ -77,6 +77,8 @@ struct SpotifySavesTests {
             throw CancellationError()
         }
         showID = id
+        // Followed before Spotify was to hear of it.
+        clock.advance(days: 1)
         try await clients.save(FakeSpotify.clientID)
         spotify.publish([Self.bell, Self.rivers])
     }
@@ -104,6 +106,12 @@ struct SpotifySavesTests {
             try? await Task.sleep(for: .milliseconds(5))
         }
         return condition()
+    }
+
+    /// Unfollows "Copper Hour" and follows it again, as something new.
+    private func followAgain() async throws {
+        try await library.unfollow(showID)
+        _ = await library.follow("https://feeds.example.com/copper")
     }
 
     private func ref(_ guid: String) -> EpisodeRef { EpisodeRef(showID: showID, guid: guid) }
@@ -293,6 +301,53 @@ struct SpotifySavesTests {
         async let second: Void = saves.send()
         _ = await (first, second)
         #expect(Set(spotify.saved) == ["spotify:episode:e-bell", "spotify:episode:e-rivers"])
+        #expect(spotify.asked.filter { $0.method == "PUT" }.count == 1)
+    }
+
+    // MARK: - Following
+
+    @Test("a show followed here is followed there, once, and stays when it is unfollowed here")
+    func follow() async throws {
+        let saves = try await turnedOn()
+        await saves.send()
+        #expect(spotify.asked.isEmpty, "it was followed before")
+        try await followAgain()
+        await saves.send()
+        #expect(spotify.saved == ["spotify:show:s1"])
+        // The search, the show's episodes, the following.
+        #expect(spotify.asked.map(\.method) == ["GET", "GET", "PUT"])
+        #expect(try record("") == "s1")
+        await saves.send()
+        #expect(spotify.asked.count == 3)
+
+        try await library.unfollow(showID)
+        await saves.send()
+        #expect(spotify.asked.count == 3, "nothing is asked, let alone removed")
+    }
+
+    @Test("a show of the same name with other episodes is not taken for it")
+    func namesake() async throws {
+        let follow = UnsentFollow(
+            showID: showID, title: "Copper Hour",
+            newest: [.init(title: "The bell", publishedAt: Instant(year: 2026, month: 12, day: 18))])
+        let other = FakeSpotify()
+        // First in the search, by its id.
+        other.publish([FakeSpotify.episode("e0", "Smelting", "2026-12-18", of: FakeSpotify.show("s0", "Copper Hour"))])
+        #expect(try await other.client().find(follow) == nil)
+        other.publish([Self.bell])
+        #expect(try await other.client().find(follow) == "s1")
+        // Nor one with the episode under quite another name.
+        let renamed = UnsentFollow(showID: showID, title: "Iron Copper Weekly", newest: follow.newest)
+        #expect(try await other.client().find(renamed) == nil)
+    }
+
+    @Test("episodes and shows go in one request, the episodes looked up first")
+    func mixed() async throws {
+        let saves = try await turnedOn()
+        try await followAgain()
+        try await library.setSaved(ref("bell"), true)
+        await saves.send()
+        #expect(spotify.saved == ["spotify:episode:e-bell", "spotify:show:s1"])
         #expect(spotify.asked.filter { $0.method == "PUT" }.count == 1)
     }
 

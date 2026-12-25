@@ -39,7 +39,12 @@ struct SpotifyResultPage: View {
                     HStack {
                         Text("Could not be added")
                         Spacer()
-                        Button("Try Again") { Task { await session.retryFailures() } }
+                        Button("Try Again") {
+                            Task {
+                                await session.retryFailures()
+                                model.tellSpotify()
+                            }
+                        }
                     }
                 }
             }

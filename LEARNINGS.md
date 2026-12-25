@@ -456,6 +456,7 @@ Things that cost time once. Read before working in the area.
 - **"Your Episodes" is the library, not a playlist**: `PUT /v1/me/library?uris=spotify:episode:…`
   (40 at once, `user-library-modify`). Since February 2026 it stands in for `PUT /me/episodes`, which
   personal apps no longer have; a search gives 10 results at most, and shows have no `publisher`.
+- **The same request follows a show** (`spotify:show:…`), and one request may mix both.
 - **Neither a search nor a show's list says which show an episode is of**; `GET /episodes/{id}` does.
 - **With PKCE every renewal brings a new refresh token and ends the one before.** Two renewals at
   once, or one whose answer is not kept, end the sign-in. It ends after six months anyway.
@@ -698,6 +699,8 @@ Things that cost time once. Read before working in the area.
   `numberOfRows`. An appearance change needs a second of run loop before the
   capture, and still mixes old and new colours. Delete the test and images
   afterwards.
+- **A rule can be held by the wrong thing in a test**: a show without a name was left out for that,
+  not for its unread feed, which nothing checked until the rule was broken on purpose.
 - **A menu opened in a test can wait for ever.** Its tracking loop holds the main thread, and
   `cancelTracking()` from `didBeginTrackingNotification` can come too early to end it.
   `NSHostingMenu(rootView:)` makes the same items without opening anything: `update()`, then read

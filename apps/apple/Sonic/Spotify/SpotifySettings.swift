@@ -14,17 +14,18 @@ extension SpotifySaves {
     }
 }
 
-/// Settings' Spotify tab, its first part: saving there what is saved here, what came of it,
-/// and what needs the owner.
+/// Settings' Spotify tab, its first part: saving and following there what is saved and
+/// followed here, what came of it, and what needs the owner.
 struct SpotifySavesSection: View {
     @Environment(AppModel.self) private var model
-    /// The episodes looked for on Spotify, the last one first.
+    /// The episodes and shows looked for on Spotify, the last one first.
     @Query(sort: \SpotifySave.triedAt, order: .reverse) private var records: [SpotifySave]
+    @Query private var shows: [Show]
 
     var body: some View {
         let saves = model.spotifySaves
         Section {
-            Toggle("Save episodes on Spotify too", isOn: isOn)
+            Toggle("Save and follow on Spotify too", isOn: isOn)
                 .disabled(!saves.isOn && !model.spotify.hasClientID)
             if saves.isSigningIn {
                 LabeledContent {
@@ -42,15 +43,15 @@ struct SpotifySavesSection: View {
             }
             if saves.isOn {
                 if saves.isSending {
-                    LabeledContent("Saved on Spotify", value: "Saving now…")
+                    LabeledContent("On Spotify", value: "Sending now…")
                 } else {
-                    LabeledContent("Saved on Spotify", value: PlaylistText.count(records.count { $0.spotifyID != nil }))
+                    LabeledContent("On Spotify", value: sent)
                 }
-                let missing = records.filter { $0.spotifyID == nil }.map(\.ref)
+                let missing = records.filter { $0.spotifyID == nil }
                 if !missing.isEmpty {
-                    WithEpisodes(missing) { index in
+                    WithEpisodes(missing.filter { !$0.isShow }.map(\.ref)) { index in
                         LabeledContent("Not found on Spotify") {
-                            Text(SpotifySavesText.missing(missing.map { index.summary($0)?.title }))
+                            Text(SpotifySavesText.missing(missing.map { title(of: $0, in: index) }))
                                 .multilineTextAlignment(.trailing)
                         }
                     }
@@ -61,6 +62,16 @@ struct SpotifySavesSection: View {
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.leading)
         }
+    }
+
+    private var sent: String {
+        let sent = records.filter { $0.spotifyID != nil }
+        let shows = sent.count(where: \.isShow)
+        return SpotifySavesText.sent(episodes: sent.count - shows, shows: shows)
+    }
+
+    private func title(of record: SpotifySave, in index: EpisodeIndex) -> String? {
+        record.isShow ? shows.first { $0.showID == record.showID }?.title : index.summary(record.ref)?.title
     }
 
     /// On from the click, while the owner is still at Spotify's page.
@@ -80,13 +91,22 @@ enum SpotifySavesText {
 
     static func about(hasClientID: Bool) -> String {
         let what =
-            "What you save in Sonic from now on, on this Mac or a phone it syncs with, also goes to Your Episodes on Spotify. Nothing is removed there."
+            "Episodes you save and shows you follow in Sonic from now on, on this Mac or a phone it syncs with, are saved and followed on Spotify too. Nothing is removed there."
         return hasClientID ? what : "\(what) It needs the client ID below first."
     }
 
-    /// The titles of episodes Spotify does not have, three of them at most.
+    /// "2 episodes, 1 show": what Spotify took.
+    static func sent(episodes: Int, shows: Int) -> String {
+        let counts = [
+            episodes > 0 ? PlaylistText.count(episodes) : nil,
+            shows > 0 ? (shows == 1 ? "1 show" : "\(shows) shows") : nil,
+        ].compactMap(\.self)
+        return counts.isEmpty ? "Nothing yet" : counts.joined(separator: ", ")
+    }
+
+    /// The titles of what Spotify does not have, three of them at most.
     static func missing(_ titles: [String?]) -> String {
-        let shown = titles.prefix(3).map { $0 ?? "Untitled episode" }
+        let shown = titles.prefix(3).map { $0 ?? "Untitled" }
         let rest = titles.count - shown.count
         return (shown + (rest > 0 ? ["and \(rest) more"] : [])).joined(separator: "\n")
     }

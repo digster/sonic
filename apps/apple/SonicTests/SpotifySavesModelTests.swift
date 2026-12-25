@@ -9,7 +9,7 @@ import Testing
 @testable import Sonic
 @testable import SonicSpotify
 
-/// A Spotify that has "Episode 1" of "Copper Hour" and nothing else, and remembers what it was asked.
+/// A Spotify that has "Copper Hour" with "Episode 1" and nothing else, and remembers what it was asked.
 nonisolated final class SmallSpotifyServer: URLProtocol {
     static let asked = Mutex<[String]>([])
 
@@ -27,7 +27,8 @@ nonisolated final class SmallSpotifyServer: URLProtocol {
             case "token": "{\"access_token\":\"t\",\"expires_in\":3600}"
             case "search" where value("type") == "episode":
                 "{\"episodes\":{\"items\":[\(value("q").contains("Episode 1 ") ? "{\(episode)}" : "")]}}"
-            case "search": "{\"shows\":{\"items\":[]}}"
+            case "search": "{\"shows\":{\"items\":[{\"id\":\"s1\",\"name\":\"Copper Hour\"}]}}"
+            case "episodes": "{\"items\":[{\(episode)}]}"
             case "e1": "{\(episode),\"show\":{\"id\":\"s1\",\"name\":\"Copper Hour\"}}"
             default: ""
             }
@@ -85,6 +86,7 @@ struct SpotifySavesModelTests {
                 library: library, folder: try AppModel.temporaryDownloads(),
                 settings: DownloadSettings(defaults: defaults)),
             sync: .offline(library), spotifySaves: try await SmallSpotifyServer.saves(library), isTestHost: true)
+        SmallSpotifyServer.asked.withLock { $0 = [] }
         _ = await model.follow("https://a.example.com/feed")
         let showID = try #require(try ModelContext(container).fetch(FetchDescriptor<Show>()).first?.showID)
         return (model, showID)
@@ -98,6 +100,31 @@ struct SpotifySavesModelTests {
         return try condition()
     }
 
+    @Test("following a show follows it on Spotify, whichever way it is followed")
+    func follow() async throws {
+        let (model, showID) = try await Self.model()
+        let context = ModelContext(model.container)
+        func told() throws -> String? { try context.fetch(FetchDescriptor<SpotifySave>()).first?.spotifyID }
+        #expect(try await until { try told() == "s1" })
+        #expect(SmallSpotifyServer.asked.withLock { $0 }.last == "PUT library spotify:show:s1")
+
+        // From search's results, and from a file.
+        await model.unfollow(showID)
+        await model.spotifySaves.send()
+        #expect(try told() == nil)
+        await model.followFound("https://a.example.com/feed")
+        #expect(try await until { try told() == "s1" })
+
+        await model.unfollow(showID)
+        await model.spotifySaves.send()
+        let list = FileManager.default.temporaryDirectory.appending(path: "sonic-\(UUID().uuidString).opml")
+        defer { try? FileManager.default.removeItem(at: list) }
+        try Data("<opml version=\"2.0\"><body><outline xmlUrl=\"https://a.example.com/feed\"/></body></opml>".utf8)
+            .write(to: list)
+        await model.importOPML(from: list)
+        #expect(try await until { try told() == "s1" })
+    }
+
     @Test("Save sends the episode to Spotify, from its page and for a whole playlist")
     func save() async throws {
         let (model, showID) = try await Self.model()
@@ -105,7 +132,8 @@ struct SpotifySavesModelTests {
         func told(_ guid: String) throws -> SpotifySave? {
             try context.fetch(SpotifySave.withKey(EpisodeRef(showID: showID, guid: guid))).first
         }
-        SmallSpotifyServer.asked.withLock { $0 = [] }
+        // The show goes first, from having been followed.
+        #expect(try await until { try told("") != nil })
         model.setSaved(EpisodeRef(showID: showID, guid: "1"), true)
         #expect(try await until { try told("1")?.spotifyID == "e1" })
         #expect(SmallSpotifyServer.asked.withLock { $0 }.last == "PUT library spotify:episode:e1")
@@ -125,8 +153,11 @@ struct SpotifySavesModelTests {
         #expect(SpotifySavesText.saved(nil) == "Saved. Click to remove it from Saved.")
         #expect(SpotifySavesText.saved(record("e1")).hasPrefix("Saved, on Spotify too."))
         #expect(SpotifySavesText.saved(record(nil)).hasPrefix("Saved. Spotify does not seem to have it."))
-        #expect(SpotifySavesText.missing(["One", nil]) == "One\nUntitled episode")
+        #expect(SpotifySavesText.missing(["One", nil]) == "One\nUntitled")
         #expect(SpotifySavesText.missing(["One", "Two", "Three", "Four", "Five"]) == "One\nTwo\nThree\nand 2 more")
+        #expect(SpotifySavesText.sent(episodes: 2, shows: 1) == "2 episodes, 1 show")
+        #expect(SpotifySavesText.sent(episodes: 0, shows: 3) == "3 shows")
+        #expect(SpotifySavesText.sent(episodes: 0, shows: 0) == "Nothing yet")
         #expect(SpotifySavesText.about(hasClientID: false).contains("client ID"))
     }
 

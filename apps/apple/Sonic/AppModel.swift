@@ -109,7 +109,7 @@ final class AppModel {
     let sync: SyncCoordinator
     /// The Spotify import, in a window of its own.
     let spotify: SpotifyImportModel
-    /// Saves on Spotify what is saved here, when turned on.
+    /// Saves and follows on Spotify what is saved and followed here, when turned on.
     let spotifySaves: SpotifySaves
     /// Whether the menu bar shows the player.
     let menuBar: MenuBarSetting
@@ -326,6 +326,8 @@ final class AppModel {
             // What was saved on the phone.
             Task { await spotifySaves.send() }
         }
+        // What was followed on it.
+        sync.onShowsRead = { await spotifySaves.send() }
         sync.onSignedIn = { NSApp.activate() }
         spotifySaves.onSignedIn = { NSApp.activate() }
         await player.restore()
@@ -441,6 +443,7 @@ final class AppModel {
         if case .failed(let reason) = result {
             notice = Notice(title: "The show could not be followed", message: reason)
         }
+        tellSpotify()
     }
 
     /// Follows `address`, then opens the show. Returns the reason when it failed.
@@ -448,10 +451,16 @@ final class AppModel {
         switch await library.follow(address) {
         case .followed(let showID, _), .alreadyFollowed(let showID):
             selection = .show(showID)
+            tellSpotify()
             return nil
         case .failed(let reason):
             return reason
         }
+    }
+
+    /// Has Spotify told of what was just followed, if the owner wants that; nobody waits for it.
+    func tellSpotify() {
+        Task { [spotifySaves] in await spotifySaves.send() }
     }
 
     /// Opens the file picker for one kind of file.
@@ -482,6 +491,7 @@ final class AppModel {
         defer { isImporting = false }
         do {
             notice = .imported(try await library.importOPML(try read(url)))
+            tellSpotify()
         } catch let error as OPMLError {
             notice = Notice(title: "The file could not be imported", message: error.message)
         } catch {

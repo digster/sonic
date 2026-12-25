@@ -482,6 +482,24 @@ struct SyncCoordinatorTests {
         #expect(synced == 1)
     }
 
+    @Test("when a sync brings shows, it is told once their feeds were read")
+    func showsRead() async throws {
+        let first = try Mac(drive)
+        try first.device.follow(show)
+        _ = await first.sync.connect()
+        mac.device.fixture.transport.serve("https://feeds.example.com/\(show).xml", rss(items: [Item("a")]))
+        var episodes: [Int] = []
+        mac.sync.onShowsRead = {
+            let context = ModelContext(mac.device.fixture.container)
+            episodes.append((try? context.fetchCount(FetchDescriptor<Episode>())) ?? 0)
+        }
+        _ = await mac.sync.connect()
+        try await until { episodes.count == 1 }
+        #expect(episodes == [1])
+        await mac.sync.sync(.manual)
+        #expect(episodes.count == 1, "nothing new to read")
+    }
+
     @Test("issues and problems survive a restart")
     func persistence() throws {
         var state = SyncState()

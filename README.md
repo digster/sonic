@@ -62,7 +62,7 @@ Phase 2 (the Mac app) is built:
 | Home (grouped by show), the shows in the sidebar, Show and Episode pages, Settings | Done |
 | Search (directory, pasted Spotify or Apple links), with a preview of a show before following it | Done |
 | Spotify import inside the app: sign-in in the browser, every show's feed found and open to review, then follows and a playlist (`SonicSpotify`) | Done; run on the owner's Spotify library (22 December 2026) |
-| Saving an episode saves it on Spotify too, in Your Episodes; what the phone saves goes through the Mac (`SonicSpotify`) | Done; not yet tried on a real Spotify library |
+| Saving an episode saves it on Spotify too, in Your Episodes, and following a show follows it there; what the phone saves and follows goes through the Mac (`SonicSpotify`) | Done; not yet tried on a real Spotify library |
 | Drive sync: sign-in in the browser, first merge, sync on opening, after changes and on quitting, status in Settings (`SonicDrive`, `SonicLibrary/Sync`) | Done; connected to the real Drive |
 | Playback: player bar, Now Playing, media keys and AirPods, chapters, speed, sleep timer, progress and history | Done |
 | Playing on Google Home speakers, speaker groups and TVs, and taking over what the phone plays there (`SonicCast`) | Done; played on a Google Nest Mini, and an episode taken over there from the phone app; the owner plays on speakers with the installed app |
@@ -849,12 +849,14 @@ to keep it, or use `scripts/mac.sh install`.
 - **Saved:** Save on an episode's page or in its context menu keeps it in the
   Saved place (⌘3), newest first. Saved episodes stay when you unfollow their
   show, and still play.
-- **Save on Spotify too:** turn on Settings, Spotify, Save episodes on Spotify too, and agree on
-  Spotify's page in your browser. It uses the client ID of the import above. From then on what
-  you save also goes to Your Episodes on Spotify: also what you save on the phone, once it has
-  synced to this Mac, and what you save offline, once you are online. What was saved before
-  stays as it is, and nothing is ever removed on Spotify. Sonic looks for the episode there by its title,
-  date and show; Settings names those it did not find, and it looks again once a day for a
+- **Save and follow on Spotify too:** turn on Settings, Spotify, Save and follow on Spotify too,
+  and agree on Spotify's page in your browser. It uses the client ID of the import above. From
+  then on an episode you save also goes to Your Episodes on Spotify, and a show you follow is
+  followed there: also those from the phone, once it has synced to this Mac, from an OPML file,
+  and from when you were offline, once you are online. What was saved and followed before
+  stays as it is, and nothing is ever removed on Spotify. Sonic looks for an episode by its
+  title, date and show, and for a show by its name and its newest episodes, since other shows
+  can have the name. Settings names what it did not find, and it looks again once a day for a
   week, as Spotify can be hours behind a feed. Every six months Spotify wants you to sign in
   again, which Settings says.
 - **Playlists:** File, New Playlist (⇧⌘N), or **+** beside Playlists in the

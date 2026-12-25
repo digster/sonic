@@ -397,9 +397,14 @@ private struct ReviewFooter: View {
                     .labelsHidden()
                     .help("The name of the playlist your saved episodes go into")
             }
-            Button("Import") { Task { await session.importSelection() } }
-                .buttonStyle(.borderedProminent)
-                .disabled(!session.canImport)
+            Button("Import") {
+                Task {
+                    await session.importSelection()
+                    model.tellSpotify()
+                }
+            }
+            .buttonStyle(.borderedProminent)
+            .disabled(!session.canImport)
         }
     }
 }
