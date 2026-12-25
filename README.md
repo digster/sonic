@@ -748,7 +748,8 @@ to keep it, or use `scripts/mac.sh install`.
   an hour old), at the interval in Settings (⌘,; every 5 hours unless
   changed), and with View, Refresh (⌘R). Home lists what is in progress, then
   each show with new episodes from the last 30 days: click a show to open its
-  group. The Home badge counts unplayed new episodes.
+  group. The Home badge counts unplayed new episodes. When a show could not be checked,
+  Settings, General says so: click Problems for which, and why, with Try Again and Open Show.
 - **A show:** pick it in the sidebar. Its page has every episode Sonic has
   seen, Check for New Episodes and Unfollow; right-click it in the sidebar for
   the same. Go, Back (⌘[) returns from an episode's page.

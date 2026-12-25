@@ -50,8 +50,6 @@ public final class Refresher {
     public private(set) var isRefreshing = false
     /// When the last check finished, if ever.
     public private(set) var lastCheck: Date?
-    /// How many shows the last check could not read.
-    public private(set) var lastFailures = 0
     /// How often to check on its own.
     public private(set) var interval: RefreshInterval
     /// Runs before every check (Drive sync, so shows followed on another device
@@ -103,7 +101,6 @@ public final class Refresher {
             defaults.set(Self.feedVersion, forKey: Key.feedVersion)
         }
         let results = await library.refreshAll()
-        lastFailures = results.count { $0.error != nil }
         lastCheck = now()
         defaults.set(lastCheck, forKey: Key.lastCheck)
         await afterCheck?(results)

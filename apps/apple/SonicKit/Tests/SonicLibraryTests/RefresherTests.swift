@@ -1,4 +1,5 @@
 import Foundation
+import SonicModel
 import SwiftData
 import Synchronization
 import Testing
@@ -113,7 +114,7 @@ struct RefresherTests {
         defaults.removePersistentDomain(forName: suite)
     }
 
-    @Test("a check counts the shows that failed")
+    @Test("a show whose check failed is listed with the reason, until a check of it works")
     func failures() async throws {
         let fixture = try Fixture()
         fixture.transport.serve("https://a.example.com/feed", rss(items: [Item("a")]))
@@ -124,7 +125,16 @@ struct RefresherTests {
 
         let refresher = refresher(fixture)
         await refresher.refreshAll()
-        #expect(refresher.lastFailures == 1)
+        func failed() throws -> [String: String?] {
+            let shows = try fixture.read { try $0.fetch(Show.withFailedCheck()) }
+            return Dictionary(uniqueKeysWithValues: shows.map { ($0.feedURL, $0.refreshError) })
+        }
+        #expect(try failed() == ["https://b.example.com/feed": "the server answered 500"])
+
+        // By itself too, from its page or Settings.
+        fixture.transport.answer("https://b.example.com/feed", .success(.notModified))
+        _ = await fixture.library.refresh(PodcastID.of(feedURL: "https://b.example.com/feed").value)
+        #expect(try failed().isEmpty)
         defaults.removePersistentDomain(forName: suite)
     }
 

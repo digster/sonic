@@ -1,5 +1,6 @@
 import SonicLibrary
 import SonicPlayback
+import SwiftData
 import SwiftUI
 
 /// The Settings window's tabs, in their order.
@@ -79,6 +80,8 @@ struct SettingsPage: View {
 /// How often Sonic checks for new episodes, and what the last check came to.
 private struct ChecksSection: View {
     @Environment(AppModel.self) private var model
+    @Query(Show.withFailedCheck()) private var failed: [Show]
+    @State private var isFailedShown = false
     let refresher: Refresher
 
     var body: some View {
@@ -100,13 +103,24 @@ private struct ChecksSection: View {
                     Text("Never")
                 }
             }
-            if refresher.lastFailures > 0 {
-                LabeledContent("Problems") {
-                    Text(
-                        refresher.lastFailures == 1
-                            ? "1 show could not be checked" : "\(refresher.lastFailures) shows could not be checked"
-                    )
+            // Here, not on the row below, which goes once the last of them works.
+            .sheet(isPresented: $isFailedShown) { FailedChecksSheet() }
+            if !failed.isEmpty {
+                Button {
+                    isFailedShown = true
+                } label: {
+                    LabeledContent("Problems") {
+                        HStack(alignment: .firstTextBaseline, spacing: 6) {
+                            Text(FailedChecksText.count(failed.count))
+                            Image(systemName: "chevron.right")
+                                .font(.caption.weight(.semibold))
+                                .accessibilityHidden(true)
+                        }
+                    }
+                    .contentShape(.rect)
                 }
+                .buttonStyle(.plain)
+                .help("See which, and why")
             }
         } footer: {
             HStack {

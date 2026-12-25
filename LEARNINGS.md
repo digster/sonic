@@ -699,6 +699,10 @@ Things that cost time once. Read before working in the area.
   `numberOfRows`. An appearance change needs a second of run loop before the
   capture, and still mixes old and new colours. Delete the test and images
   afterwards.
+- **A publisher's server can send a damaged feed for hours**: a large one at Megaphone broke off
+  inside its gzip data (URLSession says "cannot decode raw data", -1015), and asked for without
+  compression it ended early, elsewhere each time, with status 200 and no error. Never take what came
+  through of it: episodes would seem to have left the feed. `gzip -t` on curl's download tells.
 - **A rule can be held by the wrong thing in a test**: a show without a name was left out for that,
   not for its unread feed, which nothing checked until the rule was broken on purpose.
 - **A menu opened in a test can wait for ever.** Its tracking loop holds the main thread, and

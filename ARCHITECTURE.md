@@ -1269,6 +1269,9 @@ same names, so the two read side by side: `DriveSync` owns one run,
   redrawn within the hour.
 - **An episode has one menu** (`EpisodeMenu`), in every list and on its page, where it leaves
   out what the page has buttons for (`isOnPage`). A new action goes there, not onto the page.
+- **A failed check is kept on its show** (`Show.refreshError`, written to be shown), and
+  Settings lists the shows that have one (`Show.withFailedCheck()`, `FailedChecksSheet`). There
+  is no count beside it: the row and the list follow the library, whoever checked the show.
 - **Settings has a tab for each subject** (`SettingsTab`, `SettingsPage`), and the
   window takes the height of the one that is open. A new setting goes into its
   subject's section; `SettingsTests` fails when a tab outgrows a small screen. What
