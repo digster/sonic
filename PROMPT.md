@@ -321,3 +321,7 @@
 - Mix the folders like spotify. (In the sorted sidebar and the phone's Library, where they came before the shows.)
 
 - Create a pull request for the changes in this session, ready for review. (The app's Create PR button, for `library-sorting` against `main`.)
+
+- Can you remove the last tag we had set and assign it to the latest commit? (`v0.1.10`, now on `main` after pull request 32.)
+
+- Create a pull request for the changes in this session, ready for review. (The app's Create PR button, for `third-tag-move-notes` against `main`.)
