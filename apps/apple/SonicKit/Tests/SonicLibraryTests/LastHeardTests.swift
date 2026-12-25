@@ -103,22 +103,25 @@ struct LastHeardTests {
         #expect(LibrarySort(.alphabetical).playlists(playlists, heard).map(\.playlistID) == ["3", "2", "1"])
     }
 
-    @Test("folders stay before the shows in none, each as recent as the latest of its shows")
+    @Test("folders are listed among the shows, each as recent as the latest of its shows")
     func folders() async throws {
         let shows = [
-            show("a", added: 10, folder: "Science"), show("b", added: 20, folder: "Science"),
+            show("a", added: 10, folder: "Tech"), show("b", added: 20, folder: "Tech"),
             show("c", added: 15, folder: "News"), show("d", added: 90), show("e", added: 5),
         ]
         var heard = LastHeard()
         heard.note(show: "a", at: 50)
         func listed(_ sort: LibrarySort) -> [String] {
-            let shelved = sort.shelved(shows, heard)
-            return shelved.folders.map { "\($0.name): \($0.shows.map(\.showID).joined())" }
-                + shelved.loose.map(\.showID)
+            sort.shelved(shows, heard).map { item in
+                switch item {
+                case .folder(let folder): "\(folder.name): \(folder.shows.map(\.showID).joined())"
+                case .show(let show): show.showID
+                }
+            }
         }
-        #expect(listed(LibrarySort()) == ["Science: ab", "News: c", "d", "e"])
-        #expect(listed(LibrarySort(.added)) == ["Science: ba", "News: c", "d", "e"])
-        #expect(listed(LibrarySort(.recents, reversed: true)) == ["News: c", "Science: ba", "e", "d"])
-        #expect(listed(LibrarySort(.alphabetical)) == ["News: c", "Science: ab", "d", "e"])
+        #expect(listed(LibrarySort()) == ["d", "Tech: ab", "News: c", "e"])
+        #expect(listed(LibrarySort(.added)) == ["d", "Tech: ba", "News: c", "e"])
+        #expect(listed(LibrarySort(.recents, reversed: true)) == ["e", "News: c", "Tech: ba", "d"])
+        #expect(listed(LibrarySort(.alphabetical)) == ["News: c", "d", "e", "Tech: ab"])
     }
 }

@@ -49,5 +49,24 @@ extension WindowTests {
             let heights = (list.numberOfRows - 4..<list.numberOfRows).map { list.rect(ofRow: $0).height }
             #expect(heights == Array(repeating: ArtworkSize.sidebar + 8, count: 4))
         }
+
+        @Test("a folder's row is as high as the shows' it is among")
+        func folderHeight() async throws {
+            let test = try await TestWindow()
+            defer { test.window.close() }
+            let context = ModelContext(test.model.container)
+            // Followed after "Copper Hour", and long before it.
+            for (id, followed) in [("late", Int64.max), ("early", 1)] {
+                let show = Show(showID: id, feedURL: "https://e.com/\(id)", subscribedAt: followed, changedAt: 1)
+                show.folder = "Folder \(id)"
+                context.insert(show)
+            }
+            try context.save()
+            try await test.settle()
+            let list = try #require(test.views(NSTableView.self).min { $0.frame.width < $1.frame.width })
+            // One folder on each side of the show; both are closed.
+            let heights = (list.numberOfRows - 3..<list.numberOfRows).map { list.rect(ofRow: $0).height }
+            #expect(heights == Array(repeating: ArtworkSize.sidebar + 8, count: 3))
+        }
     }
 }

@@ -67,9 +67,11 @@ extension Library {
 extension LibrarySort {
     /// Shows in this order.
     public func shows(_ shows: [Show], _ heard: LastHeard) -> [Show] {
-        sorted(shows) {
-            Key(id: $0.showID, name: $0.listedName, addedAt: $0.subscribedAt, usedAt: heard.shows[$0.showID])
-        }
+        sorted(shows) { key(of: $0, heard) }
+    }
+
+    private func key(of show: Show, _ heard: LastHeard) -> Key {
+        Key(id: show.showID, name: show.listedName, addedAt: show.subscribedAt, usedAt: heard.shows[show.showID])
     }
 
     /// Playlists in this order. Changing one is using it too.
@@ -81,15 +83,18 @@ extension LibrarySort {
         }
     }
 
-    /// The folders, then the shows that are in none, all in this order, as are the shows in
-    /// each folder. A folder has no dates of its own: its shows' latest count.
-    public func shelved(_ shows: [Show], _ heard: LastHeard) -> ShelvedShows {
+    /// The folders and the shows that are in none, one among the other in this order, as are
+    /// the shows in each folder. A folder has no dates of its own: its shows' latest count.
+    public func shelved(_ shows: [Show], _ heard: LastHeard) -> [ShelfItem] {
         let shelved = ShelvedShows(self.shows(shows, heard))
-        let folders = sorted(shelved.folders) { folder in
-            Key(
-                id: folder.name, name: folder.name, addedAt: folder.shows.map(\.subscribedAt).max(),
-                usedAt: folder.shows.compactMap { heard.shows[$0.showID] }.max())
+        return sorted(shelved.folders.map(ShelfItem.folder) + shelved.loose.map(ShelfItem.show)) { item in
+            switch item {
+            case .show(let show): key(of: show, heard)
+            case .folder(let folder):
+                Key(
+                    id: folder.name, name: folder.name, addedAt: folder.shows.map(\.subscribedAt).max(),
+                    usedAt: folder.shows.compactMap { heard.shows[$0.showID] }.max())
+            }
         }
-        return ShelvedShows(folders: folders, loose: shelved.loose)
     }
 }

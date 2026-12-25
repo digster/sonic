@@ -317,3 +317,5 @@
 - Create a pull request for the changes in this session, ready for review. (The app's Create PR button, for `moved-tag-notes` against `main`.)
 
 - (With a screenshot of Spotify's desktop app: its Sort by menu, Recents, Recently added and Alphabetical.) allow sorting options for the sidebar and the mobile library similar to Spotify. Keep default to recently used.
+
+- Mix the folders like spotify. (In the sorted sidebar and the phone's Library, where they came before the shows.)

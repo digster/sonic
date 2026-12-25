@@ -29,6 +29,9 @@ name, so the cases keep to names that both put in one order.
 | A playlist | when it was made (`createdAt`, which an old one can lack) | the same for the episodes in it, or its last change (`changedAt`) if that is later |
 | A folder | the latest of its shows | the latest of its shows |
 
+Folders and the shows that are in none are one list, sorted together; the shows in a folder
+are sorted the same way.
+
 A stretch of listening is only in the history once it has ended, so the episode that began
 to play last counts from the moment it did. History syncs, so what was heard on one device
 counts on the other. The chosen order is each device's own and does not sync.

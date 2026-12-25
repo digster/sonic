@@ -83,9 +83,9 @@ import io.github.digster.sonic.ui.playlist.PlaylistNameDialog
 import io.github.digster.sonic.ui.playlist.sourceLabel
 
 /**
- * The library, in three tabs: every followed show as artwork in a grid, in
- * folders first where it has been put in one, the saved episodes, and the playlists. The plus adds a show by its address or
- * makes a playlist, by tab. The bar and the tabs are all that sits above the
+ * The library, in three tabs: every followed show as artwork in a grid, inside its
+ * folder where it has been put in one, the saved episodes, and the playlists. The
+ * plus adds a show by its address or makes a playlist, by tab. The bar and the tabs are all that sits above the
  * content; the search field comes down when the list is pulled past its top,
  * and narrows all three tabs at once.
  */
@@ -200,7 +200,7 @@ fun LibraryScreen(
         Column(Modifier.padding(padding).fillMaxSize()) {
             PrimaryTabRow(selectedTabIndex = tab) {
                 // While searching, each tab says how much it found, so a match in another one is not missed.
-                LibraryTab(R.string.tab_shows, shownShows?.run { folders.size + loose.size }, terms, tab == TAB_SHOWS) {
+                LibraryTab(R.string.tab_shows, shownShows?.size, terms, tab == TAB_SHOWS) {
                     tab = TAB_SHOWS
                 }
                 LibraryTab(R.string.tab_saved, shownSaved?.size, terms, tab == TAB_SAVED) { tab = TAB_SAVED }
@@ -328,12 +328,12 @@ private fun LibraryTab(
 }
 
 /**
- * The folders, then every show that is in none, as tiles, under the [sortRow]; [empty] when
+ * The folders and the shows that are in none, as tiles, under the [sortRow]; [empty] when
  * there is nothing to show.
  */
 @Composable
 private fun ShowGrid(
-    shows: ShelvedShows?,
+    shows: List<ShelfItem>?,
     state: LazyGridState,
     onOpenShow: (String) -> Unit,
     onOpenFolder: (String) -> Unit,
@@ -345,7 +345,7 @@ private fun ShowGrid(
             // still loading: show nothing rather than a flash of the empty state
         }
 
-        shows.folders.isEmpty() && shows.loose.isEmpty() -> {
+        shows.isEmpty() -> {
             empty()
         }
 
@@ -361,10 +361,12 @@ private fun ShowGrid(
                 modifier = Modifier.fillMaxSize(),
             ) {
                 if (sortRow != null) item(key = "sort", span = { GridItemSpan(maxLineSpan) }) { sortRow() }
-                items(shows.folders, key = { "folder|${it.name}" }) { folder ->
-                    FolderTile(folder, onClick = { onOpenFolder(folder.name) })
+                items(shows, key = { it.key }) { item ->
+                    when (item) {
+                        is ShelfItem.Folder -> FolderTile(item.folder, onClick = { onOpenFolder(item.folder.name) })
+                        is ShelfItem.Show -> ShowTile(item.show, onClick = { onOpenShow(item.show.id) })
+                    }
                 }
-                items(shows.loose, key = { it.id }) { show -> ShowTile(show, onClick = { onOpenShow(show.id) }) }
             }
         }
     }

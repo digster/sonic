@@ -330,8 +330,9 @@ new episodes as before; the cross or Back closes the search.
 The line above your shows and your playlists says how they are sorted. Tap it to choose:
 Recents (what you listened to last, or have just followed or changed, first), Recently added,
 or Alphabetical. Choosing the one that is chosen turns it round, as its arrow shows. Folders
-stay first and are sorted too. What you hear on the Mac counts as well, once it has synced;
-the order itself is each device's own. Saved episodes are always listed by when you saved them.
+are sorted among the shows, by the latest of theirs. What you hear on the Mac counts as well,
+once it has synced; the order itself is each device's own. Saved episodes are always listed by
+when you saved them.
 
 Sonic checks every show for new episodes in the background (every 5 hours
 by default; from every 15 minutes to once a day, or never), when it is
@@ -446,7 +447,7 @@ which shows it went to. Tap a bar for its day and time; the arrows lead to earli
 
 Shows can be kept in folders. New folder, in Library's menu (⋮), asks for a name
 and the shows to put in it; Move to folder, in a show's menu, puts that one show in
-a folder or takes it out. Library lists folders first. A folder's own menu edits it
+a folder or takes it out. Library lists folders among the shows. A folder's own menu edits it
 (its name and its shows) or removes it, and its shows are then back in the main
 list. A folder holds at least one show: when the last one leaves, it is gone.
 Folders sync, and a search finds a show whichever folder it is in.
@@ -774,8 +775,8 @@ to keep it, or use `scripts/mac.sh install`.
   heading, and a show's has the Filter menu too.
 - **Sort your library:** the control above the playlists in the sidebar sorts them and the
   shows: Recents (what you listened to last, or have just followed or changed, first), Recently
-  Added or Alphabetical, each either way round. Folders stay above the other shows and are
-  sorted too. What you hear on the phone counts as well, once it has synced; the order itself is
+  Added or Alphabetical, each either way round. Folders are sorted among the shows, by the
+  latest of theirs. What you hear on the phone counts as well, once it has synced; the order itself is
   this Mac's own.
 - **Trim silence and voice boost:** in the player's speed menu, the Controls menu and
   Settings. Trim silence shortens the pauses between words in episodes you have

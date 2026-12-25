@@ -28,6 +28,7 @@ import io.github.digster.sonic.settings.SettingsRepository
 import io.github.digster.sonic.ui.library.AddShowState
 import io.github.digster.sonic.ui.library.LibraryListing
 import io.github.digster.sonic.ui.library.LibraryScreen
+import io.github.digster.sonic.ui.library.ShelfItem
 import io.github.digster.sonic.ui.library.ShelvedShows
 import io.github.digster.sonic.ui.library.lastStarted
 import io.github.digster.sonic.ui.theme.SonicTheme
@@ -95,12 +96,12 @@ class LibrarySortingTest {
     }
 
     @Test
-    fun `folders stay before the shows in none, each as recent as the latest of its shows`() {
+    fun `folders are listed among the shows, each as recent as the latest of its shows`() {
         val shows =
             ShelvedShows.of(
                 listOf(
-                    show("a", 10, "Science"),
-                    show("b", 20, "Science"),
+                    show("a", 10, "Tech"),
+                    show("b", 20, "Tech"),
                     show("c", 15, "News"),
                     show("d", 90),
                     show("e", 5),
@@ -108,14 +109,16 @@ class LibrarySortingTest {
             )
 
         fun listed(sort: LibrarySort) =
-            LibraryListing(sort, LastHeard(shows = mapOf("a" to 50))).shelved(shows).run {
-                folders.map { folder -> "${folder.name}: ${folder.shows.joinToString("") { it.id }}" } +
-                    loose.map { it.id }
+            LibraryListing(sort, LastHeard(shows = mapOf("a" to 50))).shelved(shows).map { item ->
+                when (item) {
+                    is ShelfItem.Folder -> "${item.folder.name}: ${item.folder.shows.joinToString("") { it.id }}"
+                    is ShelfItem.Show -> item.show.id
+                }
             }
-        assertEquals(listOf("Science: ab", "News: c", "d", "e"), listed(recents))
-        assertEquals(listOf("Science: ba", "News: c", "d", "e"), listed(added))
-        assertEquals(listOf("News: c", "Science: ba", "e", "d"), listed(recents.copy(reversed = true)))
-        assertEquals(listOf("News: c", "Science: ab", "d", "e"), listed(alphabetical))
+        assertEquals(listOf("d", "Tech: ab", "News: c", "e"), listed(recents))
+        assertEquals(listOf("d", "Tech: ba", "News: c", "e"), listed(added))
+        assertEquals(listOf("e", "News: c", "Tech: ba", "d"), listed(recents.copy(reversed = true)))
+        assertEquals(listOf("News: c", "d", "e", "Tech: ab"), listed(alphabetical))
     }
 
     @Test
@@ -146,7 +149,7 @@ class LibrarySortingTest {
         compose.setContent {
             SonicTheme(dynamicColor = false) {
                 LibraryScreen(
-                    podcasts = listOf(show("a", 10), show("b", 5)),
+                    podcasts = listOf(show("a", 10), show("b", 5), show("c", 20, "Talks")),
                     refreshing = false,
                     addShow = AddShowState(),
                     onRefresh = {},
@@ -185,7 +188,8 @@ class LibrarySortingTest {
     @Test
     fun `the row says the order, and its menu changes it and turns it round`() {
         val sort = library()
-        assertInOrder("Show b", "Show a")
+        assertInOrder("Show b", "Talks")
+        assertInOrder("Talks", "Show a")
         compose.onNodeWithContentDescription("Latest first").assertIsDisplayed()
 
         compose.onNodeWithText("Recents").performClick()
@@ -196,6 +200,7 @@ class LibrarySortingTest {
         compose.onNodeWithText("Sort by").assertDoesNotExist()
         compose.onNodeWithContentDescription("A to Z").assertIsDisplayed()
         assertInOrder("Show a", "Show b")
+        assertInOrder("Show b", "Talks")
 
         compose.onNodeWithText("Alphabetical").performClick()
         choice("Alphabetical").performClick()

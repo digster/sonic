@@ -38,9 +38,7 @@ struct FolderSidebarGroup: View {
                 ShowSidebarRow(show: show)
             }
         } label: {
-            Label(folder.name, systemImage: "folder")
-                .lineLimit(1)
-                .badge(folder.shows.count)
+            PicturedSidebarRow(name: folder.name, detail: showCount(folder.shows.count)) { picture }
                 .contentShape(.rect)
                 .onTapGesture { openFolders[folder.name].toggle() }
                 .contextMenu {
@@ -53,21 +51,37 @@ struct FolderSidebarGroup: View {
         // The folder is no place of its own: a click opens it, its shows are the places.
         .selectionDisabled()
     }
+
+    /// As large as the shows' pictures it is listed among.
+    private var picture: some View {
+        RoundedRectangle(cornerRadius: Artwork.cornerRadius(for: ArtworkSize.sidebar))
+            .fill(.quaternary)
+            .overlay {
+                Image(systemName: "folder")
+                    .font(.system(size: ArtworkSize.sidebar * 0.42))
+                    .foregroundStyle(.secondary)
+            }
+            .frame(width: ArtworkSize.sidebar, height: ArtworkSize.sidebar)
+            .accessibilityHidden(true)
+    }
 }
 
-/// A followed show in the sidebar: its picture, its name, and who publishes it.
-struct ShowSidebarRow: View {
-    let show: Show
+/// A picture, a name and a grey line under it: the sidebar's shows and folders, which line
+/// up like this wherever they are among each other.
+private struct PicturedSidebarRow<Picture: View>: View {
+    let name: String
+    let detail: String?
+    @ViewBuilder let picture: Picture
 
     var body: some View {
         // Not a `Label`: a sidebar gives its picture the narrow place of a symbol.
         HStack(spacing: 12) {
-            Artwork(address: show.imageURL, title: show.title, size: ArtworkSize.sidebar)
+            picture
             // Both lines fit beside the picture, which alone makes the row's height.
             VStack(alignment: .leading, spacing: 2) {
-                Text(show.title ?? show.feedURL)
-                if let author = show.author, !author.isEmpty {
-                    Text(author)
+                Text(name)
+                if let detail, !detail.isEmpty {
+                    Text(detail)
                         .font(.callout)
                         .foregroundStyle(.secondary)
                 }
@@ -75,6 +89,20 @@ struct ShowSidebarRow: View {
             .lineLimit(1)
         }
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// "1 show", "12 shows".
+private func showCount(_ count: Int) -> String { count == 1 ? "1 show" : "\(count) shows" }
+
+/// A followed show in the sidebar: its picture, its name, and who publishes it.
+struct ShowSidebarRow: View {
+    let show: Show
+
+    var body: some View {
+        PicturedSidebarRow(name: show.title ?? show.feedURL, detail: show.author) {
+            Artwork(address: show.imageURL, title: show.title, size: ArtworkSize.sidebar)
+        }
         .tag(SidebarSelection.show(show.showID))
         .selectionDisabled(false)
         .contextMenu {
@@ -193,8 +221,7 @@ struct FolderSheet: View {
     }
 
     private var count: String {
-        let count = members?.count ?? 0
-        return count == 1 ? "1 show" : "\(count) shows"
+        showCount(members?.count ?? 0)
     }
 
     private var canSave: Bool {

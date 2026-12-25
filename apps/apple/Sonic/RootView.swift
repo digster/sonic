@@ -252,8 +252,7 @@ struct Sidebar: View {
         let foundShows = shows.filter { terms.matches($0.title ?? $0.feedURL, $0.author, $0.folder) }
         let listedShows =
             terms.isEmpty
-            ? sort.shelved(foundShows, lastHeard)
-            : ShelvedShows(folders: [], loose: sort.shows(foundShows, lastHeard))
+            ? sort.shelved(foundShows, lastHeard) : sort.shows(foundShows, lastHeard).map(ShelfItem.show)
         List(selection: $model.selection) {
             if terms.isEmpty {
                 Section {
@@ -290,7 +289,7 @@ struct Sidebar: View {
             guard !terms.isEmpty else { return }
             if let playlist = foundPlaylists.first {
                 model.selection = .playlist(playlist.playlistID)
-            } else if let show = listedShows.loose.first {
+            } else if let show = sort.shows(foundShows, lastHeard).first {
                 model.selection = .show(show.showID)
             } else {
                 model.findNewShows()
@@ -302,19 +301,19 @@ struct Sidebar: View {
         }
     }
 
-    /// The folders, each opening to its shows, then the shows that are in none.
-    private func showsSection(_ found: ShelvedShows) -> some View {
+    /// The folders, each opening to its shows, among the shows that are in none.
+    private func showsSection(_ found: [ShelfItem]) -> some View {
         Section("Shows") {
             if shows.isEmpty {
                 Text("Shows you follow appear here.")
                     .foregroundStyle(.secondary)
                     .selectionDisabled()
             }
-            ForEach(found.folders) { folder in
-                FolderSidebarGroup(folder: folder)
-            }
-            ForEach(found.loose) { show in
-                ShowSidebarRow(show: show)
+            ForEach(found) { item in
+                switch item {
+                case .folder(let folder): FolderSidebarGroup(folder: folder)
+                case .show(let show): ShowSidebarRow(show: show)
+                }
             }
         }
     }

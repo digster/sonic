@@ -11,15 +11,30 @@ public struct FolderOfShows: Identifiable {
     public var id: ExactString { ExactString(name) }
 }
 
-/// What the sidebar lists: the folders by name, then the shows that are in none.
+/// A place in the list of shows: a folder, or a show that is in none.
+public enum ShelfItem: Identifiable {
+    case folder(FolderOfShows)
+    case show(Show)
+
+    /// A folder can be called what a show's id is.
+    public enum ID: Hashable {
+        case folder(ExactString)
+        case show(String)
+    }
+
+    public var id: ID {
+        switch self {
+        case .folder(let folder): .folder(folder.id)
+        case .show(let show): .show(show.showID)
+        }
+    }
+}
+
+/// Shows put in their folders: the folders by name, and the shows that are in none. The
+/// sidebar lists them one among the other (`LibrarySort.shelved`).
 public struct ShelvedShows {
     public let folders: [FolderOfShows]
     public let loose: [Show]
-
-    public init(folders: [FolderOfShows], loose: [Show]) {
-        self.folders = folders
-        self.loose = loose
-    }
 
     /// `shows` in the order to list them in, which each folder keeps.
     public init(_ shows: [Show]) {

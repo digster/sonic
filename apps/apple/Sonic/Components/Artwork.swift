@@ -78,7 +78,7 @@ enum ArtworkSize {
     static let compactRow: CGFloat = 36
     /// A show found in the directory, which people know by its picture first.
     static let result: CGFloat = 72
-    /// A show in the sidebar, as large as in Spotify's.
+    /// A show or a folder in the sidebar, as large as in Spotify's.
     static let sidebar: CGFloat = 48
     /// A show to tick, in the folder sheet's short list.
     static let tickRow: CGFloat = 28
@@ -128,7 +128,8 @@ struct Artwork: View {
     }
 
     /// In step with the size, but a cover as large as a page's stays a square.
-    private var cornerRadius: CGFloat { min(14, max(3, size * 0.12)) }
+    static func cornerRadius(for size: CGFloat) -> CGFloat { min(14, max(3, size * 0.12)) }
+    private var cornerRadius: CGFloat { Self.cornerRadius(for: size) }
 
     private var placeholder: some View {
         Rectangle()

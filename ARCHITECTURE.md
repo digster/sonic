@@ -145,7 +145,8 @@ folder has a README with the rule and one `cases.json` that both apps run.
   which existing folder a typed name means ("news" joins "News"). A folder is **no
   record**: it is the `folder` its shows carry in `subscriptions.json`, so it exists
   while a show has it, and renaming it stamps every show in it. Both apps build the
-  folders from the shows (`ShelvedShows`) and change them with `moveToFolder` /
+  folders from the shows (`ShelvedShows`), list them among the shows that are in none
+  (`ShelfItem`, sorted by `LibrarySort`), and change them with `moveToFolder` /
   `move(_:toFolder:)`, `saveFolder` and `removeFolder`, which stamp only the shows
   that move. One editor makes and changes them: its name and its shows together.
 - **`ListeningDays`** (`:core:model`; `ListeningDay.days` in `SonicModel`): the

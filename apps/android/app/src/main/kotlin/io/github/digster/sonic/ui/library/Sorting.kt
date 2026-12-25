@@ -51,10 +51,10 @@ data class LibraryListing(
     val sort: LibrarySort = LibrarySort(),
     val lastHeard: LastHeard = LastHeard(),
 ) {
-    fun shows(podcasts: List<PodcastEntity>): List<PodcastEntity> =
-        sort.sorted(podcasts) {
-            LibrarySortKey(it.id, it.title ?: it.feedUrl, it.subscribedAt, lastHeard.shows[it.id])
-        }
+    fun shows(podcasts: List<PodcastEntity>): List<PodcastEntity> = sort.sorted(podcasts, ::key)
+
+    private fun key(show: PodcastEntity) =
+        LibrarySortKey(show.id, show.title ?: show.feedUrl, show.subscribedAt, lastHeard.shows[show.id])
 
     /** Changing a playlist is using it too. */
     fun playlists(playlists: List<PlaylistSummary>): List<PlaylistSummary> =
@@ -68,22 +68,31 @@ data class LibraryListing(
         }
 
     /**
-     * The folders and the shows in none, each sorted, as are the shows in every folder. A
-     * folder has no dates of its own: its shows' latest count.
+     * The folders and the shows in none, one among the other in this order, as are the shows in
+     * every folder. A folder has no dates of its own: its shows' latest count.
      */
-    fun shelved(shelved: ShelvedShows): ShelvedShows =
-        ShelvedShows(
-            folders =
-                sort.sorted(shelved.folders.map { it.copy(shows = shows(it.shows)) }) { folder ->
+    fun shelved(shelved: ShelvedShows): List<ShelfItem> {
+        val folders = shelved.folders.map { ShelfItem.Folder(it.copy(shows = shows(it.shows))) }
+        return sort.sorted(folders + shelved.loose.map(ShelfItem::Show)) { item ->
+            when (item) {
+                is ShelfItem.Show -> {
+                    key(item.show)
+                }
+
+                is ShelfItem.Folder -> {
                     LibrarySortKey(
-                        id = folder.name,
-                        name = folder.name,
-                        addedAt = folder.shows.maxOfOrNull { it.subscribedAt },
-                        usedAt = folder.shows.mapNotNull { lastHeard.shows[it.id] }.maxOrNull(),
+                        id = item.folder.name,
+                        name = item.folder.name,
+                        addedAt = item.folder.shows.maxOfOrNull { it.subscribedAt },
+                        usedAt =
+                            item.folder.shows
+                                .mapNotNull { lastHeard.shows[it.id] }
+                                .maxOrNull(),
                     )
-                },
-            loose = shows(shelved.loose),
-        )
+                }
+            }
+        }
+    }
 }
 
 /**
