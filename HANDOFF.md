@@ -556,6 +556,8 @@ Since 0.1.9, on the phone and on the Mac:
       last line is above the bar.
 - [ ] Point at a title and at a show's name, in a playlist and in the player bar: each is
       underlined, and a click opens the episode or the show. Drag a row by its title.
+- [ ] In the sidebar and in the phone's Library, the show you heard last is first. Play another
+      for a moment: it moves to the top. After a sync it is at the top on the other device too.
 
 ## 5. Connect Google Drive
 
