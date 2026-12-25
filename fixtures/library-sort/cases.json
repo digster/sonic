@@ -1,0 +1,138 @@
+{
+  "cases": [
+    {
+      "name": "recents: the one used last first",
+      "order": "recents", "reversed": false,
+      "items": [
+        {"id": "a", "name": "Acorn", "addedAt": 10, "usedAt": 100},
+        {"id": "b", "name": "Birch", "addedAt": 20, "usedAt": 300},
+        {"id": "c", "name": "Cedar", "addedAt": 30, "usedAt": 200}
+      ],
+      "sorted": ["b", "c", "a"]
+    },
+    {
+      "name": "recents, reversed: the one used longest ago first",
+      "order": "recents", "reversed": true,
+      "items": [
+        {"id": "a", "name": "Acorn", "addedAt": 10, "usedAt": 100},
+        {"id": "b", "name": "Birch", "addedAt": 20, "usedAt": 300},
+        {"id": "c", "name": "Cedar", "addedAt": 30, "usedAt": 200}
+      ],
+      "sorted": ["a", "c", "b"]
+    },
+    {
+      "name": "recents: one just added is above what was used before",
+      "order": "recents", "reversed": false,
+      "items": [
+        {"id": "a", "name": "Acorn", "addedAt": 10, "usedAt": 300},
+        {"id": "b", "name": "Birch", "addedAt": 400, "usedAt": null},
+        {"id": "c", "name": "Cedar", "addedAt": 20, "usedAt": 500},
+        {"id": "d", "name": "Dogwood", "addedAt": 200, "usedAt": null}
+      ],
+      "sorted": ["c", "b", "a", "d"]
+    },
+    {
+      "name": "recents: used before it was added, as after following again",
+      "order": "recents", "reversed": false,
+      "items": [
+        {"id": "a", "name": "Acorn", "addedAt": 10, "usedAt": 300},
+        {"id": "b", "name": "Birch", "addedAt": 400, "usedAt": 50}
+      ],
+      "sorted": ["b", "a"]
+    },
+    {
+      "name": "recents: used, with no date of its own",
+      "order": "recents", "reversed": false,
+      "items": [
+        {"id": "a", "name": "Acorn", "addedAt": 100, "usedAt": null},
+        {"id": "b", "name": "Birch", "addedAt": null, "usedAt": 200},
+        {"id": "c", "name": "Cedar", "addedAt": null, "usedAt": null}
+      ],
+      "sorted": ["b", "a", "c"]
+    },
+    {
+      "name": "added: the newest first, whatever was used",
+      "order": "added", "reversed": false,
+      "items": [
+        {"id": "a", "name": "Acorn", "addedAt": 10, "usedAt": 900},
+        {"id": "b", "name": "Birch", "addedAt": 30, "usedAt": null},
+        {"id": "c", "name": "Cedar", "addedAt": 20, "usedAt": 800}
+      ],
+      "sorted": ["b", "c", "a"]
+    },
+    {
+      "name": "added, reversed: the oldest first, and what has no date still last",
+      "order": "added", "reversed": true,
+      "items": [
+        {"id": "a", "name": "Acorn", "addedAt": null, "usedAt": 900},
+        {"id": "b", "name": "Birch", "addedAt": 30, "usedAt": null},
+        {"id": "c", "name": "Cedar", "addedAt": 20, "usedAt": 800}
+      ],
+      "sorted": ["c", "b", "a"]
+    },
+    {
+      "name": "added: what has no date last, by name",
+      "order": "added", "reversed": false,
+      "items": [
+        {"id": "a", "name": "Willow", "addedAt": null, "usedAt": null},
+        {"id": "b", "name": "Birch", "addedAt": null, "usedAt": 5},
+        {"id": "c", "name": "Cedar", "addedAt": 20, "usedAt": null}
+      ],
+      "sorted": ["c", "b", "a"]
+    },
+    {
+      "name": "the same date: by name, as after an import",
+      "order": "added", "reversed": false,
+      "items": [
+        {"id": "a", "name": "Willow", "addedAt": 20, "usedAt": null},
+        {"id": "b", "name": "Birch", "addedAt": 20, "usedAt": null},
+        {"id": "c", "name": "Cedar", "addedAt": 20, "usedAt": null}
+      ],
+      "sorted": ["b", "c", "a"]
+    },
+    {
+      "name": "the same date, reversed: by name from A all the same",
+      "order": "recents", "reversed": true,
+      "items": [
+        {"id": "a", "name": "Willow", "addedAt": 20, "usedAt": null},
+        {"id": "b", "name": "Birch", "addedAt": 20, "usedAt": null},
+        {"id": "c", "name": "Cedar", "addedAt": 10, "usedAt": null}
+      ],
+      "sorted": ["c", "b", "a"]
+    },
+    {
+      "name": "alphabetical: whatever the case and the accents",
+      "order": "alphabetical", "reversed": false,
+      "items": [
+        {"id": "a", "name": "the Slow Lathe", "addedAt": 1, "usedAt": 9},
+        {"id": "b", "name": "Umbrella", "addedAt": 2, "usedAt": 8},
+        {"id": "c", "name": "Études", "addedAt": 3, "usedAt": 7},
+        {"id": "d", "name": "Drift", "addedAt": 4, "usedAt": null},
+        {"id": "e", "name": "Frost", "addedAt": null, "usedAt": null},
+        {"id": "f", "name": "Rowan", "addedAt": 6, "usedAt": 5}
+      ],
+      "sorted": ["d", "c", "e", "f", "a", "b"]
+    },
+    {
+      "name": "alphabetical, reversed: from Z",
+      "order": "alphabetical", "reversed": true,
+      "items": [
+        {"id": "a", "name": "Acorn", "addedAt": 1, "usedAt": 9},
+        {"id": "b", "name": "cedar", "addedAt": 2, "usedAt": 8},
+        {"id": "c", "name": "Birch", "addedAt": null, "usedAt": null}
+      ],
+      "sorted": ["b", "c", "a"]
+    },
+    {
+      "name": "the same name: by id, whichever way round",
+      "order": "alphabetical", "reversed": true,
+      "items": [
+        {"id": "b", "name": "Mix", "addedAt": 1, "usedAt": null},
+        {"id": "c", "name": "Night", "addedAt": 1, "usedAt": null},
+        {"id": "a", "name": "Mix", "addedAt": 2, "usedAt": null}
+      ],
+      "sorted": ["c", "a", "b"]
+    },
+    {"name": "nothing", "order": "recents", "reversed": false, "items": [], "sorted": []}
+  ]
+}

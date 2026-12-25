@@ -105,6 +105,7 @@ Phase 1 (the Android app) is built:
 | [fixtures/directory/README.md](fixtures/directory/README.md) | How search reads the directory's answers, pasted links and Spotify pages: the rules and their cases |
 | [fixtures/spotify-import/README.md](fixtures/spotify-import/README.md) | How the Spotify import reads a Spotify library and matches it to feeds: the rules and their cases |
 | [fixtures/library-search/README.md](fixtures/library-search/README.md) | How both apps match what is typed against shows, episodes and playlists they already have |
+| [fixtures/library-sort/README.md](fixtures/library-sort/README.md) | The order shows and playlists are listed in: recents, recently added, alphabetical |
 | [fixtures/episode-search/README.md](fixtures/episode-search/README.md) | Searching the episodes of every show: what is found, in which order, the filters, moments, and recent searches |
 | [fixtures/show-skips/README.md](fixtures/show-skips/README.md) | What a show's intro and outro skips do to an episode |
 | [fixtures/chapter-skips/README.md](fixtures/chapter-skips/README.md) | Which chapters a show's skip words mean, and what is skipped |
@@ -137,6 +138,7 @@ fixtures/feeds/  Feed corpus for both parsers: synthetic cases, live-check list
 fixtures/directory/  Search's cases: directory answers, pasted links, Spotify pages
 fixtures/spotify-import/  The Spotify import's cases: titles, shows, saved episodes, library pages
 fixtures/library-search/  Searching the library: what matches what was typed
+fixtures/library-sort/  Sorting the library: recents, recently added, alphabetical
 fixtures/episode-search/  Searching every show's episodes, filters, moments, recent searches
 fixtures/show-skips/  Skipping a show's intro and outro
 fixtures/themes/  The six colour themes

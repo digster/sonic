@@ -315,3 +315,5 @@
 - merge the PR and can you remove the last tag and set it to the latest commit. (Pull request 30, and `v0.1.10`.)
 
 - Create a pull request for the changes in this session, ready for review. (The app's Create PR button, for `moved-tag-notes` against `main`.)
+
+- (With a screenshot of Spotify's desktop app: its Sort by menu, Recents, Recently added and Alphabetical.) allow sorting options for the sidebar and the mobile library similar to Spotify. Keep default to recently used.

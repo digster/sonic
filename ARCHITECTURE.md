@@ -108,7 +108,7 @@ with its own cases:
 White space in these rules is Unicode's `White_Space` property, spelt out in
 the reference because Python's `str.strip` counts four more characters.
 
-## Small shared rules (`fixtures/library-search/`, `episode-search/`, `show-skips/`, `chapter-skips/`, `show-folders/`, `listening-days/`, `listening-stats/`, `bookmarks/`, `opml-export/`, `sharing/`, `clips/`, `digests/`)
+## Small shared rules (`fixtures/library-search/`, `library-sort/`, `episode-search/`, `show-skips/`, `chapter-skips/`, `show-folders/`, `listening-days/`, `listening-stats/`, `bookmarks/`, `opml-export/`, `sharing/`, `clips/`, `digests/`)
 
 Rules both apps need to agree on, too small for a reference in `tools/`: each
 folder has a README with the rule and one `cases.json` that both apps run.
@@ -117,6 +117,11 @@ folder has a README with the rule and one `cases.json` that both apps run.
   library matches what was typed. Both sides are folded (marks, case, apostrophes,
   dashes) and every word must be found in some field. Folding costs far more than
   looking, so what is searched with every keystroke is kept folded (`SearchText`).
+- **`LibrarySort`** (`:core:model`, `SonicModel`; `fixtures/library-sort/`): the order that
+  shows, playlists and folders are listed in (recents, recently added, alphabetical), and
+  which way round. It sorts keys (`LibrarySortKey`, `LibrarySort.Key`): when something was
+  added and when it was last used, which each app looks up for itself. The chosen order is
+  each device's own setting and does not sync; what "recents" goes by, the history, does.
 - **`EpisodeSearch`, `EpisodeFilter`, `MomentSearch`, `RecentSearches`** (`:core:model`,
   `SonicModel`; `fixtures/episode-search/`): which episodes of every show a search finds
   and in what order, what a filter lets through, bookmarks by their notes and
