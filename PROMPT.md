@@ -309,3 +309,5 @@
 - (With a screenshot of Spotify's desktop app.) increase the size of the sidebar images a bit more. I've attached the Spotify Desktop app's screenshot for your reference.
 
 - Add the line. Grey publisher line under each name; rows stay the same height. (Under the shows in the Mac's sidebar, as Spotify has it.)
+
+- Push and update PR. Pushes all six commits and rewrites the description; installs nothing. (`settings-tabs-and-spotify-saves`, pull request 30.)
