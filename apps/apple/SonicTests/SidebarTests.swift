@@ -1,12 +1,13 @@
 import AppKit
+import SonicLibrary
+import SwiftData
 import Testing
 
 @testable import Sonic
 
 extension WindowTests {
-    /// The sidebar's divider, dragged as a person would.
     @MainActor
-    @Suite("The sidebar's width")
+    @Suite("The sidebar")
     struct SidebarTests {
         @Test(
             "it can be made wide enough for long names, and never crowds out the page", arguments: [1100.0, 860, 800])
@@ -27,6 +28,26 @@ extension WindowTests {
             split.setPosition(210, ofDividerAt: 0)
             try await test.settle()
             #expect(abs(sidebar.frame.width - 210) < 2)
+        }
+
+        @Test("a show's row is as high with a publisher under its name as without")
+        func rowHeight() async throws {
+            let test = try await TestWindow()
+            defer { test.window.close() }
+            let context = ModelContext(test.model.container)
+            for author in [nil, "", "Wren Audio"] as [String?] {
+                let id = "by-\(author ?? "nobody")"
+                let show = Show(showID: id, feedURL: "https://e.com/\(id)", subscribedAt: 1, changedAt: 1)
+                show.title = "Night Owls"
+                show.author = author
+                context.insert(show)
+            }
+            try context.save()
+            try await test.settle()
+            let list = try #require(test.views(NSTableView.self).min { $0.frame.width < $1.frame.width })
+            // The shows come last: "Copper Hour", which has no publisher, and these three.
+            let heights = (list.numberOfRows - 4..<list.numberOfRows).map { list.rect(ofRow: $0).height }
+            #expect(heights == Array(repeating: ArtworkSize.sidebar + 8, count: 4))
         }
     }
 }

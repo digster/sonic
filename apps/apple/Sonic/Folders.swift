@@ -55,7 +55,7 @@ struct FolderSidebarGroup: View {
     }
 }
 
-/// A followed show in the sidebar.
+/// A followed show in the sidebar: its picture, its name, and who publishes it.
 struct ShowSidebarRow: View {
     let show: Show
 
@@ -63,9 +63,18 @@ struct ShowSidebarRow: View {
         // Not a `Label`: a sidebar gives its picture the narrow place of a symbol.
         HStack(spacing: 12) {
             Artwork(address: show.imageURL, title: show.title, size: ArtworkSize.sidebar)
-            Text(show.title ?? show.feedURL)
-                .lineLimit(1)
+            // Both lines fit beside the picture, which alone makes the row's height.
+            VStack(alignment: .leading, spacing: 2) {
+                Text(show.title ?? show.feedURL)
+                if let author = show.author, !author.isEmpty {
+                    Text(author)
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .lineLimit(1)
         }
+        .accessibilityElement(children: .combine)
         .tag(SidebarSelection.show(show.showID))
         .selectionDisabled(false)
         .contextMenu {

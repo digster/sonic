@@ -705,6 +705,8 @@ Things that cost time once. Read before working in the area.
   through of it: episodes would seem to have left the feed. `gzip -t` on curl's download tells.
 - **A rule can be held by the wrong thing in a test**: a show without a name was left out for that,
   not for its unread feed, which nothing checked until the rule was broken on purpose.
+- **A sidebar's text is dimmed in a window that is not active**, so in a render a name and the grey line
+  under it look alike. Give the window `isKeyWindow` and `isMainWindow` true before judging colours.
 - **A menu opened in a test can wait for ever.** Its tracking loop holds the main thread, and
   `cancelTracking()` from `didBeginTrackingNotification` can come too early to end it.
   `NSHostingMenu(rootView:)` makes the same items without opening anything: `update()`, then read
