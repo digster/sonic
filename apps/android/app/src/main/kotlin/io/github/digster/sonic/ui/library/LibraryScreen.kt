@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -67,6 +68,7 @@ import io.github.digster.sonic.core.data.db.EpisodeRow
 import io.github.digster.sonic.core.data.db.PlaylistSummary
 import io.github.digster.sonic.core.data.db.PodcastEntity
 import io.github.digster.sonic.core.model.EpisodeRef
+import io.github.digster.sonic.core.model.LibrarySort
 import io.github.digster.sonic.core.model.SearchTerms
 import io.github.digster.sonic.ui.bookmarks.BookmarksRow
 import io.github.digster.sonic.ui.components.Artwork
@@ -81,9 +83,9 @@ import io.github.digster.sonic.ui.playlist.PlaylistNameDialog
 import io.github.digster.sonic.ui.playlist.sourceLabel
 
 /**
- * The library, in three tabs: every followed show as artwork in a grid, in
- * folders first where it has been put in one, the saved episodes, and the playlists. The plus adds a show by its address or
- * makes a playlist, by tab. The bar and the tabs are all that sits above the
+ * The library, in three tabs: every followed show as artwork in a grid, inside its
+ * folder where it has been put in one, the saved episodes, and the playlists. The
+ * plus adds a show by its address or makes a playlist, by tab. The bar and the tabs are all that sits above the
  * content; the search field comes down when the list is pulled past its top,
  * and narrows all three tabs at once.
  */
@@ -119,6 +121,9 @@ fun LibraryScreen(
     /** How many bookmarks there are; their row is above the saved episodes once there is one. */
     bookmarkCount: Int = 0,
     onOpenBookmarks: () -> Unit = {},
+    /** How shows and playlists are sorted; null until it is known, and nothing is listed. */
+    listing: LibraryListing? = LibraryListing(),
+    onSort: (LibrarySort) -> Unit = {},
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
 ) {
     var menuOpen by remember { mutableStateOf(false) }
@@ -129,11 +134,19 @@ fun LibraryScreen(
     val terms = search.terms
     val gridState = rememberSearchedGridState(terms)
     val shownShows =
-        remember(podcasts, terms) {
-            podcasts?.let { if (terms.isEmpty) ShelvedShows.of(it) else ShelvedShows.matching(it, terms) }
+        remember(podcasts, terms, listing) {
+            podcasts
+                ?.let { if (terms.isEmpty) ShelvedShows.of(it) else ShelvedShows.matching(it, terms) }
+                ?.let { listing?.shelved(it) }
         }
     val shownSaved = remember(saved, terms) { saved?.filter { terms.matches(it.title, it.podcastTitle) } }
-    val shownPlaylists = remember(playlists, terms) { playlists?.filter { terms.matches(it.name) } }
+    val shownPlaylists =
+        remember(playlists, terms, listing) {
+            playlists?.filter { terms.matches(it.name) }?.let { listing?.playlists(it) }
+        }
+    // A search is for what it finds; the row would be in the way of it.
+    val sortRow: (@Composable () -> Unit)? =
+        listing?.sort?.takeIf { terms.isEmpty }?.let { sort -> { SortRow(sort, onSort) } }
     Scaffold(
         modifier = modifier,
         contentWindowInsets = WindowInsets(0),
@@ -187,7 +200,7 @@ fun LibraryScreen(
         Column(Modifier.padding(padding).fillMaxSize()) {
             PrimaryTabRow(selectedTabIndex = tab) {
                 // While searching, each tab says how much it found, so a match in another one is not missed.
-                LibraryTab(R.string.tab_shows, shownShows?.run { folders.size + loose.size }, terms, tab == TAB_SHOWS) {
+                LibraryTab(R.string.tab_shows, shownShows?.size, terms, tab == TAB_SHOWS) {
                     tab = TAB_SHOWS
                 }
                 LibraryTab(R.string.tab_saved, shownSaved?.size, terms, tab == TAB_SAVED) { tab = TAB_SAVED }
@@ -218,6 +231,7 @@ fun LibraryScreen(
                                 shownPlaylists,
                                 onOpenPlaylist,
                                 noMatches.takeIf { !playlists.isNullOrEmpty() },
+                                sortRow,
                             )
                         }
 
@@ -240,7 +254,7 @@ fun LibraryScreen(
                         }
 
                         else -> {
-                            ShowGrid(shownShows, gridState, onOpenShow, onOpenFolder) {
+                            ShowGrid(shownShows, gridState, onOpenShow, onOpenFolder, sortRow) {
                                 if (podcasts.isNullOrEmpty()) {
                                     EmptyLibrary()
                                 } else {
@@ -313,13 +327,17 @@ private fun LibraryTab(
     )
 }
 
-/** The folders, then every show that is in none, as tiles; [empty] when there is nothing to show. */
+/**
+ * The folders and the shows that are in none, as tiles, under the [sortRow]; [empty] when
+ * there is nothing to show.
+ */
 @Composable
 private fun ShowGrid(
-    shows: ShelvedShows?,
+    shows: List<ShelfItem>?,
     state: LazyGridState,
     onOpenShow: (String) -> Unit,
     onOpenFolder: (String) -> Unit,
+    sortRow: (@Composable () -> Unit)?,
     empty: @Composable () -> Unit,
 ) {
     when {
@@ -327,23 +345,28 @@ private fun ShowGrid(
             // still loading: show nothing rather than a flash of the empty state
         }
 
-        shows.folders.isEmpty() && shows.loose.isEmpty() -> {
+        shows.isEmpty() -> {
             empty()
         }
 
         else -> {
+            // The row brings some room of its own.
+            val top = if (sortRow != null) 4.dp else 16.dp
             LazyVerticalGrid(
                 columns = GridCells.Adaptive(minSize = 104.dp),
                 state = state,
-                contentPadding = PaddingValues(16.dp),
+                contentPadding = PaddingValues(start = 16.dp, top = top, end = 16.dp, bottom = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
                 modifier = Modifier.fillMaxSize(),
             ) {
-                items(shows.folders, key = { "folder|${it.name}" }) { folder ->
-                    FolderTile(folder, onClick = { onOpenFolder(folder.name) })
+                if (sortRow != null) item(key = "sort", span = { GridItemSpan(maxLineSpan) }) { sortRow() }
+                items(shows, key = { it.key }) { item ->
+                    when (item) {
+                        is ShelfItem.Folder -> FolderTile(item.folder, onClick = { onOpenFolder(item.folder.name) })
+                        is ShelfItem.Show -> ShowTile(item.show, onClick = { onOpenShow(item.show.id) })
+                    }
                 }
-                items(shows.loose, key = { it.id }) { show -> ShowTile(show, onClick = { onOpenShow(show.id) }) }
             }
         }
     }
@@ -397,12 +420,16 @@ private fun SavedList(
     }
 }
 
-/** Playlists by name, each with its size and where it came from; [noMatches] as for [SavedList]. */
+/**
+ * Playlists under the [sortRow], each with its size and where it came from; [noMatches] as
+ * for [SavedList].
+ */
 @Composable
 private fun PlaylistList(
     playlists: List<PlaylistSummary>?,
     onOpen: (String) -> Unit,
     noMatches: (@Composable () -> Unit)?,
+    sortRow: (@Composable () -> Unit)?,
 ) {
     when {
         playlists == null -> {
@@ -425,7 +452,13 @@ private fun PlaylistList(
         }
 
         else -> {
-            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(vertical = 8.dp)) {
+            LazyColumn(
+                Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(top = if (sortRow != null) 4.dp else 8.dp, bottom = 8.dp),
+            ) {
+                if (sortRow != null) {
+                    item(key = "sort") { Box(Modifier.padding(horizontal = 16.dp)) { sortRow() } }
+                }
                 items(playlists, key = { it.id }) { playlist ->
                     Row(
                         Modifier

@@ -14,9 +14,12 @@ import io.github.digster.sonic.core.model.ListeningDays
 import io.github.digster.sonic.core.model.ListeningStretch
 import io.github.digster.sonic.core.model.SecureAddress
 import io.github.digster.sonic.core.model.SharedEpisode
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import timber.log.Timber
 import java.time.ZoneId
@@ -216,6 +219,29 @@ class ListeningRepository(
             Heard(entries.map(::stretch), shows.associateBy { it.podcastId })
         }
 
+    /**
+     * When every show and playlist was last heard. [started] is the episode that began to
+     * play last, which the history has only once it stops; null before there is one.
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    fun observeLastHeard(started: Flow<ListeningStretch?>): Flow<LastHeard> =
+        combine(
+            db.history().observeShowsHeardAt(),
+            db.history().observePlaylistsHeardAt(),
+            started.flatMapLatest { stretch ->
+                if (stretch == null) return@flatMapLatest flowOf(LastHeard())
+                val (podcastId, guid) = stretch.episode
+                db.playlists().observeHolding(podcastId, guid).map { holding ->
+                    LastHeard(
+                        shows = mapOf(podcastId to stretch.startedAt),
+                        playlists = holding.associateWith { stretch.startedAt },
+                    )
+                }
+            },
+        ) { shows, playlists, now ->
+            LastHeard(shows.associate { it.id to it.at }, playlists.associate { it.id to it.at }) + now
+        }.distinctUntilChanged()
+
     private fun stretch(entry: HistoryEntity) =
         ListeningStretch(
             EpisodeRef(entry.podcastId, entry.episodeGuid),
@@ -227,6 +253,24 @@ class ListeningRepository(
     companion object {
         const val KIND_PROGRESS = "progress"
     }
+}
+
+/**
+ * When the shows and the playlists were last heard, by id: when an episode of theirs was
+ * last begun, in epoch milliseconds. It is what sorting by recents goes by (`LibrarySort`),
+ * on every device alike, since it comes from the synced history.
+ */
+data class LastHeard(
+    val shows: Map<String, Long> = emptyMap(),
+    val playlists: Map<String, Long> = emptyMap(),
+) {
+    /** The later time of each. */
+    operator fun plus(other: LastHeard) = LastHeard(later(shows, other.shows), later(playlists, other.playlists))
+
+    private fun later(
+        a: Map<String, Long>,
+        b: Map<String, Long>,
+    ) = a + b.mapValues { (id, at) -> maxOf(at, a[id] ?: at) }
 }
 
 /** All that was listened to, and the shows by id. */

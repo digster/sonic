@@ -78,7 +78,28 @@ data class FolderOfShows(
     val shows: List<PodcastEntity>,
 )
 
-/** What the Shows tab lists: the folders by name, then the shows that are in none. */
+/** A place in the Shows tab: a folder, or a show that is in none. */
+sealed interface ShelfItem {
+    /** Tells it from every other; a folder can be called what a show's id is. */
+    val key: String
+
+    data class Folder(
+        val folder: FolderOfShows,
+    ) : ShelfItem {
+        override val key get() = "folder|${folder.name}"
+    }
+
+    data class Show(
+        val show: PodcastEntity,
+    ) : ShelfItem {
+        override val key get() = "show|${show.id}"
+    }
+}
+
+/**
+ * Shows put in their folders: the folders by name, and the shows that are in none. The
+ * Shows tab lists them one among the other (`LibraryListing.shelved`).
+ */
 data class ShelvedShows(
     val folders: List<FolderOfShows>,
     val loose: List<PodcastEntity>,

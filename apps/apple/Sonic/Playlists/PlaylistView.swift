@@ -199,8 +199,8 @@ struct PlaylistActions: View {
     }
 }
 
-/// The sidebar's Playlists section: `playlists` (all of them by name, or those
-/// a search found), each with its number of episodes, and a button in the
+/// The sidebar's Playlists section: `playlists` (all of them in the order chosen,
+/// or those a search found), each with its number of episodes, and a button in the
 /// header for a new one.
 struct PlaylistsSection: View {
     @Environment(AppModel.self) private var model

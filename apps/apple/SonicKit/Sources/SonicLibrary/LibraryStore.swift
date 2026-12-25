@@ -37,6 +37,9 @@ actor LibraryStore {
     /// episodes, and transcripts. Playback saves its place all the time, and rings neither.
     nonisolated let catalogueChanges = ChangeBell()
     nonisolated let transcriptChanges = ChangeBell()
+    /// Rings after every save that can change when something was last heard (`LastHeard`): of
+    /// the history, or of what is in a playlist. Nor does this one ring for a saved place.
+    nonisolated let heardChanges = ChangeBell()
 
     // MARK: - Reading
 
@@ -282,10 +285,12 @@ actor LibraryStore {
             let isSynced = !fromSync && hasChanges(where: Self.isSynced)
             let isCatalogue = hasChanges { $0 is Show || $0 is Episode }
             let isTranscript = hasChanges { $0 is EpisodeTranscript }
+            let isHeard = hasChanges { $0 is HistoryEntry || $0 is PlaylistItem }
             try modelContext.save()
             if isSynced { syncedChanges.ring() }
             if isCatalogue { catalogueChanges.ring() }
             if isTranscript { transcriptChanges.ring() }
+            if isHeard { heardChanges.ring() }
         } catch {
             modelContext.rollback()
             SonicLog.db.error("could not save the library: \(String(describing: error), privacy: .public)")

@@ -295,6 +295,9 @@ Things that cost time once. Read before working in the area.
   the transaction that writes. MockWebServer's `Dispatcher` can make the change while
   it answers, which reproduces it every time.
 
+- **`captureToImage()` of an open menu draws the screen behind it**, as the menu is a window of its
+  own. Its items can be tested (`hasAnyAncestor(isPopup())` tells them from the page's texts); to see
+  it, use an emulator.
 - **`hasScrollAction()` finds sideways scrollers too**: a row of chips above a list makes
   two. Use `hasScrollToNodeAction()` for the list.
 
@@ -711,6 +714,14 @@ Things that cost time once. Read before working in the area.
   `cancelTracking()` from `didBeginTrackingNotification` can come too early to end it.
   `NSHostingMenu(rootView:)` makes the same items without opening anything: `update()`, then read
   `items`. SwiftUI's accessibility tree is empty in a test, so it is no way to find a control either.
+  The items do not keep their menu: hold on to it, then `performActionForItem(at:)` chooses one.
+- **A `Menu` without a border is an `NSPopUpButton`**, so a test that looks for one in the whole
+  window finds the sidebar's too. Look inside the pane that is meant.
+- **With `.buttonStyle(.borderless)` AppKit draws such a menu's label, and its symbol cannot be seen in
+  a dark sidebar.** With `.plain` SwiftUI draws it. `cacheDisplay` showed the symbol all the same.
+- **A window of the test's own can be captured as the screen composes it**, materials and all, and
+  without permission: `CGWindowListCreateImage` with the window's number, looked up with `dlsym`, as
+  the SDK no longer has it. Prefer it to `cacheDisplay` for anything in the sidebar.
 - **The real Settings window opens in a hosted test** through its menu item: find "Settings…" in
   `NSApp.mainMenu?.items.first?.submenu`, then `NSApp.sendAction(item.action!, to: item.target, from: item)`.
   Only there does a `TabView` become the toolbar's tabs; in a window of the test's own it does not.
@@ -955,6 +966,10 @@ Things that cost time once. Read before working in the area.
   `-no-window -no-audio -no-snapshot -read-only` (headless, and nothing it
   writes is kept), then drive it with `uiautomator dump` and `input tap` as
   on the phone; `adb emu kill` stops it.
+- **To give the emulator a library**, use the debug build: stop the app, copy `databases/sonic.db` and
+  its `-wal` out with `run-as`, add rows with `sqlite3`, checkpoint, copy it back and delete the
+  `-wal` and `-shm`. A row in `downloads` needs its file in `Android/data/<app>/files/Podcasts` before
+  the app starts: opening it clears records without a file, and files without a record.
 
 ## The review app (Textual, `tools/`)
 

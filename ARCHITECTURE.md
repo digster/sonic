@@ -108,7 +108,7 @@ with its own cases:
 White space in these rules is Unicode's `White_Space` property, spelt out in
 the reference because Python's `str.strip` counts four more characters.
 
-## Small shared rules (`fixtures/library-search/`, `episode-search/`, `show-skips/`, `chapter-skips/`, `show-folders/`, `listening-days/`, `listening-stats/`, `bookmarks/`, `opml-export/`, `sharing/`, `clips/`, `digests/`)
+## Small shared rules (`fixtures/library-search/`, `library-sort/`, `episode-search/`, `show-skips/`, `chapter-skips/`, `show-folders/`, `listening-days/`, `listening-stats/`, `bookmarks/`, `opml-export/`, `sharing/`, `clips/`, `digests/`)
 
 Rules both apps need to agree on, too small for a reference in `tools/`: each
 folder has a README with the rule and one `cases.json` that both apps run.
@@ -117,6 +117,11 @@ folder has a README with the rule and one `cases.json` that both apps run.
   library matches what was typed. Both sides are folded (marks, case, apostrophes,
   dashes) and every word must be found in some field. Folding costs far more than
   looking, so what is searched with every keystroke is kept folded (`SearchText`).
+- **`LibrarySort`** (`:core:model`, `SonicModel`; `fixtures/library-sort/`): the order that
+  shows, playlists and folders are listed in (recents, recently added, alphabetical), and
+  which way round. It sorts keys (`LibrarySortKey`, `LibrarySort.Key`): when something was
+  added and when it was last used, which each app looks up for itself. The chosen order is
+  each device's own setting and does not sync; what "recents" goes by, the history, does.
 - **`EpisodeSearch`, `EpisodeFilter`, `MomentSearch`, `RecentSearches`** (`:core:model`,
   `SonicModel`; `fixtures/episode-search/`): which episodes of every show a search finds
   and in what order, what a filter lets through, bookmarks by their notes and
@@ -140,7 +145,8 @@ folder has a README with the rule and one `cases.json` that both apps run.
   which existing folder a typed name means ("news" joins "News"). A folder is **no
   record**: it is the `folder` its shows carry in `subscriptions.json`, so it exists
   while a show has it, and renaming it stamps every show in it. Both apps build the
-  folders from the shows (`ShelvedShows`) and change them with `moveToFolder` /
+  folders from the shows (`ShelvedShows`), list them among the shows that are in none
+  (`ShelfItem`, sorted by `LibrarySort`), and change them with `moveToFolder` /
   `move(_:toFolder:)`, `saveFolder` and `removeFolder`, which stamp only the shows
   that move. One editor makes and changes them: its name and its shows together.
 - **`ListeningDays`** (`:core:model`; `ListeningDay.days` in `SonicModel`): the
@@ -429,6 +435,16 @@ the whole list's place apart from the results'. Library (all three tabs at once)
 a show and a playlist use it; what matches is `SearchTerms`. The shell
 (`SonicShell`) consumes the window insets it pads for: a screen's own top bar would
 otherwise leave room for the status bar a second time.
+
+Sorting Library (`ui/library/Sorting.kt`): a `LibraryListing` is the order chosen
+(`SettingsRepository.librarySort`) with when everything was last heard
+(`ListeningRepository.observeLastHeard`), and sorts shows, folders and playlists by
+`LibrarySort`. The database answers "last heard" from the history, a table that playback's
+saved places never touch, so the query runs again only after a stretch of listening. The
+history has a stretch once it has ended, so what began to play last is added to it
+(`lastStarted`); it is not taken back at a pause, or the show would drop and rise again.
+`SortRow` is the first row of the Shows and Playlists lists and scrolls away with them.
+A folder's page has the same order; pickers (folders, playlists) stay by name.
 
 Playback flow: a row's play button, or Play on the episode page, calls
 `PlayerConnection.play(EpisodeRef, startAtMs?)` (a tap on the row itself
@@ -1308,6 +1324,11 @@ same names, so the two read side by side: `DriveSync` owns one run,
   loads. The sidebar has a field of its own (`AppModel.librarySearch`, `Sidebar`),
   which narrows its playlists and shows by `SearchTerms` and leaves the page and the
   selection alone; `findNewShows` hands its words to the toolbar's search.
+  What it lists is sorted by `SidebarOrder` (in `AppModel`): the order chosen, kept on this
+  Mac, and when everything was last heard (`Library.lastHeard`, off the main thread). It asks
+  again when `LibraryStore.heardChanges` rings, which is after a stretch of listening or a
+  change to a playlist's episodes, and never for a saved place; a `@Query` over the history
+  would run after every save. Until the first answer the sidebar lists no playlists and shows.
   Following from search (`AppModel.followFound`) stays on the results:
   the button turns to Following. Whether a result is followed is decided by
   `FollowedShows`: the library's feed addresses, plus the ids of shows

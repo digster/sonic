@@ -64,8 +64,10 @@ extension WindowTests {
                 EpisodeDigest(audioMs: 1_000, summary: "Bees."), transcript: [], of: test.ref(1))
             test.model.openEpisodePage(test.ref(1))
             try await test.settle()
-            // The page's menu has a border, which SwiftUI draws itself; one without is AppKit's.
-            #expect(test.views(NSPopUpButton.self).isEmpty)
+            // The page's menu has a border, which SwiftUI draws itself; one without is AppKit's,
+            // as the sidebar's own is, which sorts its lists.
+            let sidebar = try #require(test.views(NSSplitView.self).first?.arrangedSubviews.first)
+            #expect(test.views(NSPopUpButton.self).filter { !$0.isDescendant(of: sidebar) }.isEmpty)
         }
     }
 }

@@ -31,6 +31,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -120,9 +121,11 @@ import io.github.digster.sonic.ui.home.HomeViewModel
 import io.github.digster.sonic.ui.library.FolderEditorScreen
 import io.github.digster.sonic.ui.library.FolderScreen
 import io.github.digster.sonic.ui.library.LibraryEvent
+import io.github.digster.sonic.ui.library.LibraryListing
 import io.github.digster.sonic.ui.library.LibraryScreen
 import io.github.digster.sonic.ui.library.LibraryViewModel
 import io.github.digster.sonic.ui.library.ShelvedShows
+import io.github.digster.sonic.ui.library.lastStarted
 import io.github.digster.sonic.ui.onboarding.OnboardingActions
 import io.github.digster.sonic.ui.onboarding.OnboardingScreen
 import io.github.digster.sonic.ui.onboarding.OnboardingViewModel
@@ -163,6 +166,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
@@ -1514,6 +1518,7 @@ private fun LibraryRoute(
     onSearchDirectory: (String) -> Unit,
 ) {
     val saved by remember(container) { container.saved.observeAll() }.collectAsStateWithLifecycle(initialValue = null)
+    val listing by rememberListing(container)
     val bookmarkCount by remember(container) { container.bookmarks.observeCount() }
         .collectAsStateWithLifecycle(initialValue = 0)
     val viewModel =
@@ -1609,6 +1614,8 @@ private fun LibraryRoute(
         onNewFolder = onNewFolder,
         bookmarkCount = bookmarkCount,
         onOpenBookmarks = onOpenBookmarks,
+        listing = listing,
+        onSort = { container.scope.launch { container.settings.setLibrarySort(it) } },
         snackbarHostState = snackbar,
     )
 }
@@ -1658,9 +1665,11 @@ private fun FolderRoute(
     val shows by remember(container, name) {
         container.library.observePodcasts().map { all -> all.filter { it.folder == name } }
     }.collectAsStateWithLifecycle(initialValue = null)
+    val listing by rememberListing(container)
     FolderScreen(
         name,
-        shows,
+        // Sorted as Library is, which has the choice.
+        remember(shows, listing) { shows?.let { listing?.shows(it) } },
         onBack = onBack,
         onOpenShow = onOpenShow,
         onEdit = onEdit,
@@ -1796,6 +1805,18 @@ private fun rememberNowPlaying(container: AppContainer): EpisodeRef? {
     val state by container.player.state.collectAsStateWithLifecycle()
     return state.episode.takeIf { state.isPlaying }
 }
+
+/** How Library is sorted; null until the settings and the history have been read. */
+@Composable
+private fun rememberListing(container: AppContainer): State<LibraryListing?> =
+    remember(container) {
+        val playing = container.player.state.map { state -> state.episode.takeIf { state.isPlaying } }
+        combine(
+            container.settings.librarySort,
+            container.listening.observeLastHeard(lastStarted(playing, container.clock::nowMillis)),
+            ::LibraryListing,
+        )
+    }.collectAsStateWithLifecycle(initialValue = null)
 
 /** A row's round button: pauses the episode playing now, else plays this one (resuming where it was). */
 private fun AppContainer.playOrPause(ref: EpisodeRef) {
