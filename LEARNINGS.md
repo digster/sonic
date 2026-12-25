@@ -271,6 +271,19 @@ Things that cost time once. Read before working in the area.
   thread waits on it: the player reads the file's length and then buffers for ever.
   `idleFor(Duration.ofMillis(10))` in the waiting loop plays a real WAV file to its
   end, faster than real time (`PlaybackServiceShowTest`).
+- **Robolectric's audio track says that all it was given has been heard.** ExoPlayer asks it where
+  the episode is only until it knows that it has handed over the last of the audio, and counts by the
+  clock from there; so tests mostly pass. When the thread that reads the file is held up just before
+  that word, the player is at the end of the episode at once: a test on CI heard `[2000, 10000]`.
+  `SteadyAudioTrack` never says that, for tests that care where the player is. (A track that
+  plays by the clock itself is no way out: Media3 also asks `System.nanoTime()`, which Robolectric
+  leaves to the real machine.)
+- **Do not let a test's clock run ahead of ExoPlayer's thread.** On a busy machine the player then looks
+  too late, and finds itself behind the end of what it was to skip. `shadowOf(exoPlayer.playbackLooper).idle()`
+  after each step waits until it has done what is due.
+- **To see a race every time, hold up one side of it.** A shadow whose `close()` sleeps for 40 ms failed the
+  test on every run, where under load it failed now and then; slower writes did nothing, which
+  showed that the race was elsewhere.
 - **ExoPlayer's `createMessage(…).setPosition(…)`** is delivered when playback gets
   to a position by playing, never by a seek over it: what an outro skip needs.
 
@@ -1022,6 +1035,10 @@ Things that cost time once. Read before working in the area.
   carried along. Run it for each unit that touches a screen.
 - **A CI run "cancelled" after 15 minutes without a step** never got a runner; it says
   nothing about the code (`gh run view <id> --json jobs` shows no steps).
+- **The log of a failed run names the test; what it saw is in the run's artifacts**, for seven days
+  (`gh api repos/digster/sonic/actions/runs/<id>/artifacts`). Android's JUnit XML has the assertion's
+  message. An `.xcresult` can be read without a Mac: the files in its `Data/` are compressed with
+  zstd, and hold the failed case's argument and the app's own log, with times.
 
 ## Scripts (`scripts/`)
 
