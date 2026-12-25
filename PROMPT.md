@@ -311,3 +311,5 @@
 - Add the line. Grey publisher line under each name; rows stay the same height. (Under the shows in the Mac's sidebar, as Spotify has it.)
 
 - Push and update PR. Pushes all six commits and rewrites the description; installs nothing. (`settings-tabs-and-spotify-saves`, pull request 30.)
+
+- merge the PR and can you remove the last tag and set it to the latest commit. (Pull request 30, and `v0.1.10`.)
