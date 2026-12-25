@@ -67,12 +67,22 @@ struct LibrarySortMenu: View {
         Menu {
             LibrarySortChoices(sort: $sort)
         } label: {
-            Label(sort.order.title, systemImage: sort.isAscending ? "arrow.up" : "arrow.down")
+            // Not a `Label`: a sidebar draws its symbol larger and fainter than the words.
+            HStack(spacing: 4) {
+                Image(systemName: sort.isAscending ? "arrow.up" : "arrow.down")
+                    .imageScale(.small)
+                Text(sort.order.title)
+            }
+            .foregroundStyle(.secondary)
+            .contentShape(.rect)
         }
         .menuStyle(.button)
-        .buttonStyle(.borderless)
+        // Not borderless: AppKit draws that one, and its arrow cannot be seen in a dark sidebar.
+        .buttonStyle(.plain)
         .menuIndicator(.hidden)
         .fixedSize()
+        // In line with the rows' badges.
+        .padding(.trailing, 4)
         .help("Sort your playlists and shows")
         .accessibilityLabel("Sort by")
         .accessibilityValue("\(sort.order.title), \(sort.order.direction(reversed: sort.reversed))")
