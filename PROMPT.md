@@ -294,3 +294,5 @@
   * Saving an episode in our app should also save the episode to my 'Your Episodes' playlist in Spotify.
 
 - Also subscribe to a show in Spotify when we do it in our app.
+
+- Push and open a PR. Pushes the branch and opens a pull request; installs nothing. (`settings-tabs-and-spotify-saves` against `main`.)
