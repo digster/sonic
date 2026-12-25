@@ -301,3 +301,5 @@
 
   * In the settings it mentions the problem, but clicking on the problem does nothing and shows no info.
   * the images everywhere in the app are very small, make them a little prominent.
+
+- increase the images in the sidebar a bit more.
