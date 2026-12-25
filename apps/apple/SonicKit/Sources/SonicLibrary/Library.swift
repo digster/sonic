@@ -248,7 +248,10 @@ public final class Library: Sendable {
         do {
             feed = try FeedReader.read(fetched.bytes, feedURL: state.feedURL)
         } catch {
-            return await failed(state, reason: error.kind.rawValue)
+            return await failed(
+                state,
+                reason: error.kind == .notRSS
+                    ? "the address leads to a page that is not a podcast feed" : "the feed could not be read")
         }
 
         // A permanent redirect, or the feed's own itunes:new-feed-url, moves the show.

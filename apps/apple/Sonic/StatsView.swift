@@ -118,7 +118,7 @@ struct StatsView: View {
                     model.open(.show(time.showID))
                 } label: {
                     HStack(spacing: 12) {
-                        Artwork(address: show?.imageURL, title: show?.title, size: 36)
+                        Artwork(address: show?.imageURL, title: show?.title, size: ArtworkSize.sheetRow)
                         VStack(alignment: .leading, spacing: 5) {
                             HStack {
                                 Text(show?.title ?? name(ofUnfollowed: time.showID) ?? "A show you no longer follow")

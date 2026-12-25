@@ -13,6 +13,8 @@ final class StubURLProtocol: URLProtocol {
         var body = Data()
         /// For a redirect: where to.
         var location: String?
+        /// Instead of an answer.
+        var failure: URLError.Code?
     }
 
     private static let routes = Mutex<[String: Route]>([:])
@@ -40,6 +42,10 @@ final class StubURLProtocol: URLProtocol {
         Self.seen.withLock { $0.append(request) }
         let url = request.url!
         let route = Self.routes.withLock { $0[url.absoluteString] } ?? Route(status: 404)
+        if let failure = route.failure {
+            client?.urlProtocol(self, didFailWithError: URLError(failure))
+            return
+        }
         var headers = route.headers
         if let location = route.location { headers["Location"] = location }
         let response = HTTPURLResponse(
@@ -115,6 +121,22 @@ struct FeedFetcherTests {
 
         await #expect(throws: FeedFetchError.self) {
             try await fetcher.fetch("file:///etc/hosts", etag: nil, lastModified: nil)
+        }
+    }
+
+    @Test("a damaged answer is told as one, and being offline as macOS puts it")
+    func damaged() async throws {
+        let fetcher = URLSessionFeedFetcher(configuration: StubURLProtocol.configuration())
+        for (code, expected) in [
+            (URLError.Code.cannotDecodeRawData, "the publisher’s server sent a damaged feed"),
+            (.notConnectedToInternet, URLError(.notConnectedToInternet).localizedDescription),
+        ] {
+            let url = "https://damaged-\(-code.rawValue).example.com/feed"
+            StubURLProtocol.route(url, .init(failure: code))
+            let error = await #expect(throws: FeedFetchError.self) {
+                try await fetcher.fetch(url, etag: nil, lastModified: nil)
+            }
+            #expect(error?.message == expected)
         }
     }
 

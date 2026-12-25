@@ -23,7 +23,7 @@
     <string name="bookmark_edit">Edit bookmark</string>
     <string name="bookmark_remove">Remove</string>
     <string name="bookmark_added">Bookmarked %1$s</string>
-    <string name="bookmarks_empty">Bookmark a moment with the flag in the player. Your bookmarks and their notes appear here.</string>
+    <string name="bookmarks_empty">Bookmark a moment with the pin in the player. Your bookmarks and their notes appear here.</string>
     <string name="bookmarks_export">Export</string>
     <string name="bookmarks_exported">Bookmarks exported</string>
     <plurals name="bookmark_count">

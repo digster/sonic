@@ -36,6 +36,13 @@ extension Episode {
     }
 }
 
+extension Show {
+    /// The shows whose last check failed, and why (`refreshError`), until one works.
+    public static func withFailedCheck() -> FetchDescriptor<Show> {
+        FetchDescriptor(predicate: #Predicate { $0.refreshError != nil })
+    }
+}
+
 extension ListeningProgress {
     /// Home's "Continue listening": started, not finished, of an episode in the
     /// library, the most recently touched first.

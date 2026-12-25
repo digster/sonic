@@ -68,6 +68,30 @@ actor ArtworkLoader {
     }
 }
 
+/// How large artwork is drawn, in points, by where it is: one place, so that lists look alike.
+enum ArtworkSize {
+    /// The top of a show's or an episode's page.
+    static let page: CGFloat = 200
+    /// An episode or a show in a list.
+    static let row: CGFloat = 56
+    /// The same with Settings' compact lists.
+    static let compactRow: CGFloat = 36
+    /// A show found in the directory, which people know by its picture first.
+    static let result: CGFloat = 72
+    /// A show in the sidebar, as large as in Spotify's.
+    static let sidebar: CGFloat = 48
+    /// A show to tick, in the folder sheet's short list.
+    static let tickRow: CGFloat = 28
+    /// A list in a sheet, or beside a tick box.
+    static let sheetRow: CGFloat = 44
+    /// The player along the bottom of the window.
+    static let playerBar: CGFloat = 56
+    /// The player in the menu bar.
+    static let miniPlayer: CGFloat = 72
+    /// Someone's portrait.
+    static let person: CGFloat = 44
+}
+
 /// A show's or episode's artwork, square with rounded corners. Until (or unless)
 /// the picture loads, the show's initials stand in on a quiet tint.
 struct Artwork: View {
@@ -91,9 +115,9 @@ struct Artwork: View {
             }
         }
         .frame(width: size, height: size)
-        .clipShape(.rect(cornerRadius: max(3, size * 0.12)))
+        .clipShape(.rect(cornerRadius: cornerRadius))
         .overlay {
-            RoundedRectangle(cornerRadius: max(3, size * 0.12)).strokeBorder(.separator.opacity(0.6), lineWidth: 0.5)
+            RoundedRectangle(cornerRadius: cornerRadius).strokeBorder(.separator.opacity(0.6), lineWidth: 0.5)
         }
         .accessibilityHidden(true)
         .task(id: "\(address ?? "")|\(size)") {
@@ -102,6 +126,9 @@ struct Artwork: View {
             image = await ArtworkLoader.shared.image(at: address, pixels: Int((size * displayScale).rounded(.up)))
         }
     }
+
+    /// In step with the size, but a cover as large as a page's stays a square.
+    private var cornerRadius: CGFloat { min(14, max(3, size * 0.12)) }
 
     private var placeholder: some View {
         Rectangle()

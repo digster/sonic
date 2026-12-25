@@ -40,9 +40,10 @@ public struct SpotifyClientStore: Sendable {
     }
 }
 
-private actor MemorySecrets: SecretStore {
+actor MemorySecrets: SecretStore {
     private var data: Data?
 
     func read() -> Data? { data }
     func write(_ data: Data) { self.data = data }
+    func delete() { data = nil }
 }

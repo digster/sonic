@@ -78,7 +78,7 @@ struct BookmarksView: View {
                 ContentUnavailableView {
                     Label("No bookmarks yet", systemImage: SidebarItem.bookmarks.systemImage)
                 } description: {
-                    Text("Click the flag in the player, or press ⌘B, to mark a moment and write a note about it.")
+                    Text("Click the pin in the player, or press ⌘B, to mark a moment and write a note about it.")
                 }
             }
         }
@@ -137,7 +137,7 @@ private struct BookmarkList: View {
             Button {
                 model.openEpisodePage(group.episode)
             } label: {
-                Artwork(address: episode?.artworkURL, title: details?.showTitle, size: 32)
+                Artwork(address: episode?.artworkURL, title: details?.showTitle, size: ArtworkSize.row)
             }
             .buttonStyle(.plain)
             .help("Open the episode’s page")
@@ -263,12 +263,12 @@ struct BookmarkSheet: View {
     }
 }
 
-/// The player's flag: bookmarks the moment that is playing.
+/// The player's pin: bookmarks the moment that is playing.
 struct BookmarkButton: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        Button("Bookmark This Moment", systemImage: "flag") { model.bookmarkThisMoment() }
+        Button("Bookmark This Moment", systemImage: SidebarItem.bookmarks.systemImage) { model.bookmarkThisMoment() }
             .labelStyle(.iconOnly)
             .buttonStyle(.borderless)
             .disabled(model.player.episode == nil)

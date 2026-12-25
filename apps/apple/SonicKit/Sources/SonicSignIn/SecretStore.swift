@@ -16,6 +16,8 @@ public protocol SecretStore: Sendable {
     /// Nil when there is nothing stored.
     func read() async throws -> Data?
     func write(_ data: Data) async throws
+    /// Removes what is stored; having nothing is no failure.
+    func delete() async throws
 }
 
 /// One item in the login Keychain.

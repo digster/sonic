@@ -191,7 +191,7 @@ struct AppearanceSection: View {
     @Bindable var appearance: Appearance
 
     var body: some View {
-        Section("Appearance") {
+        Section {
             LabeledContent("Theme") {
                 HStack(spacing: 6) {
                     ForEach(ThemeChoice.all, id: \.self) { swatch($0) }

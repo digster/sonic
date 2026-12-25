@@ -29,7 +29,7 @@ struct SummarySection: View {
                 Button("Try Again") { model.summarize(ref) }
             }
         } else if let digest = records.first?.digest {
-            MadeSummary(ref: ref, digest: digest)
+            MadeSummary(digest: digest)
         } else if hasAudio {
             HStack(spacing: 10) {
                 Button("Summarize", systemImage: "text.append") { model.summarize(ref) }
@@ -83,27 +83,14 @@ private struct SummaryProgress: View {
     }
 }
 
+/// Making it again and removing it are in the episode's menu, with its other actions.
 private struct MadeSummary: View {
-    @Environment(AppModel.self) private var model
-    let ref: EpisodeRef
     let digest: EpisodeDigest
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                Text("Summary")
-                    .font(.headline)
-                Spacer()
-                Menu("Summary Options", systemImage: "ellipsis") {
-                    Button("Make Again", systemImage: "arrow.clockwise") { model.summarize(ref) }
-                    Button("Remove", systemImage: "trash", role: .destructive) { model.removeDigest(ref) }
-                }
-                .labelStyle(.iconOnly)
-                .menuStyle(.button)
-                .buttonStyle(.borderless)
-                .menuIndicator(.hidden)
-                .fixedSize()
-            }
+            Text("Summary")
+                .font(.headline)
             if let summary = digest.summary {
                 Text(summary)
                     .lineSpacing(3)
@@ -143,16 +130,29 @@ enum SummaryText {
     }
 }
 
-/// For an episode's context menu.
-struct SummarizeMenuItem: View {
+/// An episode's menu on its summary: make it, stop making it, or make it again and remove it.
+struct SummaryMenuItems: View {
     @Environment(AppModel.self) private var model
+    @Query private var records: [DigestRecord]
     let ref: EpisodeRef
+    let hasAudio: Bool
+
+    init(ref: EpisodeRef, hasAudio: Bool) {
+        self.ref = ref
+        self.hasAudio = hasAudio
+        _records = Query(DigestRecord.withKey(ref))
+    }
 
     var body: some View {
         if model.digests.stages[ref] != nil {
             Button("Stop Summarizing", systemImage: "xmark") { model.digests.cancel(ref) }
-        } else {
+        } else if records.isEmpty {
             Button("Summarize", systemImage: "text.append") { model.summarize(ref) }
+                .disabled(!hasAudio)
+        } else {
+            Button("Summarize Again", systemImage: "arrow.clockwise") { model.summarize(ref) }
+                .disabled(!hasAudio)
+            Button("Remove Summary", systemImage: "trash", role: .destructive) { model.removeDigest(ref) }
         }
     }
 }
@@ -215,8 +215,6 @@ struct SummarySettingsSection: View {
                 "Summarize downloads",
                 isOn: Binding(
                     get: { digests.isAutomatic }, set: { value in Task { await digests.setAutomatic(value) } }))
-        } header: {
-            Text("Summaries and ads")
         } footer: {
             Text(
                 "This Mac can listen to an episode and write a transcript, a summary and chapters, and find the ads. Your phone gets them through Google Drive. Skipping works in episodes that were summarized."

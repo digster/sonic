@@ -25,31 +25,37 @@ struct PlayButton: View {
     }
 }
 
-/// An episode's actions, for its context menu: play, queue, save, add to a
-/// playlist, download, mark. What needs its audio is off when no address is known for it.
+/// Every action of an episode, for its context menu and its page's: play, queue, save, add
+/// to a playlist, download, read, share, mark, summarize. What needs its audio is off when
+/// no address is known for it.
 struct EpisodeMenu: View {
     @Environment(AppModel.self) private var model
     let episode: EpisodeSummary
+    /// On the episode's own page, which has buttons for playing, saving and downloading.
+    var isOnPage = false
 
     var body: some View {
         let ref = episode.ref
         Group {
-            if model.isPlaying(ref) {
-                Button("Pause", systemImage: "pause") { model.player.pause() }
-            } else {
-                Button(episode.state.isStarted ? "Resume" : "Play", systemImage: "play") { model.play(ref) }
+            if !isOnPage {
+                if model.isPlaying(ref) {
+                    Button("Pause", systemImage: "pause") { model.player.pause() }
+                } else {
+                    Button(episode.state.isStarted ? "Resume" : "Play", systemImage: "play") { model.play(ref) }
+                }
             }
             Button("Play Next", systemImage: "text.line.first.and.arrowtriangle.forward") { model.playNext(ref) }
             Button("Play Last", systemImage: "text.line.last.and.arrowtriangle.forward") { model.playLast(ref) }
         }
         .disabled(!episode.hasAudio)
         Divider()
-        SaveMenuItem(ref: ref)
+        if !isOnPage { SaveMenuItem(ref: ref) }
         AddToPlaylistMenu(ref: ref)
-        DownloadMenuItems(ref: ref)
-            .disabled(!episode.hasAudio)
-        SummarizeMenuItem(ref: ref)
-            .disabled(!episode.hasAudio)
+        if !isOnPage {
+            DownloadMenuItems(ref: ref)
+                .disabled(!episode.hasAudio)
+        }
+        TranscriptButton(ref: ref)
         ShareEpisodeLink(episode: episode)
         Divider()
         if episode.state == .played {
@@ -57,6 +63,8 @@ struct EpisodeMenu: View {
         } else {
             Button("Mark as Played", systemImage: "checkmark.circle") { model.setPlayed(ref, true) }
         }
+        Divider()
+        SummaryMenuItems(ref: ref, hasAudio: episode.hasAudio)
     }
 }
 

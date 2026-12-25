@@ -551,7 +551,7 @@ Since 0.1.9, on the phone and on the Mac:
 - [ ] Is anything skipped that is no ad? Note the show and the time.
 - [ ] After a sync the phone's page of that episode has the summary, and the transcript opens.
       Play it there: the ads are marked, unless the show put others into the phone's copy.
-- [ ] Turn on Settings, Summarize downloads, and download a few episodes on the Mac.
+- [ ] Turn on Settings, Summaries, Summarize downloads, and download a few episodes on the Mac.
 - [ ] On the Mac, with an episode in the player bar, scroll a long description to its end: the
       last line is above the bar.
 - [ ] Point at a title and at a show's name, in a playlist and in the player bar: each is
@@ -621,6 +621,15 @@ goes; the window shows how to make the Spotify app it needs.
 - [ ] The last page's list of what stayed behind: is anything there that has a
       feed after all?
 - [ ] A minute later the phone has the shows and the playlist, through Drive.
+
+Then Settings, Spotify, **Save and follow on Spotify too**:
+
+- [ ] Spotify's page asks to change your library, and agreeing comes back to Sonic.
+- [ ] Save an episode in Sonic: it is in Your Episodes on Spotify within seconds. Settings counts it.
+- [ ] Save an older one, and one of today. Were both found, and are they the right ones?
+- [ ] Follow a show in Sonic, one you do not follow on Spotify: it is followed there, and is the right one.
+- [ ] Save an episode on the phone, and follow a show. After a sync both are on Spotify too.
+- [ ] Take an episode out of Saved and unfollow a show: both stay on Spotify.
 
 ## Troubleshooting
 

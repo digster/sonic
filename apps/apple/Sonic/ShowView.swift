@@ -99,7 +99,7 @@ private struct ShowHeader: View {
     var body: some View {
         let credits = credits.first?.credits ?? .none
         HStack(alignment: .top, spacing: 20) {
-            Artwork(address: show.imageURL, title: show.title, size: 140)
+            Artwork(address: show.imageURL, title: show.title, size: ArtworkSize.page)
             VStack(alignment: .leading, spacing: 8) {
                 Text(show.title ?? show.feedURL)
                     .font(.largeTitle.weight(.bold))

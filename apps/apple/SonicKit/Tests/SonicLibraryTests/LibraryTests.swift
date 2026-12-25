@@ -203,8 +203,8 @@ struct LibraryTests {
         #expect(fixture.transport.requests.last == .init(url: feedURL, etag: "\"v1\"", lastModified: nil))
 
         fixture.transport.answer(feedURL, .success(.fetched(FetchedFeed(bytes: Array("{}".utf8), finalURL: feedURL))))
-        #expect(await fixture.library.refresh(id) == RefreshResult(showID: id, error: "not-xml"))
-        #expect(try fixture.show(id)?.refreshError == "not-xml")
+        #expect(await fixture.library.refresh(id) == RefreshResult(showID: id, error: "the feed could not be read"))
+        #expect(try fixture.show(id)?.refreshError == "the feed could not be read")
         #expect(try fixture.episodes(id).map(\.guid) == ["a"])
         #expect(try fixture.episodes(id).first?.inFeed == true)
 

@@ -67,14 +67,14 @@ enum SpotifyAPI {
 }
 
 extension SpotifyShow {
-    fileprivate init?(_ raw: JSONObject) {
+    init?(_ raw: JSONObject) {
         guard let id = raw.string("id"), !id.isEmpty else { return nil }
         self.init(id: id, name: raw.text("name") ?? "", publisher: raw.text("publisher"), url: raw.pageURL)
     }
 }
 
 extension SpotifyEpisode {
-    fileprivate init?(_ raw: JSONObject) {
+    init?(_ raw: JSONObject) {
         // Without its show there is nothing to look for.
         guard let id = raw.string("id"), !id.isEmpty, let show = raw["show"]?.objectValue.flatMap(SpotifyShow.init)
         else { return nil }
@@ -84,7 +84,7 @@ extension SpotifyEpisode {
 
 extension JSONObject {
     /// A string field, trimmed; missing, empty or of another type gives nil.
-    fileprivate func text(_ key: String) -> String? {
+    func text(_ key: String) -> String? {
         guard let value = string(key)?.trimmingWhitespace, !value.isEmpty else { return nil }
         return value
     }
@@ -97,7 +97,7 @@ extension JSONObject {
     }
 
     /// The release date, only when it is a day that exists, written `YYYY-MM-DD`.
-    fileprivate var releaseDay: Instant? {
+    var releaseDay: Instant? {
         if let precision = self["release_date_precision"], precision != .string("day") { return nil }
         guard let bytes = string("release_date").map({ Array($0.utf8) }), bytes.count == 10,
             bytes[4] == UInt8(ascii: "-"), bytes[7] == UInt8(ascii: "-")

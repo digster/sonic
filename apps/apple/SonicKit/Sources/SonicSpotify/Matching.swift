@@ -144,6 +144,29 @@ enum Matching {
         return best?.index
     }
 
+    // MARK: - From a feed to Spotify
+
+    /// Whether a show on Spotify is the one a feed calls `title`.
+    static func isShow(_ show: SpotifyShow, named title: String) -> Bool {
+        FoldedTitle(show.name).similarity(to: FoldedTitle(title)) >= showThreshold
+    }
+
+    /// Those of Spotify's episodes that are the one a feed calls `title`, the likeliest first:
+    /// by the rules of `item(for:in:)`, the other way round. One without a release day is none
+    /// of them, and without the feed's date there must be only one.
+    static func ranked(_ listed: [ListedEpisode], title: String, publishedAt: Instant?) -> [ListedEpisode] {
+        let wanted = FeedTitles.Item(title: FoldedTitle(title), day: publishedAt.map(day))
+        guard !wanted.title.scalars.isEmpty else { return [] }
+        let matches = listed.enumerated().compactMap { offset, episode in
+            episode.releaseDate.map(day)
+                .flatMap { rank(wanted, title: FoldedTitle(episode.name), released: $0) }
+                .map { (rank: $0, offset: offset, episode: episode) }
+        }
+        if wanted.day == nil && matches.count > 1 { return [] }
+        // By offset too, since `sorted` does not promise to keep the order of equals.
+        return matches.sorted { $0.rank == $1.rank ? $0.offset < $1.offset : $0.rank < $1.rank }.map(\.episode)
+    }
+
     /// How an item ranks as `title`, released on day `released`; less is better,
     /// nil is not a match. An exact title comes before a near one whatever their
     /// dates, since a daily show's titles may differ by a digit.

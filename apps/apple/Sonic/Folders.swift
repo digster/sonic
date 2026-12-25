@@ -55,17 +55,26 @@ struct FolderSidebarGroup: View {
     }
 }
 
-/// A followed show in the sidebar.
+/// A followed show in the sidebar: its picture, its name, and who publishes it.
 struct ShowSidebarRow: View {
     let show: Show
 
     var body: some View {
-        Label {
-            Text(show.title ?? show.feedURL)
-                .lineLimit(1)
-        } icon: {
-            Artwork(address: show.imageURL, title: show.title, size: 18)
+        // Not a `Label`: a sidebar gives its picture the narrow place of a symbol.
+        HStack(spacing: 12) {
+            Artwork(address: show.imageURL, title: show.title, size: ArtworkSize.sidebar)
+            // Both lines fit beside the picture, which alone makes the row's height.
+            VStack(alignment: .leading, spacing: 2) {
+                Text(show.title ?? show.feedURL)
+                if let author = show.author, !author.isEmpty {
+                    Text(author)
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .lineLimit(1)
         }
+        .accessibilityElement(children: .combine)
         .tag(SidebarSelection.show(show.showID))
         .selectionDisabled(false)
         .contextMenu {
@@ -163,7 +172,7 @@ struct FolderSheet: View {
                 })
         ) {
             HStack(spacing: 8) {
-                Artwork(address: show.imageURL, title: show.title, size: 24)
+                Artwork(address: show.imageURL, title: show.title, size: ArtworkSize.tickRow)
                 Text(show.title ?? show.feedURL)
                     .lineLimit(1)
                 // Ticking a show that is in another folder moves it: say where it is.

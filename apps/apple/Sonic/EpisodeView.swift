@@ -3,10 +3,10 @@ import SonicModel
 import SwiftData
 import SwiftUI
 
-/// An episode's page: artwork, show, title, date, length and state, its
-/// actions (play or resume, Play Next, Play Last, save, add to a playlist,
-/// download, mark played), its chapters, then its show notes with working links and
-/// timestamps that play from that moment.
+/// An episode's page: artwork, show, title, date, length and state, its actions
+/// (play or resume, save, download, and a menu with all the others), its summary,
+/// bookmarks and chapters, then its show notes with working links and timestamps
+/// that play from that moment.
 ///
 /// An episode of a show that is not followed (saved, or in a playlist) shows
 /// the details cached with it, and offers to follow the show, whose feed has
@@ -20,6 +20,8 @@ struct EpisodeView: View {
     @Query private var digests: [DigestRecord]
     /// The feed's credits of the episode, and of its show.
     @Query private var creditRows: [FeedCredits]
+    /// What came of saving it on Spotify too, once that was tried.
+    @Query private var spotifySaves: [SpotifySave]
     /// The show notes, once read; nil until then.
     @State private var notes: [NoteBlock]?
 
@@ -28,6 +30,7 @@ struct EpisodeView: View {
         lookup = EpisodeLookup([ref])
         _chapterSets = Query(ChapterSet.withKey(showID: showID, guid: guid))
         _digests = Query(DigestRecord.withKey(ref))
+        _spotifySaves = Query(SpotifySave.withKey(ref))
         _creditRows = Query(FeedCredits.ofEpisode(EpisodeRef(showID: showID, guid: guid)))
     }
 
@@ -90,7 +93,7 @@ struct EpisodeView: View {
 
     private func header(_ summary: EpisodeSummary, _ episode: Episode?) -> some View {
         HStack(alignment: .top, spacing: 20) {
-            Artwork(address: summary.artworkURL, title: summary.showTitle, size: 140)
+            Artwork(address: summary.artworkURL, title: summary.showTitle, size: ArtworkSize.page)
             VStack(alignment: .leading, spacing: 8) {
                 if let route = summary.showRoute {
                     NavigationLink(value: route) {
@@ -127,40 +130,38 @@ struct EpisodeView: View {
         }
     }
 
-    /// Listening on one row, keeping on the next: together they are wider than the page.
+    /// What is done to most episodes as buttons; everything else in the menu after them.
     private func actions(_ episode: EpisodeSummary, isSaved: Bool) -> some View {
         let playing = model.isPlaying(ref)
-        return VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 10) {
-                Button {
-                    model.playOrPause(ref)
-                } label: {
-                    Label(
-                        playing ? "Pause" : (episode.state.isStarted ? "Resume" : "Play"),
-                        systemImage: playing ? "pause.fill" : "play.fill")
-                }
-                .buttonStyle(.borderedProminent)
-                Button("Play Next") { model.playNext(ref) }
-                Button("Play Last") { model.playLast(ref) }
+        return HStack(spacing: 10) {
+            Button {
+                model.playOrPause(ref)
+            } label: {
+                Label(
+                    playing ? "Pause" : (episode.state.isStarted ? "Resume" : "Play"),
+                    systemImage: playing ? "pause.fill" : "play.fill")
             }
+            .buttonStyle(.borderedProminent)
             .disabled(!episode.hasAudio)
-            HStack(spacing: 10) {
-                Button(isSaved ? "Saved" : "Save", systemImage: isSaved ? "bookmark.fill" : "bookmark") {
-                    model.setSaved(ref, !isSaved)
-                }
-                .help(isSaved ? "Saved. Click to remove it from Saved." : "Keep this episode in Saved")
-                AddToPlaylistMenu(ref: ref)
-                    .fixedSize()
-                DownloadButton(ref: ref)
-                    .disabled(!episode.hasAudio)
-                Button(episode.state == .played ? "Mark as Unplayed" : "Mark as Played") {
-                    model.setPlayed(ref, episode.state != .played)
-                }
-                TranscriptButton(ref: ref)
-                ShareEpisodeLink(episode: episode)
-                    .labelStyle(.iconOnly)
-                    .help("Share this episode")
+            Button(isSaved ? "Saved" : "Save", systemImage: isSaved ? "bookmark.fill" : "bookmark") {
+                model.setSaved(ref, !isSaved)
             }
+            .help(isSaved ? SpotifySavesText.saved(spotifySaves.first) : "Keep this episode in Saved")
+            DownloadButton(ref: ref)
+                .disabled(!episode.hasAudio)
+            Menu {
+                EpisodeMenu(episode: episode, isOnPage: true)
+            } label: {
+                // The dots alone are flat, and would make a lower button than the words beside it.
+                Label("More", systemImage: "ellipsis")
+                    .labelStyle(.iconOnly)
+                    .frame(height: 16)
+            }
+            .menuStyle(.button)
+            .buttonStyle(.bordered)
+            .menuIndicator(.hidden)
+            .fixedSize()
+            .help("More actions for this episode")
         }
         .controlSize(.large)
     }

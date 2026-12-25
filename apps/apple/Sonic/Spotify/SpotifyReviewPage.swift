@@ -108,7 +108,7 @@ private struct ImportShowRow: View {
                 .opacity(show.isFollowed ? 1 : 0)
                 .allowsHitTesting(show.isFollowed)
                 .accessibilityHidden(!show.isFollowed)
-            Artwork(address: show.feed?.artworkURL, title: show.show.name, size: 32)
+            Artwork(address: show.feed?.artworkURL, title: show.show.name, size: ArtworkSize.sheetRow)
             VStack(alignment: .leading, spacing: 1) {
                 Text(show.show.name)
                     .lineLimit(1)
@@ -233,7 +233,7 @@ private struct ImportShowDetail: View {
 
     private var header: some View {
         HStack(spacing: 14) {
-            Artwork(address: show.feed?.artworkURL, title: show.show.name, size: 64)
+            Artwork(address: show.feed?.artworkURL, title: show.show.name, size: 88)
             VStack(alignment: .leading, spacing: 3) {
                 Text(show.show.name)
                     .font(.title2.weight(.semibold))
@@ -301,7 +301,7 @@ private struct FeedChoiceRow: View {
                     .foregroundStyle(isChosen ? AnyShapeStyle(.tint) : AnyShapeStyle(.tertiary))
                     .accessibilityHidden(true)
                 if showsArtwork {
-                    Artwork(address: artworkURL, title: title, size: 36)
+                    Artwork(address: artworkURL, title: title, size: ArtworkSize.sheetRow)
                 }
                 VStack(alignment: .leading, spacing: 1) {
                     Text(title)
@@ -397,9 +397,14 @@ private struct ReviewFooter: View {
                     .labelsHidden()
                     .help("The name of the playlist your saved episodes go into")
             }
-            Button("Import") { Task { await session.importSelection() } }
-                .buttonStyle(.borderedProminent)
-                .disabled(!session.canImport)
+            Button("Import") {
+                Task {
+                    await session.importSelection()
+                    model.tellSpotify()
+                }
+            }
+            .buttonStyle(.borderedProminent)
+            .disabled(!session.canImport)
         }
     }
 }

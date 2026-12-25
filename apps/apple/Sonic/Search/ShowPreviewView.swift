@@ -85,7 +85,7 @@ private struct PreviewHeader: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 20) {
-            Artwork(address: preview?.imageURL ?? request.listing?.artworkURL, title: title, size: 140)
+            Artwork(address: preview?.imageURL ?? request.listing?.artworkURL, title: title, size: ArtworkSize.page)
             VStack(alignment: .leading, spacing: 8) {
                 Text(title ?? request.feedURL)
                     .font(.largeTitle.weight(.bold))

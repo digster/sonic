@@ -20,10 +20,13 @@ public struct SpotifyError: Error, Sendable, Equatable, CustomStringConvertible 
 
     public let kind: Kind
     public let message: String
+    /// How long Spotify wants no more requests, when it said so.
+    public let retryAfterSeconds: Int?
 
-    public init(_ kind: Kind, _ message: String) {
+    public init(_ kind: Kind, _ message: String, retryAfterSeconds: Int? = nil) {
         self.kind = kind
         self.message = message
+        self.retryAfterSeconds = retryAfterSeconds
     }
 
     public var description: String { message }
@@ -80,7 +83,7 @@ struct SpotifyHTTP: Sendable {
             }
             switch (error as? URLError)?.code {
             case .notConnectedToInternet, .networkConnectionLost, .dataNotAllowed, .internationalRoamingOff:
-                throw SpotifyError(.offline, "You’re offline. The import needs the internet.")
+                throw SpotifyError(.offline, "You’re offline. Spotify needs the internet.")
             case .timedOut:
                 throw SpotifyError(.failed, "Spotify took too long to answer. Try again.")
             default:

@@ -33,7 +33,7 @@ Phase 3 (power listening) has started, on both apps:
 | Chapters a show always skips ("Sponsors"), synced | Done: on every chapter, and in the show's settings | Done: the same |
 | Folders for shows, synced | Done: tiles in Library | Done: groups in the sidebar |
 | Listening history, by day | Done: the clock on Home | Done: History in the sidebar |
-| Bookmarks with notes, synced, and exported as Markdown | Done: the flag in the player | Done: the flag in the player bar, ⌘B |
+| Bookmarks with notes, synced, and exported as Markdown | Done: the pin in the player | Done: the pin in the player bar, ⌘B |
 | Transcripts from the feed, which follow the episode, with search and tap-to-seek | Done: in the player and on the episode's page | Done: in the player bar and on the episode's page |
 | Trim silence and voice boost | Done: with the speed in the player, and in Settings | Done: in the speed menu and in Settings; trim silence for downloaded episodes |
 | Searching what is in the library | Done: Library, a show's episodes, a playlist | Done: the sidebar's shows and playlists, a show's episodes, a playlist |
@@ -62,6 +62,7 @@ Phase 2 (the Mac app) is built:
 | Home (grouped by show), the shows in the sidebar, Show and Episode pages, Settings | Done |
 | Search (directory, pasted Spotify or Apple links), with a preview of a show before following it | Done |
 | Spotify import inside the app: sign-in in the browser, every show's feed found and open to review, then follows and a playlist (`SonicSpotify`) | Done; run on the owner's Spotify library (22 December 2026) |
+| Saving an episode saves it on Spotify too, in Your Episodes, and following a show follows it there; what the phone saves and follows goes through the Mac (`SonicSpotify`) | Done; not yet tried on a real Spotify library |
 | Drive sync: sign-in in the browser, first merge, sync on opening, after changes and on quitting, status in Settings (`SonicDrive`, `SonicLibrary/Sync`) | Done; connected to the real Drive |
 | Playback: player bar, Now Playing, media keys and AirPods, chapters, speed, sleep timer, progress and history | Done |
 | Playing on Google Home speakers, speaker groups and TVs, and taking over what the phone plays there (`SonicCast`) | Done; played on a Google Nest Mini, and an episode taken over there from the phone app; the owner plays on speakers with the installed app |
@@ -379,7 +380,7 @@ is needed, and uninstalling the app removes them. Settings has Wi-Fi only
 (on by default), automatic downloads of new episodes (off by default) and
 removal after playing (on by default).
 
-The flag in the player bookmarks the moment you tapped it, with a note if you
+The pin in the player bookmarks the moment you tapped it, with a note if you
 write one. An episode's page lists its bookmarks, and Library's Saved tab has a row
 that opens them all: tap one to play from there, the pencil to change its note or
 remove it. Export writes every bookmark to a Markdown file where you choose. Notes
@@ -735,7 +736,7 @@ to keep it, or use `scripts/mac.sh install`.
      stayed behind, with links to it on Spotify; Copy What Stayed Behind takes
      the list along.
 
-  Nothing changes on Spotify. Importing again makes another playlist. Shows that
+  The import changes nothing on Spotify. Importing again makes another playlist. Shows that
   are only on Spotify have no feed, so no podcast app can follow them. Settings,
   Spotify changes the client ID.
 - **Import a subscription list:** File, Import OPML (⌘O), for the file
@@ -747,7 +748,8 @@ to keep it, or use `scripts/mac.sh install`.
   an hour old), at the interval in Settings (⌘,; every 5 hours unless
   changed), and with View, Refresh (⌘R). Home lists what is in progress, then
   each show with new episodes from the last 30 days: click a show to open its
-  group. The Home badge counts unplayed new episodes.
+  group. The Home badge counts unplayed new episodes. When a show could not be checked,
+  Settings, General says so: click Problems for which, and why, with Try Again and Open Show.
 - **A show:** pick it in the sidebar. Its page has every episode Sonic has
   seen, Check for New Episodes and Unfollow; right-click it in the sidebar for
   the same. Go, Back (⌘[) returns from an episode's page.
@@ -766,12 +768,12 @@ to keep it, or use `scripts/mac.sh install`.
   downloaded (a stream plays as it is); on a playing episode it starts at the next
   pause. Voice boost brings quiet and loud voices to one level and takes out rumble, in
   streams too. Both count for every show, on this Mac only.
-- **Bookmarks:** the flag in the player bar, or ⌘B, marks the moment that is playing;
+- **Bookmarks:** the pin in the player bar, or ⌘B, marks the moment that is playing;
   write a note, or just press Return (⌥Return starts another line). The Bookmarks
   place (⌘6) lists them by episode, and an episode's page lists its own: click a time
   to play from there, the pencil to change the note or remove it. Its Export menu
   saves or copies them all as Markdown. They sync with the phone.
-- **Transcripts:** an episode whose publisher has one shows Transcript on its page, and
+- **Transcripts:** an episode whose publisher has one has Transcript in its menu, and
   a button for it in the player bar. It follows along while the episode plays; click a
   paragraph to play from there. The field at the top searches it, and the toolbar's
   button copies it. Scroll away and it stays where you are, until you click Back to Now.
@@ -779,8 +781,8 @@ to keep it, or use `scripts/mac.sh install`.
   the episode: an hour takes a minute or two. The page then has a summary with what is worth
   knowing, chapters if the publisher gives none, and a transcript likewise. It is made on your
   Mac by macOS's own models, and sometimes wrong. A summary needs Apple Intelligence; without it
-  there is a transcript only. The menu beside the heading makes it again or removes it. Settings,
-  Summarize downloads, does it for every episode you download. All of it syncs, so the phone has
+  there is a transcript only. The episode's menu makes it again or removes it. Settings,
+  Summaries, Summarize downloads does it for every episode you download. All of it syncs, so the phone has
   it too.
 - **Ads:** a summary also finds the ads. They are marked in orange under the player's scrubber,
   with Skip Ad while one plays. With Skip Ads on (the speed menu, the Controls menu or Settings)
@@ -839,6 +841,8 @@ to keep it, or use `scripts/mac.sh install`.
   Control Center's Now Playing work too: next and previous track skip
   forward and back, as in Apple Podcasts. Go, Current Episode (⌘L) opens the
   page of what is playing.
+- **An episode's actions:** its page has Play, Save and Download as buttons, and everything else
+  in the menu (…) after them. A right-click on an episode in any list has them all.
 - **Up Next:** right-click any episode for Play Next or Play Last. The Up Next
   place in the sidebar (⌘2) lists them in order: drag to reorder, Delete or
   the context menu to remove, Clear to empty it. When an episode ends, the
@@ -846,6 +850,16 @@ to keep it, or use `scripts/mac.sh install`.
 - **Saved:** Save on an episode's page or in its context menu keeps it in the
   Saved place (⌘3), newest first. Saved episodes stay when you unfollow their
   show, and still play.
+- **Save and follow on Spotify too:** turn on Settings, Spotify, Save and follow on Spotify too,
+  and agree on Spotify's page in your browser. It uses the client ID of the import above. From
+  then on an episode you save also goes to Your Episodes on Spotify, and a show you follow is
+  followed there: also those from the phone, once it has synced to this Mac, from an OPML file,
+  and from when you were offline, once you are online. What was saved and followed before
+  stays as it is, and nothing is ever removed on Spotify. Sonic looks for an episode by its
+  title, date and show, and for a show by its name and its newest episodes, since other shows
+  can have the name. Settings names what it did not find, and it looks again once a day for a
+  week, as Spotify can be hours behind a feed. Every six months Spotify wants you to sign in
+  again, which Settings says.
 - **Playlists:** File, New Playlist (⇧⌘N), or **+** beside Playlists in the
   sidebar. Fill it with Add to Playlist, on an episode's page or in its context
   menu, which can also start a new playlist with that episode. A playlist's
@@ -866,18 +880,18 @@ to keep it, or use `scripts/mac.sh install`.
   the show, by the words you choose ("Sponsor"); the show's settings list them, and they
   sync. A chapter you click yourself still plays. Timestamps in the show notes (12:34, 1:02:03) play from
   that moment.
-- **Share an episode:** the share button on its page, its context menu, or the player
+- **Share an episode:** the menu on its page, its context menu, or the player
   bar, which also offers the moment it is at. What is shared is its name and a link to its
   page, never the audio's address (in a private feed that holds your own key).
 - **Share a clip:** Share a Clip… in the player bar's share button makes an audio file of up
   to two minutes, starting with the half minute you just heard. Drag the ends or step them by
   a second, Listen, then Share or Save. An episode that is not downloaded is fetched first,
   and let go again afterwards.
-- **Mark as played or unplayed:** on the episode's page or its context menu.
+- **Mark as played or unplayed:** in the menu on the episode's page, or its context menu.
 - **Downloads:** Download on an episode's page or in its context menu keeps
   it on this Mac; it then plays from the file, offline too. The Downloads
   place (⌘4) shows them with their progress, why one failed (Try Again), and
-  Show in Finder. Settings, Downloads can fetch new episodes after each check
+  Show in Finder. Settings, General can fetch new episodes after each check
   (the newest of each show, or all from the last week) and removes a
   download once its episode has been played (on unless changed). A show's
   own choice, in its settings, wins over these.

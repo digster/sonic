@@ -18,7 +18,7 @@ struct PlayerBar: View {
                     Button {
                         model.openEpisodePage(episode.ref)
                     } label: {
-                        Artwork(address: episode.artworkURL, title: episode.showTitle, size: 36)
+                        Artwork(address: episode.artworkURL, title: episode.showTitle, size: ArtworkSize.playerBar)
                     }
                     .buttonStyle(.plain)
                     .help("Open the episode's page")
@@ -43,7 +43,8 @@ struct PlayerBar: View {
                         }
                     }
                 }
-                .frame(width: 220, alignment: .leading)
+                // In a small window the title gives way before the scrubber does.
+                .frame(minWidth: 150, maxWidth: 250, alignment: .leading)
 
                 TransportButtons()
 
@@ -54,7 +55,7 @@ struct PlayerBar: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                 } else {
                     Scrubber()
-                        .frame(maxWidth: .infinity)
+                        .frame(minWidth: 130, maxWidth: .infinity)
                 }
 
                 HStack(spacing: 12) {

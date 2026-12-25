@@ -2,7 +2,7 @@ import SonicLibrary
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// Settings' Google Drive section: connecting (with the owner's client file the
+/// Settings' Google Drive tab: connecting (with the owner's client file the
 /// first time, then Google's page in the browser), the account and the last
 /// sync, and anything that needs the owner, each with its own action.
 struct DriveSyncSection: View {
@@ -21,12 +21,12 @@ struct DriveSyncSection: View {
                 connecting
             }
             if let error = sync.connectError {
-                SyncMessage(text: error)
+                SettingsMessage(text: error)
             }
             if sync.isSigningIn && state.isConnected {
                 waitingForGoogle
             } else if let problem = state.problem {
-                SyncMessage(
+                SettingsMessage(
                     text: SyncText.problem(problem, detail: state.problemDetail), isError: problem != .offline
                 ) {
                     switch problem {
@@ -37,10 +37,8 @@ struct DriveSyncSection: View {
                 }
             }
             ForEach(state.issues, id: \.self) { issue in
-                SyncMessage(text: SyncText.issue(issue)) { answers(to: issue) }
+                SettingsMessage(text: SyncText.issue(issue)) { answers(to: issue) }
             }
-        } header: {
-            Text("Google Drive")
         } footer: {
             footer
         }
@@ -154,34 +152,9 @@ struct DriveSyncSection: View {
     }
 }
 
-/// Something sync says, with what can be done about it underneath.
-private struct SyncMessage<Actions: View>: View {
-    let text: String
-    let isError: Bool
-    let actions: Actions
-
-    init(text: String, isError: Bool = true, @ViewBuilder actions: () -> Actions = { EmptyView() }) {
-        self.text = text
-        self.isError = isError
-        self.actions = actions()
-    }
-
-    var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Image(systemName: isError ? "exclamationmark.triangle" : "wifi.slash")
-                .foregroundStyle(isError ? AnyShapeStyle(.orange) : AnyShapeStyle(.secondary))
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 8) {
-                Text(text).textSelection(.enabled)
-                actions
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-}
-
 /// Home's notice that sync waits for the owner: what it is about, and the way to Settings.
 struct SyncNotice: View {
+    @Environment(AppModel.self) private var model
     @Environment(\.openSettings) private var openSettings
     let message: String
 
@@ -196,7 +169,10 @@ struct SyncNotice: View {
                 Text(message).foregroundStyle(.secondary)
             }
             Spacer(minLength: 12)
-            Button("Open Settings…") { openSettings() }
+            Button("Open Settings…") {
+                model.settingsTab = .drive
+                openSettings()
+            }
         }
         .padding(.vertical, 6)
     }

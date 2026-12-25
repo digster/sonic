@@ -17,7 +17,7 @@ struct MiniPlayer: View {
         VStack(alignment: .leading, spacing: 12) {
             if let episode = model.player.episode {
                 HStack(spacing: 10) {
-                    Artwork(address: episode.artworkURL, title: episode.showTitle, size: 44)
+                    Artwork(address: episode.artworkURL, title: episode.showTitle, size: ArtworkSize.miniPlayer)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(episode.title ?? "Untitled episode")
                             .font(.callout.weight(.semibold))

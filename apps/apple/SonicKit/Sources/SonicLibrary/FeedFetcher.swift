@@ -149,7 +149,7 @@ public struct URLSessionFeedFetcher: FeedTransport {
         } catch let error as FeedFetchError {
             throw error
         } catch let error as URLError {
-            throw FeedFetchError(error.localizedDescription)
+            throw FeedFetchError(Self.message(for: error))
         } catch {
             throw FeedFetchError("could not fetch \(url): \(error.localizedDescription)")
         }
@@ -173,6 +173,16 @@ public struct URLSessionFeedFetcher: FeedTransport {
             throw error
         } catch {
             throw FeedFetchError(error.localizedDescription)
+        }
+    }
+
+    /// What went wrong, to be shown. macOS puts most of it well, but of a damaged answer it
+    /// says "cannot decode raw data".
+    private static func message(for error: URLError) -> String {
+        switch error.code {
+        case .cannotDecodeRawData, .cannotDecodeContentData, .cannotParseResponse:
+            "the publisher’s server sent a damaged feed"
+        default: error.localizedDescription
         }
     }
 

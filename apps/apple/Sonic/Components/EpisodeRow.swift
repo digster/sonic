@@ -50,7 +50,9 @@ struct EpisodeRow: View {
     var body: some View {
         HStack(alignment: .center, spacing: 12) {
             if showsArtwork {
-                Artwork(address: episode.artworkURL, title: episode.showTitle, size: isCompact ? 28 : 40)
+                Artwork(
+                    address: episode.artworkURL, title: episode.showTitle,
+                    size: isCompact ? ArtworkSize.compactRow : ArtworkSize.row)
             }
             VStack(alignment: .leading, spacing: isCompact ? 0 : 3) {
                 EpisodeTitleLink(

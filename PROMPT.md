@@ -285,3 +285,29 @@
 - Create a pull request for the changes in this session, ready for review. (The app's Create PR button, for `long-notes-and-links` against `main`.)
 
 - Open the pull request. Merge main in, resolve PROMPT.md, push second-tag-notes, open it against main. (The fix of the late progress report.)
+
+- (With three screenshots of the Mac app: the Settings window, taller than the screen; the player bar's transcript, flag and share buttons; an episode page's buttons over its summary.)
+
+  * The settings window has become too long in height. Make it tabbed.
+  * The bookmark icon looks like an icon to flag the content, change it to something else (Don't use the bookmark icon as we are already using it for saved episodes).
+  * No need to list on all the actionable items. Keep the non-frequent ones behind the menu (on the page). The menu currently visible on the page is only for the summary. So for the main menu, bring all the actions under one and remove the summary specific one, so that there is no confusion.
+  * Saving an episode in our app should also save the episode to my 'Your Episodes' playlist in Spotify.
+
+- Also subscribe to a show in Spotify when we do it in our app.
+
+- Push and open a PR. Pushes the branch and opens a pull request; installs nothing. (`settings-tabs-and-spotify-saves` against `main`.)
+
+- (With a screenshot of Settings: "Problems, 1 show could not be checked".)
+
+  * In the settings it mentions the problem, but clicking on the problem does nothing and shows no info.
+  * the images everywhere in the app are very small, make them a little prominent.
+
+- increase the images in the sidebar a bit more.
+
+- (With a screenshot of the sidebar over the player bar.) You mentioned the sidebar and the player bar images are both of the same size, 36. They don't look so. Also, we should be able to adjust the sidebar column a bit more.
+
+- (With a screenshot of Spotify's desktop app.) increase the size of the sidebar images a bit more. I've attached the Spotify Desktop app's screenshot for your reference.
+
+- Add the line. Grey publisher line under each name; rows stay the same height. (Under the shows in the Mac's sidebar, as Spotify has it.)
+
+- Push and update PR. Pushes all six commits and rewrites the description; installs nothing. (`settings-tabs-and-spotify-saves`, pull request 30.)

@@ -450,7 +450,16 @@ Things that cost time once. Read before working in the area.
   2026); `user-read-playback-position` is only for resume points. An app on the
   Personal tier needs an owner with Spotify Premium.
 - **`Retry-After` can be hours** when a quota, not a rate limit, is spent. Wait
-  out a minute; tell the owner about more.
+  out a minute; tell the owner about more. A spent quota says `"reason": "QUOTA_EXCEEDED"` in
+  the 429's body: do not ask again however short the wait. The quota is unpublished and
+  shared by all apps of one developer account.
+- **"Your Episodes" is the library, not a playlist**: `PUT /v1/me/library?uris=spotify:episode:…`
+  (40 at once, `user-library-modify`). Since February 2026 it stands in for `PUT /me/episodes`, which
+  personal apps no longer have; a search gives 10 results at most, and shows have no `publisher`.
+- **The same request follows a show** (`spotify:show:…`), and one request may mix both.
+- **Neither a search nor a show's list says which show an episode is of**; `GET /episodes/{id}` does.
+- **With PKCE every renewal brings a new refresh token and ends the one before.** Two renewals at
+  once, or one whose answer is not kept, end the sign-in. It ends after six months anyway.
 - **A near match by date can be the wrong episode.** Sorting candidates by date
   first gave "Morning Brief 101" for a saved "Morning Brief 102" whose own date
   was a day off (UTC against the publisher's evening), and "Part 2" for a "Part
@@ -690,6 +699,21 @@ Things that cost time once. Read before working in the area.
   `numberOfRows`. An appearance change needs a second of run loop before the
   capture, and still mixes old and new colours. Delete the test and images
   afterwards.
+- **A publisher's server can send a damaged feed for hours**: a large one at Megaphone broke off
+  inside its gzip data (URLSession says "cannot decode raw data", -1015), and asked for without
+  compression it ended early, elsewhere each time, with status 200 and no error. Never take what came
+  through of it: episodes would seem to have left the feed. `gzip -t` on curl's download tells.
+- **A rule can be held by the wrong thing in a test**: a show without a name was left out for that,
+  not for its unread feed, which nothing checked until the rule was broken on purpose.
+- **A sidebar's text is dimmed in a window that is not active**, so in a render a name and the grey line
+  under it look alike. Give the window `isKeyWindow` and `isMainWindow` true before judging colours.
+- **A menu opened in a test can wait for ever.** Its tracking loop holds the main thread, and
+  `cancelTracking()` from `didBeginTrackingNotification` can come too early to end it.
+  `NSHostingMenu(rootView:)` makes the same items without opening anything: `update()`, then read
+  `items`. SwiftUI's accessibility tree is empty in a test, so it is no way to find a control either.
+- **The real Settings window opens in a hosted test** through its menu item: find "Settings…" in
+  `NSApp.mainMenu?.items.first?.submenu`, then `NSApp.sendAction(item.action!, to: item.target, from: item)`.
+  Only there does a `TabView` become the toolbar's tabs; in a window of the test's own it does not.
 - **`swift format`** ships with the toolchain (`swift format lint --strict`);
   its default indent is 2 spaces, so `apps/apple/.swift-format` sets 4.
 
