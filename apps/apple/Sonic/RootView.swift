@@ -57,7 +57,7 @@ struct RootView: View {
             NavigationSplitView {
                 Sidebar()
                     // Wide enough for the longest names, for those who drag it there.
-                    .navigationSplitViewColumnWidth(min: 200, ideal: 230, max: 480)
+                    .navigationSplitViewColumnWidth(min: 200, ideal: 260, max: 480)
             } detail: {
                 NavigationStack(path: $model.path) {
                     detailRoot

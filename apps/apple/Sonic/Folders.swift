@@ -60,13 +60,11 @@ struct ShowSidebarRow: View {
     let show: Show
 
     var body: some View {
-        Label {
+        // Not a `Label`: a sidebar gives its picture the narrow place of a symbol.
+        HStack(spacing: 12) {
+            Artwork(address: show.imageURL, title: show.title, size: ArtworkSize.sidebar)
             Text(show.title ?? show.feedURL)
                 .lineLimit(1)
-                // The picture is wider than the symbols a sidebar leaves room for.
-                .padding(.leading, 10)
-        } icon: {
-            Artwork(address: show.imageURL, title: show.title, size: ArtworkSize.sidebar)
         }
         .tag(SidebarSelection.show(show.showID))
         .selectionDisabled(false)

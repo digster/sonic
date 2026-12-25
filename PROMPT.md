@@ -305,3 +305,5 @@
 - increase the images in the sidebar a bit more.
 
 - (With a screenshot of the sidebar over the player bar.) You mentioned the sidebar and the player bar images are both of the same size, 36. They don't look so. Also, we should be able to adjust the sidebar column a bit more.
+
+- (With a screenshot of Spotify's desktop app.) increase the size of the sidebar images a bit more. I've attached the Spotify Desktop app's screenshot for your reference.

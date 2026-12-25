@@ -78,8 +78,8 @@ enum ArtworkSize {
     static let compactRow: CGFloat = 36
     /// A show found in the directory, which people know by its picture first.
     static let result: CGFloat = 72
-    /// A show in the sidebar.
-    static let sidebar: CGFloat = 36
+    /// A show in the sidebar, as large as in Spotify's.
+    static let sidebar: CGFloat = 48
     /// A show to tick, in the folder sheet's short list.
     static let tickRow: CGFloat = 28
     /// A list in a sheet, or beside a tick box.
