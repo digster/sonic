@@ -435,6 +435,16 @@ a show and a playlist use it; what matches is `SearchTerms`. The shell
 (`SonicShell`) consumes the window insets it pads for: a screen's own top bar would
 otherwise leave room for the status bar a second time.
 
+Sorting Library (`ui/library/Sorting.kt`): a `LibraryListing` is the order chosen
+(`SettingsRepository.librarySort`) with when everything was last heard
+(`ListeningRepository.observeLastHeard`), and sorts shows, folders and playlists by
+`LibrarySort`. The database answers "last heard" from the history, a table that playback's
+saved places never touch, so the query runs again only after a stretch of listening. The
+history has a stretch once it has ended, so what began to play last is added to it
+(`lastStarted`); it is not taken back at a pause, or the show would drop and rise again.
+`SortRow` is the first row of the Shows and Playlists lists and scrolls away with them.
+A folder's page has the same order; pickers (folders, playlists) stay by name.
+
 Playback flow: a row's play button, or Play on the episode page, calls
 `PlayerConnection.play(EpisodeRef, startAtMs?)` (a tap on the row itself
 opens the episode page; Up Next keeps tap to play), which sends a

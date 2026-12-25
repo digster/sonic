@@ -13,11 +13,14 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStoreFile
 import io.github.digster.sonic.core.data.ShowSettings
 import io.github.digster.sonic.core.data.download.AutoDownload
+import io.github.digster.sonic.core.model.LibraryOrder
+import io.github.digster.sonic.core.model.LibrarySort
 import io.github.digster.sonic.core.model.RecentSearches
 import io.github.digster.sonic.core.playback.SoundSettings
 import io.github.digster.sonic.ui.theme.Look
 import io.github.digster.sonic.ui.theme.ThemeChoice
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import org.json.JSONArray
@@ -118,6 +121,16 @@ class SettingsRepository(
     val backgroundCard: Flow<BackgroundCardState> =
         store.data.map { BackgroundCardState(it[CARD_DISMISSED] ?: false, it[SAMSUNG_STEP_DONE] ?: false) }
 
+    /** How Library sorts shows and playlists. */
+    val librarySort: Flow<LibrarySort> =
+        store.data
+            .map { prefs ->
+                // An order a newer version wrote is not known here: the default stands in.
+                LibraryOrder.entries
+                    .find { it.name == prefs[SORT_ORDER] }
+                    ?.let { LibrarySort(it, prefs[SORT_REVERSED] ?: false) } ?: LibrarySort()
+            }.distinctUntilChanged()
+
     /** The searches made last, latest first. */
     val recentSearches: Flow<List<String>> = store.data.map { recentSearches(it) }
 
@@ -186,6 +199,13 @@ class SettingsRepository(
         }
     }
 
+    suspend fun setLibrarySort(sort: LibrarySort) {
+        store.edit {
+            it[SORT_ORDER] = sort.order.name
+            it[SORT_REVERSED] = sort.reversed
+        }
+    }
+
     suspend fun setOnboardingDone() {
         store.edit { it[ONBOARDING_DONE] = true }
     }
@@ -220,6 +240,8 @@ class SettingsRepository(
         private val THEME = stringPreferencesKey("look.theme")
         private val TRUE_BLACK = booleanPreferencesKey("look.trueBlack")
         private val COMPACT_LISTS = booleanPreferencesKey("look.compactLists")
+        private val SORT_ORDER = stringPreferencesKey("library.sort")
+        private val SORT_REVERSED = booleanPreferencesKey("library.sortReversed")
         private val RECENT_SEARCHES = stringPreferencesKey("search.recent")
         private val REFRESH_INTERVAL = intPreferencesKey("refresh.intervalMinutes")
         private val SKIP_BACK = intPreferencesKey("playback.skipBackSec")

@@ -37,6 +37,7 @@ Phase 3 (power listening) has started, on both apps:
 | Transcripts from the feed, which follow the episode, with search and tap-to-seek | Done: in the player and on the episode's page | Done: in the player bar and on the episode's page |
 | Trim silence and voice boost | Done: with the speed in the player, and in Settings | Done: in the speed menu and in Settings; trim silence for downloaded episodes |
 | Searching what is in the library | Done: Library, a show's episodes, a playlist | Done: the sidebar's shows and playlists, a show's episodes, a playlist |
+| Sorting shows and playlists: recents, recently added, alphabetical | Done: Library | Done: the sidebar |
 | Who is behind a show or in an episode, ways to support it, and the shows it recommends, from the feed | Done: on both pages | Done: the same |
 | Spotlight: followed shows and their episodes by title; a result opens its page | The Mac's | Done |
 | Themes: six palettes beside the system's own colours, true black in dark mode, compact lists | Done: Settings, Appearance | Done: the same |
@@ -325,6 +326,12 @@ narrows Shows, Saved and Playlists at once, and each tab says how many it found;
 a show's searches its episodes by title. Accents, capitals, apostrophes and
 hyphens do not matter, and every word has to be there. Pull further to check for
 new episodes as before; the cross or Back closes the search.
+
+The line above your shows and your playlists says how they are sorted. Tap it to choose:
+Recents (what you listened to last, or have just followed or changed, first), Recently added,
+or Alphabetical. Choosing the one that is chosen turns it round, as its arrow shows. Folders
+stay first and are sorted too. What you hear on the Mac counts as well, once it has synced;
+the order itself is each device's own. Saved episodes are always listed by when you saved them.
 
 Sonic checks every show for new episodes in the background (every 5 hours
 by default; from every 15 minutes to once a day, or never), when it is

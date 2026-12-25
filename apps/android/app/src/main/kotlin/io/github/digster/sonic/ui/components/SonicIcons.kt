@@ -36,6 +36,16 @@ object SonicIcons {
         )
     }
 
+    /** Sorted down: the latest first, or from Z. */
+    val ArrowDown: ImageVector by lazy {
+        icon("ArrowDown", "M20,12l-1.41,-1.41L13,16.17V4h-2v12.17l-5.58,-5.59L4,12l8,8 8,-8z")
+    }
+
+    /** Sorted up: from A, or the oldest first. */
+    val ArrowUp: ImageVector by lazy {
+        icon("ArrowUp", "M4,12l1.41,1.41L11,7.83V20h2V7.83l5.58,5.59L20,12l-8,-8 -8,8z")
+    }
+
     /** An arrow into a tray: Downloads. */
     val Download: ImageVector by lazy { icon("Download", "M19,9h-4V3H9v6H5l7,7 7,-7zM5,18v2h14v-2H5z") }
 

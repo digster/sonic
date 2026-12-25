@@ -262,7 +262,8 @@ interface PlaylistDao {
     @Query(
         """
         SELECT p.id, p.name, p.source,
-               (SELECT COUNT(*) FROM playlist_items i WHERE i.playlistId = p.id) AS itemCount
+               (SELECT COUNT(*) FROM playlist_items i WHERE i.playlistId = p.id) AS itemCount,
+               p.createdAt, p.changedAt
         FROM playlists p ORDER BY p.name COLLATE NOCASE
         """,
     )
@@ -292,6 +293,13 @@ interface PlaylistDao {
     )
     fun observeItemRows(playlistId: String): Flow<List<PlaylistItemRow>>
 
+    /** The playlists that hold an episode. */
+    @Query("SELECT playlistId FROM playlist_items WHERE podcastId = :podcastId AND episodeGuid = :guid")
+    fun observeHolding(
+        podcastId: String,
+        guid: String,
+    ): Flow<List<String>>
+
     /**
      * A playlist's cached copy of an episode: one that has its audio address, if
      * any does. Always the same one of several, so every reader agrees.
@@ -316,6 +324,15 @@ data class PlaylistSummary(
     val name: String,
     val source: String?,
     val itemCount: Int,
+    /** Null for one whose file did not say. */
+    val createdAt: Long? = null,
+    val changedAt: Long = 0,
+)
+
+/** When something was last heard, by its id: the beginning of the latest stretch. */
+data class HeardAt(
+    val id: String,
+    val at: Long,
 )
 
 /** A playlist entry with what a list shows of it. */
@@ -360,6 +377,20 @@ interface HistoryDao {
     /** All of it, for the stats. */
     @Query("SELECT * FROM history")
     fun observeAll(): Flow<List<HistoryEntity>>
+
+    /** When each show was last heard. Playback's saved places do not touch the history, so this is quiet. */
+    @Query("SELECT podcastId AS id, MAX(startedAt) AS at FROM history GROUP BY podcastId")
+    fun observeShowsHeardAt(): Flow<List<HeardAt>>
+
+    /** When an episode of each playlist was last heard. */
+    @Query(
+        """
+        SELECT i.playlistId AS id, MAX(h.startedAt) AS at
+        FROM playlist_items i JOIN history h ON h.podcastId = i.podcastId AND h.episodeGuid = i.episodeGuid
+        GROUP BY i.playlistId
+        """,
+    )
+    fun observePlaylistsHeardAt(): Flow<List<HeardAt>>
 
     /** Every show in the history. One not followed is named from what is kept of its episodes. */
     @Query(

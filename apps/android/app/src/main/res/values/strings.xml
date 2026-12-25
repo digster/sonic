@@ -64,6 +64,15 @@
     <string name="library_search">Search your library</string>
     <!-- Offered when nothing in the library matches: the same words, in the podcast directory. -->
     <string name="library_search_directory">Find new shows for “%1$s”</string>
+    <string name="sort_by">Sort by</string>
+    <string name="sort_recents">Recents</string>
+    <string name="sort_added">Recently added</string>
+    <string name="sort_alphabetical">Alphabetical</string>
+    <!-- Which way round, for TalkBack: the screen shows an arrow. -->
+    <string name="sort_latest_first">Latest first</string>
+    <string name="sort_oldest_first">Oldest first</string>
+    <string name="sort_a_to_z">A to Z</string>
+    <string name="sort_z_to_a">Z to A</string>
     <string name="library_empty_body">Find shows in Search, tap + above and paste a show\'s feed address, or import an OPML subscription list from the menu.</string>
     <string name="add_show">Add a show</string>
     <string name="feed_address">Feed address</string>
