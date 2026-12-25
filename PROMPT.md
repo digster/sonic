@@ -296,3 +296,8 @@
 - Also subscribe to a show in Spotify when we do it in our app.
 
 - Push and open a PR. Pushes the branch and opens a pull request; installs nothing. (`settings-tabs-and-spotify-saves` against `main`.)
+
+- (With a screenshot of Settings: "Problems, 1 show could not be checked".)
+
+  * In the settings it mentions the problem, but clicking on the problem does nothing and shows no info.
+  * the images everywhere in the app are very small, make them a little prominent.

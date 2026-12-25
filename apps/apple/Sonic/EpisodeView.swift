@@ -93,7 +93,7 @@ struct EpisodeView: View {
 
     private func header(_ summary: EpisodeSummary, _ episode: Episode?) -> some View {
         HStack(alignment: .top, spacing: 20) {
-            Artwork(address: summary.artworkURL, title: summary.showTitle, size: 140)
+            Artwork(address: summary.artworkURL, title: summary.showTitle, size: ArtworkSize.page)
             VStack(alignment: .leading, spacing: 8) {
                 if let route = summary.showRoute {
                     NavigationLink(value: route) {

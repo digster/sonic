@@ -163,7 +163,7 @@ struct DirectoryShowRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            Artwork(address: show.artworkURL, title: show.title, size: 52)
+            Artwork(address: show.artworkURL, title: show.title, size: ArtworkSize.result)
             VStack(alignment: .leading, spacing: 2) {
                 Text(show.title ?? show.feedURL)
                     .font(.headline)

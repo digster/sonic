@@ -65,13 +65,13 @@ struct HomeView: View {
         case .episode(let episode):
             NavigationLink(value: Route.episode(showID: episode.showID, guid: episode.guid)) {
                 EpisodeListRow(episode: episode)
-                    .padding(.leading, ShowGroupHeader.artworkSize + 12)
+                    .padding(.leading, ArtworkSize.row + 12)
             }
         case .allEpisodes(let showID):
             NavigationLink(value: Route.show(showID)) {
                 Text("All episodes")
                     .foregroundStyle(.tint)
-                    .padding(.leading, ShowGroupHeader.artworkSize + 12)
+                    .padding(.leading, ArtworkSize.row + 12)
             }
         }
     }
@@ -167,8 +167,6 @@ struct HomeRows {
 /// turns when the group opens. The whole row is one button; VoiceOver hears
 /// "Expanded" or "Collapsed" with it.
 struct ShowGroupHeader: View {
-    static let artworkSize: CGFloat = 40
-
     let group: ShowGroup<Episode>
     let expanded: Bool
     let toggle: () -> Void
@@ -177,7 +175,7 @@ struct ShowGroupHeader: View {
         let show = group.episodes.first?.show
         Button(action: toggle) {
             HStack(spacing: 12) {
-                Artwork(address: show?.imageURL, title: show?.title, size: Self.artworkSize)
+                Artwork(address: show?.imageURL, title: show?.title, size: ArtworkSize.row)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(show?.title ?? "Untitled show")
                         .font(.headline)

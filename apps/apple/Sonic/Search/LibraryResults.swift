@@ -242,7 +242,7 @@ private struct FoundShowRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            Artwork(address: show.imageURL, title: show.title, size: 40)
+            Artwork(address: show.imageURL, title: show.title, size: ArtworkSize.row)
             VStack(alignment: .leading, spacing: 2) {
                 Text(show.title ?? show.feedURL).lineLimit(1)
                 if let author = show.author {
@@ -327,7 +327,7 @@ private struct MomentRow: View {
 
     private var label: some View {
         HStack(alignment: .top, spacing: 12) {
-            Artwork(address: episode?.artworkURL, title: episode?.showTitle, size: 40)
+            Artwork(address: episode?.artworkURL, title: episode?.showTitle, size: ArtworkSize.row)
             VStack(alignment: .leading, spacing: 2) {
                 EpisodeTitleLink(ref: moment.ref, title: episode?.title).lineLimit(1)
                 Text(moment.place)

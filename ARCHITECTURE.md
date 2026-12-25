@@ -1281,7 +1281,8 @@ same names, so the two read side by side: `DriveSync` owns one run,
 - **Artwork** goes through `ArtworkLoader` (an actor): a URL cache on disk in
   the container's Caches, ImageIO thumbnails at the drawn pixel size, an
   `NSCache` of decoded thumbnails and one download per picture at a time. The
-  show's initials stand in until it loads.
+  show's initials stand in until it loads. How large it is drawn comes from
+  `ArtworkSize`, by the kind of place, so that lists stay alike.
 - **The test host stays out of the owner's library.** When
   `XCTestConfigurationFilePath` is set, `AppModel.live()` opens an in-memory
   library and `start()` checks nothing.

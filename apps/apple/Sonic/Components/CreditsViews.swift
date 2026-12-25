@@ -20,7 +20,7 @@ struct PeopleRow: View {
                         if let link { openURL(link) }
                     } label: {
                         HStack(spacing: 8) {
-                            Artwork(address: person.imageURL, title: person.name, size: 32)
+                            Artwork(address: person.imageURL, title: person.name, size: ArtworkSize.person)
                                 .clipShape(.circle)
                             VStack(alignment: .leading, spacing: 1) {
                                 Text(person.name).lineLimit(1)

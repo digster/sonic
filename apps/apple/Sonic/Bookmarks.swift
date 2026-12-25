@@ -137,7 +137,7 @@ private struct BookmarkList: View {
             Button {
                 model.openEpisodePage(group.episode)
             } label: {
-                Artwork(address: episode?.artworkURL, title: details?.showTitle, size: 32)
+                Artwork(address: episode?.artworkURL, title: details?.showTitle, size: ArtworkSize.row)
             }
             .buttonStyle(.plain)
             .help("Open the episode’s page")

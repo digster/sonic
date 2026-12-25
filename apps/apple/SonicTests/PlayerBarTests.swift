@@ -40,11 +40,11 @@ extension WindowTests {
             await model.player.play(test.ref(2))
             model.selection = .place(.home)
             // The middle of the bar, right of the picture: the title is over the name.
-            for (y, route) in [(34.0, Route.episode(showID: test.showID, guid: "2")), (18, .show(test.showID))] {
+            for (y, route) in [(43.0, Route.episode(showID: test.showID, guid: "2")), (28, .show(test.showID))] {
                 model.path = []
                 model.search.text = duringSearch ? "Episode" : ""
                 try await test.settle()
-                try await test.click(NSPoint(x: 80, y: y))
+                try await test.click(NSPoint(x: 100, y: y))
                 #expect(try await test.until { model.path == [route] }, "\(model.path)")
                 // Still there once the window has caught up with the end of the search.
                 try await Task.sleep(for: .milliseconds(200))

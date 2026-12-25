@@ -58,7 +58,7 @@ private struct DownloadRow: View {
         let ref = download.ref
         HStack(spacing: 12) {
             if let episode {
-                Artwork(address: episode.artworkURL, title: episode.showTitle, size: 40)
+                Artwork(address: episode.artworkURL, title: episode.showTitle, size: ArtworkSize.row)
                 VStack(alignment: .leading, spacing: 4) {
                     EpisodeTitleLink(ref: ref, title: episode.title)
                         .lineLimit(2)

@@ -63,8 +63,10 @@ struct ShowSidebarRow: View {
         Label {
             Text(show.title ?? show.feedURL)
                 .lineLimit(1)
+                // The picture is wider than the symbols a sidebar leaves room for.
+                .padding(.leading, 4)
         } icon: {
-            Artwork(address: show.imageURL, title: show.title, size: 18)
+            Artwork(address: show.imageURL, title: show.title, size: ArtworkSize.sidebar)
         }
         .tag(SidebarSelection.show(show.showID))
         .selectionDisabled(false)
@@ -163,7 +165,7 @@ struct FolderSheet: View {
                 })
         ) {
             HStack(spacing: 8) {
-                Artwork(address: show.imageURL, title: show.title, size: 24)
+                Artwork(address: show.imageURL, title: show.title, size: ArtworkSize.sidebar)
                 Text(show.title ?? show.feedURL)
                     .lineLimit(1)
                 // Ticking a show that is in another folder moves it: say where it is.
