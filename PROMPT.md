@@ -313,3 +313,5 @@
 - Push and update PR. Pushes all six commits and rewrites the description; installs nothing. (`settings-tabs-and-spotify-saves`, pull request 30.)
 
 - merge the PR and can you remove the last tag and set it to the latest commit. (Pull request 30, and `v0.1.10`.)
+
+- Create a pull request for the changes in this session, ready for review. (The app's Create PR button, for `moved-tag-notes` against `main`.)
