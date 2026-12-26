@@ -67,6 +67,7 @@
     <string name="sort_by">Sort by</string>
     <string name="sort_recents">Recents</string>
     <string name="sort_added">Recently added</string>
+    <string name="sort_updated">Recently updated</string>
     <string name="sort_alphabetical">Alphabetical</string>
     <!-- Which way round, for TalkBack: the screen shows an arrow. -->
     <string name="sort_latest_first">Latest first</string>

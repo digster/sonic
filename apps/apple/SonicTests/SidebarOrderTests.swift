@@ -51,6 +51,24 @@ struct SidebarOrderTests {
         #expect(try await until { order.lastHeard?.shows == ["a": 100, "b": 219] })
     }
 
+    @Test("it follows the episodes that come in, and is not known before they have been read")
+    func updates() async throws {
+        let feed = """
+            <rss version="2.0"><channel><title>Copper Hour</title><item><guid>1</guid><title>One</title>\
+            <pubDate>Thu, 01 Jan 1970 00:00:07 GMT</pubDate>\
+            <enclosure url="https://cdn.example.com/1.mp3" type="audio/mpeg"/></item></channel></rss>
+            """
+        let library = Library(
+            container: try ModelContainer.library(.inMemory), transport: TestWindow.OneFeed(feed: feed))
+        let order = SidebarOrder(library: library, defaults: defaults)
+        order.sort = LibrarySort(.updated)
+        #expect(!order.isKnown)
+        #expect(try await until { order.isKnown })
+        #expect(order.lastUpdated == [:])
+        _ = await library.follow("https://a.example.com/feed")
+        #expect(try await until { order.lastUpdated?.values.map(\.self) == [7000] })
+    }
+
     @Test("an episode counts from when it begins to play, and still does once it is paused")
     func playing() async throws {
         try await hear(b, at: 100)
@@ -86,11 +104,14 @@ struct SidebarOrderTests {
 
         #expect(
             opened().items.filter { !$0.isSeparatorItem }.map(\.title) == [
-                "Sort By", "Recents", "Recently Added", "Alphabetical", "Latest First", "Oldest First",
+                "Sort By", "Recents", "Recently Added", "Recently Updated", "Alphabetical", "Latest First",
+                "Oldest First",
             ])
         #expect(ticked() == ["Recents", "Latest First"])
         try choose("Recents")
         #expect(ticked() == ["Recents", "Oldest First"])
+        try choose("Recently Updated")
+        #expect(ticked() == ["Recently Updated", "Latest First"])
         try choose("Alphabetical")
         #expect(ticked() == ["Alphabetical", "A to Z"])
         try choose("Z to A")
@@ -110,11 +131,13 @@ extension WindowTests {
             let test = try await TestWindow()
             defer { test.window.close() }
             let context = ModelContext(test.model.container)
+            // The one followed first had an episode last.
             for (index, name) in ["Night Owls", "Morning Brief"].enumerated() {
                 let show = Show(
                     showID: name, feedURL: "https://e.com/\(index)", subscribedAt: Int64(index + 1), changedAt: 1)
                 show.title = name
                 context.insert(show)
+                context.insert(Episode(showID: name, guid: "1", firstSeenAt: 1, publishedAt: Int64(100 - index)))
             }
             try context.save()
             try await test.settle()
@@ -138,6 +161,13 @@ extension WindowTests {
             test.model.sidebarOrder.sort = LibrarySort(.alphabetical, reversed: true)
             try await test.settle()
             #expect(try await listed() == ["Night Owls", "Morning Brief", "Copper Hour"])
+            // The library announces its own saves, not those of this test's context: follow the show anew.
+            await test.model.unfollow(test.showID)
+            _ = await test.model.follow("https://a.example.com/feed")
+            #expect(try await test.until { test.model.sidebarOrder.lastUpdated?.count == 3 })
+            test.model.sidebarOrder.sort = LibrarySort(.updated)
+            try await test.settle()
+            #expect(try await listed() == ["Copper Hour", "Night Owls", "Morning Brief"])
             test.model.sidebarOrder.sort = LibrarySort()
             try await test.model.library.recordListening(
                 EpisodeRef(showID: "Night Owls", guid: "1"), startedAt: .now(), listenedSec: 60, completed: false)

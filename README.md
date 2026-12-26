@@ -37,7 +37,7 @@ Phase 3 (power listening) has started, on both apps:
 | Transcripts from the feed, which follow the episode, with search and tap-to-seek | Done: in the player and on the episode's page | Done: in the player bar and on the episode's page |
 | Trim silence and voice boost | Done: with the speed in the player, and in Settings | Done: in the speed menu and in Settings; trim silence for downloaded episodes |
 | Searching what is in the library | Done: Library, a show's episodes, a playlist | Done: the sidebar's shows and playlists, a show's episodes, a playlist |
-| Sorting shows and playlists: recents, recently added, alphabetical | Done: Library | Done: the sidebar |
+| Sorting shows and playlists: recents, recently added, recently updated, alphabetical | Done: Library | Done: the sidebar |
 | Who is behind a show or in an episode, ways to support it, and the shows it recommends, from the feed | Done: on both pages | Done: the same |
 | Spotlight: followed shows and their episodes by title; a result opens its page | The Mac's | Done |
 | Themes: six palettes beside the system's own colours, true black in dark mode, compact lists | Done: Settings, Appearance | Done: the same |
@@ -106,7 +106,7 @@ Phase 1 (the Android app) is built:
 | [fixtures/directory/README.md](fixtures/directory/README.md) | How search reads the directory's answers, pasted links and Spotify pages: the rules and their cases |
 | [fixtures/spotify-import/README.md](fixtures/spotify-import/README.md) | How the Spotify import reads a Spotify library and matches it to feeds: the rules and their cases |
 | [fixtures/library-search/README.md](fixtures/library-search/README.md) | How both apps match what is typed against shows, episodes and playlists they already have |
-| [fixtures/library-sort/README.md](fixtures/library-sort/README.md) | The order shows and playlists are listed in: recents, recently added, alphabetical |
+| [fixtures/library-sort/README.md](fixtures/library-sort/README.md) | The order shows and playlists are listed in: recents, recently added, recently updated, alphabetical |
 | [fixtures/episode-search/README.md](fixtures/episode-search/README.md) | Searching the episodes of every show: what is found, in which order, the filters, moments, and recent searches |
 | [fixtures/show-skips/README.md](fixtures/show-skips/README.md) | What a show's intro and outro skips do to an episode |
 | [fixtures/chapter-skips/README.md](fixtures/chapter-skips/README.md) | Which chapters a show's skip words mean, and what is skipped |
@@ -139,7 +139,7 @@ fixtures/feeds/  Feed corpus for both parsers: synthetic cases, live-check list
 fixtures/directory/  Search's cases: directory answers, pasted links, Spotify pages
 fixtures/spotify-import/  The Spotify import's cases: titles, shows, saved episodes, library pages
 fixtures/library-search/  Searching the library: what matches what was typed
-fixtures/library-sort/  Sorting the library: recents, recently added, alphabetical
+fixtures/library-sort/  Sorting the library: recents, recently added, recently updated, alphabetical
 fixtures/episode-search/  Searching every show's episodes, filters, moments, recent searches
 fixtures/show-skips/  Skipping a show's intro and outro
 fixtures/themes/  The six colour themes
@@ -329,7 +329,8 @@ new episodes as before; the cross or Back closes the search.
 
 The line above your shows and your playlists says how they are sorted. Tap it to choose:
 Recents (what you listened to last, or have just followed or changed, first), Recently added,
-or Alphabetical. Choosing the one that is chosen turns it round, as its arrow shows. Folders
+Recently updated (the show with the latest episode first, and the playlist changed last), or
+Alphabetical. Choosing the one that is chosen turns it round, as its arrow shows. Folders
 are sorted among the shows, by the latest of theirs. What you hear on the Mac counts as well,
 once it has synced; the order itself is each device's own. Saved episodes are always listed by
 when you saved them.
@@ -775,7 +776,8 @@ to keep it, or use `scripts/mac.sh install`.
   heading, and a show's has the Filter menu too.
 - **Sort your library:** the control above the playlists in the sidebar sorts them and the
   shows: Recents (what you listened to last, or have just followed or changed, first), Recently
-  Added or Alphabetical, each either way round. Folders are sorted among the shows, by the
+  Added, Recently Updated (the show with the latest episode first, and the playlist changed
+  last) or Alphabetical, each either way round. Folders are sorted among the shows, by the
   latest of theirs. What you hear on the phone counts as well, once it has synced; the order itself is
   this Mac's own.
 - **Trim silence and voice boost:** in the player's speed menu, the Controls menu and

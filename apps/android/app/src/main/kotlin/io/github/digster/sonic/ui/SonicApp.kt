@@ -126,6 +126,7 @@ import io.github.digster.sonic.ui.library.LibraryScreen
 import io.github.digster.sonic.ui.library.LibraryViewModel
 import io.github.digster.sonic.ui.library.ShelvedShows
 import io.github.digster.sonic.ui.library.lastStarted
+import io.github.digster.sonic.ui.library.libraryListings
 import io.github.digster.sonic.ui.onboarding.OnboardingActions
 import io.github.digster.sonic.ui.onboarding.OnboardingScreen
 import io.github.digster.sonic.ui.onboarding.OnboardingViewModel
@@ -166,7 +167,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
@@ -1806,15 +1806,15 @@ private fun rememberNowPlaying(container: AppContainer): EpisodeRef? {
     return state.episode.takeIf { state.isPlaying }
 }
 
-/** How Library is sorted; null until the settings and the history have been read. */
+/** How Library is sorted; null until the settings and what the order goes by have been read. */
 @Composable
 private fun rememberListing(container: AppContainer): State<LibraryListing?> =
     remember(container) {
         val playing = container.player.state.map { state -> state.episode.takeIf { state.isPlaying } }
-        combine(
+        libraryListings(
             container.settings.librarySort,
             container.listening.observeLastHeard(lastStarted(playing, container.clock::nowMillis)),
-            ::LibraryListing,
+            container.library.observeLastUpdated(),
         )
     }.collectAsStateWithLifecycle(initialValue = null)
 

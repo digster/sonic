@@ -247,12 +247,14 @@ struct Sidebar: View {
         @Bindable var order = model.sidebarOrder
         let sort = order.sort
         let lastHeard = order.lastHeard ?? LastHeard()
+        let lastUpdated = order.lastUpdated ?? [:]
         let foundPlaylists = sort.playlists(playlists.filter { terms.matches($0.name) }, lastHeard)
         // A folder's name finds its shows; while searching they are listed without their folders.
         let foundShows = shows.filter { terms.matches($0.title ?? $0.feedURL, $0.author, $0.folder) }
         let listedShows =
             terms.isEmpty
-            ? sort.shelved(foundShows, lastHeard) : sort.shows(foundShows, lastHeard).map(ShelfItem.show)
+            ? sort.shelved(foundShows, lastHeard, lastUpdated)
+            : sort.shows(foundShows, lastHeard, lastUpdated).map(ShelfItem.show)
         List(selection: $model.selection) {
             if terms.isEmpty {
                 Section {
@@ -264,7 +266,7 @@ struct Sidebar: View {
                 }
             }
             // Not until it is known in which order: rows would trade places as soon as they are there.
-            if order.lastHeard != nil {
+            if order.isKnown {
                 if terms.isEmpty, !(playlists.isEmpty && shows.isEmpty) {
                     HStack {
                         Spacer()
@@ -289,7 +291,7 @@ struct Sidebar: View {
             guard !terms.isEmpty else { return }
             if let playlist = foundPlaylists.first {
                 model.selection = .playlist(playlist.playlistID)
-            } else if let show = sort.shows(foundShows, lastHeard).first {
+            } else if let show = sort.shows(foundShows, lastHeard, lastUpdated).first {
                 model.selection = .show(show.showID)
             } else {
                 model.findNewShows()

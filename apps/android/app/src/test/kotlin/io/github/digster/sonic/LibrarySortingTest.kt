@@ -31,10 +31,16 @@ import io.github.digster.sonic.ui.library.LibraryScreen
 import io.github.digster.sonic.ui.library.ShelfItem
 import io.github.digster.sonic.ui.library.ShelvedShows
 import io.github.digster.sonic.ui.library.lastStarted
+import io.github.digster.sonic.ui.library.libraryListings
 import io.github.digster.sonic.ui.theme.SonicTheme
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -57,6 +63,7 @@ class LibrarySortingTest {
 
     private val recents = LibrarySort()
     private val added = LibrarySort(LibraryOrder.ADDED)
+    private val updated = LibrarySort(LibraryOrder.UPDATED)
     private val alphabetical = LibrarySort(LibraryOrder.ALPHABETICAL)
 
     /** `changedAt` is no use of a show: moving one to a folder changes it. */
@@ -67,14 +74,18 @@ class LibrarySortingTest {
     ) = podcast.copy(id = id, title = "Show $id", subscribedAt = added, changedAt = 9_999, folder = folder)
 
     @Test
-    fun `shows are listed by when they were heard, followed, or by title`() {
+    fun `shows are listed by when they were heard, followed, updated, or by title`() {
         val shows = listOf(show("a", 10), show("b", 30), show("c", 20))
         val heard = LastHeard(shows = mapOf("a" to 25))
+        // The last one has no episodes.
+        val updates = mapOf("a" to 70L, "c" to 80L)
 
-        fun listed(sort: LibrarySort) = LibraryListing(sort, heard).shows(shows).map { it.id }
+        fun listed(sort: LibrarySort) = LibraryListing(sort, heard, updates).shows(shows).map { it.id }
         assertEquals(listOf("b", "a", "c"), listed(recents))
         assertEquals(listOf("b", "c", "a"), listed(added))
         assertEquals(listOf("a", "c", "b"), listed(added.copy(reversed = true)))
+        assertEquals(listOf("c", "a", "b"), listed(updated))
+        assertEquals(listOf("a", "c", "b"), listed(updated.copy(reversed = true)))
         assertEquals(listOf("a", "b", "c"), listed(alphabetical))
     }
 
@@ -92,6 +103,8 @@ class LibrarySortingTest {
         fun listed(sort: LibrarySort) = LibraryListing(sort, heard).playlists(playlists).map { it.id }
         assertEquals(listOf("1", "2", "3"), listed(recents))
         assertEquals(listOf("2", "1", "3"), listed(added))
+        // By its last change alone, however lately it was heard.
+        assertEquals(listOf("1", "3", "2"), listed(updated))
         assertEquals(listOf("3", "2", "1"), listed(alphabetical))
     }
 
@@ -108,8 +121,11 @@ class LibrarySortingTest {
                 ),
             )
 
+        val heard = LastHeard(shows = mapOf("a" to 50))
+        val updates = mapOf("b" to 7L, "a" to 3L, "c" to 9L, "e" to 8L)
+
         fun listed(sort: LibrarySort) =
-            LibraryListing(sort, LastHeard(shows = mapOf("a" to 50))).shelved(shows).map { item ->
+            LibraryListing(sort, heard, updates).shelved(shows).map { item ->
                 when (item) {
                     is ShelfItem.Folder -> "${item.folder.name}: ${item.folder.shows.joinToString("") { it.id }}"
                     is ShelfItem.Show -> item.show.id
@@ -117,6 +133,7 @@ class LibrarySortingTest {
             }
         assertEquals(listOf("d", "Tech: ab", "News: c", "e"), listed(recents))
         assertEquals(listOf("d", "Tech: ba", "News: c", "e"), listed(added))
+        assertEquals(listOf("News: c", "e", "Tech: ba", "d"), listed(updated))
         assertEquals(listOf("e", "News: c", "Tech: ba", "d"), listed(recents.copy(reversed = true)))
         assertEquals(listOf("News: c", "d", "e", "Tech: ab"), listed(alphabetical))
     }
@@ -131,6 +148,31 @@ class LibrarySortingTest {
                 listOf(null, ListeningStretch(a, 1, 0, false), ListeningStretch(b, 2, 0, false)),
                 started,
             )
+        }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun `the episodes are only looked through for the order that goes by them`() =
+        runTest {
+            val sort = MutableStateFlow(recents)
+            val updates = MutableSharedFlow<Map<String, Long>>()
+            val listings = mutableListOf<LibraryListing>()
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                libraryListings(sort, flowOf(LastHeard()), updates).toList(listings)
+            }
+            assertEquals(listOf(LibraryListing(recents)), listings)
+            assertEquals(0, updates.subscriptionCount.value)
+
+            // What was listed stays until they are there: the shows would trade places twice.
+            sort.value = updated
+            assertEquals(1, updates.subscriptionCount.value)
+            assertEquals(1, listings.size)
+            updates.emit(mapOf("a" to 5L))
+            assertEquals(LibraryListing(updated, lastUpdated = mapOf("a" to 5L)), listings.last())
+
+            sort.value = alphabetical
+            assertEquals(LibraryListing(alphabetical), listings.last())
+            assertEquals(0, updates.subscriptionCount.value)
         }
 
     @Test
@@ -195,6 +237,7 @@ class LibrarySortingTest {
         compose.onNodeWithText("Recents").performClick()
         compose.onNodeWithText("Sort by").assertIsDisplayed()
         choice("Recents").assertIsSelected()
+        choice("Recently updated").assertIsNotSelected()
         choice("Alphabetical").assertIsNotSelected().performClick()
         assertEquals(alphabetical, sort())
         compose.onNodeWithText("Sort by").assertDoesNotExist()

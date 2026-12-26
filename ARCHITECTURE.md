@@ -118,9 +118,10 @@ folder has a README with the rule and one `cases.json` that both apps run.
   dashes) and every word must be found in some field. Folding costs far more than
   looking, so what is searched with every keystroke is kept folded (`SearchText`).
 - **`LibrarySort`** (`:core:model`, `SonicModel`; `fixtures/library-sort/`): the order that
-  shows, playlists and folders are listed in (recents, recently added, alphabetical), and
-  which way round. It sorts keys (`LibrarySortKey`, `LibrarySort.Key`): when something was
-  added and when it was last used, which each app looks up for itself. The chosen order is
+  shows, playlists and folders are listed in (recents, recently added, recently updated,
+  alphabetical), and which way round. It sorts keys (`LibrarySortKey`, `LibrarySort.Key`):
+  when something was added, last used and last updated, which each app looks up for itself. A
+  show was updated when its latest episode came out, never at `changedAt`, which is sync's. The chosen order is
   each device's own setting and does not sync; what "recents" goes by, the history, does.
 - **`EpisodeSearch`, `EpisodeFilter`, `MomentSearch`, `RecentSearches`** (`:core:model`,
   `SonicModel`; `fixtures/episode-search/`): which episodes of every show a search finds
@@ -440,7 +441,9 @@ Sorting Library (`ui/library/Sorting.kt`): a `LibraryListing` is the order chose
 (`SettingsRepository.librarySort`) with when everything was last heard
 (`ListeningRepository.observeLastHeard`), and sorts shows, folders and playlists by
 `LibrarySort`. The database answers "last heard" from the history, a table that playback's
-saved places never touch, so the query runs again only after a stretch of listening. The
+saved places never touch, so the query runs again only after a stretch of listening. When a
+show was last updated (`LibraryRepository.observeLastUpdated`) comes from the episodes, which
+every check writes to, so `libraryListings` asks for it only while that order is chosen. The
 history has a stretch once it has ended, so what began to play last is added to it
 (`lastStarted`); it is not taken back at a pause, or the show would drop and rise again.
 `SortRow` is the first row of the Shows and Playlists lists and scrolls away with them.
@@ -1328,7 +1331,9 @@ same names, so the two read side by side: `DriveSync` owns one run,
   Mac, and when everything was last heard (`Library.lastHeard`, off the main thread). It asks
   again when `LibraryStore.heardChanges` rings, which is after a stretch of listening or a
   change to a playlist's episodes, and never for a saved place; a `@Query` over the history
-  would run after every save. Until the first answer the sidebar lists no playlists and shows.
+  would run after every save. When the shows were last updated (`Library.lastUpdated`: one
+  episode of each, about 60 ms for 120 shows of 400) is read the same way, by `episodeChanges`.
+  Until what the chosen order goes by is there the sidebar lists no playlists and shows.
   Following from search (`AppModel.followFound`) stays on the results:
   the button turns to Following. Whether a result is followed is decided by
   `FollowedShows`: the library's feed addresses, plus the ids of shows

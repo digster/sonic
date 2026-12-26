@@ -558,6 +558,8 @@ Since 0.1.9, on the phone and on the Mac:
       underlined, and a click opens the episode or the show. Drag a row by its title.
 - [ ] In the sidebar and in the phone's Library, the show you heard last is first. Play another
       for a moment: it moves to the top. After a sync it is at the top on the other device too.
+- [ ] Sort both by Recently Updated: the show whose episode came out last is first, and a show
+      moves up when a check finds a new one.
 
 ## 5. Connect Google Drive
 

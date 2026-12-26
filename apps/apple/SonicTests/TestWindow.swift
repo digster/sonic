@@ -28,7 +28,7 @@ final class TestWindow {
     }
 
     /// Always answers with the same feed.
-    private struct OneFeed: FeedTransport {
+    struct OneFeed: FeedTransport {
         let feed: String
         func fetch(_ url: String, etag: String?, lastModified: String?) async throws(FeedFetchError) -> FetchResult {
             .fetched(FetchedFeed(bytes: Array(feed.utf8), finalURL: url))
