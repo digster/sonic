@@ -1085,5 +1085,7 @@ Things that cost time once. Read before working in the area.
 - `curl` the Gradle `.sha256` file with `-L`: the URL redirects, and without
   `-L` the "checksum" is an HTML page. Gradle's wrapper then (rightly) refuses
   the distribution.
+- **A cloud session cannot delete a branch on GitHub.** `git push origin --delete` says "Everything
+  up-to-date" and does nothing, and the API refuses. Look with `git ls-remote --heads origin`.
 - `uv init` writes Claude as the package author. Replace it: the owner is
   `digster`.
