@@ -37,33 +37,47 @@ import io.github.digster.sonic.core.model.LibrarySort
 import io.github.digster.sonic.core.model.LibrarySortKey
 import io.github.digster.sonic.core.model.ListeningStretch
 import io.github.digster.sonic.ui.components.SonicIcons
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 
 /**
- * How Library lists shows and playlists: the order that was chosen, and when each of them
- * was last heard, which "Recents" goes by.
+ * How Library lists shows and playlists: the order that was chosen, when each of them was
+ * last heard, which "Recents" goes by, and when each show was last updated, by its id,
+ * which "Recently updated" does.
  */
 data class LibraryListing(
     val sort: LibrarySort = LibrarySort(),
     val lastHeard: LastHeard = LastHeard(),
+    val lastUpdated: Map<String, Long> = emptyMap(),
 ) {
     fun shows(podcasts: List<PodcastEntity>): List<PodcastEntity> = sort.sorted(podcasts, ::key)
 
+    /** Not by [PodcastEntity.changedAt]: that is of what syncs, and moving a show to a folder changes it. */
     private fun key(show: PodcastEntity) =
-        LibrarySortKey(show.id, show.title ?: show.feedUrl, show.subscribedAt, lastHeard.shows[show.id])
+        LibrarySortKey(
+            id = show.id,
+            name = show.title ?: show.feedUrl,
+            addedAt = show.subscribedAt,
+            usedAt = lastHeard.shows[show.id],
+            updatedAt = lastUpdated[show.id],
+        )
 
-    /** Changing a playlist is using it too. */
+    /** Changing a playlist is using it too, and is what updates it. */
     fun playlists(playlists: List<PlaylistSummary>): List<PlaylistSummary> =
         sort.sorted(playlists) {
             LibrarySortKey(
-                it.id,
-                it.name,
-                it.createdAt,
-                maxOf(it.changedAt, lastHeard.playlists[it.id] ?: it.changedAt),
+                id = it.id,
+                name = it.name,
+                addedAt = it.createdAt,
+                usedAt = maxOf(it.changedAt, lastHeard.playlists[it.id] ?: it.changedAt),
+                updatedAt = it.changedAt,
             )
         }
 
@@ -88,11 +102,34 @@ data class LibraryListing(
                             item.folder.shows
                                 .mapNotNull { lastHeard.shows[it.id] }
                                 .maxOrNull(),
+                        updatedAt =
+                            item.folder.shows
+                                .mapNotNull { lastUpdated[it.id] }
+                                .maxOrNull(),
                     )
                 }
             }
         }
     }
+}
+
+/**
+ * How Library is sorted, as the settings and the library change. Only the order that goes by
+ * them asks for [lastUpdated]: every new episode has them looked up anew. Until they are
+ * there the listing before stays, so no list is shown in an order it does not keep.
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+fun libraryListings(
+    sort: Flow<LibrarySort>,
+    lastHeard: Flow<LastHeard>,
+    lastUpdated: Flow<Map<String, Long>>,
+): Flow<LibraryListing> {
+    val sorted =
+        sort.flatMapLatest { chosen ->
+            val updates = if (chosen.order == LibraryOrder.UPDATED) lastUpdated else flowOf(emptyMap())
+            updates.map { chosen to it }
+        }
+    return combine(sorted, lastHeard) { (chosen, updates), heard -> LibraryListing(chosen, heard, updates) }
 }
 
 /**
@@ -177,7 +214,7 @@ private fun Direction(
                 if (sort.ascending) R.string.sort_a_to_z else R.string.sort_z_to_a
             }
 
-            LibraryOrder.RECENTS, LibraryOrder.ADDED -> {
+            LibraryOrder.RECENTS, LibraryOrder.ADDED, LibraryOrder.UPDATED -> {
                 if (sort.ascending) R.string.sort_oldest_first else R.string.sort_latest_first
             }
         }
@@ -193,5 +230,6 @@ private val LibraryOrder.label: Int
         when (this) {
             LibraryOrder.RECENTS -> R.string.sort_recents
             LibraryOrder.ADDED -> R.string.sort_added
+            LibraryOrder.UPDATED -> R.string.sort_updated
             LibraryOrder.ALPHABETICAL -> R.string.sort_alphabetical
         }

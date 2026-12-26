@@ -39,12 +39,14 @@ enum ThemeChoice: Hashable {
     }
 }
 
-/// How Sonic looks on this Mac: the theme, a black page in dark mode, and lists of
-/// episodes with lower rows. Kept in `UserDefaults`; nothing of it syncs.
+/// How Sonic looks on this Mac: the theme, how much shows through the window, a black page in
+/// dark mode, and lists of episodes with lower rows. Kept in `UserDefaults`; nothing of it syncs.
 @MainActor
 @Observable
 final class Appearance {
     var theme: ThemeChoice { didSet { defaults.set(theme.name, forKey: Key.theme) } }
+    /// How much of what is behind the window shows through its pages: 0 for solid ones, up to 1.
+    var transparency: Double { didSet { defaults.set(transparency, forKey: Key.transparency) } }
     var trueBlack: Bool { didSet { defaults.set(trueBlack, forKey: Key.trueBlack) } }
     var compactLists: Bool { didSet { defaults.set(compactLists, forKey: Key.compactLists) } }
 
@@ -52,6 +54,7 @@ final class Appearance {
 
     private enum Key {
         static let theme = "look.theme"
+        static let transparency = "look.transparency"
         static let trueBlack = "look.trueBlack"
         static let compactLists = "look.compactLists"
     }
@@ -59,13 +62,28 @@ final class Appearance {
     init(defaults: UserDefaults) {
         self.defaults = defaults
         theme = ThemeChoice(name: defaults.string(forKey: Key.theme))
+        transparency = (defaults.object(forKey: Key.transparency) as? Double).map { min(max($0, 0), 1) } ?? 0.5
         trueBlack = defaults.bool(forKey: Key.trueBlack)
         compactLists = defaults.bool(forKey: Key.compactLists)
     }
 
+    /// How solid the page's colour still is at the clearest: with less of it, text in dark mode
+    /// could not be read over a white window (4.5 to 1, `ThemeTests`).
+    static let clearestPage = 0.45
+
+    /// How solid the page's colour is over what is behind the window; 1 when nothing shows through.
+    func pageOpacity(dark: Bool, reducesTransparency: Bool) -> Double {
+        // Black with something behind it is not black.
+        if reducesTransparency || isBlack(dark: dark) { return 1 }
+        // Exact at both ends: a page is solid at 1 and not just below it.
+        return (1 - transparency) + transparency * Self.clearestPage
+    }
+
+    func isBlack(dark: Bool) -> Bool { dark && trueBlack }
+
     /// The page's own colour; nil leaves it to the system.
     func background(dark: Bool) -> Color? {
-        if dark, trueBlack { return .black }
+        if isBlack(dark: dark) { return .black }
         return theme.palette(dark: dark).map { Color(hex: $0.background) }
     }
 
@@ -111,16 +129,20 @@ private struct ThemedWindow: ViewModifier {
     }
 }
 
-/// The system's own background stays when no other is chosen.
+/// The system's own background stays when no other is chosen. A page that lets something
+/// through has none: its colour is in the `WindowBackdrop` then.
 private struct ThemedPage: ViewModifier {
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceTransparency) private var reducesTransparency
     let appearance: Appearance
 
     func body(content: Content) -> some View {
-        let background = appearance.background(dark: colorScheme == .dark)
+        let isDark = colorScheme == .dark
+        let isSolid = appearance.pageOpacity(dark: isDark, reducesTransparency: reducesTransparency) == 1
+        let background = appearance.background(dark: isDark)
         content
-            .scrollContentBackground(background == nil ? .automatic : .hidden)
-            .background(background ?? .clear)
+            .scrollContentBackground(isSolid && background == nil ? .automatic : .hidden)
+            .background(isSolid ? background ?? .clear : .clear)
     }
 }
 
@@ -188,6 +210,7 @@ extension PrimitiveButtonStyle where Self == QuietLinkStyle {
 /// Settings' Appearance section.
 struct AppearanceSection: View {
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceTransparency) private var reducesTransparency
     @Bindable var appearance: Appearance
 
     var body: some View {
@@ -197,8 +220,30 @@ struct AppearanceSection: View {
                     ForEach(ThemeChoice.all, id: \.self) { swatch($0) }
                 }
             }
+            Slider(value: $appearance.transparency, in: 0...1) {
+                Text("Transparency")
+            } minimumValueLabel: {
+                Text("Solid")
+            } maximumValueLabel: {
+                Text("Clear")
+            }
+            .disabled(reducesTransparency || appearance.isBlack(dark: colorScheme == .dark))
             Toggle("True black in dark mode", isOn: $appearance.trueBlack)
             Toggle("Compact lists", isOn: $appearance.compactLists)
+        } footer: {
+            Text(transparencyNote)
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    /// What the slider does, or why it does nothing now.
+    private var transparencyNote: LocalizedStringKey {
+        if reducesTransparency {
+            "The window stays solid: Reduce Transparency is on in System Settings, Accessibility."
+        } else if appearance.isBlack(dark: colorScheme == .dark) {
+            "With true black the window stays solid in dark mode."
+        } else {
+            "Transparency is how much of what is behind the window shows through it."
         }
     }
 

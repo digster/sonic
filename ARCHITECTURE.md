@@ -118,9 +118,10 @@ folder has a README with the rule and one `cases.json` that both apps run.
   dashes) and every word must be found in some field. Folding costs far more than
   looking, so what is searched with every keystroke is kept folded (`SearchText`).
 - **`LibrarySort`** (`:core:model`, `SonicModel`; `fixtures/library-sort/`): the order that
-  shows, playlists and folders are listed in (recents, recently added, alphabetical), and
-  which way round. It sorts keys (`LibrarySortKey`, `LibrarySort.Key`): when something was
-  added and when it was last used, which each app looks up for itself. The chosen order is
+  shows, playlists and folders are listed in (recents, recently added, recently updated,
+  alphabetical), and which way round. It sorts keys (`LibrarySortKey`, `LibrarySort.Key`):
+  when something was added, last used and last updated, which each app looks up for itself. A
+  show was updated when its latest episode came out, never at `changedAt`, which is sync's. The chosen order is
   each device's own setting and does not sync; what "recents" goes by, the history, does.
 - **`EpisodeSearch`, `EpisodeFilter`, `MomentSearch`, `RecentSearches`** (`:core:model`,
   `SonicModel`; `fixtures/episode-search/`): which episodes of every show a search finds
@@ -279,7 +280,10 @@ and light Moss a little, in the plan too.
   the wallpaper's colours would flash first.
 - **Mac:** `Appearance` holds the choice. `.themedWindow` sets the tint, the link colour and
   the row height for a window, `.themedPage` the page behind a detail page. The sidebar, the
-  toolbar and the player bar keep the system's own material. `.buttonStyle(.link)` is blue
+  toolbar and the player bar are glass, which takes its colour from what is behind it.
+  With some `transparency` the pages have no background at all, and `WindowBackdrop`, behind the
+  split view, has the page's colour over the blurred desktop (`pageOpacity`). So nothing in a
+  page may cover something with a background: it would show as a slab. `.buttonStyle(.link)` is blue
   whatever the tint: use `.themedLink`.
 - A look is a device's own and does not sync.
 
@@ -440,7 +444,9 @@ Sorting Library (`ui/library/Sorting.kt`): a `LibraryListing` is the order chose
 (`SettingsRepository.librarySort`) with when everything was last heard
 (`ListeningRepository.observeLastHeard`), and sorts shows, folders and playlists by
 `LibrarySort`. The database answers "last heard" from the history, a table that playback's
-saved places never touch, so the query runs again only after a stretch of listening. The
+saved places never touch, so the query runs again only after a stretch of listening. When a
+show was last updated (`LibraryRepository.observeLastUpdated`) comes from the episodes, which
+every check writes to, so `libraryListings` asks for it only while that order is chosen. The
 history has a stretch once it has ended, so what began to play last is added to it
 (`lastStarted`); it is not taken back at a pause, or the show would drop and rise again.
 `SortRow` is the first row of the Shows and Playlists lists and scrolls away with them.
@@ -1328,7 +1334,9 @@ same names, so the two read side by side: `DriveSync` owns one run,
   Mac, and when everything was last heard (`Library.lastHeard`, off the main thread). It asks
   again when `LibraryStore.heardChanges` rings, which is after a stretch of listening or a
   change to a playlist's episodes, and never for a saved place; a `@Query` over the history
-  would run after every save. Until the first answer the sidebar lists no playlists and shows.
+  would run after every save. When the shows were last updated (`Library.lastUpdated`: one
+  episode of each, about 60 ms for 120 shows of 400) is read the same way, by `episodeChanges`.
+  Until what the chosen order goes by is there the sidebar lists no playlists and shows.
   Following from search (`AppModel.followFound`) stays on the results:
   the button turns to Following. Whether a result is followed is decided by
   `FollowedShows`: the library's feed addresses, plus the ids of shows
@@ -1340,10 +1348,7 @@ same names, so the two read side by side: `DriveSync` owns one run,
 - **Playback on screen**: `AppModel` owns the `Player` and `NowPlaying` and
   forwards the actions lists offer (play or pause, Play Next, Play Last,
   mark played; each library change runs in a task and an error becomes an
-  alert). `PlayerBar` sits below the split view, in a `VStack` with it, so it
-  spans the sidebar too, as the plan's window does, and pages end where it begins
-  (a safe-area inset around the split view hid their last lines, `PlayerBarTests`);
-  `MiniPlayer` (the
+  alert). `PlayerBar` floats over the end of the detail pane; `MiniPlayer` (the
   `MenuBarExtra`, `.window` style) shares its controls (`PlayerControls`).
   The `Scrubber` keeps a dragged value and seeks once on release. Episode
   rows get a `PlayButton` and the `EpisodeMenu` context menu
@@ -1351,6 +1356,16 @@ same names, so the two read side by side: `DriveSync` owns one run,
   (`@Query(ChapterSet.withKey)`, fetched on opening with `ensureChapters`)
   and plays timestamps through an `OpenURLAction` that catches
   `sonic-timestamp:` links.
+- **Liquid Glass** is for what floats over the content, never for the content: the system's
+  toolbar, sidebar, sheets and menus, and Sonic's own player bar and Back to Now. A bar at the
+  edge of a page (History, search, the transcript, the Spotify import) is a `safeAreaBar` with
+  neither background nor line: the system fades what scrolls under it.
+- **The player bar is one for all pages**, so that its picture and its speakers list stay when
+  the page changes. It is an overlay of the split view, since a page that opens covers whatever
+  belongs to the `NavigationStack`. `PageFrame`, around every page, tells it where the pane is
+  (the sidebar can be dragged and closed) and keeps room for it at the page's end. Below about
+  750 points it has two rows (`ViewThatFits`). `PlayerBarTests` holds the room, the pushed page
+  and the rows.
 - **Lists that name episodes by key** (Up Next, Downloads, Saved, playlists)
   look them all up at once: `WithEpisodes` holds one `EpisodeLookup` (six
   queries, whatever the list's length) and hands each `KeyedEpisodeRow` an

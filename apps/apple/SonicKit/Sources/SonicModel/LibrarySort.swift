@@ -8,6 +8,8 @@ public struct LibrarySort: Sendable, Hashable {
         case recents
         /// What came into the library last, first.
         case added
+        /// What last had something new, first: a show an episode, a playlist a change.
+        case updated
         /// By name, from A.
         case alphabetical
     }
@@ -18,12 +20,14 @@ public struct LibrarySort: Sendable, Hashable {
         let name: String
         let addedAt: Int64?
         let usedAt: Int64?
+        let updatedAt: Int64?
 
-        public init(id: String, name: String, addedAt: Int64?, usedAt: Int64?) {
+        public init(id: String, name: String, addedAt: Int64?, usedAt: Int64?, updatedAt: Int64?) {
             self.id = id
             self.name = name
             self.addedAt = addedAt
             self.usedAt = usedAt
+            self.updatedAt = updatedAt
         }
     }
 
@@ -67,8 +71,13 @@ public struct LibrarySort: Sendable, Hashable {
     }
 
     private func date(of key: Key) -> Int64? {
+        switch order {
         // Following a show, or making a playlist, is using it.
-        order == .added ? key.addedAt : [key.addedAt, key.usedAt].compactMap(\.self).max()
+        case .recents: [key.addedAt, key.usedAt].compactMap(\.self).max()
+        case .added: key.addedAt
+        case .updated: key.updatedAt
+        case .alphabetical: nil
+        }
     }
 }
 

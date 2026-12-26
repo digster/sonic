@@ -85,6 +85,10 @@ struct LastHeardTests {
         #expect(LibrarySort(.added).shows(shows, heard).map(\.showID) == ["b", "c", "a"])
         #expect(LibrarySort(.added, reversed: true).shows(shows, heard).map(\.showID) == ["a", "c", "b"])
         #expect(LibrarySort(.alphabetical).shows(shows.reversed(), heard).map(\.showID) == ["a", "b", "c"])
+        // The last one has no episodes.
+        let updates: LastUpdated = ["a": 70, "c": 80]
+        #expect(LibrarySort(.updated).shows(shows, heard, updates).map(\.showID) == ["c", "a", "b"])
+        #expect(LibrarySort(.updated, reversed: true).shows(shows, heard, updates).map(\.showID) == ["a", "c", "b"])
     }
 
     @Test("playlists: changing one counts as using it, and one without a date of its own is last")
@@ -100,6 +104,8 @@ struct LastHeardTests {
         heard.note(playlist: "1", at: 50)
         #expect(LibrarySort().playlists(playlists, heard).map(\.playlistID) == ["1", "2", "3"])
         #expect(LibrarySort(.added).playlists(playlists, heard).map(\.playlistID) == ["2", "1", "3"])
+        // By its last change alone, however lately it was heard.
+        #expect(LibrarySort(.updated).playlists(playlists, heard).map(\.playlistID) == ["1", "3", "2"])
         #expect(LibrarySort(.alphabetical).playlists(playlists, heard).map(\.playlistID) == ["3", "2", "1"])
     }
 
@@ -112,7 +118,7 @@ struct LastHeardTests {
         var heard = LastHeard()
         heard.note(show: "a", at: 50)
         func listed(_ sort: LibrarySort) -> [String] {
-            sort.shelved(shows, heard).map { item in
+            sort.shelved(shows, heard, ["b": 7, "a": 3, "c": 9, "e": 8]).map { item in
                 switch item {
                 case .folder(let folder): "\(folder.name): \(folder.shows.map(\.showID).joined())"
                 case .show(let show): show.showID
@@ -121,6 +127,7 @@ struct LastHeardTests {
         }
         #expect(listed(LibrarySort()) == ["d", "Tech: ab", "News: c", "e"])
         #expect(listed(LibrarySort(.added)) == ["d", "Tech: ba", "News: c", "e"])
+        #expect(listed(LibrarySort(.updated)) == ["News: c", "e", "Tech: ba", "d"])
         #expect(listed(LibrarySort(.recents, reversed: true)) == ["e", "News: c", "Tech: ba", "d"])
         #expect(listed(LibrarySort(.alphabetical)) == ["News: c", "d", "e", "Tech: ab"])
     }

@@ -5,22 +5,27 @@ import SonicModel
 import SwiftUI
 
 /// The order the sidebar lists playlists and shows in: what was chosen, which this Mac
-/// keeps, and when each of them was last heard, which "Recents" goes by.
+/// keeps, when each of them was last heard, which "Recents" goes by, and when each show
+/// was last updated, which "Recently Updated" does.
 @MainActor
 @Observable
 final class SidebarOrder {
     var sort: LibrarySort { didSet { defaults.set(sort.rawValue, forKey: Self.key) } }
     /// Nil until the history has been read, so that no list appears in an order it does not keep.
     private(set) var lastHeard: LastHeard?
+    /// Nil until the episodes have been looked through.
+    private(set) var lastUpdated: LastUpdated?
+
+    /// Whether what the chosen order goes by has been read.
+    var isKnown: Bool { sort.order == .updated ? lastHeard != nil && lastUpdated != nil : lastHeard != nil }
 
     @ObservationIgnored private let library: Library
     @ObservationIgnored private let defaults: UserDefaults
     /// The episode that began to play last while the sidebar was there. It stays when it is
     /// paused: its show would drop from the top until the history has the stretch.
     @ObservationIgnored private var started: ListeningStretch?
-    @ObservationIgnored private var isReading = false
-    /// Something changed while the history was being read.
-    @ObservationIgnored private var isStale = false
+    @ObservationIgnored private let heardReading = Rereading()
+    @ObservationIgnored private let updatedReading = Rereading()
 
     private static let key = "library.sort"
 
@@ -29,8 +34,10 @@ final class SidebarOrder {
         self.defaults = defaults
         // One a newer version wrote is not known here: the default stands in.
         sort = defaults.string(forKey: Self.key).flatMap(LibrarySort.init(rawValue:)) ?? LibrarySort()
-        library.onHeardChange { [weak self] in Task { await self?.read() } }
-        read()
+        library.onHeardChange { [weak self] in Task { await self?.readHeard() } }
+        library.onEpisodesChange { [weak self] in Task { await self?.readUpdated() } }
+        readHeard()
+        readUpdated()
     }
 
     /// Notes that `episode` plays; nil when nothing does.
@@ -38,20 +45,40 @@ final class SidebarOrder {
         guard let episode else { return }
         started = ListeningStretch(
             episode: episode, startedAt: Instant.now().millisecondsSinceEpoch, listenedSec: 0, completed: false)
-        read()
+        readHeard()
     }
 
-    /// Reads when everything was last heard. A sync can bring many changes one after another:
-    /// however many come while it reads, it reads once more.
-    private func read() {
+    private func readHeard() {
+        heardReading.ask { [self] in
+            let heard = await library.lastHeard(with: started)
+            if heard != lastHeard { lastHeard = heard }
+        }
+    }
+
+    private func readUpdated() {
+        updatedReading.ask { [self] in
+            let updated = await library.lastUpdated()
+            if updated != lastUpdated { lastUpdated = updated }
+        }
+    }
+}
+
+/// Reads something again when it has changed. A sync, or a check of every show, can bring
+/// many changes one after another: however many come while it reads, it reads once more.
+@MainActor
+private final class Rereading {
+    private var isReading = false
+    /// Something changed while it was being read.
+    private var isStale = false
+
+    func ask(_ read: @escaping () async -> Void) {
         isStale = true
         guard !isReading else { return }
         isReading = true
         Task {
             while isStale {
                 isStale = false
-                let heard = await library.lastHeard(with: started)
-                if heard != lastHeard { lastHeard = heard }
+                await read()
             }
             isReading = false
         }
@@ -118,6 +145,7 @@ extension LibrarySort.Order {
         switch self {
         case .recents: "Recents"
         case .added: "Recently Added"
+        case .updated: "Recently Updated"
         case .alphabetical: "Alphabetical"
         }
     }
@@ -125,7 +153,7 @@ extension LibrarySort.Order {
     /// What a way round is called for this order.
     func direction(reversed: Bool) -> String {
         switch self {
-        case .recents, .added: reversed ? "Oldest First" : "Latest First"
+        case .recents, .added, .updated: reversed ? "Oldest First" : "Latest First"
         case .alphabetical: reversed ? "Z to A" : "A to Z"
         }
     }

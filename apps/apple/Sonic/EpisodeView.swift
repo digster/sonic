@@ -44,7 +44,7 @@ struct EpisodeView: View {
                     actions(summary, isSaved: index.isSaved(ref))
                     let credits = creditRows.credits(of: ref)
                     if !credits.people.isEmpty { PeopleRow(people: credits.people) }
-                    if !credits.funding.isEmpty { SupportButton(funding: credits.funding) }
+                    if !credits.funding.isEmpty { SupportButton(funding: credits.funding).controlSize(.large) }
                     SummarySection(ref: ref, hasAudio: summary.hasAudio)
                     EpisodeBookmarks(ref: ref)
                     let chapters = chapters(playedSec: episode?.progress?.durationSec)

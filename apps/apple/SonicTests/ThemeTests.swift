@@ -66,6 +66,49 @@ struct ThemeTests {
         }
     }
 
+    @Test("the page is solid when asked to be, with true black, and with Reduce Transparency")
+    func pageOpacity() throws {
+        let suite = "sonic-tests-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let look = Appearance(defaults: defaults)
+        func opacity(dark: Bool, reduced: Bool = false) -> Double {
+            look.pageOpacity(dark: dark, reducesTransparency: reduced)
+        }
+        look.transparency = 0
+        #expect(opacity(dark: false) == 1 && opacity(dark: true) == 1)
+        look.transparency = 1
+        #expect(opacity(dark: false) == Appearance.clearestPage && opacity(dark: true) == Appearance.clearestPage)
+        #expect(opacity(dark: false, reduced: true) == 1 && opacity(dark: true, reduced: true) == 1)
+        look.trueBlack = true
+        #expect(opacity(dark: true) == 1)
+        #expect(opacity(dark: false) == Appearance.clearestPage)
+    }
+
+    /// The greys are what the window's material makes of a black desktop in light mode and of a
+    /// white one in dark mode, measured on macOS 27.3.
+    @Test("text can be read in the clearest window, whatever is behind it")
+    func clearestIsReadable() {
+        func mixed(_ page: UInt32, over grey: Double) -> Double {
+            let green = Double(page >> 8 & 0xFF)
+            return green * Appearance.clearestPage + grey * (1 - Appearance.clearestPage)
+        }
+        func shade(_ level: Double) -> UInt32 {
+            let channel = UInt32(level.rounded())
+            return channel << 16 | channel << 8 | channel
+        }
+        // The system's pages, and every palette's. Its text is 85 % black or white.
+        for page in [0xFFFFFF] + PaletteName.allCases.map(\.light.background) {
+            let ground = mixed(page, over: 133)
+            #expect(contrast(shade(ground * 0.15), shade(ground)) >= 4.5, "light \(String(page, radix: 16))")
+        }
+        for page in [0x1E1E1E] + PaletteName.allCases.map(\.dark.background) {
+            let ground = mixed(page, over: 159)
+            let text = shade(ground * 0.15 + 255 * 0.85)
+            #expect(contrast(text, shade(ground)) >= 4.5, "dark \(String(page, radix: 16))")
+        }
+    }
+
     @Test("the choice is kept, and one this version does not know is the system's")
     func choiceIsKept() throws {
         let suite = "sonic-tests-\(UUID().uuidString)"
@@ -73,12 +116,18 @@ struct ThemeTests {
         defer { defaults.removePersistentDomain(forName: suite) }
         let first = Appearance(defaults: defaults)
         #expect(first.theme == .system && !first.trueBlack && !first.compactLists)
+        #expect(first.transparency == 0.5)
         #expect(first.background(dark: true) == nil && first.accent(dark: false) == nil)
         first.theme = .palette(.moss)
         first.trueBlack = true
         first.compactLists = true
+        first.transparency = 0
         let second = Appearance(defaults: defaults)
         #expect(second.theme == .palette(.moss) && second.trueBlack && second.compactLists)
+        // Solid is a choice, not the lack of one.
+        #expect(second.transparency == 0)
+        defaults.set(7.0, forKey: "look.transparency")
+        #expect(Appearance(defaults: defaults).transparency == 1)
         // Black takes the dark page's place, never the light one's.
         #expect(second.background(dark: true) == .black)
         #expect(second.background(dark: false) == Color(hex: PaletteName.moss.light.background))

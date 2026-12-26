@@ -105,7 +105,8 @@ private struct TranscriptText: View {
             .overlay(alignment: .bottom) {
                 if !follows, current != nil, terms.isEmpty {
                     Button("Back to Now", systemImage: "arrow.down.to.line") { follows = true }
-                        .buttonStyle(.borderedProminent)
+                        // It floats over what is said, as the player does.
+                        .buttonStyle(.glassProminent)
                         .padding(16)
                 }
             }
@@ -113,7 +114,7 @@ private struct TranscriptText: View {
         .overlay {
             if shown.isEmpty { ContentUnavailableView.search(text: search) }
         }
-        .safeAreaInset(edge: .top, spacing: 0) {
+        .safeAreaBar(edge: .top, spacing: 0) {
             VStack(alignment: .leading, spacing: 4) {
                 TextField("Search the transcript", text: $search, prompt: Text("Search the transcript"))
                     .textFieldStyle(.roundedBorder)
@@ -127,7 +128,6 @@ private struct TranscriptText: View {
             .padding(.horizontal, 24)
             .padding(.vertical, 8)
             .frame(maxWidth: .infinity)
-            .background(.bar)
         }
         .toolbar {
             ToolbarItem {

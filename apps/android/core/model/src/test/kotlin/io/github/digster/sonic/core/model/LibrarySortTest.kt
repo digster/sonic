@@ -21,6 +21,7 @@ class LibrarySortTest {
             name = item.getValue("name").jsonPrimitive.content,
             addedAt = item.getValue("addedAt").jsonPrimitive.longOrNull,
             usedAt = item.getValue("usedAt").jsonPrimitive.longOrNull,
+            updatedAt = item["updatedAt"]?.jsonPrimitive?.longOrNull,
         )
 
     @Test

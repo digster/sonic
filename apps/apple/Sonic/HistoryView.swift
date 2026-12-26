@@ -22,7 +22,7 @@ struct HistoryView: View {
             }
         }
         .navigationTitle("History")
-        .safeAreaInset(edge: .top, spacing: 0) {
+        .safeAreaBar(edge: .top, spacing: 0) {
             Picker("Show", selection: $model.showsStats) {
                 Text("Days").tag(false)
                 Text("Stats").tag(true)
@@ -33,8 +33,6 @@ struct HistoryView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 20)
             .padding(.vertical, 8)
-            .background(.bar)
-            .overlay(alignment: .bottom) { Divider() }
         }
     }
 }

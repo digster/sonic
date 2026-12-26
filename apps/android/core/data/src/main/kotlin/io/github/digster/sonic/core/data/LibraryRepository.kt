@@ -24,6 +24,8 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import timber.log.Timber
@@ -100,6 +102,18 @@ class LibraryRepository(
     private val log get() = Timber.tag("sonic.feed")
 
     fun observePodcasts(): Flow<List<PodcastEntity>> = db.podcasts().observeAll()
+
+    /**
+     * When each show was last updated, by its id: when the latest episode in its feed came out,
+     * in epoch milliseconds. It is what sorting by recently updated goes by (`LibrarySort`). A
+     * show without episodes is not in it.
+     */
+    fun observeLastUpdated(): Flow<Map<String, Long>> =
+        db
+            .episodes()
+            .observeShowsUpdatedAt()
+            .map { shows -> shows.associate { it.id to it.at } }
+            .distinctUntilChanged()
 
     fun observePodcast(id: String): Flow<PodcastEntity?> = db.podcasts().observe(id)
 

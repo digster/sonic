@@ -95,6 +95,15 @@ interface EpisodeDao {
     )
     fun observePublishedSince(since: Long): Flow<List<EpisodeRow>>
 
+    /** When the latest episode in each show's feed came out, or was first seen if it has no date. */
+    @Query(
+        """
+        SELECT podcastId AS id, MAX(COALESCE(publishedAt, firstSeenAt)) AS at
+        FROM episodes WHERE inFeed = 1 GROUP BY podcastId
+        """,
+    )
+    fun observeShowsUpdatedAt(): Flow<List<UpdatedAt>>
+
     /** Started but not finished, most recently touched first, for "Continue listening". */
     @Query(
         """
@@ -331,6 +340,12 @@ data class PlaylistSummary(
 
 /** When something was last heard, by its id: the beginning of the latest stretch. */
 data class HeardAt(
+    val id: String,
+    val at: Long,
+)
+
+/** When a show was last updated, by its id. */
+data class UpdatedAt(
     val id: String,
     val at: Long,
 )

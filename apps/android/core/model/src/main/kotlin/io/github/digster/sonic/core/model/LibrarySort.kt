@@ -10,6 +10,9 @@ enum class LibraryOrder {
     /** What came into the library last, first. */
     ADDED,
 
+    /** What last had something new, first: a show an episode, a playlist a change. */
+    UPDATED,
+
     /** By name, from A. */
     ALPHABETICAL,
 }
@@ -20,6 +23,7 @@ data class LibrarySortKey(
     val name: String,
     val addedAt: Long?,
     val usedAt: Long?,
+    val updatedAt: Long?,
 )
 
 /**
@@ -57,6 +61,14 @@ data class LibrarySort(
     }
 
     private fun date(key: LibrarySortKey): Long? =
-        // Following a show, or making a playlist, is using it.
-        if (order == LibraryOrder.ADDED) key.addedAt else listOfNotNull(key.addedAt, key.usedAt).maxOrNull()
+        when (order) {
+            // Following a show, or making a playlist, is using it.
+            LibraryOrder.RECENTS -> listOfNotNull(key.addedAt, key.usedAt).maxOrNull()
+
+            LibraryOrder.ADDED -> key.addedAt
+
+            LibraryOrder.UPDATED -> key.updatedAt
+
+            LibraryOrder.ALPHABETICAL -> null
+        }
 }

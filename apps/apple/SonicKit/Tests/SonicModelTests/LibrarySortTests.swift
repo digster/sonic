@@ -11,6 +11,7 @@ struct LibrarySortTests {
         let name: String
         let addedAt: Int64?
         let usedAt: Int64?
+        let updatedAt: Int64?
     }
 
     struct Case: Decodable, CustomTestStringConvertible {
@@ -43,7 +44,8 @@ struct LibrarySortTests {
         let sort = LibrarySort(try #require(LibrarySort.Order(rawValue: given.order)), reversed: given.reversed)
         for items in [given.items, given.items.reversed()] {
             let sorted = sort.sorted(items) {
-                LibrarySort.Key(id: $0.id, name: $0.name, addedAt: $0.addedAt, usedAt: $0.usedAt)
+                LibrarySort.Key(
+                    id: $0.id, name: $0.name, addedAt: $0.addedAt, usedAt: $0.usedAt, updatedAt: $0.updatedAt)
             }
             #expect(sorted.map(\.id) == given.sorted)
         }

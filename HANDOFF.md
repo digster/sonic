@@ -554,10 +554,18 @@ Since 0.1.9, on the phone and on the Mac:
 - [ ] Turn on Settings, Summaries, Summarize downloads, and download a few episodes on the Mac.
 - [ ] On the Mac, with an episode in the player bar, scroll a long description to its end: the
       last line is above the bar.
+- [ ] The player is glass over the page: scroll artwork under it, in light and dark mode and with a
+      theme, and with Reduce Transparency on. Can its buttons and times be read? Open a page, drag
+      the sidebar and close it: the bar stays, as wide as the page.
+- [ ] Settings, Appearance, Transparency on the Mac: the window follows the slider at once, and shows
+      the desktop at Clear. Can everything be read over a white window in dark mode? Try it with
+      another app in front too, and with Reduce Transparency on, when the slider is off.
 - [ ] Point at a title and at a show's name, in a playlist and in the player bar: each is
       underlined, and a click opens the episode or the show. Drag a row by its title.
 - [ ] In the sidebar and in the phone's Library, the show you heard last is first. Play another
       for a moment: it moves to the top. After a sync it is at the top on the other device too.
+- [ ] Sort both by Recently Updated: the show whose episode came out last is first, and a show
+      moves up when a check finds a new one.
 
 ## 5. Connect Google Drive
 

@@ -40,6 +40,10 @@ actor LibraryStore {
     /// Rings after every save that can change when something was last heard (`LastHeard`): of
     /// the history, or of what is in a playlist. Nor does this one ring for a saved place.
     nonisolated let heardChanges = ChangeBell()
+    /// Rings after every save that can change when a show was last updated (`lastUpdated`): of
+    /// its episodes. A check that finds nothing new changes only the show, and does not ring. The
+    /// first place saved in an episode does, since it is linked to it; the many after it do not.
+    nonisolated let episodeChanges = ChangeBell()
 
     // MARK: - Reading
 
@@ -284,11 +288,13 @@ actor LibraryStore {
             guard modelContext.hasChanges else { return }
             let isSynced = !fromSync && hasChanges(where: Self.isSynced)
             let isCatalogue = hasChanges { $0 is Show || $0 is Episode }
+            let isEpisode = hasChanges { $0 is Episode }
             let isTranscript = hasChanges { $0 is EpisodeTranscript }
             let isHeard = hasChanges { $0 is HistoryEntry || $0 is PlaylistItem }
             try modelContext.save()
             if isSynced { syncedChanges.ring() }
             if isCatalogue { catalogueChanges.ring() }
+            if isEpisode { episodeChanges.ring() }
             if isTranscript { transcriptChanges.ring() }
             if isHeard { heardChanges.ring() }
         } catch {

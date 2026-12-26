@@ -101,6 +101,46 @@
       "sorted": ["c", "b", "a"]
     },
     {
+      "name": "updated: the one with the latest news first, whatever was used or added",
+      "order": "updated", "reversed": false,
+      "items": [
+        {"id": "a", "name": "Acorn", "addedAt": 900, "usedAt": 100, "updatedAt": 20},
+        {"id": "b", "name": "Birch", "addedAt": 10, "usedAt": null, "updatedAt": 30},
+        {"id": "c", "name": "Cedar", "addedAt": 20, "usedAt": 800, "updatedAt": 10}
+      ],
+      "sorted": ["b", "a", "c"]
+    },
+    {
+      "name": "updated, reversed: the longest without news first, and what never had any still last",
+      "order": "updated", "reversed": true,
+      "items": [
+        {"id": "a", "name": "Acorn", "addedAt": 900, "usedAt": 900, "updatedAt": null},
+        {"id": "b", "name": "Birch", "addedAt": 10, "usedAt": null, "updatedAt": 30},
+        {"id": "c", "name": "Cedar", "addedAt": 20, "usedAt": 800, "updatedAt": 10}
+      ],
+      "sorted": ["c", "b", "a"]
+    },
+    {
+      "name": "updated: at the same moment, or never, by name",
+      "order": "updated", "reversed": false,
+      "items": [
+        {"id": "a", "name": "Willow", "addedAt": 50, "usedAt": null, "updatedAt": 20},
+        {"id": "b", "name": "Birch", "addedAt": 10, "usedAt": null, "updatedAt": 20},
+        {"id": "c", "name": "Rowan", "addedAt": 70, "usedAt": null, "updatedAt": null},
+        {"id": "d", "name": "Cedar", "addedAt": 60, "usedAt": 90, "updatedAt": null}
+      ],
+      "sorted": ["b", "a", "d", "c"]
+    },
+    {
+      "name": "recents: a new episode is no use of a show",
+      "order": "recents", "reversed": false,
+      "items": [
+        {"id": "a", "name": "Acorn", "addedAt": 10, "usedAt": 100, "updatedAt": 900},
+        {"id": "b", "name": "Birch", "addedAt": 20, "usedAt": 300, "updatedAt": 5}
+      ],
+      "sorted": ["b", "a"]
+    },
+    {
       "name": "alphabetical: whatever the case and the accents",
       "order": "alphabetical", "reversed": false,
       "items": [

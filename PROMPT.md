@@ -341,3 +341,9 @@
 - Do this task here: “Fix DownloadJobsTest failing its neighbours”. (The task that the session above had put forward: have its `tearDown` wait for the work to end before the database closes, and the same wherever else the pattern is.)
 
 - Yes, push and open PR. Also, you can always push the commits. It's for PR that you can ask first. (`claude/charming-sagan-cekmrd` against `main`.)
+
+- Add another sorting option to the sidebar and the show library for sorting by recently updated shows. And make the Mac app liquid glass like/compatible.
+
+- The current mac app is not that transparent/translucent. Maybe add an option in the settings to adjust the levels.
+
+- create the pull request (For `recently-updated-and-liquid-glass` against `main`.)

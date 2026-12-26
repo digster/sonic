@@ -29,7 +29,7 @@ struct SpotifyReviewPage: View {
             detail
                 .frame(minWidth: 400, maxWidth: .infinity, maxHeight: .infinity)
         }
-        .safeAreaInset(edge: .bottom, spacing: 0) { ReviewFooter(session: session) }
+        .safeAreaBar(edge: .bottom, spacing: 0) { ReviewFooter(session: session) }
     }
 
     private var filter: some View {
