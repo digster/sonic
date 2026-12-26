@@ -14,7 +14,6 @@ import io.github.digster.sonic.ui.library.LibraryViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.runBlocking
 import mockwebserver3.Dispatcher
 import mockwebserver3.MockResponse
@@ -72,7 +71,7 @@ class LibraryImportTest {
     @After
     fun tearDown() {
         gate.countDown()
-        work.cancel()
+        runBlocking { work.cancelAndWait() }
         db.close()
         server.close()
     }

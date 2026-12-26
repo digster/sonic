@@ -28,7 +28,6 @@ import io.github.digster.sonic.ui.theme.SonicTheme
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -221,7 +220,7 @@ class OnboardingTest {
                 viewModel.next()
                 assertEquals(OnboardingStep.STAY_UP_TO_DATE, viewModel.state.value.step)
             } finally {
-                work.cancel()
+                work.cancelAndWait()
                 db.close()
                 server.close()
             }

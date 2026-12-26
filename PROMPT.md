@@ -325,3 +325,19 @@
 - Can you remove the last tag we had set and assign it to the latest commit? (`v0.1.10`, now on `main` after pull request 32.)
 
 - Create a pull request for the changes in this session, ready for review. (The app's Create PR button, for `third-tag-move-notes` against `main`.)
+
+- (From the session before this one, with the background: both tests failed on the moved tag `v0.1.10`, and had passed on the same files in the checks of pull request 32.) Two tests in the Sonic repository fail now and then on GitHub Actions. Find the cause of each and fix it. They are independent, so make one commit for each, on a new branch from `main`, not on `main` itself.
+
+  1. Android: `PlaybackServiceShowTest`, "an ad is left out when playing reaches it, and the screens hear of it". CI reported `java.lang.AssertionError at PlaybackServiceShowTest.kt:360`, which is the last assertion of the test: `assertTrue("$again", again.count { it in 2_500 until 5_000 } > 10)`. It wants more than ten sampled places inside the ad when the ad is played again. A possible cause, not confirmed: the number of samples depends on how fast the runner is, since the Robolectric player runs faster than real time (LEARNINGS.md mentions this near line 273). See the log with `gh run view 51721685097 --log-failed`.
+
+  2. Apple: `PageLinkTests.opens(place:)` in `apps/apple/SonicTests/PageLinkTests.swift` (about line 75), one failed case after 5.3 seconds. The log did not show which `Place` or which `#expect` failed. One thing to check, not confirmed: `opens` reads `test.model.path` straight after `click`, while the neighbouring test `selects` waits with `test.until { ... }`. See the log with `gh run view 51721684939 --log-failed`.
+
+  For each: first decide whether the test or the app is at fault, because an earlier intermittent failure here (`CastSpeakerTests.pace`) turned out to be a real bug in the app. Reproduce it if you can, for example by repeating the test under load. If it is the app, write a test that shows the bug, then fix the app. If it is the test, make it wait for what has to happen instead of relying on timing, and do not weaken what it checks.
+
+  Done means: the cause of each is explained, both tests pass over many repeated runs including under load, the full checks of both apps pass, a short summary is added to `memory/` in the file for the current date, the prompt is added to `PROMPT.md`, and anything worth remembering is in `LEARNINGS.md`. Commit locally as `digster` with no co-author or attribution lines. Do not push, open a pull request or move any tag without asking.
+
+- yes. (To: may I push `claude/charming-sagan-cekmrd` and a temporary test branch, to try the Apple clicks on GitHub's Mac runner?)
+
+- Do this task here: “Fix DownloadJobsTest failing its neighbours”. (The task that the session above had put forward: have its `tearDown` wait for the work to end before the database closes, and the same wherever else the pattern is.)
+
+- Yes, push and open PR. Also, you can always push the commits. It's for PR that you can ask first. (`claude/charming-sagan-cekmrd` against `main`.)

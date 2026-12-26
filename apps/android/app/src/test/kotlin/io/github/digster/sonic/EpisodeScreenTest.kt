@@ -39,7 +39,6 @@ import io.github.digster.sonic.ui.library.LibraryScreen
 import io.github.digster.sonic.ui.theme.SonicTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -339,7 +338,7 @@ class EpisodeScreenTest {
             assertFalse(state.followed) // no show page to open
             assertTrue(state.playable)
             assertEquals(600L, state.durationSec)
-            viewModel.viewModelScope.cancel()
+            viewModel.viewModelScope.cancelAndWait()
             db.close()
             Dispatchers.resetMain()
         }
@@ -382,7 +381,7 @@ class EpisodeScreenTest {
             assertEquals("Podnews", state.podcastTitle)
             assertEquals(1_796_000_000_000, state.publishedAt)
             assertFalse(state.playable)
-            viewModel.viewModelScope.cancel()
+            viewModel.viewModelScope.cancelAndWait()
             db.close()
             Dispatchers.resetMain()
         }

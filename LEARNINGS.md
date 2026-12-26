@@ -271,6 +271,24 @@ Things that cost time once. Read before working in the area.
   thread waits on it: the player reads the file's length and then buffers for ever.
   `idleFor(Duration.ofMillis(10))` in the waiting loop plays a real WAV file to its
   end, faster than real time (`PlaybackServiceShowTest`).
+- **Robolectric's audio track says that all it was given has been heard.** ExoPlayer asks it where
+  the episode is only until it knows that it has handed over the last of the audio, and counts by the
+  clock from there; so tests mostly pass. When the thread that reads the file is held up just before
+  that word, the player is at the end of the episode at once: a test on CI heard `[2000, 10000]`.
+  `SteadyAudioTrack` never says that, for tests that care where the player is. (A track that
+  plays by the clock itself is no way out: Media3 also asks `System.nanoTime()`, which Robolectric
+  leaves to the real machine.)
+- **A test that fails with "uncaught exceptions before the test started" is not the one at fault**
+  (`UncaughtExceptionsBeforeTest`): work of an earlier test went on after it. The suppressed exception says
+  whose. `cancel()` does not wait, so a query still under way meets the closed database: end a scope with
+  `cancelAndWait` (`TestScopes.kt`) before `db.close()`. Room's reads run on threads called
+  `arch_disk_io`, not on the coroutines' own; a shadow of `SQLiteSession` can hold them up.
+- **Do not let a test's clock run ahead of ExoPlayer's thread.** On a busy machine the player then looks
+  too late, and finds itself behind the end of what it was to skip. `shadowOf(exoPlayer.playbackLooper).idle()`
+  after each step waits until it has done what is due.
+- **To see a race every time, hold up one side of it.** A shadow whose `close()` sleeps for 40 ms failed the
+  test on every run, where under load it failed now and then; slower writes did nothing, which
+  showed that the race was elsewhere.
 - **ExoPlayer's `createMessage(…).setPosition(…)`** is delivered when playback gets
   to a position by playing, never by a seek over it: what an outro skip needs.
 
@@ -654,13 +672,21 @@ Things that cost time once. Read before working in the area.
 - **A page in a test's own window opens scrolled to its text**: the window gives the focus to the
   first view that takes it, the show notes. The app's own window opens it at the top.
 
-- **Clicks can be tested** in a hosted window (`TestWindow.click`): `sendEvent` with the button down,
-  30 ms, then up. The table tells clicks from drags by gesture recognizers, so events sent in one go do
+- **Clicks can be tested** in a hosted window (`TestWindow.click`): post the button down, and 30 ms later up, with
+  `NSApp.postEvent`. The table tells clicks from drags by gesture recognizers, so events sent in one go do
   nothing, and it wants a key window: a subclass that says it is. A drag sent this way
   becomes a real one and waits for the real mouse for ever; have `canDragRows(with:at:)` say no.
   Such tests run one after another (`WindowTests`) and wait for the window to be quiet
   (`TestWindow.settle`): with a fixed wait, one in five runs lost a click while a page was coming in.
   Hovering cannot be sent: SwiftUI asks where the pointer is.
+- **Do not give a window its mouse events with `window.sendEvent`** (macOS 27). Two seconds after a button is let
+  go, AppKit cancels gestures that are still under way as stuck ("Stuck gesture recognizers detected" in the
+  log, category `Gestures`). After a click on something with `onTapGesture` it then also takes the next click
+  for one, if its button is held down just then, in any window: 13 of 18 such clicks were lost, and none of 18
+  through the app's queue, as real ones come. `NSViewGestureRecognizerIsExclusive` makes no difference.
+- **A message about one test can come from the timing of the one before.** Look at what the log says in the
+  seconds before a failure, and try the theory on every case there is: "the last test's gesture hung" fitted the
+  one failure on CI, and not the runs that passed.
 
 ## Mac app and Xcode
 
@@ -1022,6 +1048,10 @@ Things that cost time once. Read before working in the area.
   carried along. Run it for each unit that touches a screen.
 - **A CI run "cancelled" after 15 minutes without a step** never got a runner; it says
   nothing about the code (`gh run view <id> --json jobs` shows no steps).
+- **The log of a failed run names the test; what it saw is in the run's artifacts**, for seven days
+  (`gh api repos/digster/sonic/actions/runs/<id>/artifacts`). Android's JUnit XML has the assertion's
+  message. An `.xcresult` can be read without a Mac: the files in its `Data/` are compressed with
+  zstd, and hold the failed case's argument and the app's own log, with times.
 
 ## Scripts (`scripts/`)
 
@@ -1060,5 +1090,7 @@ Things that cost time once. Read before working in the area.
 - `curl` the Gradle `.sha256` file with `-L`: the URL redirects, and without
   `-L` the "checksum" is an HTML page. Gradle's wrapper then (rightly) refuses
   the distribution.
+- **A cloud session cannot delete a branch on GitHub.** `git push origin --delete` says "Everything
+  up-to-date" and does nothing, and the API refuses. Look with `git ls-remote --heads origin`.
 - `uv init` writes Claude as the package author. Replace it: the owner is
   `digster`.

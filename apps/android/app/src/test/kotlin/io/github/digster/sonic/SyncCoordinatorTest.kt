@@ -33,7 +33,6 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -136,7 +135,7 @@ class SyncCoordinatorTest {
 
     @After
     fun tearDown() {
-        work.cancel()
+        runBlocking { work.cancelAndWait() }
         db.close()
     }
 

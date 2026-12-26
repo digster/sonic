@@ -5,9 +5,11 @@ import android.os.Looper
 import android.os.SystemClock
 import androidx.annotation.OptIn
 import androidx.media3.common.C
+import androidx.media3.common.ForwardingPlayer
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.MediaSession
 import io.github.digster.sonic.core.data.LibraryRepository
 import io.github.digster.sonic.core.data.QueueRepository
@@ -53,7 +55,7 @@ import java.time.Duration
  */
 @OptIn(UnstableApi::class)
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [36], application = PlaybackTestApplication::class)
+@Config(sdk = [36], application = PlaybackTestApplication::class, shadows = [SteadyAudioTrack::class])
 class PlaybackServiceShowTest {
     @get:Rule
     val folder = TemporaryFolder()
@@ -66,6 +68,9 @@ class PlaybackServiceShowTest {
     private lateinit var session: MediaSession
     private lateinit var player: Player
 
+    /** Where ExoPlayer does its work. */
+    private lateinit var playerThread: Looper
+
     @Before
     fun setUp() {
         SleepTimer.set(SleepSetting.Off)
@@ -77,6 +82,7 @@ class PlaybackServiceShowTest {
         service = Robolectric.buildService(PlaybackService::class.java).create()
         session = service.get().onGetSession(controller())!!
         player = session.player
+        playerThread = ((player as ForwardingPlayer).wrappedPlayer as ExoPlayer).playbackLooper
     }
 
     @After
@@ -102,26 +108,31 @@ class PlaybackServiceShowTest {
     }
 
     /**
-     * Runs the service's work until [condition] holds, for a few seconds at most.
-     * Robolectric's clock stands still by itself, and the player's thread waits on
-     * it: every turn moves it on a little.
+     * Runs the service's work until [condition] holds. The time limit is only there to end a test
+     * that waits for what never comes, so it leaves a slow machine room.
      */
     private fun until(
         what: String,
         condition: () -> Boolean,
     ) {
-        val deadline = System.currentTimeMillis() + 4_000
+        val deadline = System.nanoTime() + Duration.ofSeconds(30).toNanos()
         while (!condition()) {
-            check(System.currentTimeMillis() < deadline) {
+            check(System.nanoTime() < deadline) {
                 "waited for: $what; at ${player.currentPosition} of ${player.duration}, state ${player.playbackState}"
             }
             turn()
         }
     }
 
+    /**
+     * Moves Robolectric's clock on a little, which stands still by itself, and waits until the
+     * player's thread has done what is due by then. Without the wait a busy machine lets the clock run
+     * ahead of the player, which then finds itself behind the end of what it was to skip.
+     */
     private fun turn() {
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(10))
-        Thread.sleep(1)
+        shadowOf(playerThread).idle()
+        Thread.sleep(1) // for the threads that read the file and the database
     }
 
     /** Loads an episode as the app does: the service looks up the audio, the place and the show's settings. */

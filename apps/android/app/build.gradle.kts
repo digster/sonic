@@ -131,5 +131,6 @@ dependencies {
     testImplementation(libs.kotlinx.serialization.json) // shared fixtures
     testImplementation(testFixtures(project(":core:drive"))) // InMemoryDrive
     testImplementation(testFixtures(project(":core:playback"))) // FakeSpeaker
+    testImplementation(libs.media3.exoplayer) // the player's own thread, which a test waits for
     debugImplementation(libs.compose.ui.test.manifest)
 }
