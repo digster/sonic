@@ -335,3 +335,5 @@
   For each: first decide whether the test or the app is at fault, because an earlier intermittent failure here (`CastSpeakerTests.pace`) turned out to be a real bug in the app. Reproduce it if you can, for example by repeating the test under load. If it is the app, write a test that shows the bug, then fix the app. If it is the test, make it wait for what has to happen instead of relying on timing, and do not weaken what it checks.
 
   Done means: the cause of each is explained, both tests pass over many repeated runs including under load, the full checks of both apps pass, a short summary is added to `memory/` in the file for the current date, the prompt is added to `PROMPT.md`, and anything worth remembering is in `LEARNINGS.md`. Commit locally as `digster` with no co-author or attribution lines. Do not push, open a pull request or move any tag without asking.
+
+- yes. (To: may I push `claude/charming-sagan-cekmrd` and a temporary test branch, to try the Apple clicks on GitHub's Mac runner?)
