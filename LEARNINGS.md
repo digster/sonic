@@ -666,6 +666,18 @@ Things that cost time once. Read before working in the area.
   is drawn over them, and their scroll views end behind it (`contentInsets.bottom` is 0): the last
   lines of every page were out of reach while the player bar was up. Give the room inside each
   page (`PageFrame`).
+- **Never keep a measured size in the `@State` of a view that holds much.** `onGeometryChange` wrote
+  the pane's width into `RootView`'s, so its body ran for every step of a resize, and the sidebar's and
+  the page's with it: SwiftUI does not skip a view that makes a `Query` in its `init`, though it is
+  given the same as before. 14 to 31 ms of the main thread a step, and 10 to 15 with the size in an
+  `@Observable` object that only the small views read which place something by it.
+- **To find what a resize costs**, call `setContentSize`, `layoutIfNeeded`, `displayIfNeeded` and
+  `CATransaction.flush()` in a hosted test, and take the main thread's own time
+  (`CLOCK_THREAD_CPUTIME_ID`), in Release (`ENABLE_TESTABILITY=YES`). Measure a bare
+  `NavigationSplitView` too: it takes 8 ms by itself (macOS 27), which no change of Sonic's can save.
+  The glass was suspected and is not it: 0.6 ms, and the window's transparency nothing that shows.
+- **SwiftUI's `Slider` is no `NSSlider`** in the window (macOS 27); its menus are `NSPopUpButton`s still,
+  which tell a test where the player bar is.
 - **What is put on a `NavigationStack` in a split view belongs to its first page** (macOS 27): a
   `safeAreaBar` or an `overlay` on the stack is gone as soon as a page is pushed. Something that
   stays over all pages has to be on the split view, and be told where the pane is:

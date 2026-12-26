@@ -28,6 +28,7 @@ struct HomeView: View {
     }
 
     var body: some View {
+        let _ = BodyRuns.count(Self.self)
         let groups = ShowGroups.group(recent)
         let rows = HomeRows(continuing: inProgress.compactMap(\.episode), groups: groups, open: model.openGroups)
         List {

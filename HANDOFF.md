@@ -557,6 +557,8 @@ Since 0.1.9, on the phone and on the Mac:
 - [ ] The player is glass over the page: scroll artwork under it, in light and dark mode and with a
       theme, and with Reduce Transparency on. Can its buttons and times be read? Open a page, drag
       the sidebar and close it: the bar stays, as wide as the page.
+- [ ] Resize the Mac window by a corner and drag the sidebar's edge, on Home and on a show with many
+      episodes, with something in the player: both follow the pointer, and the bar with them.
 - [ ] Settings, Appearance, Transparency on the Mac: the window follows the slider at once, and shows
       the desktop at Clear. Can everything be read over a white window in dark mode? Try it with
       another app in front too, and with Reduce Transparency on, when the slider is off.
