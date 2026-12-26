@@ -107,7 +107,11 @@ final class TestWindow {
                     with: type, location: point, modifierFlags: [],
                     timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil,
                     eventNumber: clicks, clickCount: 1, pressure: type == .leftMouseDown ? 1 : 0))
-            window.sendEvent(event)
+            if ProcessInfo.processInfo.environment["PROBE_POST"] != nil {
+                NSApp.postEvent(event, atStart: false)
+            } else {
+                window.sendEvent(event)
+            }
             // The list tells clicks from drags by gestures, which take their time.
             try await Task.sleep(for: .milliseconds(30))
         }

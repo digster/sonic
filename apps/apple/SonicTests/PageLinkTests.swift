@@ -25,7 +25,7 @@ extension WindowTests {
         }
 
         /// Opens the list with "Episode 1" in it.
-        private func open(_ place: Place, _ test: TestWindow) async throws {
+        func open(_ place: Place, _ test: TestWindow) async throws {
             let (model, library, ref) = (test.model, test.model.library, test.ref(1))
             switch place {
             case .home:
@@ -55,10 +55,10 @@ extension WindowTests {
             try await test.settle()
         }
 
-        private enum Line { case title, show }
+        enum Line { case title, show }
 
         /// Clicks the episode's title, or the name of its show in the line below.
-        private func click(_ line: Line, in place: Place, _ test: TestWindow) async throws {
+        func click(_ line: Line, in place: Place, _ test: TestWindow) async throws {
             let list = try #require(test.list)
             let row = list.convert(list.rect(ofRow: place.row), to: nil)
             // The bookmarks' episodes are headers, which stand a little higher than their rows.
