@@ -339,3 +339,5 @@
 - yes. (To: may I push `claude/charming-sagan-cekmrd` and a temporary test branch, to try the Apple clicks on GitHub's Mac runner?)
 
 - Do this task here: “Fix DownloadJobsTest failing its neighbours”. (The task that the session above had put forward: have its `tearDown` wait for the work to end before the database closes, and the same wherever else the pattern is.)
+
+- Yes, push and open PR. Also, you can always push the commits. It's for PR that you can ask first. (`claude/charming-sagan-cekmrd` against `main`.)
