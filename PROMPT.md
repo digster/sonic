@@ -343,3 +343,5 @@
 - Yes, push and open PR. Also, you can always push the commits. It's for PR that you can ask first. (`claude/charming-sagan-cekmrd` against `main`.)
 
 - Add another sorting option to the sidebar and the show library for sorting by recently updated shows. And make the Mac app liquid glass like/compatible.
+
+- The current mac app is not that transparent/translucent. Maybe add an option in the settings to adjust the levels.

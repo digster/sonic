@@ -677,6 +677,14 @@ Things that cost time once. Read before working in the area.
   the window ask for `.scrollEdgeEffectStyle(.soft, for:)`.
 - **In a test's window glass looks as in a window that is not active**, greyer, whatever
   `isKeyWindow` says: judge its brightness in the app itself.
+- **Glass over a solid page does not look like glass**: it shows only what is below it in the window.
+  What makes a window translucent is an `NSVisualEffectView` with `.behindWindow` under everything,
+  and pages without a background; SwiftUI's materials blur only what is in the window.
+- **`CGWindowListCreateImage` draws a `.behindWindow` material a flat grey**, also when the window
+  behind is in the picture. To see what a material does, put a picture into the window for the test
+  and blend `.withinWindow`: it is the same material. Try a white and a black one, not only colours.
+- **Materials differ far more than their names say** (macOS 27): over white in dark mode
+  `.underWindowBackground` gives a grey of 98, `.fullScreenUI` 159 and `.hudWindow` 177, of 255.
 - **`onChange` runs after what else happened in the same turn.** The window emptied its path when a
   search ended, and so also dropped the page for which the player bar had just ended it: a click
   on the episode led nowhere. Such a rule belongs in the model, where it runs at the change.

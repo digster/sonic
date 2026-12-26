@@ -65,7 +65,7 @@ Phase 2 (the Mac app) is built:
 | Spotify import inside the app: sign-in in the browser, every show's feed found and open to review, then follows and a playlist (`SonicSpotify`) | Done; run on the owner's Spotify library (22 December 2026) |
 | Saving an episode saves it on Spotify too, in Your Episodes, and following a show follows it there; what the phone saves and follows goes through the Mac (`SonicSpotify`) | Done; not yet tried on a real Spotify library |
 | Drive sync: sign-in in the browser, first merge, sync on opening, after changes and on quitting, status in Settings (`SonicDrive`, `SonicLibrary/Sync`) | Done; connected to the real Drive |
-| Liquid Glass: the player floats over the page, and the bars above and below it have no background of their own | Done; not yet looked at in a window in use |
+| Liquid Glass: the player floats over the page, the bars above and below it have no background of their own, and the window lets through what is behind it, as much as Settings, Appearance says | Done |
 | Playback: player bar, Now Playing, media keys and AirPods, chapters, speed, sleep timer, progress and history | Done |
 | Playing on Google Home speakers, speaker groups and TVs, and taking over what the phone plays there (`SonicCast`) | Done; played on a Google Nest Mini, and an episode taken over there from the phone app; the owner plays on speakers with the installed app |
 | Up Next and the menu-bar mini player | Done |
@@ -830,6 +830,9 @@ to keep it, or use `scripts/mac.sh install`.
   (0.5× to 3×) and the sleep timer (minutes, the end of the episode or of the
   chapter). An episode resumes where it stopped; a show's own speed wins over the
   last one chosen, and changing the speed while such a show plays changes the show's.
+- **Transparency:** Settings, Appearance has a slider from Solid to Clear for how much of what
+  is behind the window shows through it, blurred. Text stays readable at Clear too. The window
+  is solid with true black in dark mode, and while macOS's Reduce Transparency is on.
 - **Titles and names are links:** in every list, and in the player bar, a click on an
   episode's title opens its page, with the description, and one on a show's name opens the
   show's. They are underlined while the pointer is on them. The name of a show you don't

@@ -280,7 +280,10 @@ and light Moss a little, in the plan too.
   the wallpaper's colours would flash first.
 - **Mac:** `Appearance` holds the choice. `.themedWindow` sets the tint, the link colour and
   the row height for a window, `.themedPage` the page behind a detail page. The sidebar, the
-  toolbar and the player bar are glass, which takes its colour from what is behind it. `.buttonStyle(.link)` is blue
+  toolbar and the player bar are glass, which takes its colour from what is behind it.
+  With some `transparency` the pages have no background at all, and `WindowBackdrop`, behind the
+  split view, has the page's colour over the blurred desktop (`pageOpacity`). So nothing in a
+  page may cover something with a background: it would show as a slab. `.buttonStyle(.link)` is blue
   whatever the tint: use `.themedLink`.
 - A look is a device's own and does not sync.
 

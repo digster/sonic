@@ -89,6 +89,7 @@ struct RootView: View {
                 .onGeometryChange(for: CGFloat.self, of: \.size.height) { playerBarHeight = $0 }
                 .padding(.leading, pane.x)
         }
+        .background { WindowBackdrop(appearance: model.appearance) }
         .searchable(text: $search.text, placement: .toolbar, prompt: Text("Shows, episodes, or a link"))
         .searchSuggestions { RecentSearchSuggestions() }
         .searchFocused($isSearchFocused)

@@ -557,6 +557,9 @@ Since 0.1.9, on the phone and on the Mac:
 - [ ] The player is glass over the page: scroll artwork under it, in light and dark mode and with a
       theme, and with Reduce Transparency on. Can its buttons and times be read? Open a page, drag
       the sidebar and close it: the bar stays, as wide as the page.
+- [ ] Settings, Appearance, Transparency on the Mac: the window follows the slider at once, and shows
+      the desktop at Clear. Can everything be read over a white window in dark mode? Try it with
+      another app in front too, and with Reduce Transparency on, when the slider is off.
 - [ ] Point at a title and at a show's name, in a playlist and in the player bar: each is
       underlined, and a click opens the episode or the show. Drag a row by its title.
 - [ ] In the sidebar and in the phone's Library, the show you heard last is first. Play another

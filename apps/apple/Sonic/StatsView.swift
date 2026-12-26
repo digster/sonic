@@ -45,6 +45,8 @@ struct StatsView: View {
             .padding(24)
             .frame(maxWidth: .infinity)
         }
+        // Nothing to cover it with: a page has no colour of its own when the window is translucent.
+        .opacity(entries.isEmpty ? 0 : 1)
         .onChange(of: period) {
             on = .now
             pointed = nil
@@ -56,7 +58,6 @@ struct StatsView: View {
                 } description: {
                     Text("How long you listen appears here, by week, month and year, and by show.")
                 }
-                .background(.background)
             }
         }
     }
