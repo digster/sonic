@@ -349,3 +349,5 @@
 - create the pull request (For `recently-updated-and-liquid-glass` against `main`.)
 
 - Resizing on the Mac app is not snappy and feels sluggish, probably a performance issue.
+
+- create the pull request (For `snappier-window-resize` against `main`.)
