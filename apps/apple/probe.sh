@@ -1,21 +1,15 @@
 #!/bin/bash
-# probe.sh busy|whole: runs the click tests over and over, each time in a new process, and prints what was lost.
+# probe.sh: the probe with events sent to the window, and with events that go through the app's queue.
 mkdir -p build/probe
-kind=$1
-only=(-only-testing:SonicTests); times=6
-if [[ $kind == busy ]]; then
-    only=(-only-testing:SonicTests/WindowTests/PageLinkTests); times=8
-    for _ in 1 2 3 4; do yes > /dev/null & done
-fi
-for ((i = 1; i <= times; i++)); do
+/usr/libexec/PlistBuddy -c 'Print :NSViewGestureRecognizerIsExclusive' build/DerivedData/Build/Products/Debug/Sonic.app/Contents/Info.plist
+for mode in sent posted; do
     begin=$(date '+%Y-%m-%d %H:%M:%S')
+    [[ $mode == posted ]] && export TEST_RUNNER_PROBE_POST=1
     xcodebuild test-without-building -project Sonic.xcodeproj -scheme Sonic -destination 'platform=macOS' \
-        -derivedDataPath build/DerivedData "${only[@]}" -resultBundlePath "build/$i.xcresult" > "build/probe/$i.log" 2>&1
-    echo "=== $kind $i: exit $?, failed: $(grep -c "' failed on" "build/probe/$i.log")"
+        -derivedDataPath build/DerivedData -only-testing:SonicTests/WindowTests/ProbeTests > "build/probe/$mode.log" 2>&1
+    echo "=== $1 $mode: exit $?"
     /usr/bin/log show --style compact --start "$begin" \
-        --predicate 'process == "Sonic" AND (category == "probe" OR category == "Gestures" OR category CONTAINS "Hang")' > "build/probe/$i.txt" 2>&1
-    echo "opened $(grep -c 'opened ' "build/probe/$i.txt"), lost $(grep -c 'LOST ' "build/probe/$i.txt"), stuck $(grep -c 'Stuck gesture' "build/probe/$i.txt"), left over $(grep 'left over: .' "build/probe/$i.txt" | grep -vc 'left over: $')"
-    grep -B9 -A4 -E 'LOST|Stuck gesture' "build/probe/$i.txt" | cut -c1-420
+        --predicate 'process == "Sonic" AND (category == "probe" OR category == "Gestures")' > "build/probe/$mode.txt" 2>&1
+    grep -E 'opened|LOST|Stuck|state = ' "build/probe/$mode.txt" | sed -E 's/^.*probe\] //; s/^.*(state = [A-Za-z]*).*(0x[0-9a-f]*)>; target.*/      \1 view \2/' | cut -c1-260
 done
-kill $(jobs -p) 2>/dev/null
 exit 0

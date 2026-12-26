@@ -1,6 +1,5 @@
 import AppKit
 import Foundation
-import OSLog
 import SonicLibrary
 import SonicModel
 import SonicPlayback
@@ -102,14 +101,6 @@ final class TestWindow {
     /// A click at a place in the window, from its bottom left corner.
     func click(_ point: NSPoint) async throws {
         clicks += 1
-        Probe.count += 1
-        let number = Probe.count
-        let left = Probe.active(Probe.seen)
-        let hit = window.contentView?.superview?.hitTest(point)
-        let chain = Probe.chain(hit)
-        Probe.seen = Probe.seen.filter { [.began, .changed].contains($0.state) } + chain
-        Probe.say("click \(number) in \(window.windowNumber) at \(point) hits \(Probe.name(hit)) left over: \(left)")
-        var last = ContinuousClock.now
         for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
             let event = try #require(
                 NSEvent.mouseEvent(
@@ -117,12 +108,8 @@ final class TestWindow {
                     timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil,
                     eventNumber: clicks, clickCount: 1, pressure: type == .leftMouseDown ? 1 : 0))
             window.sendEvent(event)
-            let sent = Probe.states(chain)
             // The list tells clicks from drags by gestures, which take their time.
             try await Task.sleep(for: .milliseconds(30))
-            let now = ContinuousClock.now
-            Probe.say("click \(number) \(type == .leftMouseDown ? "down" : "up") \(sent), after \(now - last) \(Probe.states(chain)) path \(model.path.count)")
-            last = now
         }
     }
     private var clicks = 0
@@ -131,31 +118,5 @@ final class TestWindow {
     func views<T: NSView>(_ type: T.Type) -> [T] {
         func found(in view: NSView) -> [T] { (view as? T).map { [$0] } ?? view.subviews.flatMap(found) }
         return window.contentView.map(found) ?? []
-    }
-}
-
-/// Throwaway: what the probe of clicks writes to the system's log.
-@MainActor
-enum Probe {
-    static var count = 0
-    static var seen = [NSGestureRecognizer]()
-    private static let log = Logger(subsystem: "io.github.digster.sonic", category: "probe")
-
-    static func say(_ line: String) { log.notice("\(line, privacy: .public)") }
-    static func name(_ thing: Any?) -> String { thing.map { String(String(describing: type(of: $0)).prefix(28)) } ?? "nothing" }
-
-    static func chain(_ view: NSView?) -> [NSGestureRecognizer] {
-        var (found, next) = ([NSGestureRecognizer](), view)
-        while let here = next {
-            found += here.gestureRecognizers
-            next = here.superview
-        }
-        return found
-    }
-    static func states(_ recognizers: [NSGestureRecognizer]) -> String {
-        recognizers.map { "\(name($0).prefix(12)).\($0.state.rawValue)" }.joined(separator: " ")
-    }
-    static func active(_ recognizers: [NSGestureRecognizer]) -> String {
-        states(recognizers.filter { [.began, .changed].contains($0.state) })
     }
 }

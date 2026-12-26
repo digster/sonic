@@ -25,7 +25,7 @@ extension WindowTests {
         }
 
         /// Opens the list with "Episode 1" in it.
-        private func open(_ place: Place, _ test: TestWindow) async throws {
+        func open(_ place: Place, _ test: TestWindow) async throws {
             let (model, library, ref) = (test.model, test.model.library, test.ref(1))
             switch place {
             case .home:
@@ -66,9 +66,7 @@ extension WindowTests {
             // The name starts after the mark for the episode's state, which can be a bar.
             try await test.click(
                 NSPoint(x: row.minX + (line == .title ? 85 : 115), y: middle + (line == .title ? 9 : -9)))
-            let start = ContinuousClock.now
-            let opened = try await test.until { !test.model.path.isEmpty }
-            Probe.say("\(opened ? "opened" : "LOST") \(place) \(line) after \(ContinuousClock.now - start)")
+            _ = try await test.until { !test.model.path.isEmpty }
             // A row that is a link itself must not open its own page over that one.
             try await Task.sleep(for: .milliseconds(150))
         }
