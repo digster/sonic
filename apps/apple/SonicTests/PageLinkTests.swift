@@ -25,7 +25,7 @@ extension WindowTests {
         }
 
         /// Opens the list with "Episode 1" in it.
-        func open(_ place: Place, _ test: TestWindow) async throws {
+        private func open(_ place: Place, _ test: TestWindow) async throws {
             let (model, library, ref) = (test.model, test.model.library, test.ref(1))
             switch place {
             case .home:

@@ -1,15 +1,17 @@
 #!/bin/bash
-# probe.sh: the probe with events sent to the window, and with events that go through the app's queue.
+# probe.sh <loops>: the real click tests, over and over in new processes, beside that many busy loops.
 mkdir -p build/probe
-/usr/libexec/PlistBuddy -c 'Print :NSViewGestureRecognizerIsExclusive' build/DerivedData/Build/Products/Debug/Sonic.app/Contents/Info.plist
-for mode in sent posted; do
-    begin=$(date '+%Y-%m-%d %H:%M:%S')
-    [[ $mode == posted ]] && export TEST_RUNNER_PROBE_POST=1
-    xcodebuild test-without-building -project Sonic.xcodeproj -scheme Sonic -destination 'platform=macOS' \
-        -derivedDataPath build/DerivedData -only-testing:SonicTests/WindowTests/ProbeTests > "build/probe/$mode.log" 2>&1
-    echo "=== $1 $mode: exit $?"
-    /usr/bin/log show --style compact --start "$begin" \
-        --predicate 'process == "Sonic" AND (category == "probe" OR category == "Gestures")' > "build/probe/$mode.txt" 2>&1
-    grep -E 'opened|LOST|Stuck|state = ' "build/probe/$mode.txt" | sed -E 's/^.*probe\] //; s/^.*(state = [A-Za-z]*).*(0x[0-9a-f]*)>; target.*/      \1 view \2/' | cut -c1-260
+for ((n = 0; n < $1; n++)); do yes > /dev/null & done
+begin=$(date '+%Y-%m-%d %H:%M:%S'); end=$((SECONDS + 780)); bad=0
+for ((i = 1; SECONDS < end; i++)); do
+    log=build/probe/$i.log
+    xcodebuild test-without-building -project Sonic.xcodeproj -scheme Sonic -destination 'platform=macOS' -derivedDataPath build/DerivedData \
+        -only-testing:SonicTests/WindowTests/PageLinkTests -only-testing:SonicTests/WindowTests/PlayerBarTests > "$log" 2>&1
+    code=$?; ((code == 0)) || ((bad++))
+    echo "=== $1 loops, run $i: exit $code, passed $(grep -c "' passed on" "$log"), failed $(grep -c "' failed on" "$log")"
+    grep "' failed on" "$log"
 done
-exit 0
+kill $(jobs -p)
+/usr/bin/log show --style compact --start "$begin" --predicate 'process == "Sonic" AND category == "Gestures"' > build/probe/gestures.txt 2>&1
+echo "=== $1 loops: $((i - 1)) runs, $bad failed, stuck gestures $(grep -c 'Stuck gesture' build/probe/gestures.txt)"
+((bad == 0))
