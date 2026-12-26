@@ -337,3 +337,5 @@
   Done means: the cause of each is explained, both tests pass over many repeated runs including under load, the full checks of both apps pass, a short summary is added to `memory/` in the file for the current date, the prompt is added to `PROMPT.md`, and anything worth remembering is in `LEARNINGS.md`. Commit locally as `digster` with no co-author or attribution lines. Do not push, open a pull request or move any tag without asking.
 
 - yes. (To: may I push `claude/charming-sagan-cekmrd` and a temporary test branch, to try the Apple clicks on GitHub's Mac runner?)
+
+- Do this task here: “Fix DownloadJobsTest failing its neighbours”. (The task that the session above had put forward: have its `tearDown` wait for the work to end before the database closes, and the same wherever else the pattern is.)
