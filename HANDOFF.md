@@ -554,6 +554,9 @@ Since 0.1.9, on the phone and on the Mac:
 - [ ] Turn on Settings, Summaries, Summarize downloads, and download a few episodes on the Mac.
 - [ ] On the Mac, with an episode in the player bar, scroll a long description to its end: the
       last line is above the bar.
+- [ ] The player is glass over the page: scroll artwork under it, in light and dark mode and with a
+      theme, and with Reduce Transparency on. Can its buttons and times be read? Open a page, drag
+      the sidebar and close it: the bar stays, as wide as the page.
 - [ ] Point at a title and at a show's name, in a playlist and in the player bar: each is
       underlined, and a click opens the episode or the show. Drag a row by its title.
 - [ ] In the sidebar and in the phone's Library, the show you heard last is first. Play another

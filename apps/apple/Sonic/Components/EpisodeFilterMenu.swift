@@ -89,7 +89,7 @@ struct PageSearchField: View {
         .fontWeight(.regular)
         .padding(.horizontal, 8)
         .padding(.vertical, 4)
-        .background(.quaternary.opacity(0.6), in: .rect(cornerRadius: 6))
+        .background(.quaternary.opacity(0.6), in: .capsule)
         .frame(width: 200)
     }
 }

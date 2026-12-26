@@ -41,45 +41,53 @@ enum SidebarItem: String, CaseIterable, Identifiable {
 }
 
 /// One window holding the library, the episodes and the player: the sidebar,
-/// a detail pane that pages can be pushed onto, and the player bar along the
-/// bottom of both. The toolbar's search field (⌘F) puts its results in the
+/// a detail pane that pages can be pushed onto, and the player bar floating over
+/// the end of that pane. The toolbar's search field (⌘F) puts its results in the
 /// detail pane while it holds anything.
 struct RootView: View {
     @Environment(AppModel.self) private var model
     @FocusState private var isSearchFocused: Bool
+    /// Where the pages are in the window, beside the sidebar.
+    @State private var pane = PageFrame.Pane()
+    /// How much of a page's end the player bar covers; 0 while there is none.
+    @State private var playerBarHeight: CGFloat = 0
 
     var body: some View {
         @Bindable var model = model
         @Bindable var search = model.search
-        // Below the split view, not over it: a safe area given to the split view does not reach
-        // the pages inside, which then scroll until their last lines are behind the bar.
-        VStack(spacing: 0) {
-            NavigationSplitView {
-                Sidebar()
-                    // Wide enough for the longest names, for those who drag it there.
-                    .navigationSplitViewColumnWidth(min: 200, ideal: 260, max: 480)
-            } detail: {
-                NavigationStack(path: $model.path) {
-                    detailRoot
-                        .themedPage(model.appearance)
-                        .navigationDestination(for: Route.self) { route in
-                            Group {
-                                switch route {
-                                case .show(let id): ShowView(showID: id)
-                                case .episode(let showID, let guid): EpisodeView(showID: showID, guid: guid)
-                                case .transcript(let showID, let guid, let paragraph):
-                                    TranscriptView(ref: EpisodeRef(showID: showID, guid: guid), found: paragraph)
-                                case .recommended(let showID): RecommendedView(showID: showID)
-                                case .preview(let request): ShowPreviewView(request: request)
-                                }
+        NavigationSplitView {
+            Sidebar()
+                // Wide enough for the longest names, for those who drag it there.
+                .navigationSplitViewColumnWidth(min: 200, ideal: 260, max: 480)
+        } detail: {
+            NavigationStack(path: $model.path) {
+                detailRoot
+                    .modifier(pageFrame)
+                    .navigationDestination(for: Route.self) { route in
+                        Group {
+                            switch route {
+                            case .show(let id): ShowView(showID: id)
+                            case .episode(let showID, let guid): EpisodeView(showID: showID, guid: guid)
+                            case .transcript(let showID, let guid, let paragraph):
+                                TranscriptView(ref: EpisodeRef(showID: showID, guid: guid), found: paragraph)
+                            case .recommended(let showID): RecommendedView(showID: showID)
+                            case .preview(let request): ShowPreviewView(request: request)
                             }
-                            .themedPage(model.appearance)
                         }
-                }
-                // The sidebar stops here: a page's title needs room beside its picture.
-                .navigationSplitViewColumnWidth(min: Self.narrowestPage, ideal: 800)
+                        .modifier(pageFrame)
+                    }
             }
-            PlayerBar()
+            // The sidebar stops here: a page's title needs room beside its picture.
+            .navigationSplitViewColumnWidth(min: Self.narrowestPage, ideal: 800)
+        }
+        // Over the split view and not over the stack of pages, whose bar the next page would
+        // cover: so there is one bar for all pages, which stays as it is when they change.
+        .overlay(alignment: .bottomLeading) {
+            // The stack is there without a bar in it too, and then says that it has no height.
+            VStack(spacing: 0) { PlayerBar() }
+                .frame(width: pane.width)
+                .onGeometryChange(for: CGFloat.self, of: \.size.height) { playerBarHeight = $0 }
+                .padding(.leading, pane.x)
         }
         .searchable(text: $search.text, placement: .toolbar, prompt: Text("Shows, episodes, or a link"))
         .searchSuggestions { RecentSearchSuggestions() }
@@ -166,6 +174,10 @@ struct RootView: View {
         .task { await model.start() }
     }
 
+    private var pageFrame: PageFrame {
+        PageFrame(appearance: model.appearance, playerBarHeight: playerBarHeight, pane: $pane)
+    }
+
     @ViewBuilder private var detailRoot: some View {
         if model.search.isActive {
             SearchView()
@@ -200,6 +212,40 @@ struct RootView: View {
 
     /// OPML files, or any XML.
     private static let opmlTypes: [UTType] = [TextFile.opml, .xml]
+}
+
+/// What every page of the detail pane gets: the theme's colour, and room for the player bar at
+/// its end. The page scrolls on under the bar's glass, and comes to rest above it. It has to be
+/// told in the page itself: a safe area given to the split view around does not reach it.
+/// In return the page says where it is, for the bar to be over it and not over the sidebar.
+private struct PageFrame: ViewModifier {
+    let appearance: Appearance
+    let playerBarHeight: CGFloat
+    @Binding var pane: Pane
+
+    /// From where to where a page reaches across the window. Not how high it is: that hangs on
+    /// the bar, which would then hang on itself.
+    nonisolated struct Pane: Equatable {
+        var x: CGFloat = 0
+        var width: CGFloat = 0
+    }
+
+    func body(content: Content) -> some View {
+        content
+            // A bar and not an inset, so that what scrolls below the player fades out, as it does
+            // under the toolbar. The system draws that for a bar with something in it, which clear
+            // glass is and a clear colour is not.
+            .safeAreaBar(edge: .bottom, spacing: 0) {
+                Color.clear.frame(height: playerBarHeight).glassEffect(.identity, in: .rect)
+            }
+            .themedPage(appearance)
+            .onGeometryChange(for: Pane.self) { page in
+                let frame = page.frame(in: .global)
+                return Pane(x: frame.minX, width: frame.width)
+            } action: {
+                pane = $0
+            }
+    }
 }
 
 /// The toolbar's Refresh button: checks every show; a spinner while a check runs.

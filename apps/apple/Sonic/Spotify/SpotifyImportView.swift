@@ -152,9 +152,11 @@ private struct SpotifyStartPage: View {
             }
         }
         .formStyle(.grouped)
+        // The hard edge's line would be as wide as the form and not as the bar.
+        .scrollEdgeEffectStyle(.soft, for: .bottom)
         .frame(maxWidth: 620)
         .frame(maxWidth: .infinity)
-        .safeAreaInset(edge: .bottom, spacing: 0) {
+        .safeAreaBar(edge: .bottom, spacing: 0) {
             ImportFooter {
                 Spacer()
                 Button("Sign In to Spotify…") { spotify.begin() }
@@ -258,7 +260,8 @@ struct SpotifyClientSection: View {
     }
 }
 
-/// The bar along the bottom of the window's pages.
+/// The bar along the bottom of the window's pages, for `safeAreaBar`: it has no background, as
+/// what scrolls under it fades out.
 struct ImportFooter<Content: View>: View {
     @ViewBuilder let content: Content
 
@@ -266,8 +269,6 @@ struct ImportFooter<Content: View>: View {
         HStack(spacing: 12) { content }
             .padding(.horizontal, 20)
             .padding(.vertical, 12)
-            .background(.bar)
-            .overlay(alignment: .top) { Divider() }
     }
 }
 

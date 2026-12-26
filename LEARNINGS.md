@@ -664,8 +664,19 @@ Things that cost time once. Read before working in the area.
   give `ContentUnavailableView` an infinite frame before adding the inset.
 - **A `safeAreaInset` around a `NavigationSplitView` does not reach the pages inside it.** The bar
   is drawn over them, and their scroll views end behind it (`contentInsets.bottom` is 0): the last
-  lines of every page were out of reach while the player bar was up. Put the bar below the split
-  view in a `VStack`. An inset inside one page is fine.
+  lines of every page were out of reach while the player bar was up. Give the room inside each
+  page (`PageFrame`).
+- **What is put on a `NavigationStack` in a split view belongs to its first page** (macOS 27): a
+  `safeAreaBar` or an `overlay` on the stack is gone as soon as a page is pushed. Something that
+  stays over all pages has to be on the split view, and be told where the pane is:
+  `frame(in: .global)` in the page is right for pushed pages too, and with the sidebar closed.
+- **`safeAreaBar` fades what scrolls under it only if there is something in it.** `Color.clear`
+  keeps the room, but text then shows sharp around a floating bar. `.glassEffect(.identity)` on it is
+  enough; a `Text(" ")` brings the hard edge with its line, and `scrollEdgeEffectStyle` changes nothing.
+- **The hard edge's line is as wide as the scroll view**, not as the bar: for a form narrower than
+  the window ask for `.scrollEdgeEffectStyle(.soft, for:)`.
+- **In a test's window glass looks as in a window that is not active**, greyer, whatever
+  `isKeyWindow` says: judge its brightness in the app itself.
 - **`onChange` runs after what else happened in the same turn.** The window emptied its path when a
   search ended, and so also dropped the page for which the player bar had just ended it: a click
   on the episode led nowhere. Such a rule belongs in the model, where it runs at the change.

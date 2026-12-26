@@ -280,7 +280,7 @@ and light Moss a little, in the plan too.
   the wallpaper's colours would flash first.
 - **Mac:** `Appearance` holds the choice. `.themedWindow` sets the tint, the link colour and
   the row height for a window, `.themedPage` the page behind a detail page. The sidebar, the
-  toolbar and the player bar keep the system's own material. `.buttonStyle(.link)` is blue
+  toolbar and the player bar are glass, which takes its colour from what is behind it. `.buttonStyle(.link)` is blue
   whatever the tint: use `.themedLink`.
 - A look is a device's own and does not sync.
 
@@ -1345,10 +1345,7 @@ same names, so the two read side by side: `DriveSync` owns one run,
 - **Playback on screen**: `AppModel` owns the `Player` and `NowPlaying` and
   forwards the actions lists offer (play or pause, Play Next, Play Last,
   mark played; each library change runs in a task and an error becomes an
-  alert). `PlayerBar` sits below the split view, in a `VStack` with it, so it
-  spans the sidebar too, as the plan's window does, and pages end where it begins
-  (a safe-area inset around the split view hid their last lines, `PlayerBarTests`);
-  `MiniPlayer` (the
+  alert). `PlayerBar` floats over the end of the detail pane; `MiniPlayer` (the
   `MenuBarExtra`, `.window` style) shares its controls (`PlayerControls`).
   The `Scrubber` keeps a dragged value and seeks once on release. Episode
   rows get a `PlayButton` and the `EpisodeMenu` context menu
@@ -1356,6 +1353,16 @@ same names, so the two read side by side: `DriveSync` owns one run,
   (`@Query(ChapterSet.withKey)`, fetched on opening with `ensureChapters`)
   and plays timestamps through an `OpenURLAction` that catches
   `sonic-timestamp:` links.
+- **Liquid Glass** is for what floats over the content, never for the content: the system's
+  toolbar, sidebar, sheets and menus, and Sonic's own player bar and Back to Now. A bar at the
+  edge of a page (History, search, the transcript, the Spotify import) is a `safeAreaBar` with
+  neither background nor line: the system fades what scrolls under it.
+- **The player bar is one for all pages**, so that its picture and its speakers list stay when
+  the page changes. It is an overlay of the split view, since a page that opens covers whatever
+  belongs to the `NavigationStack`. `PageFrame`, around every page, tells it where the pane is
+  (the sidebar can be dragged and closed) and keeps room for it at the page's end. Below about
+  750 points it has two rows (`ViewThatFits`). `PlayerBarTests` holds the room, the pushed page
+  and the rows.
 - **Lists that name episodes by key** (Up Next, Downloads, Saved, playlists)
   look them all up at once: `WithEpisodes` holds one `EpisodeLookup` (six
   queries, whatever the list's length) and hands each `KeyedEpisodeRow` an

@@ -26,7 +26,7 @@ struct LibraryResults: View {
             page(content, index)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .safeAreaInset(edge: .top, spacing: 0) { SearchScopeBar() }
+        .safeAreaBar(edge: .top, spacing: 0) { SearchScopeBar() }
         .onChange(of: found.query) { limit = Self.page }
     }
 
@@ -202,8 +202,6 @@ private struct SearchScopeBar: View {
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 8)
-        .background(.bar)
-        .overlay(alignment: .bottom) { Divider() }
     }
 }
 

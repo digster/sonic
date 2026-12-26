@@ -69,7 +69,7 @@ struct SpotifyResultPage: View {
             }
         }
         .formStyle(.grouped)
-        .safeAreaInset(edge: .bottom, spacing: 0) {
+        .safeAreaBar(edge: .bottom, spacing: 0) {
             ImportFooter {
                 if !isClean || !withoutFeed.isEmpty || !unmatched.isEmpty {
                     Button("Copy What Stayed Behind") {

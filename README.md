@@ -65,6 +65,7 @@ Phase 2 (the Mac app) is built:
 | Spotify import inside the app: sign-in in the browser, every show's feed found and open to review, then follows and a playlist (`SonicSpotify`) | Done; run on the owner's Spotify library (22 December 2026) |
 | Saving an episode saves it on Spotify too, in Your Episodes, and following a show follows it there; what the phone saves and follows goes through the Mac (`SonicSpotify`) | Done; not yet tried on a real Spotify library |
 | Drive sync: sign-in in the browser, first merge, sync on opening, after changes and on quitting, status in Settings (`SonicDrive`, `SonicLibrary/Sync`) | Done; connected to the real Drive |
+| Liquid Glass: the player floats over the page, and the bars above and below it have no background of their own | Done; not yet looked at in a window in use |
 | Playback: player bar, Now Playing, media keys and AirPods, chapters, speed, sleep timer, progress and history | Done |
 | Playing on Google Home speakers, speaker groups and TVs, and taking over what the phone plays there (`SonicCast`) | Done; played on a Google Nest Mini, and an episode taken over there from the phone app; the owner plays on speakers with the installed app |
 | Up Next and the menu-bar mini player | Done |
@@ -822,7 +823,8 @@ to keep it, or use `scripts/mac.sh install`.
   and counts as played, where the skip at its end begins; jump past that point and
   it plays to the real end.
 - **Play an episode:** the round button at the end of its row, or Play on its
-  page. The player bar along the bottom of the window has skip back and
+  page. The player floats as a bar of glass over the end of the page (in two rows, without
+  the volume, when the window is narrow). It has skip back and
   forward (the lengths in Settings), play and pause, the scrubber with the
   time played, the chapter and the time left, and menus for chapters, speed
   (0.5× to 3×) and the sleep timer (minutes, the end of the episode or of the
