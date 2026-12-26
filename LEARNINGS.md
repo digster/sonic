@@ -278,6 +278,11 @@ Things that cost time once. Read before working in the area.
   `SteadyAudioTrack` never says that, for tests that care where the player is. (A track that
   plays by the clock itself is no way out: Media3 also asks `System.nanoTime()`, which Robolectric
   leaves to the real machine.)
+- **A test that fails with "uncaught exceptions before the test started" is not the one at fault**
+  (`UncaughtExceptionsBeforeTest`): work of an earlier test went on after it. The suppressed exception says
+  whose. `cancel()` does not wait, so a query still under way meets the closed database: end a scope with
+  `cancelAndWait` (`TestScopes.kt`) before `db.close()`. Room's reads run on threads called
+  `arch_disk_io`, not on the coroutines' own; a shadow of `SQLiteSession` can hold them up.
 - **Do not let a test's clock run ahead of ExoPlayer's thread.** On a busy machine the player then looks
   too late, and finds itself behind the end of what it was to skip. `shadowOf(exoPlayer.playbackLooper).idle()`
   after each step waits until it has done what is due.
