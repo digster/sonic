@@ -47,12 +47,12 @@ enum SidebarItem: String, CaseIterable, Identifiable {
 struct RootView: View {
     @Environment(AppModel.self) private var model
     @FocusState private var isSearchFocused: Bool
-    /// Where the pages are in the window, beside the sidebar.
-    @State private var pane = PageFrame.Pane()
-    /// How much of a page's end the player bar covers; 0 while there is none.
-    @State private var playerBarHeight: CGFloat = 0
+    /// Where the pages and the player bar are. Never read in `body`, which would then run, with
+    /// the sidebar and the page, for every step of a resize.
+    @State private var layout = WindowLayout()
 
     var body: some View {
+        let _ = BodyRuns.count(Self.self)
         @Bindable var model = model
         @Bindable var search = model.search
         NavigationSplitView {
@@ -82,13 +82,7 @@ struct RootView: View {
         }
         // Over the split view and not over the stack of pages, whose bar the next page would
         // cover: so there is one bar for all pages, which stays as it is when they change.
-        .overlay(alignment: .bottomLeading) {
-            // The stack is there without a bar in it too, and then says that it has no height.
-            VStack(spacing: 0) { PlayerBar() }
-                .frame(width: pane.width)
-                .onGeometryChange(for: CGFloat.self, of: \.size.height) { playerBarHeight = $0 }
-                .padding(.leading, pane.x)
-        }
+        .overlay(alignment: .bottomLeading) { FloatingPlayerBar(layout: layout) }
         .background { WindowBackdrop(appearance: model.appearance) }
         .searchable(text: $search.text, placement: .toolbar, prompt: Text("Shows, episodes, or a link"))
         .searchSuggestions { RecentSearchSuggestions() }
@@ -176,7 +170,7 @@ struct RootView: View {
     }
 
     private var pageFrame: PageFrame {
-        PageFrame(appearance: model.appearance, playerBarHeight: playerBarHeight, pane: $pane)
+        PageFrame(appearance: model.appearance, layout: layout)
     }
 
     @ViewBuilder private var detailRoot: some View {
@@ -215,14 +209,16 @@ struct RootView: View {
     private static let opmlTypes: [UTType] = [TextFile.opml, .xml]
 }
 
-/// What every page of the detail pane gets: the theme's colour, and room for the player bar at
-/// its end. The page scrolls on under the bar's glass, and comes to rest above it. It has to be
-/// told in the page itself: a safe area given to the split view around does not reach it.
-/// In return the page says where it is, for the bar to be over it and not over the sidebar.
-private struct PageFrame: ViewModifier {
-    let appearance: Appearance
-    let playerBarHeight: CGFloat
-    @Binding var pane: Pane
+/// What the pages and the player bar floating over them have to know of each other. Both change
+/// while the window is resized, so only the small views that place something by them read them
+/// (`FloatingPlayerBar`, `PlayerBarRoom`): whatever reads them runs again for every step.
+@MainActor
+@Observable
+private final class WindowLayout {
+    /// Where the pages are in the window, beside the sidebar.
+    var pane = Pane()
+    /// How much of a page's end the player bar covers; 0 while there is none.
+    var playerBarHeight: CGFloat = 0
 
     /// From where to where a page reaches across the window. Not how high it is: that hangs on
     /// the bar, which would then hang on itself.
@@ -230,21 +226,51 @@ private struct PageFrame: ViewModifier {
         var x: CGFloat = 0
         var width: CGFloat = 0
     }
+}
+
+/// The player bar, over the pages and not over the sidebar.
+private struct FloatingPlayerBar: View {
+    let layout: WindowLayout
+
+    var body: some View {
+        // The stack is there without a bar in it too, and then says that it has no height.
+        VStack(spacing: 0) { PlayerBar() }
+            .frame(width: layout.pane.width)
+            .onGeometryChange(for: CGFloat.self, of: \.size.height) { layout.playerBarHeight = $0 }
+            .padding(.leading, layout.pane.x)
+    }
+}
+
+/// The room that a page keeps for the player bar at its end.
+private struct PlayerBarRoom: View {
+    let layout: WindowLayout
+
+    var body: some View {
+        // Clear glass and not a clear colour alone, see `PageFrame`.
+        Color.clear.frame(height: layout.playerBarHeight).glassEffect(.identity, in: .rect)
+    }
+}
+
+/// What every page of the detail pane gets: the theme's colour, and room for the player bar at
+/// its end. The page scrolls on under the bar's glass, and comes to rest above it. It has to be
+/// told in the page itself: a safe area given to the split view around does not reach it.
+/// In return the page says where it is, for the bar to be over it and not over the sidebar.
+private struct PageFrame: ViewModifier {
+    let appearance: Appearance
+    let layout: WindowLayout
 
     func body(content: Content) -> some View {
         content
             // A bar and not an inset, so that what scrolls below the player fades out, as it does
             // under the toolbar. The system draws that for a bar with something in it, which clear
             // glass is and a clear colour is not.
-            .safeAreaBar(edge: .bottom, spacing: 0) {
-                Color.clear.frame(height: playerBarHeight).glassEffect(.identity, in: .rect)
-            }
+            .safeAreaBar(edge: .bottom, spacing: 0) { PlayerBarRoom(layout: layout) }
             .themedPage(appearance)
-            .onGeometryChange(for: Pane.self) { page in
+            .onGeometryChange(for: WindowLayout.Pane.self) { page in
                 let frame = page.frame(in: .global)
-                return Pane(x: frame.minX, width: frame.width)
+                return WindowLayout.Pane(x: frame.minX, width: frame.width)
             } action: {
-                pane = $0
+                layout.pane = $0
             }
     }
 }
@@ -289,6 +315,7 @@ struct Sidebar: View {
     }
 
     var body: some View {
+        let _ = BodyRuns.count(Self.self)
         @Bindable var model = model
         let terms = SearchTerms(model.librarySearch)
         @Bindable var order = model.sidebarOrder

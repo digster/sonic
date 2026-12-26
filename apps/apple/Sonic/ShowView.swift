@@ -37,6 +37,7 @@ struct ShowView: View {
     }
 
     var body: some View {
+        let _ = BodyRuns.count(Self.self)
         if let show = matches.first {
             let shown = shown
             List {

@@ -61,6 +61,34 @@ extension WindowTests {
                 "\(test.model.path)")
         }
 
+        /// How far the last menu in the bar is from the window's right edge; nil without a bar.
+        private func gap(_ test: TestWindow) -> CGFloat? {
+            let menus = test.views(NSPopUpButton.self).map { $0.convert($0.bounds, to: nil) }
+            return menus.filter { $0.maxY < 90 }.map(\.maxX).max().map { test.window.frame.width - $0 }
+        }
+
+        @Test("resizing the window moves the bar along, and draws neither the sidebar nor the page anew")
+        func resized() async throws {
+            let test = try await TestWindow(episodes: 40)
+            defer { test.window.close() }
+            await test.model.player.play(test.ref(2))
+            for place in [SidebarSelection.place(.home), .show(test.showID)] {
+                test.model.selection = place
+                #expect(try await test.until { gap(test) != nil })
+                try await test.settle()
+                let before = try #require(gap(test))
+                BodyRuns.reset()
+                for step in 1...20 {
+                    test.window.setContentSize(NSSize(width: 1100 + 10 * step, height: 600 + step))
+                    test.window.layoutIfNeeded()
+                    try await Task.sleep(for: .milliseconds(10))
+                }
+                #expect(try await test.until { gap(test).map { abs($0 - before) < 1 } ?? false })
+                #expect(BodyRuns.counts.isEmpty, "\(place): \(BodyRuns.counts)")
+                test.window.setContentSize(NSSize(width: 1100, height: 600))
+            }
+        }
+
         @Test("it fits the narrowest page, in two rows, and has one where there is room")
         func rows() async throws {
             let test = try await TestWindow(episodes: 2)

@@ -347,3 +347,5 @@
 - The current mac app is not that transparent/translucent. Maybe add an option in the settings to adjust the levels.
 
 - create the pull request (For `recently-updated-and-liquid-glass` against `main`.)
+
+- Resizing on the Mac app is not snappy and feels sluggish, probably a performance issue.

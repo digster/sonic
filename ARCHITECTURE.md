@@ -1366,6 +1366,11 @@ same names, so the two read side by side: `DriveSync` owns one run,
   (the sidebar can be dragged and closed) and keeps room for it at the page's end. Below about
   750 points it has two rows (`ViewThatFits`). `PlayerBarTests` holds the room, the pushed page
   and the rows.
+- **What a resize changes is read by small views only.** The pane's place and the bar's height are
+  in `WindowLayout`, which `RootView` makes and does not read: `FloatingPlayerBar` and
+  `PlayerBarRoom` do. Read in `RootView`, they had the window, the sidebar and the page drawn anew
+  for every step. `BodyRuns` counts the bodies in a Debug build, and `PlayerBarTests` holds
+  that a resize runs none of them.
 - **Lists that name episodes by key** (Up Next, Downloads, Saved, playlists)
   look them all up at once: `WithEpisodes` holds one `EpisodeLookup` (six
   queries, whatever the list's length) and hands each `KeyedEpisodeRow` an
