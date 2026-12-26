@@ -98,7 +98,10 @@ final class TestWindow {
     /// The list in the detail pane.
     var list: NSTableView? { views(NSTableView.self).max { $0.frame.width < $1.frame.width } }
 
-    /// A click at a place in the window, from its bottom left corner.
+    /// A click at a place in the window, from its bottom left corner. It goes through the app's queue,
+    /// as a real one does. Given straight to the window, one is lost now and then: two seconds after a
+    /// click that was a tap, AppKit looks for gestures that got stuck, and takes a button that is held
+    /// down just then for one.
     func click(_ point: NSPoint) async throws {
         clicks += 1
         for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
@@ -107,7 +110,7 @@ final class TestWindow {
                     with: type, location: point, modifierFlags: [],
                     timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil,
                     eventNumber: clicks, clickCount: 1, pressure: type == .leftMouseDown ? 1 : 0))
-            window.sendEvent(event)
+            NSApp.postEvent(event, atStart: false)
             // The list tells clicks from drags by gestures, which take their time.
             try await Task.sleep(for: .milliseconds(30))
         }

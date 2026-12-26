@@ -667,13 +667,21 @@ Things that cost time once. Read before working in the area.
 - **A page in a test's own window opens scrolled to its text**: the window gives the focus to the
   first view that takes it, the show notes. The app's own window opens it at the top.
 
-- **Clicks can be tested** in a hosted window (`TestWindow.click`): `sendEvent` with the button down,
-  30 ms, then up. The table tells clicks from drags by gesture recognizers, so events sent in one go do
+- **Clicks can be tested** in a hosted window (`TestWindow.click`): post the button down, and 30 ms later up, with
+  `NSApp.postEvent`. The table tells clicks from drags by gesture recognizers, so events sent in one go do
   nothing, and it wants a key window: a subclass that says it is. A drag sent this way
   becomes a real one and waits for the real mouse for ever; have `canDragRows(with:at:)` say no.
   Such tests run one after another (`WindowTests`) and wait for the window to be quiet
   (`TestWindow.settle`): with a fixed wait, one in five runs lost a click while a page was coming in.
   Hovering cannot be sent: SwiftUI asks where the pointer is.
+- **Do not give a window its mouse events with `window.sendEvent`** (macOS 27). Two seconds after a button is let
+  go, AppKit cancels gestures that are still under way as stuck ("Stuck gesture recognizers detected" in the
+  log, category `Gestures`). After a click on something with `onTapGesture` it then also takes the next click
+  for one, if its button is held down just then, in any window: 13 of 18 such clicks were lost, and none of 18
+  through the app's queue, as real ones come. `NSViewGestureRecognizerIsExclusive` makes no difference.
+- **A message about one test can come from the timing of the one before.** Look at what the log says in the
+  seconds before a failure, and try the theory on every case there is: "the last test's gesture hung" fitted the
+  one failure on CI, and not the runs that passed.
 
 ## Mac app and Xcode
 
